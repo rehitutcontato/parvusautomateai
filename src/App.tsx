@@ -16,7 +16,7 @@ import {
   Maximize, Minimize, TrendingUp, Users, DollarSign, History,
   Database, Sliders, Bookmark, GitFork, Shield, Sparkles, Send, Box,
   Copy, Check, FileCode, Layers, Cloud, Menu, ChevronDown, ChevronUp,
-  MoreHorizontal, Wrench, Laptop
+  MoreHorizontal, Wrench, Laptop, Rocket
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -34,10 +34,16 @@ import { UpgradeModal } from './components/modals/UpgradeModal';
 import { WebhookSimulatorModal } from './components/modals/WebhookSimulatorModal';
 import { SqlSchemaModal } from './components/modals/SqlSchemaModal';
 import { EnvConfigModal } from './components/modals/EnvConfigModal';
+import { ExecutionGuideModal } from './components/modals/ExecutionGuideModal';
 import { BackgroundGenerationWidget } from './components/common/BackgroundGenerationWidget';
 import { LandingPage } from './components/LandingPage';
 import { generateDockerFiles } from './lib/dockerGenerator';
 import { exportCompleteProjectZip, downloadBlob } from './lib/projectExporter';
+import {
+  sanitizeAndRepairServerJs,
+  sanitizeAndRepairPackageJson,
+  generate1ClickLaunchers
+} from './lib/serverSanitizer';
 import { saveProjectAsTemplate, CustomTemplate } from './lib/customTemplatesService';
 import { extractOrGenerateSqlSchema } from './lib/sqlSchemaHelper';
 import { useAutoSaveDraft } from './lib/hooks/useAutoSaveDraft';
@@ -197,6 +203,7 @@ export default function App() {
   const [entryFlow, setEntryFlow] = useState<'selection' | 'ai' | 'templates' | 'briefing'>('selection');
   const [currentView, setCurrentView] = useState<'app' | 'marketplace' | 'purchases' | 'admin' | 'iot' | 'iot-generator' | 'iot-software' | 'iot-monitor' | 'settings'>('app');
   const [showSandboxRunner, setShowSandboxRunner] = useState(false);
+  const [showExecutionGuideModal, setShowExecutionGuideModal] = useState(false);
   const [recoveryError, setRecoveryError] = useState<{ message: string; onRetry: () => void } | null>(null);
   const [architectureViewMode, setArchitectureViewMode] = useState<'nodes' | 'canvas' | 'ascii'>('nodes');
   const [latestTelemetryPacket, setLatestTelemetryPacket] = useState<TelemetryPacket | null>(null);
@@ -392,19 +399,28 @@ export default function App() {
   };
 
   // Active file selector for the Code tab
-  const [codeActiveFile, setCodeActiveFile] = useState<'index.html' | 'server.js' | 'schema.sql' | 'package.json' | '.env.example' | 'Dockerfile'>('index.html');
+  const [codeActiveFile, setCodeActiveFile] = useState<'index.html' | 'server.js' | 'INICIAR_SISTEMA.bat' | 'schema.sql' | 'package.json' | '.env.example' | 'Dockerfile'>('index.html');
   const [copiedFile, setCopiedFile] = useState(false);
 
   const currentCodeFileContent = useMemo(() => {
+    const projName = classification?.resumo || 'parvus-app';
     switch (codeActiveFile) {
       case 'index.html':
         return generatedHtml || '<!-- Nenhum HTML gerado ainda -->';
       case 'server.js':
-        return generatedNode?.server_js || '// Nenhum backend server.js gerado ainda';
+        return generatedNode?.server_js
+          ? sanitizeAndRepairServerJs(generatedNode.server_js, { projectName: projName })
+          : '// Nenhum backend server.js gerado ainda';
+      case 'INICIAR_SISTEMA.bat':
+        return generate1ClickLaunchers(projName).batLauncher;
       case 'schema.sql':
         return generatedNode?.schema_sql || (generatedNode ? extractOrGenerateSqlSchema({ titulo: classification?.resumo, problema: problemDescription, tipo: classification?.tipo, nodeGerado: generatedNode }) : '-- Nenhum esquema SQL gerado ainda');
       case 'package.json':
-        return generatedNode?.package_json || '{\n  "name": "parvus-app",\n  "version": "1.0.0"\n}';
+        return sanitizeAndRepairPackageJson(
+          generatedNode?.package_json,
+          generatedNode?.server_js || '',
+          projName
+        );
       case '.env.example':
         return generatedNode?.env_example || '# PORT=3000\n# DATABASE_URL=postgresql://postgres:password@localhost:5432/parvus_db';
       case 'Dockerfile':
@@ -418,7 +434,7 @@ export default function App() {
       default:
         return generatedHtml || '';
     }
-  }, [codeActiveFile, generatedHtml, generatedNode]);
+  }, [codeActiveFile, generatedHtml, generatedNode, classification, problemDescription]);
   
   // Generation state
   const [logs, setLogs] = useState<{message: string, status: 'pending' | 'done' | 'active' | 'error'}[]>([]);
@@ -885,14 +901,25 @@ RESPOSTAS: \n${answersText}
 
 ⚡ ESPECIFICAÇÕES DE ENGENHARIA DE BACKEND (NÍVEL ENTERPRISE PARA APRESENTAÇÃO DE TCC):
 1. ESTRUTURA DO 'server_js':
+   - REGRA CRÍTICA DE SINTAXE JAVASCRIPT:
+     * O código JavaScript gerado DEVE ser 100% sintaticamente válido para Node.js CommonJS.
+     * PROIBIDO gerar desestruturação sem inicializador! Exemplo: declare explicitamente 'const { z, ZodError } = require("zod");'. NUNCA deixe 'const { z, ZodError }' solto sem '= require(...)'.
+     * Todas as bibliotecas importadas via require() DEVEM constar na lista de dependências do 'package_json'.
+   - SERVIR ARQUIVOS ESTÁTICOS DO FRONTEND:
+     * O servidor DEVE servir os arquivos estáticos do frontend com:
+       app.use(express.static(path.join(__dirname, 'public')));
+       app.use(express.static(__dirname));
+     * Adicione fallback para SPA: app.get('*', (req, res, next) => { if (req.path.startsWith('/api/')) return next(); const p = path.join(__dirname, 'public', 'index.html'); if (fs.existsSync(p)) return res.sendFile(p); const r = path.join(__dirname, 'index.html'); if (fs.existsSync(r)) return res.sendFile(r); next(); });
+   - PERSISTÊNCIA REAL EM ARQUIVO JSON LOCAL (data/database.json):
+     * Crie persistência de dados real em disco no arquivo './data/database.json' usando fs.readFileSync e fs.writeFileSync (garantindo criar a pasta data/ com fs.mkdirSync('./data', { recursive: true })), para que todos os dados cadastrados pelos endpoints fiquem salvos permanentemente no computador do cliente e não se percam ao reiniciar!
    - Servidor Express 4/5 completo e profissional com documentação JSDoc clara em português.
    - MIDDLEWARES DE PRODUÇÃO:
      * helmet() para cabeçalhos de segurança HTTP.
      * cors({ origin: '*' }) com tratamento de pre-flight OPTIONS.
      * express.json({ limit: '10mb' }) e express.urlencoded({ extended: true }).
      * LOGGER CUSTOMIZADO: Middleware que registra no console todas as requisições recebidas com método, rota, status HTTP, IP e tempo de resposta em milissegundos formatado com cores e timestamps [ISO 8601].
-   - REPOSITÓRIO EM MEMÓRIA ROBUSTO:
-     * Implemente uma classe/objeto de repositório com dados pré-carregados estruturados (mínimo 10 registros fictícios realistas).
+   - REPOSITÓRIO LOCAL COM DADOS PRÉ-CARREGADOS:
+     * Implemente repositório com dados pré-carregados estruturados (mínimo 10 registros fictícios realistas) integrados ao database.json.
      * Geração de IDs usando crypto.randomUUID().
      * Suporte a buscas por texto, filtros por status e paginação (?page=1&limit=10) retornando meta-informações (total, page, totalPages).
    - ENDPOINTS RESTFUL DE PRODUÇÃO:
@@ -907,6 +934,7 @@ RESPOSTAS: \n${answersText}
 
 2. DOCUMENTAÇÃO 'readme_md' DE ALTO IMPACTO:
    - Diagrama de arquitetura ASCII do sistema completo (Arquitetura C4: Cliente Web -> API Gateway/Proxy -> Microsserviço Express -> Repositório/Banco -> Webhooks Externos).
+   - Instruções de execução com 1 clique usando INICIAR_SISTEMA.bat e fixação na Área de Trabalho.
    - SCRIPT SQL COMPLETO PARA POSTGRESQL / SUPABASE:
      * Criação de tabelas completas com UUID PRIMARY KEY DEFAULT gen_random_uuid(), TIMESTAMPTZ DEFAULT now().
      * Chaves estrangeiras com ON DELETE CASCADE, restrições CHECK e NOT NULL.
@@ -951,10 +979,16 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer menção à "Parvus Aut
           server_js: "// Servidor Express Gerado com Sucesso\nconst express = require('express');\nconst app = express();\napp.use(express.json());\napp.get('/api/v1/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));\napp.listen(3000, () => console.log('Servidor ativo na porta 3000'));",
           package_json: '{\n  "name": "parvus-app",\n  "version": "1.0.0",\n  "scripts": { "start": "node server.js", "dev": "node server.js" },\n  "dependencies": { "express": "^4.21.2", "cors": "^2.8.5", "helmet": "^8.0.0" }\n}',
           env_example: "PORT=3000\nNODE_ENV=development\nJWT_SECRET=parvus_secret",
-          readme_md: "# Projeto Parvus Enterprise\n\nExecute com `npm install && npm run dev`.",
+          readme_md: "# Projeto Parvus Enterprise\n\nExecute com `npm install && npm run dev` ou use o launcher `INICIAR_SISTEMA.bat`.",
           arquitetura_ascii: "[Cliente Web SPA] -> [Express API Gateway :3000] -> [Supabase PostgreSQL]"
         };
       }
+
+      // Sanitização defensiva imediata para erradicar falhas de sintaxe e garantir persistência
+      const appTitle = classData.resumo || problemDescription || 'parvus-app';
+      nodeData.server_js = sanitizeAndRepairServerJs(nodeData.server_js, { projectName: appTitle });
+      nodeData.package_json = sanitizeAndRepairPackageJson(nodeData.package_json, nodeData.server_js, appTitle);
+
       currentNode = nodeData;
 
       updateLog('> Arquitetando solução backend...', 'done');
@@ -1130,10 +1164,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
       setTimeout(() => {
         setPhase('done');
+        setShowExecutionGuideModal(true);
         if (currentView !== 'app') {
-          showToast('🎉 Sistema gerado com sucesso! Clique em "GERADOR" para visualizar.', 'success');
+          showToast('🎉 Sistema gerado com sucesso! Baixe o pacote e rode com 1 clique.', 'success');
         } else {
-          showToast('🎉 Sistema 100% gerado e pronto!', 'success');
+          showToast('🎉 Sistema 100% gerado! Guia de execução 1-clique ativo.', 'success');
         }
       }, 1000);
 
@@ -1177,27 +1212,16 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         return;
       }
       
-      const zip = new JSZip();
-      
-      // Save HTML
-      if (proj.html_gerado) {
-        zip.file('index.html', proj.html_gerado);
-      }
-      
-      // Save Node Backend
-      if (proj.node_gerado) {
-        zip.file('server.js', proj.node_gerado.server_js);
-        zip.file('package.json', proj.node_gerado.package_json);
-        zip.file('.env.example', proj.node_gerado.env_example);
-        zip.file('README.md', proj.node_gerado.readme_md);
-      }
-      
-      const content = await zip.generateAsync({type: 'blob'});
-      const url = URL.createObjectURL(content);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `parvus-${nome.replace(/\s+/g, '-').toLowerCase()}.zip`;
-      a.click();
+      const blob = await exportCompleteProjectZip({
+        projectName: proj.titulo || nome,
+        problemDescription: proj.problema,
+        projectType: proj.tipo,
+        generatedHtml: proj.html_gerado,
+        generatedNode: proj.node_gerado
+      });
+      downloadBlob(blob, `parvus-${nome.replace(/\s+/g, '-').toLowerCase()}.zip`);
+      showToast('Projeto baixado com sucesso!', 'success');
+      setShowExecutionGuideModal(true);
     } catch (err: any) {
       showToast('Erro ao baixar: ' + err.message, 'error');
     }
@@ -1236,47 +1260,21 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const downloadNode = async () => {
     if (!generatedNode) return;
-    const zip = new JSZip();
-    zip.file('server.js', generatedNode.server_js);
-    zip.file('package.json', generatedNode.package_json);
-    zip.file('.env.example', generatedNode.env_example);
-    zip.file('README.md', generatedNode.readme_md);
-    
-    // Add PostgreSQL / Supabase Schema SQL
-    const schemaSql = generatedNode.schema_sql || extractOrGenerateSqlSchema({ titulo: classification?.resumo, problema: problemDescription, tipo: classification?.tipo, nodeGerado: generatedNode });
-    zip.file('schema.sql', schemaSql);
-    const supabaseMigrations = zip.folder('supabase')?.folder('migrations');
-    if (supabaseMigrations) {
-      supabaseMigrations.file('20260101000000_init_schema.sql', schemaSql);
+    try {
+      showToast('Empacotando backend com launchers 1-clique e persistência...', 'info');
+      const blob = await exportCompleteProjectZip({
+        projectName: classification?.resumo || 'parvus-app',
+        problemDescription,
+        projectType: classification?.tipo || 'SOFTWARE',
+        generatedHtml,
+        generatedNode
+      });
+      downloadBlob(blob, `parvus-automacao-nodejs-${Date.now()}.zip`);
+      showToast('Pacote baixado com sucesso!', 'success');
+      setShowExecutionGuideModal(true);
+    } catch (err: any) {
+      showToast('Erro ao baixar: ' + err.message, 'error');
     }
-    
-    // Add Docker & DevContainer files
-    const dockerFiles = generateDockerFiles({
-      projectName: 'parvus-app',
-      port: 3000,
-      includeDatabase: true,
-      includeMqtt: false,
-      nodeVersion: '20-alpine'
-    });
-    zip.file('Dockerfile', dockerFiles.dockerfile);
-    zip.file('docker-compose.yml', dockerFiles.dockerCompose);
-    zip.file('.dockerignore', dockerFiles.dockerignore);
-    
-    const devcontainer = zip.folder('.devcontainer');
-    if (devcontainer) {
-      devcontainer.file('devcontainer.json', dockerFiles.devcontainerJson);
-    }
-    
-    const pub = zip.folder('public');
-    if (pub) {
-      pub.file('index.html', generatedHtml);
-    }
-    
-    const blob = await zip.generateAsync({type: 'blob'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `parvus-automacao-nodejs-${Date.now()}.zip`;
-    a.click();
   };
 
   const downloadDockerPkg = async () => {
@@ -1299,9 +1297,17 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     }
 
     if (generatedNode) {
-      zip.file('server.js', generatedNode.server_js);
-      zip.file('package.json', generatedNode.package_json);
-      zip.file('.env.example', generatedNode.env_example);
+      const sanitizedServer = sanitizeAndRepairServerJs(generatedNode.server_js, {
+        projectName: classification?.resumo || 'parvus-app'
+      });
+      const sanitizedPkg = sanitizeAndRepairPackageJson(
+        generatedNode.package_json,
+        sanitizedServer,
+        classification?.resumo || 'parvus-app'
+      );
+      zip.file('server.js', sanitizedServer);
+      zip.file('package.json', sanitizedPkg);
+      zip.file('.env.example', generatedNode.env_example || 'PORT=3000\nNODE_ENV=production\n');
     }
     if (generatedHtml) {
       const pub = zip.folder('public');
@@ -1317,7 +1323,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const handleExportAllZip = async () => {
     try {
-      showToast('Empacotando projeto completo (HTML, Node.js, SQL, Docker)...', 'info');
+      showToast('Empacotando projeto completo (HTML, Node.js, Launchers, SQL, Docker)...', 'info');
       const blob = await exportCompleteProjectZip({
         projectName: classification?.resumo || 'parvus-automacao',
         problemDescription,
@@ -1327,6 +1333,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       });
       downloadBlob(blob, `parvus-enterprise-${Date.now()}.zip`);
       showToast('Pacote empresarial baixado com sucesso!', 'success');
+      setShowExecutionGuideModal(true);
     } catch (err: any) {
       showToast('Erro ao exportar projeto: ' + err.message, 'error');
     }
@@ -1503,9 +1510,24 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     if (generatedNode.codigo_placa) zip.file('codigo_placa.cpp', generatedNode.codigo_placa);
     
     const backendZip = new JSZip();
-    backendZip.file('server.js', generatedNode.server_js);
-    backendZip.file('package.json', generatedNode.package_json);
-    backendZip.file('.env.example', generatedNode.env_example);
+    const iotAppName = classification?.resumo || 'parvus-iot-app';
+    const sanitizedServer = sanitizeAndRepairServerJs(generatedNode.server_js, {
+      projectName: iotAppName
+    });
+    const sanitizedPkg = sanitizeAndRepairPackageJson(
+      generatedNode.package_json,
+      sanitizedServer,
+      iotAppName
+    );
+    const launchers = generate1ClickLaunchers(iotAppName);
+    backendZip.file('server.js', sanitizedServer);
+    backendZip.file('package.json', sanitizedPkg);
+    backendZip.file('.env.example', generatedNode.env_example || 'PORT=3000\n');
+    backendZip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
+    backendZip.file('iniciar.sh', launchers.shLauncher);
+    backendZip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', launchers.desktopShortcutBat);
+    backendZip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
+    backendZip.file('data/database.json', launchers.initialDatabaseJson);
     zip.file('backend.zip', await backendZip.generateAsync({type: 'blob'}));
     
     zip.file('frontend.html', generatedHtml);
@@ -1660,14 +1682,25 @@ TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
 
 ⚡ ESPECIFICAÇÕES DE ENGENHARIA DE BACKEND (NÍVEL ENTERPRISE PARA APRESENTAÇÃO DE TCC):
 1. ESTRUTURA DO 'server_js':
+   - REGRA CRÍTICA DE SINTAXE JAVASCRIPT:
+     * O código JavaScript gerado DEVE ser 100% sintaticamente válido para Node.js CommonJS.
+     * PROIBIDO gerar desestruturação sem inicializador! Exemplo: declare explicitamente 'const { z, ZodError } = require("zod");'. NUNCA deixe 'const { z, ZodError }' solto sem '= require(...)'.
+     * Todas as bibliotecas importadas via require() DEVEM constar na lista de dependências do 'package_json'.
+   - SERVIR ARQUIVOS ESTÁTICOS DO FRONTEND:
+     * O servidor DEVE servir os arquivos estáticos do frontend com:
+       app.use(express.static(path.join(__dirname, 'public')));
+       app.use(express.static(__dirname));
+     * Adicione fallback para SPA: app.get('*', (req, res, next) => { if (req.path.startsWith('/api/')) return next(); const p = path.join(__dirname, 'public', 'index.html'); if (fs.existsSync(p)) return res.sendFile(p); const r = path.join(__dirname, 'index.html'); if (fs.existsSync(r)) return res.sendFile(r); next(); });
+   - PERSISTÊNCIA REAL EM ARQUIVO JSON LOCAL (data/database.json):
+     * Crie persistência de dados real em disco no arquivo './data/database.json' usando fs.readFileSync e fs.writeFileSync (garantindo criar a pasta data/ com fs.mkdirSync('./data', { recursive: true })), para que todos os dados cadastrados fiquem salvos permanentemente no computador do cliente!
    - Servidor Express 4/5 completo e profissional com documentação JSDoc clara em português.
    - MIDDLEWARES DE PRODUÇÃO:
      * helmet() para segurança de headers HTTP.
      * cors({ origin: '*' }) com tratamento de pre-flight.
      * express.json({ limit: '10mb' }) e express.urlencoded({ extended: true }).
      * LOGGER CUSTOMIZADO: Middleware que registra no console todas as requisições recebidas com método, rota, status HTTP, IP e tempo de resposta em milissegundos formatado com cores e timestamps [ISO 8601].
-   - REPOSITÓRIO EM MEMÓRIA ROBUSTO:
-     * Implemente uma classe/objeto de repositório com dados pré-carregados estruturados (mínimo 10 registros fictícios realistas).
+   - REPOSITÓRIO LOCAL COM DADOS PRÉ-CARREGADOS:
+     * Implemente repositório com dados pré-carregados estruturados (mínimo 10 registros fictícios realistas) integrados ao database.json.
      * Geração de IDs usando crypto.randomUUID().
      * Suporte a buscas por texto, filtros por status e paginação (?page=1&limit=10) retornando meta-informações (total, page, totalPages).
    - ENDPOINTS RESTFUL DE PRODUÇÃO:
@@ -1682,6 +1715,7 @@ TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
 
 2. DOCUMENTAÇÃO 'readme_md' DE ALTO IMPACTO:
    - Diagrama de arquitetura ASCII do sistema completo (Arquitetura C4: Cliente Web -> API Gateway/Proxy -> Microsserviço Express -> Repositório/Banco -> Webhooks Externos).
+   - Instruções de execução com 1 clique usando INICIAR_SISTEMA.bat e fixação na Área de Trabalho.
    - SCRIPT SQL COMPLETO PARA POSTGRESQL / SUPABASE:
      * Criação de tabelas completas com UUID PRIMARY KEY DEFAULT gen_random_uuid(), TIMESTAMPTZ DEFAULT now().
      * Chaves estrangeiras com ON DELETE CASCADE, restrições CHECK e NOT NULL.
@@ -1726,10 +1760,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
           server_js: "// Servidor Express Gerado com Sucesso\nconst express = require('express');\nconst app = express();\napp.use(express.json());\napp.get('/api/v1/health', (req, res) => res.json({ status: 'ok' }));\napp.listen(3000);",
           package_json: '{\n  "name": "parvus-app",\n  "version": "1.0.0",\n  "scripts": { "start": "node server.js", "dev": "node server.js" },\n  "dependencies": { "express": "^4.21.2", "cors": "^2.8.5" }\n}',
           env_example: "PORT=3000\nNODE_ENV=development",
-          readme_md: "# Projeto Parvus Enterprise\n\nExecute com `npm install && npm run dev`.",
+          readme_md: "# Projeto Parvus Enterprise\n\nExecute com `npm install && npm run dev` ou utilize `INICIAR_SISTEMA.bat`.",
           arquitetura_ascii: "[Cliente Web SPA] -> [Express API Gateway :3000] -> [Supabase PostgreSQL]"
         };
       }
+
+      // Sanitização defensiva imediata para templates
+      nodeData.server_js = sanitizeAndRepairServerJs(nodeData.server_js, { projectName: template.nome });
+      nodeData.package_json = sanitizeAndRepairPackageJson(nodeData.package_json, nodeData.server_js, template.nome);
+
       currentNode = nodeData;
 
       updateLog('> Projetando microsserviço de backend customizado...', 'done');
@@ -1900,8 +1939,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
       setTimeout(() => {
         setPhase('done');
+        setShowExecutionGuideModal(true);
         if (currentView !== 'app') {
-          showToast('🎉 Template compilado com sucesso! Clique em "GERADOR" para visualizar.', 'success');
+          showToast('🎉 Template compilado com sucesso! Baixe o pacote e rode com 1 clique.', 'success');
         } else {
           showToast('🎉 Template compilado e pronto para uso!', 'success');
         }
@@ -3051,6 +3091,17 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   <span className="sm:hidden">RODAR</span>
                 </button>
 
+                {/* 1.5. COMO RODAR LOCAL (1-CLIQUE) */}
+                <button 
+                  onClick={() => setShowExecutionGuideModal(true)}
+                  className="text-[9px] sm:text-[10px] bg-amber-400/15 border border-amber-400/60 px-2 sm:px-3 py-1.5 hover:bg-amber-400/30 hover:border-amber-400 text-amber-300 rounded-lg transition-all uppercase tracking-wider whitespace-nowrap font-black flex items-center gap-1 shadow-[0_0_12px_rgba(251,191,36,0.2)] cursor-pointer"
+                  title="Guia de execução local em 1 clique e fixação na Área de Trabalho"
+                >
+                  <Rocket size={12} /> 
+                  <span className="hidden sm:inline">COMO RODAR (1-CLIQUE)</span>
+                  <span className="sm:hidden">GUIA</span>
+                </button>
+
                 {/* 2. EXPORTAR TUDO (ZIP) */}
                 <button 
                   onClick={handleExportAllZip}
@@ -3201,21 +3252,48 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
             <div className={`flex-1 bg-[#0a0a0a] relative overflow-hidden ${isFullscreen ? '' : 'sm:p-6'}`}>
               {activeTab === 'preview' && (
-                <div className={`w-full h-full relative overflow-hidden ${isFullscreen ? '' : 'sm:bg-white/[0.02] sm:border border-white/10 sm:rounded-sm p-0'}`}>
+                <div className={`w-full h-full flex flex-col relative overflow-hidden ${isFullscreen ? '' : 'sm:bg-white/[0.02] sm:border border-white/10 sm:rounded-sm p-0'}`}>
+                  {/* Banner de Orientação para Executar Localmente em 1 Clique */}
+                  <div className="bg-[#090b12] border-b border-[#00ff88]/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 z-20 shadow-md">
+                    <div className="flex items-center gap-2 text-gray-300">
+                      <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse shrink-0"></span>
+                      <span className="text-white font-bold">Preview Ao Vivo:</span>
+                      <span className="text-gray-400 hidden sm:inline">Pronto para rodar na sua máquina com persistência local de dados e launcher 1-clique!</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setShowExecutionGuideModal(true)}
+                        className="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/50 hover:bg-amber-400/30 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Ver como rodar na sua máquina com 1 clique e criar atalho na Área de Trabalho"
+                      >
+                        <Rocket size={12} />
+                        <span>Como Rodar Local (1-Clique)</span>
+                      </button>
+                      <button
+                        onClick={handleExportAllZip}
+                        className="px-2.5 py-1 rounded-lg bg-[#00ff88]/15 border border-[#00ff88]/50 hover:bg-[#00ff88]/30 text-[#00ff88] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Baixar pacote .ZIP completo com launchers e banco de dados"
+                      >
+                        <Download size={12} />
+                        <span>Baixar Sistema (.ZIP)</span>
+                      </button>
+                    </div>
+                  </div>
+
                   {!isFullscreen && (
-                    <div className="hidden sm:flex absolute top-0 left-0 right-0 h-8 bg-[#222] border-b border-[#333] items-center px-4 gap-2 z-10">
+                    <div className="hidden sm:flex h-7 bg-[#1a1c23] border-b border-[#2a2d3a] items-center px-4 gap-2 shrink-0 z-10">
                       <div className="flex gap-1.5">
                         <div className="w-2.5 h-2.5 rounded-full bg-red-500/80"></div>
                         <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></div>
                         <div className="w-2.5 h-2.5 rounded-full bg-green-500/80"></div>
                       </div>
-                      <div className="text-[10px] text-white/50 ml-2 bg-black/20 px-2 py-0.5 rounded-sm">https://localhost:8080/preview</div>
+                      <div className="text-[10px] text-white/50 ml-2 bg-black/20 px-2 py-0.5 rounded-sm">https://localhost:3000/preview</div>
                     </div>
                   )}
                   <iframe 
                     id="previewFrame"
                     srcDoc={generatedHtml || "<html><body style='background:#f0f0f0;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'><h1 style='color:#ccc'>Projeto Vazio</h1></body></html>"}
-                    className={`w-full h-full border-none outline-none bg-white ${isFullscreen ? '' : 'sm:pt-8'}`}
+                    className="w-full flex-1 border-none outline-none bg-white"
                     title="Live Preview"
                     sandbox="allow-scripts allow-forms allow-same-origin"
                   />
@@ -3229,6 +3307,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       {[
                         { id: 'index.html', label: 'index.html', badge: 'SPA' },
                         { id: 'server.js', label: 'server.js', badge: 'NODE' },
+                        { id: 'INICIAR_SISTEMA.bat', label: 'INICIAR_SISTEMA.bat', badge: 'BAT' },
                         { id: 'schema.sql', label: 'schema.sql', badge: 'SQL' },
                         { id: 'package.json', label: 'package.json', badge: 'JSON' },
                         { id: '.env.example', label: '.env.example', badge: 'ENV' },
@@ -4339,6 +4418,14 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         onClose={() => setShowEnvConfigModal(false)}
         projectName={classification?.resumo || problemDescription || 'Automação'}
         isIot={classification?.tipo === 'HARDWARE' || classification?.tipo === 'HIBRIDO'}
+      />
+
+      {/* EXECUTION & 1-CLICK LAUNCHER GUIDE MODAL */}
+      <ExecutionGuideModal
+        isOpen={showExecutionGuideModal}
+        onClose={() => setShowExecutionGuideModal(false)}
+        onDownloadZip={handleExportAllZip}
+        projectName={classification?.resumo || problemDescription || 'Sistema Parvus'}
       />
 
       {/* VIRTUAL SANDBOX RUNNER (IN-BROWSER IDE & SIMULATOR) */}

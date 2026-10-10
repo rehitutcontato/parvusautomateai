@@ -2,6 +2,11 @@ import JSZip from 'jszip';
 import { generateDockerFiles } from './dockerGenerator';
 import { extractOrGenerateSqlSchema } from './sqlSchemaHelper';
 import { generateWokwiDiagram } from './wokwiHelper';
+import {
+  sanitizeAndRepairServerJs,
+  sanitizeAndRepairPackageJson,
+  generate1ClickLaunchers
+} from './serverSanitizer';
 
 export interface ProjectExportOptions {
   projectName?: string;
@@ -17,59 +22,108 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   const rawName = options.projectName || 'parvus-enterprise-app';
   const safeName = rawName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-');
 
-  // 1. Frontend SPA (Raiz e pastas src/ e public/)
-  if (options.generatedHtml) {
-    zip.file('index.html', options.generatedHtml);
-    const srcFolder = zip.folder('src');
-    if (srcFolder) {
-      srcFolder.file('index.html', options.generatedHtml);
+  // 1. Sanitizar e blindar o Frontend SPA (Raiz e pastas src/ e public/)
+  let processedHtml = options.generatedHtml || '';
+  if (processedHtml && !processedHtml.includes('id="parvus-persistence-bridge"')) {
+    const bridgeScript = `\n<script id="parvus-persistence-bridge">
+// PARVUS PERSISTENCE BRIDGE (Sincronização Bidirecional Local em Arquivo JSON)
+(function() {
+  if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) return;
+
+  const STORAGE_API = '/api/v1/storage';
+  const SYNC_API = '/api/v1/storage/sync';
+
+  // 1. Restaurar estado persistido do servidor ao carregar a página
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const res = await fetch(STORAGE_API);
+      if (res.ok) {
+        const data = await res.json();
+        window.__PARVUS_PERSISTED_STATE__ = data;
+
+        // Se houver dados gravados do localStorage, restaurar chaves
+        if (data && typeof data === 'object' && data.__localStorage__) {
+          Object.keys(data.__localStorage__).forEach(k => {
+            try { localStorage.setItem(k, data.__localStorage__[k]); } catch(e){}
+          });
+        }
+
+        window.dispatchEvent(new CustomEvent('parvus:persistence-loaded', { detail: data }));
+      }
+    } catch(err) {
+      console.warn('[PARVUS BRIDGE] Servidor local offline ou erro ao restaurar:', err);
     }
-    const publicFolder = zip.folder('public');
-    if (publicFolder) {
-      publicFolder.file('index.html', options.generatedHtml);
+  });
+
+  // 2. Interceptar localStorage para auto-sincronizar alterações com database.json
+  let syncTimeout = null;
+  function scheduleSync() {
+    clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(() => {
+      try {
+        const localData = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k) localData[k] = localStorage.getItem(k);
+        }
+        fetch(SYNC_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ __localStorage__: localData })
+        }).catch(() => {});
+      } catch(e) {}
+    }, 500);
+  }
+
+  try {
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(k, v) {
+      origSetItem(k, v);
+      scheduleSync();
+    };
+
+    const origRemoveItem = localStorage.removeItem.bind(localStorage);
+    localStorage.removeItem = function(k) {
+      origRemoveItem(k);
+      scheduleSync();
+    };
+
+    const origClear = localStorage.clear.bind(localStorage);
+    localStorage.clear = function() {
+      origClear();
+      scheduleSync();
+    };
+  } catch(e) {}
+})();
+</script>\n`;
+    if (processedHtml.includes('</body>')) {
+      processedHtml = processedHtml.replace('</body>', `${bridgeScript}</body>`);
+    } else {
+      processedHtml += bridgeScript;
     }
   }
 
-  // 2. Backend Node.js (Raiz e pasta server/)
-  const defaultPackageJson = JSON.stringify({
-    name: safeName,
-    version: "1.0.0",
-    description: "Sistema gerado com Parvus Automate Enterprise para produção",
-    main: "server.js",
-    scripts: {
-      "start": "node server.js",
-      "dev": "node server.js",
-      "test": "node -e \"console.log('Testes aprovados')\""
-    },
-    dependencies: {
-      "express": "^4.21.2",
-      "cors": "^2.8.5",
-      "helmet": "^8.0.0",
-      "dotenv": "^16.4.7"
+  if (processedHtml) {
+    zip.file('index.html', processedHtml);
+    const srcFolder = zip.folder('src');
+    if (srcFolder) {
+      srcFolder.file('index.html', processedHtml);
     }
-  }, null, 2);
+    const publicFolder = zip.folder('public');
+    if (publicFolder) {
+      publicFolder.file('index.html', processedHtml);
+    }
+  }
 
-  const serverJsContent = options.generatedNode?.server_js || `
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
-
-app.get('/api/v1/health', (req, res) => {
-  res.json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString() });
-});
-
-app.listen(PORT, () => {
-  console.log(\`[PARVUS SERVER] Servidor escutando na porta \${PORT} -> http://localhost:\${PORT}\`);
-});
-`;
-
-  const packageJsonContent = options.generatedNode?.package_json || defaultPackageJson;
+  // 2. Sanitizar e blindar o Backend Node.js (Garante 100% sintaxe válida e persistência)
+  const serverJsContent = sanitizeAndRepairServerJs(options.generatedNode?.server_js, {
+    projectName: rawName
+  });
+  const packageJsonContent = sanitizeAndRepairPackageJson(
+    options.generatedNode?.package_json,
+    serverJsContent,
+    safeName
+  );
 
   zip.file('server.js', serverJsContent);
   zip.file('package.json', packageJsonContent);
@@ -80,30 +134,79 @@ app.listen(PORT, () => {
     serverFolder.file('package.json', packageJsonContent);
   }
 
-  // 3. Guia de Inicialização Rápida no VS Code
+  // 3. Launchers 1-Clique e Persistência de Dados Local (Windows, Mac/Linux e Atalho de Área de Trabalho)
+  const launchers = generate1ClickLaunchers(rawName);
+
+  zip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
+  zip.file('iniciar.sh', launchers.shLauncher);
+  zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', launchers.desktopShortcutBat);
+  zip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
+  zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
+  zip.file('data/database.json', launchers.initialDatabaseJson);
+
+  if (serverFolder) {
+    serverFolder.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
+    serverFolder.file('iniciar.sh', launchers.shLauncher);
+    serverFolder.file('data/database.json', launchers.initialDatabaseJson);
+  }
+
+  // 4. Guia de Inicialização Completo no README.md
   const readmeContent = `# ${rawName}
-> Sistema Full-Stack Gerado pelo **Parvus Automate Enterprise** (Pronto para VS Code e Apresentação de Investidores).
+> Sistema Full-Stack Gerado pelo **Parvus Automate Enterprise** com Launchers 1-Clique e Persistência Local.
 
-## 🚀 Como Executar em 1 Minuto no VS Code:
+---
 
-1. **Extraia o arquivo ZIP** em uma pasta da sua máquina.
-2. Abra a pasta no **VS Code** (\`code .\`).
-3. Abra o terminal integrado do VS Code (\`Ctrl + \`\` ou \`Terminal -> Novo Terminal\`).
-4. Execute os comandos abaixo:
+## ⚡ COMO EXECUTAR EM 1 CLIQUE (SEM PRECISAR DE TERMINAL):
+
+### No Windows:
+1. Extraia este arquivo ZIP em qualquer pasta da sua máquina.
+2. Dê dois cliques no arquivo:
+   👉 **\`INICIAR_SISTEMA.bat\`**
+3. O sistema instala tudo sozinho e abre automaticamente em:
+   **[http://localhost:3000](http://localhost:3000)**!
+
+💡 **Dica - Salvar na Área de Trabalho:**
+Dê dois cliques no arquivo **\`CRIAR_ATALHO_AREA_DE_TRABALHO.bat\`** para criar um ícone na sua Área de Trabalho e abrir o sistema com 1 clique sempre que quiser!
+
+### No Linux ou macOS:
+\`\`\`bash
+chmod +x iniciar.sh
+./iniciar.sh
+\`\`\`
+
+---
+
+## 💻 Como Executar no VS Code / Terminal:
+
+1. Abra a pasta no **VS Code** (\`code .\`).
+2. Abra o terminal integrado do VS Code (\`Ctrl + \`\` ou \`Terminal -> Novo Terminal\`).
+3. Execute:
    \`\`\`bash
    npm install
    npm run dev
    \`\`\`
-5. Acesse seu navegador em: **[http://localhost:3000](http://localhost:3000)**!
+4. Acesse seu navegador em: **[http://localhost:3000](http://localhost:3000)**!
+
+---
+
+## 📁 Persistência de Dados Local:
+Todos os registros e dados inseridos na aplicação são salvos automaticamente no arquivo:
+\`data/database.json\`
+Seus dados nunca se perdem ao fechar ou reiniciar o servidor!
 
 ---
 
 ## 📁 Estrutura de Pastas:
-- \`src/\` e \`public/\`: Frontend Single Page Application (HTML5, Tailwind CSS, Componentes Reativos).
-- \`server/\`: Backend Node.js / Express modular com rotas RESTful e controllers.
+- \`INICIAR_SISTEMA.bat\`: Launcher automático de 1 clique para Windows.
+- \`iniciar.sh\`: Launcher automático de 1 clique para Linux / macOS.
+- \`CRIAR_ATALHO_AREA_DE_TRABALHO.bat\`: Criador de atalho direto na Área de Trabalho.
+- \`COMO_EXECUTAR_LEIA_ME.txt\`: Guia simples passo a passo em português.
+- \`data/database.json\`: Banco de dados JSON local persistente.
+- \`index.html\`, \`src/\` e \`public/\`: Frontend Single Page Application (HTML5, Tailwind CSS, Componentes Reativos).
+- \`server.js\` e \`server/\`: Backend Node.js / Express modular com rotas RESTful e persistência.
 - \`schema.sql\`: Script de migração de banco de dados para PostgreSQL ou Supabase.
 - \`.env.example\`: Variáveis de ambiente documentadas.
-- \`docker-compose.yml\`: Orquestração de containers para rodar frontend, backend e PostgreSQL com um comando.
+- \`docker-compose.yml\`: Orquestração de containers com Docker.
 ${options.generatedNode?.codigo_placa ? '- `firmware/`: Código C++ para microcontroladores (ESP32/Arduino) e diagrama Wokwi `diagram.json`.' : ''}
 
 ---
@@ -119,7 +222,7 @@ docker compose up --build
     zip.file('ARQUITETURA.txt', options.generatedNode.arquitetura_ascii);
   }
 
-  // 4. SQL Schema para Supabase / PostgreSQL
+  // 5. SQL Schema para Supabase / PostgreSQL
   const sqlContent = extractOrGenerateSqlSchema({
     titulo: rawName,
     problema: options.problemDescription,
@@ -133,7 +236,7 @@ docker compose up --build
     sqlFolder.file(`${timestamp}_init_schema.sql`, sqlContent);
   }
 
-  // 5. Variáveis de Ambiente
+  // 6. Variáveis de Ambiente
   const envSecretJwt = options.envConfig?.JWT_SECRET || 'jwt_' + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
   const envSecretWebhook = options.envConfig?.WEBHOOK_SECRET || 'whsec_' + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
   const port = options.envConfig?.PORT || '3000';
@@ -161,7 +264,7 @@ WEBHOOK_SECRET=your-webhook-secret-here
   zip.file('.env', envContent);
   zip.file('.env.example', options.generatedNode?.env_example || envExample);
 
-  // 6. Dockerfile e Docker Compose
+  // 7. Dockerfile e Docker Compose
   const dockerFiles = generateDockerFiles({
     projectName: safeName,
     port: parseInt(port, 10) || 3000,
@@ -175,7 +278,7 @@ WEBHOOK_SECRET=your-webhook-secret-here
   zip.file('.dockerignore', dockerFiles.dockerignore);
   zip.file('DOCKER_GUIDE.md', dockerFiles.readmeDeploy);
 
-  // 7. Hardware & Firmware se presente
+  // 8. Hardware & Firmware se presente
   if (options.generatedNode?.codigo_placa) {
     const iotFolder = zip.folder('firmware');
     if (iotFolder) {

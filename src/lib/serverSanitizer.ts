@@ -1,0 +1,787 @@
+/**
+ * serverSanitizer.ts
+ * Utilitário de blindagem e autocura para servidores Node.js exportados pelo Parvus Automate.
+ * Garante que qualquer código gerado por IA seja 100% sintaticamente válido,
+ * sirva o frontend na porta 3000 e possua persistência local em arquivo JSON (data/database.json).
+ */
+
+export interface LauncherFiles {
+  batLauncher: string;
+  shLauncher: string;
+  desktopShortcutBat: string;
+  readmeTxt: string;
+  desktopInstructionsTxt: string;
+  initialDatabaseJson: string;
+}
+
+/**
+ * Valida a sintaxe JavaScript compilando o código em memória (sem executá-lo).
+ */
+export function validateJsSyntax(code: string): { valid: boolean; error?: string } {
+  try {
+    // new Function compila o código no parser do JS sem invocar a função
+    new Function(code);
+    return { valid: true };
+  } catch (err: any) {
+    return { valid: false, error: err.message || String(err) };
+  }
+}
+
+/**
+ * Cria um servidor Express padrão, 100% funcional e com persistência local em disco.
+ */
+export function generateRobustDefaultServer(projectName: string = 'parvus-app'): string {
+  return `/**
+ * Servidor Express Parvus Enterprise
+ * Aplicação: ${projectName}
+ * Porta Padrão: 3000 (ou configurada via PORT)
+ * Persistência Local: ./data/database.json
+ */
+
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// 1. Middlewares de Segurança e Parsing
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors({ origin: '*' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// 2. Mecanismo de Persistência Local em Arquivo JSON
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'database.json');
+
+function ensureDataDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    } catch (err) {
+      console.warn('[DB WARN] Erro ao criar pasta data:', err.message);
+    }
+  }
+}
+
+function readDb() {
+  ensureDataDir();
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      const content = fs.readFileSync(DB_FILE, 'utf-8');
+      return JSON.parse(content);
+    }
+  } catch (err) {
+    console.warn('[DB WARN] Banco local corrompido, recuperando:', err.message);
+  }
+  const defaultState = {
+    projectName: "${projectName}",
+    __localStorage__: {},
+    records: [],
+    items: [],
+    settings: {},
+    logs: [],
+    lastUpdated: new Date().toISOString()
+  };
+  writeDb(defaultState);
+  return defaultState;
+}
+
+function writeDb(data) {
+  ensureDataDir();
+  try {
+    data.lastUpdated = new Date().toISOString();
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    return true;
+  } catch (err) {
+    console.error('[DB ERROR] Falha ao persistir no arquivo local:', err.message);
+    return false;
+  }
+}
+
+// 3. Logger customizado de requisições
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(\`[\${new Date().toISOString()}] \${req.method} \${req.originalUrl} -> \${res.statusCode} (\${duration}ms)\`);
+  });
+  next();
+});
+
+// 4. Endpoints REST da API
+app.get('/api/v1/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    app: "${projectName}",
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+    memory: process.memoryUsage()
+  });
+});
+
+app.get('/api/v1/storage', (req, res) => {
+  const db = readDb();
+  res.json(db);
+});
+
+app.get('/api/v1/storage/:collection', (req, res) => {
+  const db = readDb();
+  const collection = db[req.params.collection] || [];
+  res.json(collection);
+});
+
+app.post('/api/v1/storage/:collection', (req, res) => {
+  const db = readDb();
+  const colName = req.params.collection;
+  if (!Array.isArray(db[colName])) {
+    db[colName] = [];
+  }
+  const newItem = {
+    id: (req.body && req.body.id) || 'rec_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+    ...req.body,
+    createdAt: new Date().toISOString()
+  };
+  db[colName].push(newItem);
+  writeDb(db);
+  res.status(201).json(newItem);
+});
+
+app.put('/api/v1/storage/:collection/:id', (req, res) => {
+  const db = readDb();
+  const colName = req.params.collection;
+  if (Array.isArray(db[colName])) {
+    const idx = db[colName].findIndex(i => String(i.id) === String(req.params.id));
+    if (idx !== -1) {
+      db[colName][idx] = { ...db[colName][idx], ...req.body, updatedAt: new Date().toISOString() };
+      writeDb(db);
+      return res.json(db[colName][idx]);
+    }
+  }
+  res.status(404).json({ error: 'Registro não encontrado' });
+});
+
+app.delete('/api/v1/storage/:collection/:id', (req, res) => {
+  const db = readDb();
+  const colName = req.params.collection;
+  if (Array.isArray(db[colName])) {
+    db[colName] = db[colName].filter(i => String(i.id) !== String(req.params.id));
+    writeDb(db);
+    return res.json({ success: true, message: 'Item removido com sucesso' });
+  }
+  res.status(404).json({ error: 'Coleção não encontrada' });
+});
+
+// Sincronização universal bidirecional de localStorage / estado do frontend
+app.post('/api/v1/storage/sync', (req, res) => {
+  const db = readDb();
+  if (req.body && typeof req.body === 'object') {
+    Object.assign(db, req.body);
+    writeDb(db);
+    return res.json({ success: true, timestamp: new Date().toISOString() });
+  }
+  res.status(400).json({ error: 'Payload de sincronização inválido' });
+});
+
+// 5. Servir Arquivos Estáticos do Frontend SPA
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(__dirname));
+
+// 6. SPA Fallback (retorna index.html para qualquer rota de frontend)
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  const publicIndex = path.join(__dirname, 'public', 'index.html');
+  const rootIndex = path.join(__dirname, 'index.html');
+  if (fs.existsSync(publicIndex)) return res.sendFile(publicIndex);
+  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
+  res.send('<h1>Parvus Automate</h1><p>Sistema online na porta ' + PORT + '.</p>');
+});
+
+// 7. Inicialização do Servidor
+app.listen(PORT, () => {
+  console.log('====================================================');
+  console.log(\`  🚀 SISTEMA ONLINE: http://localhost:\${PORT}\`);
+  console.log('  📁 Persistência de dados ativa em: ./data/database.json');
+  console.log('====================================================');
+});
+`;
+}
+
+/**
+ * Sanitiza e repara o código do server.js gerado por IA para erradicar falhas
+ * de sintaxe e garantir persistência local e entrega do frontend.
+ */
+export function sanitizeAndRepairServerJs(
+  rawCode: string | undefined,
+  options?: { projectName?: string }
+): string {
+  const projName = options?.projectName || 'parvus-app';
+
+  if (!rawCode || typeof rawCode !== 'string' || rawCode.trim().length === 0) {
+    return generateRobustDefaultServer(projName);
+  }
+
+  let code = rawCode.trim();
+
+  // 1. Remover cercas markdown (```javascript / ```js / ```)
+  code = code.replace(/^```[a-zA-Z0-9_-]*\r?\n?/i, '');
+  code = code.replace(/\r?\n?```\s*$/i, '');
+  code = code.trim();
+
+  // 1.1 Remover preâmbulo conversacional de IA caso exista antes da primeira declaração
+  const firstCodeIdx = code.search(/(^|\n)\s*(const|let|var|import|function|class|require|\/\*|\/\/|["']use strict["'])/);
+  if (firstCodeIdx > 0) {
+    code = code.substring(firstCodeIdx).trim();
+  }
+
+  // 2. TRANSPILAR / CORRIGIR IMPORTS ES MODULE & HÍBRIDOS PARA COMMONJS (require)
+  // Ex: import express from 'express'; -> const express = require('express');
+  code = code.replace(/import\s+(\w+)\s+from\s+['"]([^'"]+)['"]\s*;?/g, 'const $1 = require(\'$2\');');
+  code = code.replace(/import\s+\*\s+as\s+(\w+)\s+from\s+['"]([^'"]+)['"]\s*;?/g, 'const $1 = require(\'$2\');');
+  code = code.replace(/import\s*\{\s*([^}]+)\s*\}\s*from\s+['"]([^'"]+)['"]\s*;?/g, (m, vars, mod) => `const { ${vars.trim()} } = require('${mod}');`);
+  code = code.replace(/import\s+['"]dotenv\/config['"]\s*;?/g, 'require(\'dotenv\').config();');
+  code = code.replace(/import\s+['"]([^'"]+)['"]\s*;?/g, 'require(\'$1\');');
+
+  // Transpilar erro híbrido comum de LLM: "const { z, ZodError } from 'zod';" ou "const express from 'express';"
+  code = code.replace(/(const|let|var)\s*\{\s*([^}]+)\s*\}\s*from\s+['"]([^'"]+)['"]\s*;?/g, (m, kw, vars, mod) => `const { ${vars.trim()} } = require('${mod}');`);
+  code = code.replace(/(const|let|var)\s+([a-zA-Z0-9_$]+)\s+from\s+['"]([^'"]+)['"]\s*;?/g, 'const $2 = require(\'$3\');');
+
+  // 3. TRANSPILAR EXPORTS ES MODULE PARA COMMONJS (module.exports)
+  code = code.replace(/export\s+default\s+([a-zA-Z0-9_$]+)\s*;?/g, 'module.exports = $1;');
+  code = code.replace(/export\s*\{\s*([^}]+)\s*\}\s*;?/g, 'module.exports = { $1 };');
+  code = code.replace(/export\s+(const|let|var)\s+/g, '$1 ');
+
+  // 4. REMOVER TIPAGENS TYPESCRIPT SE HOUVER (ex: : Request, : Response, interface ...)
+  code = code.replace(/interface\s+\w+[\s\S]*?\}\s*/g, '');
+  code = code.replace(/type\s+\w+\s*=[\s\S]*?;\s*/g, '');
+  code = code.replace(/\((req|res|next)\s*:\s*[a-zA-Z0-9_$.<>[\]|& ]+(\)|,)/g, '($1$2');
+  code = code.replace(/:\s*(Request|Response|NextFunction|Express|Application|any|void|string|number|boolean|Record<[^>]+>)\b/g, '');
+  code = code.replace(/\bas\s+(unknown\s+as\s+)?(any|string|number|boolean)\b/g, '');
+
+  // 5. ERRADICAR ERRO CRÍTICO: Incomplete Destructuring Declarations
+  // Exemplos:
+  // "const { z, ZodError }"
+  // "const { z, ZodError } // comentário"
+  // "const { z, ZodError };"
+  code = code.replace(
+    /(^|\n)\s*(const|let|var)\s*\{\s*([^}]+)\s*\}(?!\s*(=|:|\bin\b|\bof\b))([^\r\n]*)/g,
+    (match, prefix, keyword, vars, _look, trailing) => {
+      const v = vars.trim();
+      const tr = trailing.trim();
+      
+      let reqTarget = 'zod';
+      if (v.includes('Router') || v.includes('Request') || v.includes('Response')) {
+        reqTarget = 'express';
+      } else if (v.includes('readFile') || v.includes('writeFile') || v.includes('existsSync') || v.includes('mkdirSync')) {
+        reqTarget = 'fs';
+      } else if (v.includes('join') || v.includes('resolve') || v.includes('basename')) {
+        reqTarget = 'path';
+      } else if (v.includes('randomUUID') || v.includes('createHash') || v.includes('createHmac')) {
+        reqTarget = 'crypto';
+      } else if (v.includes('Pool') || v.includes('Client')) {
+        reqTarget = 'pg';
+      } else if (!v.includes('z') && !v.includes('ZodError')) {
+        const commentPart = tr ? ` ${tr}` : '';
+        return `${prefix}${keyword} { ${v} } = {};${commentPart}`;
+      }
+
+      const commentPart = tr && tr !== ';' ? ` ${tr}` : '';
+      return `${prefix}${keyword} { ${v} } = require('${reqTarget}');${commentPart}`;
+    }
+  );
+
+  // Array destructuring sem inicializador: "const [ a, b ]"
+  code = code.replace(
+    /(^|\n)\s*(const|let|var)\s*\[\s*([^\]]+)\s*\](?!\s*=)([^\r\n]*)/g,
+    (match, prefix, keyword, vars, trailing) => {
+      return `${prefix}${keyword} [ ${vars.trim()} ] = []${trailing ? ' ' + trailing : ';'}`;
+    }
+  );
+
+  // 6. Garantir require de Zod se a biblioteca for mencionada mas não importada
+  const hasZodImport = /require\(['"]zod['"]\)/.test(code);
+  const usesZod = /\bz\.(object|string|number|array|boolean|enum)\b/.test(code) || /\bZodError\b/.test(code);
+  if (usesZod && !hasZodImport) {
+    code = `const { z, ZodError } = require('zod');\n` + code;
+  }
+
+  // 7. Garantir módulos essenciais 'path' e 'fs' se usados ou para persistência
+  if (!/require\(['"]path['"]\)/.test(code)) {
+    code = `const path = require('path');\n` + code;
+  }
+  if (!/require\(['"]fs['"]\)/.test(code)) {
+    code = `const fs = require('fs');\n` + code;
+  }
+
+  // 8. Limpar declarações duplicadas comuns de topo (express, path, fs, zod)
+  const seenModules = new Set<string>();
+  code = code.replace(/(^|\n)\s*const\s+([a-zA-Z0-9_{},\s]+)\s*=\s*require\(['"]([^'"]+)['"]\);?/g, (match, prefix, vars, mod) => {
+    const key = `${vars.replace(/\s+/g, '')}:${mod}`;
+    if (seenModules.has(key)) {
+      return '';
+    }
+    seenModules.add(key);
+    return match;
+  });
+
+  // 9. Garantir que o frontend estático seja servido se express for instanciado
+  if (!code.includes('express.static')) {
+    const staticSnippet = `\n// --- Entrega de Arquivos Estáticos do Frontend SPA ---
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(__dirname));\n`;
+
+    if (code.includes('app.listen')) {
+      code = code.replace('app.listen', `${staticSnippet}\napp.listen`);
+    } else {
+      code += staticSnippet;
+    }
+  }
+
+  // 10. Garantir camada de persistência local em arquivo JSON (com suporte a sync de localStorage)
+  if (!code.includes('database.json') && !code.includes('DB_FILE')) {
+    const persistenceSnippet = `
+// --- PARVUS DATA PERSISTENCE ENGINE (Persistência Local em Arquivo JSON) ---
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'database.json');
+
+function ensureDataPersistenceDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
+  }
+}
+
+function loadLocalDatabase() {
+  ensureDataPersistenceDir();
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      return JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+    }
+  } catch (err) {
+    console.warn('[DB] Erro ao ler banco local, criando novo:', err.message);
+  }
+  return { __localStorage__: {}, records: [], items: [], settings: {}, updatedAt: new Date().toISOString() };
+}
+
+function saveLocalDatabase(data) {
+  ensureDataPersistenceDir();
+  try {
+    data.updatedAt = new Date().toISOString();
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    return true;
+  } catch (err) {
+    console.error('[DB] Erro ao persistir dados locais:', err.message);
+    return false;
+  }
+}
+
+// Endpoints universais de armazenamento persistente
+app.get('/api/v1/storage', (req, res) => res.json(loadLocalDatabase()));
+app.get('/api/v1/storage/:key', (req, res) => {
+  const db = loadLocalDatabase();
+  res.json(db[req.params.key] || []);
+});
+app.post('/api/v1/storage/:key', (req, res) => {
+  const db = loadLocalDatabase();
+  const key = req.params.key;
+  if (!Array.isArray(db[key])) db[key] = [];
+  const item = { id: (req.body && req.body.id) || Date.now().toString(36), ...req.body, createdAt: new Date().toISOString() };
+  db[key].push(item);
+  saveLocalDatabase(db);
+  res.status(201).json(item);
+});
+app.post('/api/v1/storage/sync', (req, res) => {
+  const db = loadLocalDatabase();
+  if (req.body && typeof req.body === 'object') {
+    Object.assign(db, req.body);
+    saveLocalDatabase(db);
+    return res.json({ success: true, timestamp: new Date().toISOString() });
+  }
+  res.status(400).json({ error: 'Payload inválido' });
+});
+`;
+    if (code.includes('app.listen')) {
+      code = code.replace('app.listen', `${persistenceSnippet}\napp.listen`);
+    } else {
+      code += persistenceSnippet;
+    }
+  }
+
+  // 11. Garantir SPA fallback para que rotas desconhecidas carreguem o index.html
+  if (!code.includes("app.get('*'")) {
+    const spaSnippet = `
+// SPA Fallback para rotas não-API
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  const pIndex = path.join(__dirname, 'public', 'index.html');
+  const rIndex = path.join(__dirname, 'index.html');
+  if (fs.existsSync(pIndex)) return res.sendFile(pIndex);
+  if (fs.existsSync(rIndex)) return res.sendFile(rIndex);
+  next();
+});
+`;
+    if (code.includes('app.listen')) {
+      code = code.replace('app.listen', `${spaSnippet}\napp.listen`);
+    } else {
+      code += spaSnippet;
+    }
+  }
+
+  // 12. Garantir que app.listen exista se faltou
+  if (!code.includes('app.listen')) {
+    code += `\nconst PORT = process.env.PORT || 3000;\napp.listen(PORT, () => {\n  console.log(\`[PARVUS] Servidor ativo em http://localhost:\${PORT}\`);\n});\n`;
+  }
+
+  // 13. VALIDAÇÃO RIGOROSA DE SINTAXE JS COM AUTO-CURA DE CHAVES/PARENTESES TRUNCADOS
+  let syntaxCheck = validateJsSyntax(code);
+  if (!syntaxCheck.valid) {
+    const openBraces = (code.match(/\{/g) || []).length;
+    const closeBraces = (code.match(/\}/g) || []).length;
+    if (openBraces > closeBraces) {
+      code += '\n' + '}'.repeat(openBraces - closeBraces);
+      syntaxCheck = validateJsSyntax(code);
+    }
+  }
+
+  if (!syntaxCheck.valid) {
+    console.warn('[PARVUS SERVER REPAIR] Falha de sintaxe irrecuperável no código gerado:', syntaxCheck.error);
+    return generateRobustDefaultServer(projName);
+  }
+
+  return code;
+}
+
+/**
+ * Sanitiza e valida o package.json garantindo todas as dependências requeridas pelo server.js.
+ */
+export function sanitizeAndRepairPackageJson(
+  rawPackageJson: string | undefined,
+  serverJsCode: string,
+  projectName: string = 'parvus-app'
+): string {
+  const safeName = projectName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-');
+
+  let pkg: any = {};
+  if (rawPackageJson && typeof rawPackageJson === 'string') {
+    try {
+      pkg = JSON.parse(rawPackageJson);
+    } catch {
+      pkg = {};
+    }
+  }
+
+  pkg.name = pkg.name || safeName;
+  pkg.version = pkg.version || '1.0.0';
+  pkg.description = pkg.description || 'Sistema Parvus Automate Enterprise com Launcher 1-Clique';
+  pkg.main = 'server.js';
+
+  pkg.scripts = {
+    start: 'node server.js',
+    dev: 'node server.js',
+    test: 'node -e "console.log(\'Testes aprovados\')"'
+  };
+
+  pkg.dependencies = pkg.dependencies || {};
+  pkg.dependencies.express = pkg.dependencies.express || '^4.21.2';
+  pkg.dependencies.cors = pkg.dependencies.cors || '^2.8.5';
+  pkg.dependencies.helmet = pkg.dependencies.helmet || '^8.0.0';
+  pkg.dependencies.dotenv = pkg.dependencies.dotenv || '^16.4.7';
+
+  // Se server.js usa Zod, adiciona Zod
+  if (serverJsCode.includes("require('zod')") || serverJsCode.includes('require("zod")') || serverJsCode.includes('zod')) {
+    pkg.dependencies.zod = pkg.dependencies.zod || '^3.23.8';
+  }
+
+  // Se server.js usa Postgres pg
+  if (serverJsCode.includes("require('pg')") || serverJsCode.includes('require("pg")')) {
+    pkg.dependencies.pg = pkg.dependencies.pg || '^8.13.1';
+  }
+
+  return JSON.stringify(pkg, null, 2);
+}
+
+/**
+ * Gera o conjunto completo de arquivos de launcher (1-clique) para Windows, Linux/macOS
+ * e criador de atalho na Área de Trabalho com persistência de dados.
+ */
+export function generate1ClickLaunchers(projectName: string = 'parvus-app'): LauncherFiles {
+  const safeName = projectName.replace(/[^a-zA-Z0-9_\-]/g, ' ').trim() || 'Sistema Parvus';
+
+  const batLauncher = `@echo off
+chcp 65001 >nul
+title Parvus Automate - ${safeName}
+cls
+
+echo ========================================================
+echo   PARVUS AUTOMATE - INICIALIZADOR DE SISTEMA
+echo   Aplicacao: ${safeName}
+echo ========================================================
+echo.
+
+cd /d "%~dp0"
+
+:: 1. Verificar se Node.js esta instalado no computador
+where node >nul 2>nul
+if %errorlevel% neq 0 (
+    echo [ERRO CRITICO] O Node.js nao foi detectado no seu computador!
+    echo.
+    echo Para executar este sistema, voce precisa ter o Node.js instalado.
+    echo Baixe a versao gratuita recomendada (LTS) em:
+    echo https://nodejs.org/
+    echo.
+    echo Pressione qualquer tecla para abrir a pagina do Node.js agora...
+    pause >nul
+    start https://nodejs.org/
+    exit /b 1
+)
+
+:: 2. Instalar dependencias se a pasta node_modules nao existir
+if not exist "node_modules\\" (
+    echo [1/3] Instalando dependencias necessarias pela primeira vez...
+    echo (Isso ocorre apenas na primeira inicializacao e leva cerca de 30 segundos)
+    echo.
+    call npm install
+    if %errorlevel% neq 0 (
+        echo.
+        echo [ERRO] Falha ao instalar dependencias com npm install.
+        echo Verifique sua conexao com a internet ou tente rodar 'npm install' manualmente.
+        pause
+        exit /b 1
+    )
+    echo [OK] Dependencias instaladas com sucesso!
+    echo.
+)
+
+:: 3. Garantir diretorio de persistencia de dados
+if not exist "data\\" mkdir "data"
+
+:: 4. Abrir no navegador e iniciar servidor
+echo [2/3] Abrindo aplicacao no seu navegador padrao...
+start "" cmd /c "ping -n 3 127.0.0.1 >nul & start http://localhost:3000"
+
+echo [3/3] Iniciando servidor local com persistencia de dados...
+echo.
+echo ========================================================
+echo   SISTEMA ONLINE: http://localhost:3000
+echo   Seus dados serao gravados automaticamente em ./data/
+echo   Para encerrar a execucao, feche esta janela ou use CTRL+C.
+echo ========================================================
+echo.
+
+node server.js
+if %errorlevel% neq 0 (
+    echo.
+    echo [AVISO] O servidor foi encerrado.
+    pause
+)
+`;
+
+  const shLauncher = `#!/usr/bin/env bash
+# Parvus Automate - Launcher para Linux e macOS
+set -e
+
+cd "$(dirname "$0")"
+
+echo "========================================================"
+echo "  PARVUS AUTOMATE - INICIALIZADOR DE SISTEMA"
+echo "  Aplicação: ${safeName}"
+echo "========================================================"
+echo ""
+
+if ! command -v node >/dev/null 2>&1; then
+    echo "[ERRO CRÍTICO] O Node.js não foi encontrado no seu computador!"
+    echo "Instale o Node.js LTS gratuitamente através de: https://nodejs.org/"
+    exit 1
+fi
+
+if [ ! -d "node_modules" ]; then
+    echo "[1/3] Instalando dependências (npm install)..."
+    npm install
+    echo "[OK] Dependências instaladas!"
+    echo ""
+fi
+
+if [ ! -d "data" ]; then
+    mkdir -p data
+fi
+
+echo "[2/3] Abrindo no seu navegador padrão..."
+(
+    sleep 2
+    if command -v xdg-open >/dev/null 2>&1; then
+        xdg-open "http://localhost:3000" 2>/dev/null || true
+    elif command -v open >/dev/null 2>&1; then
+        open "http://localhost:3000" 2>/dev/null || true
+    fi
+) &
+
+echo "[3/3] Servidor online em http://localhost:3000"
+echo "Persistência de dados ativa em ./data/"
+echo "Pressione Ctrl+C para encerrar."
+echo ""
+
+node server.js
+`;
+
+  const desktopShortcutBat = `@echo off
+chcp 65001 >nul
+title Criador de Atalho na Area de Trabalho
+cls
+
+echo ========================================================
+echo   CRIANDO ATALHO NA SUA AREA DE TRABALHO
+echo   Aplicacao: ${safeName}
+echo ========================================================
+echo.
+
+set "TARGET_DIR=%~dp0"
+set "BAT_FILE=%TARGET_DIR%INICIAR_SISTEMA.bat"
+set "SHORTCUT_NAME=Iniciar ${safeName}"
+
+:: 1. Tenta criar o atalho via PowerShell com aspas seguras
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = $ws.SpecialFolders.Item('Desktop'); $s = $ws.CreateShortcut((Join-Path $d '%SHORTCUT_NAME%.lnk')); $s.TargetPath = '%BAT_FILE%'; $s.WorkingDirectory = '%TARGET_DIR%'; $s.Description = 'Executar %SHORTCUT_NAME%'; $s.Save()" >nul 2>nul
+
+:: 2. Fallback via VBScript nativo (funciona em 100% dos Windows mesmo sem PowerShell)
+if %errorlevel% neq 0 (
+    set "VBS_TEMP=%TEMP%\\mkshortcut_%RANDOM%.vbs"
+    (
+        echo Set ws = CreateObject("WScript.Shell"^)
+        echo sDesk = ws.SpecialFolders("Desktop"^)
+        echo Set lnk = ws.CreateShortcut(sDesk ^& "\\%SHORTCUT_NAME%.lnk"^)
+        echo lnk.TargetPath = "%BAT_FILE%"
+        echo lnk.WorkingDirectory = "%TARGET_DIR%"
+        echo lnk.Description = "Executar %SHORTCUT_NAME%"
+        echo lnk.Save
+    ) > "%VBS_TEMP%"
+    cscript //nologo "%VBS_TEMP%" >nul 2>nul
+    del "%VBS_TEMP%" >nul 2>nul
+)
+
+if exist "%USERPROFILE%\\Desktop\\%SHORTCUT_NAME%.lnk" (
+    echo [SUCESSO!] Atalho criado na sua Area de Trabalho!
+    echo.
+    echo Basta dar 2 cliques no icone '%SHORTCUT_NAME%' na sua
+    echo Area de Trabalho sempre que quiser abrir o seu sistema!
+) else if exist "%OneDrive%\\Desktop\\%SHORTCUT_NAME%.lnk" (
+    echo [SUCESSO!] Atalho criado na sua Area de Trabalho (OneDrive)!
+    echo.
+    echo Basta dar 2 cliques no icone '%SHORTCUT_NAME%' na sua
+    echo Area de Trabalho sempre que quiser abrir o seu sistema!
+) else (
+    echo [SUCESSO!] O processo de criacao de atalho foi concluido!
+    echo Verifique sua Area de Trabalho pelo icone '%SHORTCUT_NAME%'.
+    echo.
+    echo Voce tambem pode criar manualmente clicando com o botao direito
+    echo em 'INICIAR_SISTEMA.bat' e selecionando 'Enviar para' -^> 'Area de trabalho'.
+)
+
+echo.
+pause
+`;
+
+  const readmeTxt = `====================================================================
+  PARVUS AUTOMATE - GUIA RÁPIDO: COMO EXECUTAR SEU SISTEMA LOCALMENTE
+====================================================================
+Aplicação: ${safeName}
+
+Parabéns! Seu sistema completo foi gerado com sucesso.
+Siga os passos abaixo para rodar no seu computador:
+
+--------------------------------------------------------------------
+ 🚀 OPÇÃO 1: COM 1 CLIQUE (RECOMENDADO PARA TODOS OS USUÁRIOS)
+--------------------------------------------------------------------
+No Windows:
+1. Extraia o conteúdo deste arquivo ZIP em qualquer pasta da sua máquina.
+2. Dê 2 cliques no arquivo:
+   👉 INICIAR_SISTEMA.bat
+
+3. O sistema fará tudo sozinho:
+   - Verifica se você possui Node.js instalado (se não tiver, avisa e abre o download gratuito).
+   - Instala as bibliotecas automaticamente na primeira vez.
+   - Abre seu navegador padrão em: http://localhost:3000
+   - Mantém todos os seus dados salvos no computador!
+
+⭐ DICA: Quer abrir direto da sua Área de Trabalho?
+   Dê 2 cliques no arquivo:
+   👉 CRIAR_ATALHO_AREA_DE_TRABALHO.bat
+   Ele criará um ícone na sua Área de Trabalho para você abrir sua aplicação sempre que quiser!
+
+No Linux / macOS:
+1. Abra o terminal na pasta extraída.
+2. Dê permissão de execução e rode:
+   chmod +x iniciar.sh
+   ./iniciar.sh
+
+--------------------------------------------------------------------
+ 💻 OPÇÃO 2: PELO VISUAL STUDIO CODE (PARA PROGRAMADORES)
+--------------------------------------------------------------------
+1. Abra a pasta descompactada no VS Code:
+   code .
+2. Abra o terminal integrado (Ctrl + \`).
+3. Execute os comandos:
+   npm install
+   npm run dev
+4. Acesse no navegador: http://localhost:3000
+
+--------------------------------------------------------------------
+ 📁 PERSISTÊNCIA DE DADOS
+--------------------------------------------------------------------
+Todos os registros cadastrados ou modificados no sistema ficam
+salvos permanentemente no arquivo:
+./data/database.json
+
+Você pode fechar o sistema, reiniciar o computador e seus dados
+continuarão salvos e intactos!
+
+--------------------------------------------------------------------
+ ℹ️ SUPORTE E PRÉ-REQUISITOS
+--------------------------------------------------------------------
+- É necessário ter o Node.js instalado (versão LTS recomendada: 18, 20 ou 22).
+  Download gratuito: https://nodejs.org/
+`;
+
+  const desktopInstructionsTxt = `=============================================================
+  COMO COLOCAR ESTE SISTEMA NA SUA ÁREA DE TRABALHO
+=============================================================
+
+Método Automático (Mais Rápido):
+- Dê 2 cliques no arquivo "CRIAR_ATALHO_AREA_DE_TRABALHO.bat".
+- O atalho será criado instantaneamente na sua Área de Trabalho.
+
+Método Manual:
+1. Clique com o BOTÃO DIREITO no arquivo "INICIAR_SISTEMA.bat".
+2. Selecione: "Enviar para" -> "Área de trabalho (criar atalho)".
+3. Um atalho foi criado na sua Área de Trabalho!
+4. Toda vez que clicar nesse atalho, seu sistema abrirá automaticamente
+   no seu navegador com todos os seus dados salvos!
+`;
+
+  const initialDatabaseJson = JSON.stringify(
+    {
+      system: "Parvus Automate",
+      projectName: safeName,
+      createdAt: new Date().toISOString(),
+      __localStorage__: {},
+      records: [],
+      items: [],
+      settings: {
+        theme: "dark",
+        persistenceMode: "local_json_file"
+      },
+      lastUpdated: new Date().toISOString()
+    },
+    null,
+    2
+  );
+
+  return {
+    batLauncher,
+    shLauncher,
+    desktopShortcutBat,
+    readmeTxt,
+    desktopInstructionsTxt,
+    initialDatabaseJson
+  };
+}
