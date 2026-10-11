@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { detectDeviceCategory, formatSafeTimestamp } from '../../lib/iotRepairHelper';
+import { DigitalTwinSimulator } from './DigitalTwinSimulator';
 
 interface IotSoftwareProps {
   onNavigateToMonitor?: () => void;
@@ -32,18 +33,18 @@ export function IotSoftware({
   onDispatchTelemetry,
   currentHardwareProject
 }: IotSoftwareProps) {
-  const [activeTab, setActiveTab] = useState<'wizard' | 'rules' | 'api' | 'telemetry-stream'>('wizard');
+  const [activeTab, setActiveTab] = useState<'digital-twin' | 'wizard' | 'rules' | 'api' | 'telemetry-stream'>('digital-twin');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Wizard States
   const [wizardStep, setWizardStep] = useState(1);
-  const [tenantName, setTenantName] = useState('enterprise-corp');
-  const [deviceId, setDeviceId] = useState(() => 'esp32_node_' + Math.random().toString(36).substring(2, 7));
-  const [apiKey, setApiKey] = useState(() => 'pk_live_' + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2));
-  const [authToken, setAuthToken] = useState(() => 'jwt_' + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2));
+  const [tenantName, setTenantName] = useState('local');
+  const [deviceId, setDeviceId] = useState(() => 'esp32_device_01');
+  const [apiKey, setApiKey] = useState(() => 'parvus_local_key_' + Math.random().toString(36).substring(2, 10));
+  const [authToken, setAuthToken] = useState(() => 'parvus_device_token');
   const [wifiSsid, setWifiSsid] = useState('MinhaRede_WiFi');
   const [wifiPassword, setWifiPassword] = useState('senha1234');
-  const [brokerHost, setBrokerHost] = useState('broker.parvusautomate.com');
+  const [brokerHost, setBrokerHost] = useState('127.0.0.1');
   const [brokerPort, setBrokerPort] = useState(1883);
 
   const isScale = detectDeviceCategory(currentHardwareProject) === 'scale';
@@ -87,7 +88,7 @@ export function IotSoftware({
           conditionOperator: '>',
           conditionValue: 5000,
           actionType: 'MQTT_COMMAND',
-          actionTarget: `parvus/${tenantName}/${deviceId}/commands {"alarme": true}`,
+          actionTarget: `parvus/devices/${deviceId}/commands {"alarme": true}`,
           active: true,
           lastTriggered: 'Nunca'
         },
@@ -123,7 +124,7 @@ export function IotSoftware({
         conditionOperator: '>',
         conditionValue: 30,
         actionType: 'MQTT_COMMAND',
-        actionTarget: `parvus/${tenantName}/${deviceId}/commands {"rele_1": true}`,
+        actionTarget: `parvus/devices/${deviceId}/commands {"rele_1": true}`,
         active: true,
         lastTriggered: '10 min atrás'
       },
@@ -172,7 +173,7 @@ export function IotSoftware({
           conditionOperator: '>',
           conditionValue: 5000,
           actionType: 'MQTT_COMMAND',
-          actionTarget: `parvus/${tenantName}/${deviceId}/commands {"alarme": true}`,
+          actionTarget: `parvus/devices/${deviceId}/commands {"alarme": true}`,
           active: true,
           lastTriggered: 'Nunca'
         },
@@ -208,9 +209,9 @@ export function IotSoftware({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const topicTelemetry = `parvus/${tenantName}/${deviceId}/telemetry`;
-  const topicCommands = `parvus/${tenantName}/${deviceId}/commands`;
-  const endpointHttp = `https://api.parvusautomate.com/api/v1/iot/telemetry`;
+  const topicTelemetry = `parvus/devices/${deviceId}/telemetry`;
+  const topicCommands = `parvus/devices/${deviceId}/commands`;
+  const endpointHttp = `http://localhost:3000/api/v1/telemetry`;
 
   // Dynamic Firmware Snippet generated for user
   const firmwareSnippet = `// ========================================================
@@ -334,14 +335,14 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-extrabold text-white text-base sm:text-lg tracking-tight font-display">
-                IoT Software <span className="text-[#00d4ff]">Cloud Brain</span>
+                Gêmeo Digital & <span className="text-[#00d4ff]">Simulador Comportamental</span>
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30">
-                GATEWAY & AUTOMAÇÃO
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30">
+                ZERO LOCK-IN
               </span>
             </div>
             <p className="text-xs text-gray-400">
-              Camada de software em nuvem para orquestração, ingestão de telemetria, webhooks e amarrações com o IoT Monitor
+              Espelho virtual do hardware para validar lógica, histerese e atuadores antes da montagem física na bancada.
             </p>
           </div>
         </div>
@@ -350,13 +351,13 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
         <div className="flex items-center gap-3 bg-white/[0.03] border border-white/10 px-3 py-1.5 rounded-xl font-mono text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></div>
-            <span className="text-gray-400 text-[11px]">Broker MQTT:</span>
-            <span className="text-white font-bold">ONLINE</span>
+            <span className="text-gray-400 text-[11px]">Broker Mosquitto:</span>
+            <span className="text-white font-bold">127.0.0.1:1883</span>
           </div>
           <div className="w-px h-4 bg-white/10"></div>
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-400 text-[11px]">Tenant:</span>
-            <span className="text-[#00d4ff] font-bold">{tenantName}</span>
+            <span className="text-gray-400 text-[11px]">Infraestrutura:</span>
+            <span className="text-[#00d4ff] font-bold">100% PRÓPRIA</span>
           </div>
         </div>
       </div>
@@ -364,10 +365,11 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
       {/* Navigation Sub-Tabs */}
       <div className="flex items-center border-b border-white/10 bg-[#090a0f] px-4 sm:px-6 shrink-0 overflow-x-auto no-scrollbar">
         {[
-          { id: 'wizard', label: 'Wizard Assistente de Configuração', icon: Zap },
-          { id: 'rules', label: 'Motor de Regras de Automação', icon: Sliders },
-          { id: 'api', label: 'Endpoints HTTP & MQTT Topics', icon: Webhook },
-          { id: 'telemetry-stream', label: 'Console de Ingestão em Nuvem', icon: Terminal }
+          { id: 'digital-twin', label: 'Gêmeo Digital & Simulador Físico', icon: Cpu },
+          { id: 'rules', label: 'Motor de Regras de Automação & FSM', icon: Sliders },
+          { id: 'wizard', label: 'Infraestrutura Própria & Assistente', icon: Zap },
+          { id: 'api', label: 'Contrato de APIs REST & MQTT', icon: Webhook },
+          { id: 'telemetry-stream', label: 'Console de Ingestão de Dados', icon: Terminal }
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -390,6 +392,16 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
 
       {/* Content Area */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#07080c]">
+        {/* TAB 0: DIGITAL TWIN INTERACTIVE SIMULATOR */}
+        {activeTab === 'digital-twin' && (
+          <div className="max-w-6xl mx-auto">
+            <DigitalTwinSimulator 
+              project={currentHardwareProject} 
+              onDispatchTelemetry={onDispatchTelemetry} 
+            />
+          </div>
+        )}
+
         {/* TAB 1: WIZARD ASSISTENTE */}
         {activeTab === 'wizard' && (
           <div className="max-w-5xl mx-auto space-y-6">
@@ -441,12 +453,13 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-300 mb-1.5 uppercase font-mono">
-                      Tenant / Organização Empresarial
+                      Host do Broker MQTT Local (Zero Lock-In)
                     </label>
                     <input
                       type="text"
-                      value={tenantName}
-                      onChange={e => setTenantName(e.target.value)}
+                      value={brokerHost}
+                      onChange={e => setBrokerHost(e.target.value)}
+                      placeholder="127.0.0.1 ou IP local"
                       className="w-full bg-[#12141c] border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-mono focus:border-[#00d4ff] outline-none"
                     />
                   </div>

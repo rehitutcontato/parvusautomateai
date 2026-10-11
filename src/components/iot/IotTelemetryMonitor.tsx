@@ -420,8 +420,8 @@ export function IotTelemetryMonitor({
               onClick={onNavigateToSoftware}
               className="px-3 py-1.5 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/30 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <Cloud size={14} />
-              IoT Software
+              <Cpu size={14} />
+              Gêmeo Digital (Digital Twin)
             </button>
           )}
 

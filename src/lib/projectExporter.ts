@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { generateDockerFiles } from './dockerGenerator';
 import { extractOrGenerateSqlSchema } from './sqlSchemaHelper';
 import { generateWokwiDiagram } from './wokwiHelper';
+import { injectIotPackageToZip } from './iotPackageExporter';
 import {
   sanitizeAndRepairServerJs,
   sanitizeAndRepairPackageJson,
@@ -278,42 +279,29 @@ WEBHOOK_SECRET=your-webhook-secret-here
   zip.file('.dockerignore', dockerFiles.dockerignore);
   zip.file('DOCKER_GUIDE.md', dockerFiles.readmeDeploy);
 
-  // 8. Hardware & Firmware se presente
-  if (options.generatedNode?.codigo_placa) {
-    const iotFolder = zip.folder('firmware');
-    if (iotFolder) {
-      iotFolder.file('main.cpp', options.generatedNode.codigo_placa);
-      iotFolder.file('sketch.ino', options.generatedNode.codigo_placa);
-      if (options.generatedNode.pdf_pecas) {
-        iotFolder.file('BOM_pecas.txt', options.generatedNode.pdf_pecas);
-      }
-      if (options.generatedNode.pdf_montagem) {
-        iotFolder.file('manual_montagem.txt', options.generatedNode.pdf_montagem);
-      }
-      if (options.generatedNode.pdf_setup) {
-        iotFolder.file('guia_setup.txt', options.generatedNode.pdf_setup);
-      }
+  // 8. Hardware & Firmware se presente (Dual-Link, Manual de Campo e Servidor Desacoplado)
+  if (options.generatedNode?.codigo_placa || options.projectType === 'HARDWARE' || options.projectType === 'HIBRIDO') {
+    const iotProject = {
+      titulo: rawName,
+      placa: options.generatedNode?.placa || options.generatedNode?.microcontroller || 'ESP32 DevKit v1',
+      descricao_tecnica: options.problemDescription || 'Protótipo de hardware autônomo com arquitetura Dual-Link.',
+      codigo: {
+        codigo_completo: options.generatedNode?.codigo_placa,
+        arquivo_principal: 'main.cpp'
+      },
+      componentes: options.generatedNode?.componentes
+    };
 
-      // Adiciona bundle do simulador Wokwi
-      try {
-        const board = options.generatedNode?.placa || options.generatedNode?.microcontroller || 'ESP32 DevKit v1';
-        const comps = Array.isArray(options.generatedNode?.componentes) && options.generatedNode.componentes.length > 0
-          ? options.generatedNode.componentes
-          : [
-              { nome: 'DHT22 Sensor de Temperatura', pino_sugerido: '4' },
-              { nome: 'Módulo Relé 5V', pino_sugerido: '18' }
-            ];
-        const wokwiBundle = generateWokwiDiagram({
-          placa: board,
-          componentes: comps,
-          wokwi_diagram: options.generatedNode?.wokwi_diagram
-        });
-        iotFolder.file('diagram.json', wokwiBundle.diagramJson);
-        iotFolder.file('wokwi.toml', wokwiBundle.wokwiToml);
-        iotFolder.file('libraries.txt', wokwiBundle.librariesTxt);
-      } catch (e) {
-        console.warn('Wokwi bundle skip:', e);
-      }
+    injectIotPackageToZip(zip, iotProject);
+
+    if (options.generatedNode?.pdf_pecas) {
+      zip.file('firmware/BOM_pecas.txt', options.generatedNode.pdf_pecas);
+    }
+    if (options.generatedNode?.pdf_montagem) {
+      zip.file('firmware/manual_montagem.txt', options.generatedNode.pdf_montagem);
+    }
+    if (options.generatedNode?.pdf_setup) {
+      zip.file('firmware/guia_setup.txt', options.generatedNode.pdf_setup);
     }
   }
 

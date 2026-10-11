@@ -6,12 +6,14 @@ import { temAcesso } from '../../lib/permissions';
 import { generateWokwiDiagram } from '../../lib/wokwiHelper';
 import { WokwiSimulator } from './WokwiSimulator';
 import { WebSerialTerminal } from './WebSerialTerminal';
+import { DigitalTwinSimulator } from './DigitalTwinSimulator';
+import { buildIotPackageZip } from '../../lib/iotPackageExporter';
 import { useAutoSaveDraft } from '../../lib/hooks/useAutoSaveDraft';
 import { safeJsonParseWithRepair } from '../../lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
 import { repairIncompleteIotProject, sanitizeFirmwareCode } from '../../lib/iotRepairHelper';
-import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity } from 'lucide-react';
 
 const PLACAS = [
   { id: 'esp32', name: 'ESP32 WROOM-32' },
@@ -832,87 +834,19 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
   const downloadProjectZip = async () => {
     if (!projeto) return;
-    
-    const zip = new JSZip();
-    
-    // Add code
-    if (projeto.codigo) {
-      let fileName = projeto.codigo.arquivo_principal || 'main.cpp';
-      const code = projeto.codigo.codigo_completo || '';
-      
-      // Rename to sketch.ino if it looks like Arduino framework to ensure 1-click Wokwi compatibility
-      if (fileName === 'main.cpp' && (code.includes('setup()') || code.includes('loop()') || code.includes('<Arduino.h>'))) {
-         fileName = 'sketch.ino';
-      }
-      
-      zip.file(`firmware/${fileName}`, code);
-      if (projeto.codigo.instrucoes_upload) {
-        zip.file('firmware/INSTRUCOES_UPLOAD.md', projeto.codigo.instrucoes_upload);
-      }
-    }
-
-    // Add app
-    if (projeto.aplicativo && projeto.aplicativo.codigo) {
-      const appFileName = projeto.aplicativo.arquivo_principal || 'App.js';
-      zip.file(`app_mobile/${appFileName}`, projeto.aplicativo.codigo);
-      if (projeto.aplicativo.instrucoes) {
-        zip.file('app_mobile/INSTRUCOES_APP.md', projeto.aplicativo.instrucoes);
-      }
-    }
-
-    // Add schema
-    if (projeto.esquema_ligacao) {
-      const svgContent = renderCyberSchematicSvg(projeto);
-      if (svgContent) {
-        zip.file('esquema.svg', svgContent);
-      }
-      if (projeto.esquema_ligacao.descricao_textual) {
-        zip.file('LIGACOES.md', projeto.esquema_ligacao.descricao_textual);
-      }
-    }
-    
-    // Add components BOM
-    if (projeto.componentes) {
-      const bomText = projeto.componentes.map((c: any) => 
-        `- ${c.quantidade || 1}x ${c.nome} (Pino: ${c.pino_sugerido || 'N/A'})\n  Specs: ${c.especificacao || c.especificacao_tecnica || 'Padrão'}\n  Preço Estimado: R$ ${(c.preco_estimado_brl || 0).toFixed(2)}\n  Onde comprar: ${c.onde_comprar || 'Lojas de eletrônica no Brasil'}${c.link_sugerido ? ` (${c.link_sugerido})` : ''}`
-      ).join('\n\n');
-      zip.file('BOM.md', `# Bill of Materials (BOM)\n\nCusto Total Estimado: R$ ${(projeto.preco_total_estimado_brl || 0).toFixed(2)}\n\n${bomText}`);
-    }
-
-    // Add Wokwi Simulation Bundle
     try {
-      const { diagramJson, wokwiToml, librariesTxt } = generateWokwiDiagram(projeto);
-      zip.file('firmware/diagram.json', diagramJson);
-      
-      // If Wokwi VS Code extension is used without CMake, we should omit "elf=" or provide it.
-      // But we just provide wokwi.toml as generated.
-      zip.file('firmware/wokwi.toml', wokwiToml);
-      
-      if (librariesTxt) {
-        zip.file('firmware/libraries.txt', librariesTxt);
-      }
-      
-      zip.file('firmware/WOKWI_SIMULATOR.md', `# Como rodar no Wokwi Simulator\n\n## No Navegador (https://wokwi.com)\n1. Crie um novo projeto no Wokwi.\n2. Cole o código fonte no \`sketch.ino\` ou \`main.cpp\`.\n3. Cole o conteúdo de \`diagram.json\` na aba Diagram.\n4. Caso use bibliotecas, adicione-as no Library Manager.\n\n## No VS Code (Extensão Wokwi)\n1. Abra a pasta descompactada deste projeto no VS Code.\n2. Instale a extensão "Wokwi Simulator".\n3. Abra a Command Palette (F1) e digite \`Wokwi: Start Simulator\`.\n4. Ele irá simular as conexões e compilar o firmware automaticamente usando as bibliotecas do \`libraries.txt\`!\n`);
+      const { zipBlob, fileName } = await buildIotPackageZip(projeto);
+      const url = URL.createObjectURL(zipBlob);
+      const el = document.createElement('a');
+      el.href = url;
+      el.download = fileName;
+      document.body.appendChild(el);
+      el.click();
+      document.body.removeChild(el);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (e) {
-      console.warn('Erro ao gerar Wokwi bundle para o zip:', e);
+      console.error('Erro ao gerar starter kit IoT:', e);
     }
-    
-    // Add project info
-    zip.file('INFO.md', `# ${projeto.titulo}\n\n${projeto.descricao_tecnica}\n\n## Hardware\n${projeto.placa}\n\n## Total Estimado\nR$ ${projeto.preco_total_estimado_brl}`);
-    
-    // Add full project JSON
-    zip.file('projeto.json', JSON.stringify(projeto, null, 2));
-    
-    // Generate ZIP
-    const content = await zip.generateAsync({ type: 'blob' });
-    const url = URL.createObjectURL(content);
-    const el = document.createElement('a');
-    el.href = url;
-    el.download = `${(projeto.titulo || 'projeto_iot').toLowerCase().replace(/\s+/g, '_')}.zip`;
-    document.body.appendChild(el);
-    el.click();
-    document.body.removeChild(el);
-    URL.revokeObjectURL(url);
   };
 
   const copyToClipboard = (text: string) => {
@@ -1519,18 +1453,19 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     if (projeto.aplicativo) {
                       tabs.push('APP MOBILE');
                     }
-                    tabs.push('COMPONENTES', 'SIMULADOR WOKWI', 'WEB SERIAL (USB)');
+                    tabs.push('COMPONENTES', 'GÊMEO DIGITAL (SIMULADOR)', 'SIMULADOR WOKWI', 'WEB SERIAL (USB)');
                     if (projeto.analise_briefing) {
-                      tabs.splice(tabs.indexOf('SIMULADOR WOKWI'), 0, 'ANÁLISE TÉCNICA');
+                      tabs.splice(tabs.indexOf('GÊMEO DIGITAL (SIMULADOR)'), 0, 'ANÁLISE TÉCNICA');
                     }
                     tabs.push('REFERÊNCIAS');
                     return tabs.map(t => (
                       <button key={t} onClick={() => setActiveTab(t)}
                         className={`px-3 lg:px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                           activeTab === t
-                            ? (t === 'SIMULADOR WOKWI' ? 'text-[#00ff88] border-[#00ff88] bg-[#00ff88]/5' : t === 'WEB SERIAL (USB)' ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5' : 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5')
+                            ? (t === 'GÊMEO DIGITAL (SIMULADOR)' || t === 'SIMULADOR WOKWI' ? 'text-[#00ff88] border-[#00ff88] bg-[#00ff88]/5' : t === 'WEB SERIAL (USB)' ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5' : 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5')
                             : 'text-gray-500 border-transparent hover:text-gray-300'
                         }`}>
+                        {t === 'GÊMEO DIGITAL (SIMULADOR)' && <Activity size={12} className="text-[#00ff88]" />}
                         {t === 'SIMULADOR WOKWI' && <Sparkles size={12} className="text-[#00ff88]" />}
                         {t === 'WEB SERIAL (USB)' && <Usb size={12} className="text-[#00d4ff]" />}
                         {t}
@@ -1849,6 +1784,13 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                          </div>
                        </div>
                      )}
+                   </div>
+                 )}
+
+                 {/* GÊMEO DIGITAL (SIMULADOR) */}
+                 {activeTab === 'GÊMEO DIGITAL (SIMULADOR)' && (
+                   <div className="animate-in fade-in duration-300 h-full">
+                     <DigitalTwinSimulator project={projeto} />
                    </div>
                  )}
 

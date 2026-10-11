@@ -2278,7 +2278,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     </div>
                   </button>
 
-                  {/* FASE 2: IOT SOFTWARE */}
+                  {/* FASE 2: GÊMEO DIGITAL (DIGITAL TWIN) */}
                   <button
                     onClick={() => { setCurrentView('iot-software'); setActiveTopicDropdown(null); }}
                     className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
@@ -2286,14 +2286,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     }`}
                   >
                     <div className="p-1.5 rounded bg-[#00d4ff]/15 text-[#00d4ff] mt-0.5 shrink-0">
-                      <Cloud size={15} />
+                      <Cpu size={15} />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                        2. IoT Software (Cloud Brain)
-                        <span className="text-[8px] bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/40 px-1.5 py-0.2 rounded font-bold">WIZARD</span>
+                        2. Gêmeo Digital (Digital Twin)
+                        <span className="text-[8px] bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 px-1.5 py-0.2 rounded font-bold">SIMULADOR</span>
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">Provisionamento, chaves de API, webhooks e tópicos MQTT</div>
+                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">Espelho virtual do hardware, FSM, simulação física e zero lock-in</div>
                     </div>
                   </button>
 
@@ -2527,10 +2527,10 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Cloud size={16} className="text-[#00d4ff]" />
-                        <span className="text-xs">2. IoT Software (Cloud Brain)</span>
+                        <Cpu size={16} className="text-[#00d4ff]" />
+                        <span className="text-xs">2. Gêmeo Digital (Digital Twin)</span>
                       </div>
-                      <span className="text-[8px] bg-[#00d4ff]/20 text-[#00d4ff] px-1.5 py-0.2 rounded font-bold">MQTT</span>
+                      <span className="text-[8px] bg-[#00ff88]/20 text-[#00ff88] px-1.5 py-0.2 rounded font-bold">SIMULADOR</span>
                     </button>
 
                     <button

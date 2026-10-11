@@ -98,6 +98,37 @@ app.listen(3000, () => {
   assert.ok(readmeText?.includes('CRIAR_ATALHO_AREA_DE_TRABALHO.bat'), 'README must explain desktop shortcut');
   console.log('[PASS] README has comprehensive 1-click execution guide.');
 
+  console.log('\n--- 3. Testing exportCompleteProjectZip with HARDWARE / IOT Starter Kit ---');
+  const iotBlob = await exportCompleteProjectZip({
+    projectName: 'Termostato Inteligente ESP32',
+    problemDescription: 'Controle de estufa e climatização com DHT22 e Relé',
+    projectType: 'HARDWARE',
+    generatedHtml: '<!DOCTYPE html><html><body><h1>Termostato</h1></body></html>',
+    generatedNode: {
+      server_js: brokenUserServerJs,
+      package_json: '{\n  "name": "termostato-esp32",\n  "version": "1.0.0"\n}',
+      codigo_placa: '#include <WiFi.h>\nvoid setup() { Serial.begin(115200); }\nvoid loop() { Serial.println("{\\"temp\\":25.0}"); }\n'
+    }
+  });
+
+  assert.ok(iotBlob, 'Hardware starter kit blob must be created');
+  const iotBuffer = Buffer.from(await iotBlob.arrayBuffer());
+  const iotZip = await JSZip.loadAsync(iotBuffer);
+
+  // Check hardware & starter kit files
+  assert.ok(iotZip.file('firmware/src/main.cpp'), 'Must include firmware/src/main.cpp');
+  assert.ok(iotZip.file('firmware/include/config.h'), 'Must include firmware/include/config.h');
+  assert.ok(iotZip.file('firmware/platformio.ini'), 'Must include firmware/platformio.ini');
+  assert.ok(iotZip.file('hardware/esquema.svg'), 'Must include hardware/esquema.svg');
+  assert.ok(iotZip.file('hardware/tabela_pinagem.csv'), 'Must include hardware/tabela_pinagem.csv');
+  assert.ok(iotZip.file('server/docker-compose.yml'), 'Must include server/docker-compose.yml');
+  assert.ok(iotZip.file('server/mosquitto.conf'), 'Must include server/mosquitto.conf');
+  assert.ok(iotZip.file('companion_bridge/companion_bridge.py'), 'Must include companion_bridge/companion_bridge.py');
+  assert.ok(iotZip.file('GUIA_MONTAGEM_REAL.md'), 'Must include GUIA_MONTAGEM_REAL.md field manual');
+  assert.ok(iotZip.file('INICIAR_COMPANION.bat'), 'Must include INICIAR_COMPANION.bat launcher');
+  assert.ok(iotZip.file('INICIAR_SERVIDOR.bat'), 'Must include INICIAR_SERVIDOR.bat launcher');
+  console.log('[PASS] Hardware starter kit ZIP contains all deployable zero-lock-in folders and files.');
+
   console.log('\n======================================================');
   console.log('ALL PROJECT EXPORTER ZIP TESTS PASSED SUCCESSFULLY! (100% OK)');
   console.log('======================================================\n');
