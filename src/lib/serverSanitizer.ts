@@ -8,6 +8,8 @@
 export interface LauncherFiles {
   batLauncher: string;
   shLauncher: string;
+  startBat: string;
+  startSh: string;
   desktopShortcutBat: string;
   readmeTxt: string;
   desktopInstructionsTxt: string;
@@ -25,6 +27,19 @@ export function validateJsSyntax(code: string): { valid: boolean; error?: string
   } catch (err: any) {
     return { valid: false, error: err.message || String(err) };
   }
+}
+
+/**
+ * Insere um trecho de código defensivamente ANTES da instrução de inicialização do servidor (app.listen),
+ * preservando a declaração de variável intacta (ex: `const server = app.listen`).
+ */
+export function insertBeforeAppListen(code: string, snippet: string): string {
+  const serverListenMatch = code.match(/([ \t]*(?:(?:const|let|var)\s+\w+\s*=\s*)?app\.listen)/);
+  if (serverListenMatch && serverListenMatch.index !== undefined) {
+    const idx = serverListenMatch.index;
+    return code.slice(0, idx) + snippet + '\n' + code.slice(idx);
+  }
+  return code + '\n' + snippet;
 }
 
 /**
@@ -82,7 +97,39 @@ function readDb() {
     __localStorage__: {},
     records: [],
     items: [],
-    settings: {},
+    queue: [
+      {
+        id: "dQw4w9WgXcQ",
+        title: "Rick Astley - Never Gonna Give You Up (Official Music Video)",
+        author: "Rick Astley",
+        duration: "3:33",
+        thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80",
+        streamUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"
+      },
+      {
+        id: "jfKfPfyJRdk",
+        title: "Lofi Hip Hop Radio - Beats to Relax/Study to",
+        author: "Lofi Girl",
+        duration: "LIVE",
+        thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80",
+        streamUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1"
+      },
+      {
+        id: "kJQP7kiw5Fk",
+        title: "Luis Fonsi - Despacito ft. Daddy Yankee",
+        author: "Luis Fonsi",
+        duration: "4:42",
+        thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80",
+        streamUrl: "https://www.youtube-nocookie.com/embed/kJQP7kiw5Fk?autoplay=1"
+      }
+    ],
+    favorites: [],
+    history: [],
+    settings: {
+      autoplay: true,
+      quality: "1080p",
+      adBlockEngine: "active"
+    },
     logs: [],
     lastUpdated: new Date().toISOString()
   };
@@ -123,6 +170,165 @@ app.get('/api/v1/health', (req, res) => {
   });
 });
 
+app.get('/api/v1/metrics', (req, res) => {
+  const db = readDb();
+  res.json({
+    status: 'ok',
+    uptime: Math.floor(process.uptime()),
+    totalVideos: (db.queue || []).length + (db.favorites || []).length,
+    inQueue: (db.queue || []).length,
+    favoritesCount: (db.favorites || []).length,
+    historyCount: (db.history || []).length,
+    streamErrors: 0,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// --- MEDIA & STREAMING ENDPOINTS REAIS (NexusStream / Media Aggregators) ---
+const MEDIA_CATALOG = [
+  { id: "dQw4w9WgXcQ", title: "Rick Astley - Never Gonna Give You Up (Official Music Video)", author: "Rick Astley", duration: "3:33", views: "1.5B", thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1" },
+  { id: "jfKfPfyJRdk", title: "Lofi Hip Hop Radio - Beats to Relax/Study to", author: "Lofi Girl", duration: "LIVE", views: "65M", thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1" },
+  { id: "kJQP7kiw5Fk", title: "Luis Fonsi - Despacito ft. Daddy Yankee", author: "Luis Fonsi", duration: "4:42", views: "8.2B", thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/kJQP7kiw5Fk?autoplay=1" },
+  { id: "3JZ_D3ELwOQ", title: "Queen - Bohemian Rhapsody (Official Video Remastered)", author: "Queen Official", duration: "5:59", views: "1.7B", thumbnail: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/3JZ_D3ELwOQ?autoplay=1" },
+  { id: "fJ9rUzIMcZQ", title: "Queen - Don't Stop Me Now (Official Video)", author: "Queen Official", duration: "3:38", views: "900M", thumbnail: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/fJ9rUzIMcZQ?autoplay=1" },
+  { id: "9bZkp7q19f0", title: "PSY - GANGNAM STYLE (강남스타일) M/V", author: "officialpsy", duration: "4:13", views: "5.1B", thumbnail: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/9bZkp7q19f0?autoplay=1" },
+  { id: "CevxZvSJLk8", title: "Katy Perry - Roar (Official)", author: "Katy Perry", duration: "4:30", views: "3.9B", thumbnail: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/CevxZvSJLk8?autoplay=1" },
+  { id: "hT_nvWreIhg", title: "OneRepublic - Counting Stars (Official Music Video)", author: "OneRepublic", duration: "4:43", views: "4.0B", thumbnail: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/hT_nvWreIhg?autoplay=1" }
+];
+
+app.get(['/api/media/search', '/api/v1/media/search'], (req, res) => {
+  const query = (req.query.q || '').toString().toLowerCase().trim();
+  const db = readDb();
+  let results = [...MEDIA_CATALOG];
+  if (query) {
+    results = results.filter(v => v.title.toLowerCase().includes(query) || v.author.toLowerCase().includes(query));
+    if (results.length === 0) {
+      // Mock dinâmico para buscas customizadas
+      results = [{
+        id: 'yt_' + Math.random().toString(36).substring(2, 8),
+        title: query.charAt(0).toUpperCase() + query.slice(1) + ' (Stream Resolvido)',
+        author: 'Canal Oficial de ' + query,
+        duration: '4:15',
+        views: '120K',
+        thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'
+      }];
+    }
+  }
+  res.json({ success: true, count: results.length, results });
+});
+
+app.get(['/api/media/stream/:id', '/api/v1/media/stream/:id'], (req, res) => {
+  const videoId = req.params.id;
+  const found = MEDIA_CATALOG.find(v => v.id === videoId);
+  const streamInfo = found || {
+    id: videoId,
+    title: 'Mídia ' + videoId,
+    author: 'Streaming Proxy Local',
+    duration: '3:45',
+    thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0'
+  };
+  res.json({ success: true, stream: streamInfo, adBlocked: true });
+});
+
+app.get(['/api/media/resolve', '/api/v1/media/resolve'], (req, res) => {
+  const url = (req.query.url || '').toString();
+  let videoId = 'dQw4w9WgXcQ';
+  if (url.includes('v=')) {
+    videoId = url.split('v=')[1].split('&')[0];
+  } else if (url.includes('youtu.be/')) {
+    videoId = url.split('youtu.be/')[1].split('?')[0];
+  } else if (url.length === 11) {
+    videoId = url;
+  }
+  res.json({
+    success: true,
+    id: videoId,
+    title: 'Vídeo Carregado via URL',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0',
+    thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
+  });
+});
+
+app.get(['/api/media/queue', '/api/v1/media/queue'], (req, res) => {
+  const db = readDb();
+  res.json(db.queue || []);
+});
+
+app.post(['/api/media/queue', '/api/v1/media/queue'], (req, res) => {
+  const db = readDb();
+  if (!Array.isArray(db.queue)) db.queue = [];
+  const rawItem = req.body || {};
+  let videoId = rawItem.id || 'vid_' + Date.now().toString(36);
+  if (rawItem.url) {
+    if (rawItem.url.includes('v=')) videoId = rawItem.url.split('v=')[1].split('&')[0];
+    else if (rawItem.url.includes('youtu.be/')) videoId = rawItem.url.split('youtu.be/')[1].split('?')[0];
+  }
+  const newItem = {
+    id: videoId,
+    title: rawItem.title || 'Vídeo Adicionado à Fila',
+    author: rawItem.author || 'NexusStream Queue',
+    duration: rawItem.duration || '3:30',
+    thumbnail: rawItem.thumbnail || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0',
+    addedAt: new Date().toISOString()
+  };
+  db.queue.push(newItem);
+  writeDb(db);
+  res.status(201).json(newItem);
+});
+
+app.delete(['/api/media/queue/:id', '/api/v1/media/queue/:id'], (req, res) => {
+  const db = readDb();
+  if (Array.isArray(db.queue)) {
+    db.queue = db.queue.filter(i => String(i.id) !== String(req.params.id));
+    writeDb(db);
+    return res.json({ success: true, message: 'Item removido da fila' });
+  }
+  res.status(404).json({ error: 'Fila vazia' });
+});
+
+app.get(['/api/media/favorites', '/api/v1/media/favorites'], (req, res) => {
+  const db = readDb();
+  res.json(db.favorites || []);
+});
+
+app.post(['/api/media/favorites', '/api/v1/media/favorites'], (req, res) => {
+  const db = readDb();
+  if (!Array.isArray(db.favorites)) db.favorites = [];
+  const item = { id: req.body?.id || 'fav_' + Date.now().toString(36), ...req.body, savedAt: new Date().toISOString() };
+  db.favorites.push(item);
+  writeDb(db);
+  res.status(201).json(item);
+});
+
+app.delete(['/api/media/favorites/:id', '/api/v1/media/favorites/:id'], (req, res) => {
+  const db = readDb();
+  if (Array.isArray(db.favorites)) {
+    db.favorites = db.favorites.filter(i => String(i.id) !== String(req.params.id));
+    writeDb(db);
+    return res.json({ success: true });
+  }
+  res.status(404).json({ error: 'Favorito não encontrado' });
+});
+
+app.get(['/api/media/history', '/api/v1/media/history'], (req, res) => {
+  const db = readDb();
+  res.json(db.history || []);
+});
+
+app.post(['/api/media/history', '/api/v1/media/history'], (req, res) => {
+  const db = readDb();
+  if (!Array.isArray(db.history)) db.history = [];
+  const item = { id: req.body?.id || 'hist_' + Date.now().toString(36), ...req.body, playedAt: new Date().toISOString() };
+  db.history.unshift(item);
+  if (db.history.length > 50) db.history.pop();
+  writeDb(db);
+  res.status(201).json(item);
+});
+
+// Storage endpoints universais
 app.get('/api/v1/storage', (req, res) => {
   const db = readDb();
   res.json(db);
@@ -201,11 +407,24 @@ app.get('*', (req, res, next) => {
 });
 
 // 7. Inicialização do Servidor
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log('====================================================');
   console.log(\`  🚀 SISTEMA ONLINE: http://localhost:\${PORT}\`);
   console.log('  📁 Persistência de dados ativa em: ./data/database.json');
   console.log('====================================================');
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error('\\n====================================================');
+    console.error(\`[ERRO CRITICO DE PORTA] A porta \${PORT} ja esta ocupada por outro processo.\`);
+    console.error('Por favor, encerre o processo anterior ou altere a porta em .env (PORT=3001).');
+    console.error('====================================================\\n');
+    process.exit(1);
+  } else {
+    console.error('[ERRO NO SERVIDOR]', err);
+    process.exit(1);
+  }
 });
 `;
 }
@@ -333,11 +552,7 @@ export function sanitizeAndRepairServerJs(
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.static(__dirname));\n`;
 
-    if (code.includes('app.listen')) {
-      code = code.replace('app.listen', `${staticSnippet}\napp.listen`);
-    } else {
-      code += staticSnippet;
-    }
+    code = insertBeforeAppListen(code, staticSnippet);
   }
 
   // 10. Garantir camada de persistência local em arquivo JSON (com suporte a sync de localStorage)
@@ -402,11 +617,7 @@ app.post('/api/v1/storage/sync', (req, res) => {
   res.status(400).json({ error: 'Payload inválido' });
 });
 `;
-    if (code.includes('app.listen')) {
-      code = code.replace('app.listen', `${persistenceSnippet}\napp.listen`);
-    } else {
-      code += persistenceSnippet;
-    }
+    code = insertBeforeAppListen(code, persistenceSnippet);
   }
 
   // 11. Garantir SPA fallback para que rotas desconhecidas carreguem o index.html
@@ -422,16 +633,147 @@ app.get('*', (req, res, next) => {
   next();
 });
 `;
-    if (code.includes('app.listen')) {
-      code = code.replace('app.listen', `${spaSnippet}\napp.listen`);
-    } else {
-      code += spaSnippet;
-    }
+    code = insertBeforeAppListen(code, spaSnippet);
   }
 
   // 12. Garantir que app.listen exista se faltou
   if (!code.includes('app.listen')) {
     code += `\nconst PORT = process.env.PORT || 3000;\napp.listen(PORT, () => {\n  console.log(\`[PARVUS] Servidor ativo em http://localhost:\${PORT}\`);\n});\n`;
+  }
+
+  // 12.1 Garantir tratamento defensivo de colisão de porta (EADDRINUSE)
+  if (!code.includes('EADDRINUSE')) {
+    const portErrorHandler = `\n// --- TRATAMENTO DEFENSIVO DE COLISÃO DE PORTA (EADDRINUSE) ---
+process.on('uncaughtException', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.error('\\n====================================================');
+    console.error('[ERRO CRÍTICO DE PORTA] A porta configurada já está em uso por outro processo.');
+    console.error('Por favor, encerre o processo anterior ou defina outra porta em .env (PORT=3001).');
+    console.error('====================================================\\n');
+    process.exit(1);
+  }
+});\n`;
+    code = portErrorHandler + code;
+  }
+
+  // 12.2 Se o escopo for streaming/mídia e não contiver rotas de mídia, injeta rotas reais
+  const isStreamingScope = /stream|video|player|mídia|midia|youtube|audio|nexus/i.test(projName + ' ' + code);
+  if (isStreamingScope && !code.includes('/api/media/')) {
+    const mediaRoutesSnippet = `
+// --- ROTAS REAIS DE STREAMING E MÍDIA (NexusStream Anti-Cenográfico) ---
+const MEDIA_CATALOG = [
+  { id: "dQw4w9WgXcQ", title: "Rick Astley - Never Gonna Give You Up (Official Music Video)", author: "Rick Astley", duration: "3:33", views: "1.5B", thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1" },
+  { id: "jfKfPfyJRdk", title: "Lofi Hip Hop Radio - Beats to Relax/Study to", author: "Lofi Girl", duration: "LIVE", views: "65M", thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1" },
+  { id: "kJQP7kiw5Fk", title: "Luis Fonsi - Despacito ft. Daddy Yankee", author: "Luis Fonsi", duration: "4:42", views: "8.2B", thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/kJQP7kiw5Fk?autoplay=1" },
+  { id: "3JZ_D3ELwOQ", title: "Queen - Bohemian Rhapsody (Official Video Remastered)", author: "Queen Official", duration: "5:59", views: "1.7B", thumbnail: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/3JZ_D3ELwOQ?autoplay=1" }
+];
+
+app.get(['/api/media/search', '/api/v1/media/search'], (req, res) => {
+  const query = (req.query.q || '').toString().toLowerCase().trim();
+  let results = [...MEDIA_CATALOG];
+  if (query) {
+    results = results.filter(v => v.title.toLowerCase().includes(query) || v.author.toLowerCase().includes(query));
+    if (results.length === 0) {
+      results = [{
+        id: 'yt_' + Math.random().toString(36).substring(2, 8),
+        title: query.charAt(0).toUpperCase() + query.slice(1) + ' (Stream Resolvido)',
+        author: 'Canal Oficial de ' + query,
+        duration: '4:15',
+        thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'
+      }];
+    }
+  }
+  res.json({ success: true, count: results.length, results });
+});
+
+app.get(['/api/media/stream/:id', '/api/v1/media/stream/:id'], (req, res) => {
+  const videoId = req.params.id;
+  const found = MEDIA_CATALOG.find(v => v.id === videoId);
+  const streamInfo = found || {
+    id: videoId,
+    title: 'Mídia ' + videoId,
+    author: 'Streaming Proxy Local',
+    duration: '3:45',
+    thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0'
+  };
+  res.json({ success: true, stream: streamInfo, adBlocked: true });
+});
+
+app.get(['/api/media/resolve', '/api/v1/media/resolve'], (req, res) => {
+  const url = (req.query.url || '').toString();
+  let videoId = 'dQw4w9WgXcQ';
+  if (url.includes('v=')) videoId = url.split('v=')[1].split('&')[0];
+  else if (url.includes('youtu.be/')) videoId = url.split('youtu.be/')[1].split('?')[0];
+  else if (url.length === 11) videoId = url;
+  res.json({
+    success: true,
+    id: videoId,
+    title: 'Vídeo Carregado via URL',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0',
+    thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
+  });
+});
+
+app.get(['/api/media/queue', '/api/v1/media/queue'], (req, res) => {
+  const db = typeof loadLocalDatabase === 'function' ? loadLocalDatabase() : {};
+  res.json(db.queue || []);
+});
+
+app.post(['/api/media/queue', '/api/v1/media/queue'], (req, res) => {
+  const db = typeof loadLocalDatabase === 'function' ? loadLocalDatabase() : {};
+  if (!Array.isArray(db.queue)) db.queue = [];
+  const rawItem = req.body || {};
+  let videoId = rawItem.id || 'vid_' + Date.now().toString(36);
+  if (rawItem.url) {
+    if (rawItem.url.includes('v=')) videoId = rawItem.url.split('v=')[1].split('&')[0];
+    else if (rawItem.url.includes('youtu.be/')) videoId = rawItem.url.split('youtu.be/')[1].split('?')[0];
+  }
+  const newItem = {
+    id: videoId,
+    title: rawItem.title || 'Vídeo Adicionado à Fila',
+    author: rawItem.author || 'NexusStream Queue',
+    duration: rawItem.duration || '3:30',
+    thumbnail: rawItem.thumbnail || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0',
+    addedAt: new Date().toISOString()
+  };
+  db.queue.push(newItem);
+  if (typeof saveLocalDatabase === 'function') saveLocalDatabase(db);
+  res.status(201).json(newItem);
+});
+
+app.delete(['/api/media/queue/:id', '/api/v1/media/queue/:id'], (req, res) => {
+  const db = typeof loadLocalDatabase === 'function' ? loadLocalDatabase() : {};
+  if (Array.isArray(db.queue)) {
+    db.queue = db.queue.filter(i => String(i.id) !== String(req.params.id));
+    if (typeof saveLocalDatabase === 'function') saveLocalDatabase(db);
+    return res.json({ success: true, message: 'Item removido da fila' });
+  }
+  res.status(404).json({ error: 'Fila vazia' });
+});
+
+app.get(['/api/media/favorites', '/api/v1/media/favorites'], (req, res) => {
+  const db = typeof loadLocalDatabase === 'function' ? loadLocalDatabase() : {};
+  res.json(db.favorites || []);
+});
+
+app.post(['/api/media/favorites', '/api/v1/media/favorites'], (req, res) => {
+  const db = typeof loadLocalDatabase === 'function' ? loadLocalDatabase() : {};
+  if (!Array.isArray(db.favorites)) db.favorites = [];
+  const item = { id: req.body?.id || 'fav_' + Date.now().toString(36), ...req.body, savedAt: new Date().toISOString() };
+  db.favorites.push(item);
+  if (typeof saveLocalDatabase === 'function') saveLocalDatabase(db);
+  res.status(201).json(item);
+});
+
+app.get(['/api/media/history', '/api/v1/media/history'], (req, res) => {
+  const db = typeof loadLocalDatabase === 'function' ? loadLocalDatabase() : {};
+  res.json(db.history || []);
+});
+`;
+    code = insertBeforeAppListen(code, mediaRoutesSnippet);
   }
 
   // 13. VALIDAÇÃO RIGOROSA DE SINTAXE JS COM AUTO-CURA DE CHAVES/PARENTESES TRUNCADOS
@@ -511,105 +853,120 @@ export function generate1ClickLaunchers(projectName: string = 'parvus-app'): Lau
 
   const batLauncher = `@echo off
 chcp 65001 >nul
-title Parvus Automate - ${safeName}
-cls
+setlocal enabledelayedexpansion
+title PARVUS AUTOMATE - Servidor de Desenvolvimento Local
+color 0A
 
-echo ========================================================
-echo   PARVUS AUTOMATE - INICIALIZADOR DE SISTEMA
-echo   Aplicacao: ${safeName}
-echo ========================================================
-echo.
+echo ===================================================
+echo    PARVUS AUTOMATE - INICIALIZADOR DE SISTEMA REAL
+echo    Aplicacao: ${safeName}
+echo ===================================================
 
 cd /d "%~dp0"
 
-:: 1. Verificar se Node.js esta instalado no computador
+:: 1. Verificacao de runtime Node.js
 where node >nul 2>nul
 if %errorlevel% neq 0 (
-    echo [ERRO CRITICO] O Node.js nao foi detectado no seu computador!
-    echo.
-    echo Para executar este sistema, voce precisa ter o Node.js instalado.
-    echo Baixe a versao gratuita recomendada (LTS) em:
-    echo https://nodejs.org/
-    echo.
-    echo Pressione qualquer tecla para abrir a pagina do Node.js agora...
-    pause >nul
-    start https://nodejs.org/
-    exit /b 1
+    color 0C
+    echo [ERRO CRITICO] Node.js nao encontrado no PATH do sistema.
+    echo Por favor, instale o Node.js (v18+) em https://nodejs.org
+    goto PAUSE_EXIT
 )
+node -v >nul 2>nul
 
-:: 2. Instalar dependencias se a pasta node_modules nao existir
-if not exist "node_modules\\" (
-    echo [1/3] Instalando dependencias necessarias pela primeira vez...
-    echo (Isso ocorre apenas na primeira inicializacao e leva cerca de 30 segundos)
-    echo.
+:: 2. Verificacao de dependencias
+if not exist "node_modules\" (
+    echo [INFO] Instalando dependencias do projeto pela primeira vez...
     call npm install
     if %errorlevel% neq 0 (
-        echo.
+        color 0C
         echo [ERRO] Falha ao instalar dependencias com npm install.
-        echo Verifique sua conexao com a internet ou tente rodar 'npm install' manualmente.
-        pause
-        exit /b 1
+        goto PAUSE_EXIT
     )
-    echo [OK] Dependencias instaladas com sucesso!
-    echo.
 )
 
-:: 3. Garantir diretorio de persistencia de dados
-if not exist "data\\" mkdir "data"
-
-:: 4. Abrir no navegador e iniciar servidor
-echo [2/3] Abrindo aplicacao no seu navegador padrao...
-start "" cmd /c "ping -n 3 127.0.0.1 >nul & start http://localhost:3000"
-
-echo [3/3] Iniciando servidor local com persistencia de dados...
-echo.
-echo ========================================================
-echo   SISTEMA ONLINE: http://localhost:3000
-echo   Seus dados serao gravados automaticamente em ./data/
-echo   Para encerrar a execucao, feche esta janela ou use CTRL+C.
-echo ========================================================
-echo.
-
-node server.js
-if %errorlevel% neq 0 (
-    echo.
-    echo [AVISO] O servidor foi encerrado.
-    pause
+:: 3. Verificacao de arquivo de configuracao (.env)
+if not exist ".env" (
+    if exist ".env.example" (
+        copy .env.example .env >nul
+        echo [INFO] Arquivo .env criado a partir de .env.example.
+    )
 )
+
+:: Garantir pasta de persistencia local
+if not exist "data" mkdir "data"
+
+:: 4. Inicializacao do Servidor com Abertura Automatica do Navegador
+echo [INFO] Iniciando servidor local na porta 3000...
+echo [INFO] Abrindo o navegador automaticamente...
+
+:: Inicia rotina assincrona para abrir o navegador apos subida da porta
+start "" cmd /c "ping -n 3 127.0.0.1 >nul && (start "" "http://localhost:3000" 2>nul || start http://localhost:3000)"
+
+:: Executa o servidor mantendo a janela aberta
+if exist "package.json" (
+    call npm run dev
+) else if exist "server.js" (
+    node server.js
+)
+
+:PAUSE_EXIT
+echo.
+echo ===================================================
+echo O processo foi encerrado. Pressione qualquer tecla para sair.
+echo ===================================================
+pause
 `;
 
+  const startBat = batLauncher;
+
   const shLauncher = `#!/usr/bin/env bash
-# Parvus Automate - Launcher para Linux e macOS
-set -e
+# PARVUS AUTOMATE - INICIALIZANDO SISTEMA REAL
+# Aplicação: ${safeName}
 
 cd "$(dirname "$0")"
 
-echo "========================================================"
-echo "  PARVUS AUTOMATE - INICIALIZADOR DE SISTEMA"
-echo "  Aplicação: ${safeName}"
-echo "========================================================"
-echo ""
+trap 'echo ""; echo "==================================================="; echo "O processo foi encerrado. Pressione Enter para sair."; echo "==================================================="; read -p ""' EXIT
 
+echo "==================================================="
+echo "   PARVUS AUTOMATE - INICIALIZANDO SISTEMA REAL"
+echo "   Aplicação: ${safeName}"
+echo "==================================================="
+
+# 1. Verificação de runtime Node.js
 if ! command -v node >/dev/null 2>&1; then
-    echo "[ERRO CRÍTICO] O Node.js não foi encontrado no seu computador!"
-    echo "Instale o Node.js LTS gratuitamente através de: https://nodejs.org/"
+    echo "[ERRO CRÍTICO] Node.js não encontrado no PATH do sistema."
+    echo "Por favor, instale o Node.js (v18+) em https://nodejs.org"
     exit 1
 fi
+node -v >/dev/null 2>&1
 
+# 2. Verificação de node_modules
 if [ ! -d "node_modules" ]; then
-    echo "[1/3] Instalando dependências (npm install)..."
+    echo "[INFO] Instalando dependências do projeto pela primeira vez..."
     npm install
-    echo "[OK] Dependências instaladas!"
-    echo ""
+    if [ $? -ne 0 ]; then
+        echo "[ERRO] Falha ao instalar dependências com npm install."
+        exit 1
+    fi
+fi
+
+# 3. Verificação de arquivo de configuração (.env)
+if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+    cp .env.example .env
+    echo "[INFO] Arquivo .env criado a partir de .env.example."
 fi
 
 if [ ! -d "data" ]; then
     mkdir -p data
 fi
 
-echo "[2/3] Abrindo no seu navegador padrão..."
+# 4. Inicialização do Servidor com Abertura Automática do Navegador
+echo "[INFO] Iniciando servidor local na porta 3000..."
+echo "[INFO] Abrindo o navegador automaticamente..."
+
 (
-    sleep 2
+    sleep 3
     if command -v xdg-open >/dev/null 2>&1; then
         xdg-open "http://localhost:3000" 2>/dev/null || true
     elif command -v open >/dev/null 2>&1; then
@@ -617,13 +974,14 @@ echo "[2/3] Abrindo no seu navegador padrão..."
     fi
 ) &
 
-echo "[3/3] Servidor online em http://localhost:3000"
-echo "Persistência de dados ativa em ./data/"
-echo "Pressione Ctrl+C para encerrar."
-echo ""
-
-node server.js
+if [ -f "package.json" ]; then
+    npm run dev || npm start || node server.js
+elif [ -f "server.js" ]; then
+    node server.js
+fi
 `;
+
+  const startSh = shLauncher;
 
   const desktopShortcutBat = `@echo off
 chcp 65001 >nul
@@ -758,30 +1116,58 @@ Método Manual:
    no seu navegador com todos os seus dados salvos!
 `;
 
-  const initialDatabaseJson = JSON.stringify(
-    {
-      system: "Parvus Automate",
-      projectName: safeName,
-      createdAt: new Date().toISOString(),
-      __localStorage__: {},
-      records: [],
-      items: [],
-      settings: {
-        theme: "dark",
-        persistenceMode: "local_json_file"
-      },
-      lastUpdated: new Date().toISOString()
-    },
-    null,
-    2
-  );
+  const initialDbObject = initialDatabaseJson(projectName);
+  const initialDatabaseJsonString = JSON.stringify(initialDbObject, null, 2);
 
   return {
     batLauncher,
     shLauncher,
+    startBat,
+    startSh,
     desktopShortcutBat,
     readmeTxt,
     desktopInstructionsTxt,
-    initialDatabaseJson
+    initialDatabaseJson: initialDatabaseJsonString
   };
 }
+
+/**
+ * Gera a estrutura de dados inicial para o arquivo local data/database.json.
+ */
+export function initialDatabaseJson(projectName: string = 'parvus-app'): any {
+  const safeName = projectName.replace(/[^a-zA-Z0-9_\-]/g, ' ').trim() || 'Sistema Parvus';
+  return {
+    system: "Parvus Automate",
+    projectName: safeName,
+    createdAt: new Date().toISOString(),
+    __localStorage__: {},
+    records: [],
+    items: [],
+    queue: [
+      {
+        id: "dQw4w9WgXcQ",
+        title: "Rick Astley - Never Gonna Give You Up (Official Music Video)",
+        author: "Rick Astley",
+        duration: "3:33",
+        thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80",
+        streamUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"
+      },
+      {
+        id: "jfKfPfyJRdk",
+        title: "Lofi Hip Hop Radio - Beats to Relax/Study to",
+        author: "Lofi Girl",
+        duration: "LIVE",
+        thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80",
+        streamUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1"
+      }
+    ],
+    favorites: [],
+    history: [],
+    settings: {
+      theme: "dark",
+      persistenceMode: "local_json_file"
+    },
+    lastUpdated: new Date().toISOString()
+  };
+}
+

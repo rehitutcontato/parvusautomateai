@@ -48,13 +48,18 @@ interface CanvasStudioProps {
   activeMode: WorkspaceMode;
   onModeChange: (mode: WorkspaceMode) => void;
   onCompileAndSync?: (compiled: FlowCompilationResult) => void;
+  onASTChange?: (ast: FlowAST) => void;
   onRequestAiRegeneration?: () => void;
   projectName?: string;
 }
 
 const nodeTypes: NodeTypes = {
   trigger: CustomNode,
+  webhook_notify: CustomNode,
   backend_route: CustomNode,
+  auth_jwt: CustomNode,
+  cache_redis: CustomNode,
+  worker_queue: CustomNode,
   database: CustomNode,
   service_ai: CustomNode,
   iot_device: CustomNode,
@@ -67,12 +72,14 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
   activeMode,
   onModeChange,
   onCompileAndSync,
+  onASTChange,
   onRequestAiRegeneration,
   projectName = 'Parvus Automate Studio'
 }) => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   const [syncToast, setSyncToast] = useState<string | null>(null);
+  const [showAstJsonModal, setShowAstJsonModal] = useState<boolean>(false);
 
   const {
     nodes,
@@ -95,7 +102,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
     loadAST,
     compile,
     clearCanvas
-  } = useFlowStore(initialAST);
+  } = useFlowStore(initialAST, onASTChange);
 
   // Drag and Drop da Paleta para o Canvas
   const onDragOver = useCallback((event: React.DragEvent) => {
@@ -138,7 +145,8 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
     if (onCompileAndSync) {
       onCompileAndSync(compiled);
     }
-    setSyncToast('Grafo compilado e sincronizado com o código de produção com sucesso!');
+    const nodesCount = compiled.ast.nodes.length;
+    setSyncToast(`Arquitetura re-compilada com sucesso: ${nodesCount} módulos integrados ao código-fonte`);
     setTimeout(() => setSyncToast(null), 3500);
   }, [compile, onCompileAndSync]);
 
@@ -241,6 +249,16 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
             <span className="hidden sm:inline">Auto-Layout</span>
           </button>
 
+          {/* Inspecionar AST JSON */}
+          <button
+            onClick={() => setShowAstJsonModal(true)}
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs transition-colors"
+            title="Inspecionar AST JSON da Arquitetura"
+          >
+            <FileCode className="w-3.5 h-3.5 text-[#38bdf8]" />
+            <span className="hidden md:inline">Inspecionar AST</span>
+          </button>
+
           {/* Exportar AST */}
           <button
             onClick={handleExportJson}
@@ -317,10 +335,11 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
             <MiniMap
               nodeColor={node => {
                 const cat = node.data?.category;
-                if (cat === 'trigger') return '#00ff88';
-                if (cat === 'backend_route') return '#00d4ff';
+                if (cat === 'trigger' || cat === 'webhook_notify') return '#00ff88';
+                if (cat === 'backend_route' || cat === 'auth_jwt') return '#00d4ff';
                 if (cat === 'database') return '#a855f7';
-                if (cat === 'service_ai') return '#f59e0b';
+                if (cat === 'service_ai' || cat === 'cache_redis') return '#f59e0b';
+                if (cat === 'worker_queue') return '#ec4899';
                 if (cat === 'iot_device') return '#ef4444';
                 return '#ec4899';
               }}
@@ -341,6 +360,48 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           onRemove={removeNode}
         />
       </div>
+
+      {/* Modal de Inspeção de AST JSON */}
+      {showAstJsonModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+          <div className="bg-[#0b0c14] border border-white/15 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+              <div className="flex items-center space-x-2">
+                <FileCode className="w-5 h-5 text-[#38bdf8]" />
+                <div>
+                  <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">
+                    Studio AST — Árvore Sintática da Aplicação
+                  </h3>
+                  <span className="text-xs text-white/40">
+                    {nodes.length} nós funcionais • {edges.length} conexões mapeadas
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(JSON.stringify(exportAST(), null, 2));
+                    setSyncToast('JSON do AST copiado para a área de transferência!');
+                    setTimeout(() => setSyncToast(null), 3000);
+                  }}
+                  className="px-3 py-1 bg-white/10 hover:bg-white/15 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  Copiar JSON
+                </button>
+                <button
+                  onClick={() => setShowAstJsonModal(false)}
+                  className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4 rotate-45" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 p-4 overflow-auto bg-[#07080c] font-mono text-xs text-cyan-300">
+              <pre><code>{JSON.stringify(exportAST(), null, 2)}</code></pre>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

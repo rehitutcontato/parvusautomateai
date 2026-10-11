@@ -20,7 +20,10 @@ import {
   Zap, 
   Sparkles, 
   HardDrive, 
-  Layout as LayoutIcon 
+  Layout as LayoutIcon,
+  FileCode,
+  Globe,
+  Key
 } from 'lucide-react';
 import { 
   FlowNode, 
@@ -53,6 +56,12 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   onRemove
 }) => {
   const [copiedSnippet, setCopiedSnippet] = useState(false);
+  const [newRouteMethod, setNewRouteMethod] = useState<HttpMethod>('POST');
+  const [newRoutePath, setNewRoutePath] = useState('');
+  const [newRouteDesc, setNewRouteDesc] = useState('');
+  const [newEnvName, setNewEnvName] = useState('');
+  const [newEnvValue, setNewEnvValue] = useState('');
+  const [newEnvDesc, setNewEnvDesc] = useState('');
 
   if (!isOpen || !node) return null;
 
@@ -96,6 +105,57 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       onUpdateConfig(id, { gpioPins: currentPins });
     }
   };
+
+  const handleAddEndpoint = () => {
+    if (!newRoutePath.trim()) return;
+    const currentEndpoints = [...(data.exposedEndpoints || config.exposedEndpoints || [])];
+    const newEp = {
+      method: newRouteMethod,
+      path: newRoutePath.trim(),
+      description: newRouteDesc.trim() || undefined
+    };
+    currentEndpoints.push(newEp);
+    const handlerSnippet = `\n// Rota customizada vinculada ao nó ${data.label}: ${newRouteMethod} ${newRoutePath.trim()}\napp.${newRouteMethod.toLowerCase()}('${newRoutePath.trim()}', (req, res) => {\n  res.json({ success: true, endpoint: '${newRoutePath.trim()}', message: '${newRouteDesc.trim() || 'Processado com sucesso'}' });\n});`;
+
+    onUpdateData(id, {
+      exposedEndpoints: currentEndpoints,
+      codeSnippet: (data.codeSnippet || '') + handlerSnippet
+    });
+    onUpdateConfig(id, { exposedEndpoints: currentEndpoints });
+    setNewRoutePath('');
+    setNewRouteDesc('');
+  };
+
+  const handleRemoveEndpoint = (idxToRemove: number) => {
+    const currentEndpoints = (data.exposedEndpoints || config.exposedEndpoints || []).filter((_, idx) => idx !== idxToRemove);
+    onUpdateData(id, { exposedEndpoints: currentEndpoints });
+    onUpdateConfig(id, { exposedEndpoints: currentEndpoints });
+  };
+
+  const handleAddEnvVar = () => {
+    if (!newEnvName.trim()) return;
+    const currentEnvs = [...(data.envVars || config.envVars || [])];
+    currentEnvs.push({
+      name: newEnvName.trim().toUpperCase(),
+      value: newEnvValue.trim(),
+      description: newEnvDesc.trim() || undefined
+    });
+    onUpdateData(id, { envVars: currentEnvs });
+    onUpdateConfig(id, { envVars: currentEnvs });
+    setNewEnvName('');
+    setNewEnvValue('');
+    setNewEnvDesc('');
+  };
+
+  const handleRemoveEnvVar = (idxToRemove: number) => {
+    const currentEnvs = (data.envVars || config.envVars || []).filter((_, idx) => idx !== idxToRemove);
+    onUpdateData(id, { envVars: currentEnvs });
+    onUpdateConfig(id, { envVars: currentEnvs });
+  };
+
+  const activeEndpoints = data.exposedEndpoints || config.exposedEndpoints || [];
+  const activeEnvs = data.envVars || config.envVars || [];
+  const activeSourceFile = data.sourceFile || config.sourceFile || '';
 
   return (
     <aside className="fixed top-0 right-0 h-full w-96 z-50 bg-[#090b11]/98 backdrop-blur-2xl border-l border-white/10 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
@@ -165,6 +225,188 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               <option value="idle">Idle (Em Espera)</option>
               <option value="error">Error (Alerta de Falha)</option>
             </select>
+          </div>
+        </section>
+
+        {/* Arquivo Fonte e Módulo de Origem */}
+        <section className="space-y-3 pt-3 border-t border-white/10">
+          <h4 className="text-[11px] font-mono font-bold text-[#38bdf8] uppercase tracking-wider flex items-center space-x-1.5">
+            <FileCode className="w-3.5 h-3.5 text-[#38bdf8]" />
+            <span>Arquivo Fonte & Módulo</span>
+          </h4>
+
+          <div>
+            <label className="text-[10px] font-semibold text-white/60 mb-1 block">
+              Arquivo Fonte Vinculado (Source File)
+            </label>
+            <input
+              type="text"
+              list="source-file-options"
+              value={activeSourceFile}
+              placeholder="ex: server.js ou public/index.html"
+              onChange={e => {
+                onUpdateData(id, { sourceFile: e.target.value });
+                onUpdateConfig(id, { sourceFile: e.target.value });
+              }}
+              className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38bdf8]/60"
+            />
+            <datalist id="source-file-options">
+              <option value="server.js" />
+              <option value="public/index.html" />
+              <option value="src/App.tsx" />
+              <option value="server/services/extractor.ts" />
+              <option value="server/services/diagnostics.ts" />
+              <option value="data/database.json" />
+            </datalist>
+          </div>
+
+          <div>
+            <label className="text-[10px] font-semibold text-white/60 mb-1 block">
+              Nome do Módulo Interno
+            </label>
+            <input
+              type="text"
+              value={config.moduleName || ''}
+              placeholder="ex: MediaProxyService"
+              onChange={e => onUpdateConfig(id, { moduleName: e.target.value })}
+              className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38bdf8]/60"
+            />
+          </div>
+        </section>
+
+        {/* Endpoints Expostos pelo Nó */}
+        <section className="space-y-3 pt-3 border-t border-white/10">
+          <div className="flex items-center justify-between">
+            <h4 className="text-[11px] font-mono font-bold text-[#00ff88] uppercase tracking-wider flex items-center space-x-1.5">
+              <Globe className="w-3.5 h-3.5 text-[#00ff88]" />
+              <span>Endpoints Expostos ({activeEndpoints.length})</span>
+            </h4>
+          </div>
+
+          {activeEndpoints.length > 0 ? (
+            <div className="space-y-1.5">
+              {activeEndpoints.map((ep, idx) => (
+                <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-black/40 border border-white/5 font-mono text-[11px]">
+                  <div className="flex items-center space-x-2 truncate">
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                      ep.method === 'GET' ? 'bg-[#00ff88]/20 text-[#00ff88]' :
+                      ep.method === 'POST' ? 'bg-[#00d4ff]/20 text-[#00d4ff]' :
+                      ep.method === 'DELETE' ? 'bg-[#ef4444]/20 text-[#f87171]' :
+                      'bg-[#fbbf24]/20 text-[#fbbf24]'
+                    }`}>
+                      {ep.method}
+                    </span>
+                    <span className="text-white truncate">{ep.path}</span>
+                  </div>
+                  <button
+                    onClick={() => handleRemoveEndpoint(idx)}
+                    className="p-1 text-white/30 hover:text-[#ef4444] transition-colors shrink-0"
+                    title="Remover rota"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[10px] text-white/40 italic">Nenhuma rota explicitamente exposta por este nó.</p>
+          )}
+
+          {/* Adicionar Rota / Nova Função */}
+          <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-2">
+            <span className="text-[10px] font-bold text-white/80 uppercase tracking-wider block">
+              Adicionar Rota / Nova Função
+            </span>
+            <div className="grid grid-cols-3 gap-1.5">
+              <select
+                value={newRouteMethod}
+                onChange={e => setNewRouteMethod(e.target.value as HttpMethod)}
+                className="col-span-1 bg-[#111420] border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono"
+              >
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+                <option value="PATCH">PATCH</option>
+              </select>
+              <input
+                type="text"
+                value={newRoutePath}
+                placeholder="/api/media/custom"
+                onChange={e => setNewRoutePath(e.target.value)}
+                className="col-span-2 bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono placeholder-white/30"
+              />
+            </div>
+            <input
+              type="text"
+              value={newRouteDesc}
+              placeholder="Descrição ou responsabilidade da função"
+              onChange={e => setNewRouteDesc(e.target.value)}
+              className="w-full bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-white placeholder-white/30"
+            />
+            <button
+              onClick={handleAddEndpoint}
+              className="w-full py-1.5 rounded-lg bg-[#00ff88]/15 hover:bg-[#00ff88]/25 text-[#00ff88] border border-[#00ff88]/30 font-bold text-[10px] uppercase tracking-wider flex items-center justify-center space-x-1 transition-all"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Adicionar Rota / Nova Função</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Variáveis de Ambiente Configuráveis */}
+        <section className="space-y-3 pt-3 border-t border-white/10">
+          <h4 className="text-[11px] font-mono font-bold text-[#fbbf24] uppercase tracking-wider flex items-center space-x-1.5">
+            <Key className="w-3.5 h-3.5 text-[#fbbf24]" />
+            <span>Variáveis de Ambiente ({activeEnvs.length})</span>
+          </h4>
+
+          {activeEnvs.length > 0 ? (
+            <div className="space-y-1.5">
+              {activeEnvs.map((env, idx) => (
+                <div key={idx} className="p-2 rounded-lg bg-black/40 border border-white/5 font-mono text-[10px] space-y-0.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#fbbf24] font-bold">{env.name}</span>
+                    <button
+                      onClick={() => handleRemoveEnvVar(idx)}
+                      className="text-white/30 hover:text-[#ef4444] transition-colors"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                  <div className="text-white/70 truncate text-[9px]">Valor: {env.value || '(vazio)'}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[10px] text-white/40 italic">Sem variáveis de ambiente configuradas.</p>
+          )}
+
+          {/* Adicionar Variável de Ambiente */}
+          <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-2">
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                type="text"
+                value={newEnvName}
+                placeholder="NOME_DA_VAR"
+                onChange={e => setNewEnvName(e.target.value)}
+                className="bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono uppercase placeholder-white/30"
+              />
+              <input
+                type="text"
+                value={newEnvValue}
+                placeholder="valor_padrao"
+                onChange={e => setNewEnvValue(e.target.value)}
+                className="bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono placeholder-white/30"
+              />
+            </div>
+            <button
+              onClick={handleAddEnvVar}
+              className="w-full py-1.5 rounded-lg bg-[#fbbf24]/15 hover:bg-[#fbbf24]/25 text-[#fbbf24] border border-[#fbbf24]/30 font-bold text-[10px] uppercase tracking-wider flex items-center justify-center space-x-1 transition-all"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Adicionar Variável de Ambiente</span>
+            </button>
           </div>
         </section>
 

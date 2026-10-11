@@ -4,7 +4,7 @@
  * controle do Dual Mode e operações de sincronização arquitetural.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { 
   applyNodeChanges, 
   applyEdgeChanges, 
@@ -29,7 +29,7 @@ import {
   createDefaultFlowAST 
 } from './compiler';
 
-export function useFlowStore(initialAST?: FlowAST) {
+export function useFlowStore(initialAST?: FlowAST, onASTChange?: (ast: FlowAST) => void) {
   const defaultAst = useMemo(() => initialAST || createDefaultFlowAST('Automação Empresarial Inteligente'), [initialAST]);
 
   const [nodes, setNodes] = useState<FlowNode[]>(defaultAst.nodes);
@@ -39,6 +39,39 @@ export function useFlowStore(initialAST?: FlowAST) {
   const [activeMode, setActiveMode] = useState<WorkspaceMode>('express');
   const [isCompiling, setIsCompiling] = useState<boolean>(false);
   const [lastCompilation, setLastCompilation] = useState<FlowCompilationResult | null>(null);
+
+  // Sincroniza dinamicamente se initialAST for atualizado externamente (ex: síntese da IA)
+  useEffect(() => {
+    if (initialAST && initialAST.nodes && initialAST.nodes.length > 0) {
+      setNodes(initialAST.nodes);
+      setEdges(initialAST.edges || []);
+    }
+  }, [initialAST]);
+
+  // Notifica o callback onASTChange sempre que a topologia mudar
+  useEffect(() => {
+    if (onASTChange) {
+      onASTChange({
+        version: initialAST?.version || '2.0.0',
+        id: initialAST?.id || 'ast-' + Date.now(),
+        name: initialAST?.name || 'Projeto Parvus Automate',
+        description: initialAST?.description || 'Topologia de Arquitetura Reativa',
+        nodes,
+        edges,
+        metadata: {
+          version: initialAST?.metadata?.version || initialAST?.version || '2.0.0',
+          id: initialAST?.metadata?.id || initialAST?.id || 'ast-' + Date.now(),
+          name: initialAST?.metadata?.name || initialAST?.name || 'Projeto Parvus Automate',
+          description: initialAST?.metadata?.description || initialAST?.description || 'Topologia de Arquitetura Reativa',
+          createdAt: initialAST?.metadata?.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          projectType: (initialAST?.metadata?.projectType as any) || (nodes.some(n => n.data?.category === 'iot_device') ? 'HIBRIDO' : 'SOFTWARE'),
+          complexity: (initialAST?.metadata?.complexity as any) || 'AVANCADO',
+          technologies: initialAST?.metadata?.technologies || ['React', 'Node.js', 'Express', 'SQLite/JSON', 'ReactFlow']
+        }
+      });
+    }
+  }, [nodes, edges, onASTChange, initialAST?.version, initialAST?.id, initialAST?.name, initialAST?.description, initialAST?.metadata]);
 
   // Manipuladores de alteração de nós e arestas do ReactFlow
   const onNodesChange = useCallback((changes: NodeChange[]) => {
@@ -76,7 +109,11 @@ export function useFlowStore(initialAST?: FlowAST) {
 
     const typeLabels: Record<NodeType, string> = {
       trigger: 'Novo Gatilho (Trigger)',
+      webhook_notify: 'Webhook Notifier',
       backend_route: 'Nova Rota Backend',
+      auth_jwt: 'Autenticação JWT & RBAC',
+      cache_redis: 'Cache Redis / Memory',
+      worker_queue: 'Background Worker',
       database: 'Nova Operação Database',
       service_ai: 'Novo Modelo de IA',
       iot_device: 'Nova Placa IoT',
@@ -85,8 +122,12 @@ export function useFlowStore(initialAST?: FlowAST) {
 
     const typeDescriptions: Record<NodeType, string> = {
       trigger: 'Ponto de entrada de eventos (Webhook, Cron ou Mensagem).',
+      webhook_notify: 'Disparo HTTP assíncrono para notificações e integrações.',
       backend_route: 'Endpoint REST Node.js/Express para lógica de negócio.',
-      database: 'Operação PostgreSQL / Supabase com governança RLS.',
+      auth_jwt: 'Middleware de segurança JWT com emissão e validação de tokens.',
+      cache_redis: 'Camada de caching chave-valor de alta performance com TTL.',
+      worker_queue: 'Fila de processamento assíncrono para jobs em background.',
+      database: 'Operação PostgreSQL / SQLite com governança de dados.',
       service_ai: 'Chamada cognitiva a LLMs Gemini/Nemotron com prompt.',
       iot_device: 'Microcontrolador ESP32/Arduino com mapeamento GPIO.',
       frontend_ui: 'Interface interativa vinculada à automação.'

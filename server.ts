@@ -148,6 +148,7 @@ async function executeGenerativeTask(
         const genConfig: any = {
           temperature: config?.temperature !== undefined ? config.temperature : 0.2,
           maxOutputTokens: config?.maxOutputTokens || config?.max_tokens || 8192,
+          systemInstruction: "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.",
         };
         
         if (config?.responseMimeType === 'application/json' || config?.responseSchema) {
@@ -210,9 +211,14 @@ async function executeGenerativeTask(
         timeout: 60000 
       });
       
-      let messages: any[] = [{ role: "user", content: prompt }];
+      const SYSTEM_ENGINEERING_INSTRUCTION = "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.";
+      
+      let messages: any[] = [
+        { role: "system", content: SYSTEM_ENGINEERING_INSTRUCTION },
+        { role: "user", content: prompt }
+      ];
       if (isJson) {
-        let systemPrompt = "You are an expert AI software and IoT systems engineer. You must output strictly raw, valid JSON only. Do not wrap with markdown backticks (no ```json or ```). Do not include any explanations, greetings, or conversational preambles outside the JSON.";
+        let systemPrompt = SYSTEM_ENGINEERING_INSTRUCTION + " You must output strictly raw, valid JSON only. Do not wrap with markdown backticks (no ```json or ```). Do not include any explanations, greetings, or conversational preambles outside the JSON.";
         if (config?.responseSchema) {
           const openAiSchema = normalizeSchemaForOpenAi(config.responseSchema);
           systemPrompt += ` The JSON must strictly conform to this schema: ${JSON.stringify(openAiSchema)}`;

@@ -16,11 +16,13 @@ export interface ProjectExportOptions {
   generatedHtml?: string;
   generatedNode?: any;
   envConfig?: Record<string, string>;
+  classification?: { tipo?: string; resumo?: string };
 }
 
 export async function exportCompleteProjectZip(options: ProjectExportOptions): Promise<Blob> {
   const zip = new JSZip();
-  const rawName = options.projectName || 'parvus-enterprise-app';
+  const rawName = options.projectName || options.classification?.resumo || 'parvus-enterprise-app';
+  const projectType = options.projectType || options.classification?.tipo || 'SOFTWARE';
   const safeName = rawName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-');
 
   // 1. Sanitizar e blindar o Frontend SPA (Raiz e pastas src/ e public/)
@@ -138,6 +140,8 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   // 3. Launchers 1-Clique e Persistência de Dados Local (Windows, Mac/Linux e Atalho de Área de Trabalho)
   const launchers = generate1ClickLaunchers(rawName);
 
+  zip.file('start.bat', launchers.startBat || launchers.batLauncher);
+  zip.file('start.sh', launchers.startSh || launchers.shLauncher);
   zip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
   zip.file('iniciar.sh', launchers.shLauncher);
   zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', launchers.desktopShortcutBat);
@@ -145,7 +149,19 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
   zip.file('data/database.json', launchers.initialDatabaseJson);
 
+  // 3.1 Manifesto de Topologia Dinâmica da Arquitetura
+  const topologyManifest = options.generatedNode?.topology_manifest || {
+    projectName: rawName,
+    projectType: projectType,
+    generatedAt: new Date().toISOString(),
+    nodes: options.generatedNode?.flow_ast?.nodes || [],
+    edges: options.generatedNode?.flow_ast?.edges || []
+  };
+  zip.file('topology_manifest.json', JSON.stringify(topologyManifest, null, 2));
+
   if (serverFolder) {
+    serverFolder.file('start.bat', launchers.startBat || launchers.batLauncher);
+    serverFolder.file('start.sh', launchers.startSh || launchers.shLauncher);
     serverFolder.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
     serverFolder.file('iniciar.sh', launchers.shLauncher);
     serverFolder.file('data/database.json', launchers.initialDatabaseJson);

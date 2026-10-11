@@ -12,7 +12,11 @@ export type NodeType =
   | 'database' 
   | 'service_ai' 
   | 'iot_device' 
-  | 'frontend_ui';
+  | 'frontend_ui'
+  | 'auth_jwt'
+  | 'cache_redis'
+  | 'worker_queue'
+  | 'webhook_notify';
 
 export type NodeStatus = 'idle' | 'ready' | 'error';
 
@@ -38,6 +42,12 @@ export interface GpioPinConfig {
 }
 
 export interface NodeConfig {
+  // Metadados Arquiteturais Avançados (Sub-Agente 3)
+  sourceFile?: string;
+  moduleName?: string;
+  exposedEndpoints?: Array<{ method: HttpMethod; path: string; description?: string }>;
+  envVars?: Array<{ name: string; value: string; description?: string }>;
+
   // Configurações para 'trigger'
   triggerType?: TriggerType;
   webhookPath?: string;
@@ -88,11 +98,14 @@ export interface FlowNodeData {
   label: string;
   description: string;
   category: NodeType;
-  config: NodeConfig;
+  config?: NodeConfig;
   status: NodeStatus;
-  codeSnippet: string;
+  codeSnippet?: string;
   inputs: NodeHandleDef[];
   outputs: NodeHandleDef[];
+  sourceFile?: string;
+  exposedEndpoints?: Array<{ method: HttpMethod; path: string; description?: string }>;
+  envVars?: Array<{ name: string; value: string; description?: string }>;
 }
 
 export type FlowNode = Node<FlowNodeData>;
@@ -135,6 +148,7 @@ export interface FlowCompilationResult {
   schemaSql: string;
   codigoPlaca?: string;
   asciiArchitecture: string;
+  ast: FlowAST;
   summary: {
     totalNodes: number;
     totalEdges: number;

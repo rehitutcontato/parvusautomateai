@@ -16,7 +16,9 @@ import {
   CheckCircle2, 
   AlertTriangle, 
   Clock, 
-  ArrowRight
+  ArrowRight,
+  Shield,
+  Layers
 } from 'lucide-react';
 import { FlowNodeData, NodeType } from '../../../lib/flow/types';
 
@@ -38,6 +40,15 @@ const categoryThemes: Record<NodeType, {
     icon: Zap,
     tag: 'TRIGGER'
   },
+  webhook_notify: {
+    borderColor: 'border-[#00ff88]/50',
+    glowColor: 'shadow-[0_0_20px_rgba(0,255,136,0.15)]',
+    badgeBg: 'bg-[#00ff88]/15',
+    badgeText: 'text-[#00ff88]',
+    accentText: 'text-[#00ff88]',
+    icon: Zap,
+    tag: 'WEBHOOK'
+  },
   backend_route: {
     borderColor: 'border-[#00d4ff]/50',
     glowColor: 'shadow-[0_0_20px_rgba(0,212,255,0.15)]',
@@ -47,6 +58,33 @@ const categoryThemes: Record<NodeType, {
     icon: Server,
     tag: 'ROUTE'
   },
+  auth_jwt: {
+    borderColor: 'border-[#38bdf8]/50',
+    glowColor: 'shadow-[0_0_20px_rgba(56,189,248,0.15)]',
+    badgeBg: 'bg-[#38bdf8]/15',
+    badgeText: 'text-[#38bdf8]',
+    accentText: 'text-[#38bdf8]',
+    icon: Shield,
+    tag: 'AUTH JWT'
+  },
+  cache_redis: {
+    borderColor: 'border-[#f59e0b]/50',
+    glowColor: 'shadow-[0_0_20px_rgba(245,158,11,0.15)]',
+    badgeBg: 'bg-[#f59e0b]/15',
+    badgeText: 'text-[#fbbf24]',
+    accentText: 'text-[#fbbf24]',
+    icon: Layers,
+    tag: 'CACHE'
+  },
+  worker_queue: {
+    borderColor: 'border-[#ec4899]/50',
+    glowColor: 'shadow-[0_0_20px_rgba(236,72,153,0.15)]',
+    badgeBg: 'bg-[#ec4899]/15',
+    badgeText: 'text-[#f472b6]',
+    accentText: 'text-[#f472b6]',
+    icon: Server,
+    tag: 'WORKER'
+  },
   database: {
     borderColor: 'border-[#a855f7]/50',
     glowColor: 'shadow-[0_0_20px_rgba(168,85,247,0.15)]',
@@ -54,7 +92,7 @@ const categoryThemes: Record<NodeType, {
     badgeText: 'text-[#c084fc]',
     accentText: 'text-[#c084fc]',
     icon: Database,
-    tag: 'SUPABASE'
+    tag: 'DATABASE'
   },
   service_ai: {
     borderColor: 'border-[#f59e0b]/50',
@@ -93,6 +131,18 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
   // Extrai resumo de configuração
   const getConfigSummary = () => {
     const cfg = data.config || {};
+    if (category === 'auth_jwt') {
+      return (cfg.exposedEndpoints && cfg.exposedEndpoints[0]?.path) || '/api/v1/auth/login';
+    }
+    if (category === 'cache_redis') {
+      return 'Cache TTL: 300s (In-Memory)';
+    }
+    if (category === 'worker_queue') {
+      return 'Async Queue (/api/v1/queue)';
+    }
+    if (category === 'webhook_notify') {
+      return cfg.webhookPath || '/api/webhooks/dispatch';
+    }
     if (category === 'trigger') {
       return cfg.webhookPath || cfg.cronExpression || cfg.triggerType?.toUpperCase() || 'Webhook / Event';
     }

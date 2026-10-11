@@ -16,7 +16,8 @@ import {
   ChevronLeft, 
   ChevronRight, 
   Search,
-  Layers
+  Layers,
+  Shield
 } from 'lucide-react';
 import { NodeType, FlowNodeData } from '../../lib/flow/types';
 
@@ -37,6 +38,177 @@ interface PaletteItem {
 }
 
 const PALETTE_ITEMS: PaletteItem[] = [
+  // 5 BLOCOS FUNCIONAIS REAIS (Master Prompt Parvus)
+  {
+    id: 'block-auth-jwt',
+    type: 'auth_jwt',
+    label: 'Auth JWT & RBAC',
+    description: 'Middleware de autenticação JWT, endpoint /api/v1/auth/login e validação de tokens Bearer.',
+    badge: 'AUTH',
+    icon: Shield,
+    colorClass: 'text-[#38bdf8]',
+    bgClass: 'bg-[#38bdf8]/10 border-[#38bdf8]/30',
+    defaultData: {
+      label: 'Auth JWT Controller',
+      description: 'Emissão de tokens JWT e verificação criptográfica de sessão.',
+      category: 'auth_jwt',
+      sourceFile: 'server.js',
+      exposedEndpoints: [
+        { method: 'POST', path: '/api/v1/auth/login', description: 'Autenticação de usuário e emissão de JWT' },
+        { method: 'GET', path: '/api/v1/auth/me', description: 'Perfil autenticado' }
+      ],
+      envVars: [
+        { name: 'JWT_SECRET', value: 'parvus_super_secret_jwt_key_2026', description: 'Chave HMAC de assinatura' }
+      ],
+      config: {
+        sourceFile: 'server.js',
+        moduleName: 'AuthJwtModule',
+        exposedEndpoints: [
+          { method: 'POST', path: '/api/v1/auth/login', description: 'Autenticação de usuário e emissão de JWT' },
+          { method: 'GET', path: '/api/v1/auth/me', description: 'Perfil autenticado' }
+        ],
+        envVars: [
+          { name: 'JWT_SECRET', value: 'parvus_super_secret_jwt_key_2026', description: 'Chave HMAC de assinatura' }
+        ]
+      }
+    }
+  },
+  {
+    id: 'block-db-sqlite',
+    type: 'database',
+    label: 'SQLite Database',
+    description: 'Banco relacional local com schema estruturado e persistência atômica em disco.',
+    badge: 'SQLITE',
+    icon: Database,
+    colorClass: 'text-[#c084fc]',
+    bgClass: 'bg-[#a855f7]/10 border-[#a855f7]/30',
+    defaultData: {
+      label: 'SQLite Local Store',
+      description: 'Armazenamento persistente local com consultas SQL transacionais.',
+      category: 'database',
+      sourceFile: 'server.js',
+      exposedEndpoints: [
+        { method: 'GET', path: '/api/v1/records', description: 'Consulta registros na tabela' },
+        { method: 'POST', path: '/api/v1/records', description: 'Inserção de novos registros' }
+      ],
+      envVars: [
+        { name: 'DB_FILE', value: './data/database.sqlite', description: 'Caminho do arquivo do banco SQLite' }
+      ],
+      config: {
+        sourceFile: 'server.js',
+        moduleName: 'SqliteStore',
+        dbTable: 'records',
+        dbOperation: 'SELECT',
+        exposedEndpoints: [
+          { method: 'GET', path: '/api/v1/records', description: 'Consulta registros na tabela' },
+          { method: 'POST', path: '/api/v1/records', description: 'Inserção de novos registros' }
+        ],
+        envVars: [
+          { name: 'DB_FILE', value: './data/database.sqlite', description: 'Caminho do arquivo do banco SQLite' }
+        ]
+      }
+    }
+  },
+  {
+    id: 'block-notify-webhook',
+    type: 'webhook_notify',
+    label: 'Webhook Notifier',
+    description: 'Disparo HTTP POST externo para alertas, eventos e integrações de terceiros com retry.',
+    badge: 'WEBHOOK',
+    icon: Zap,
+    colorClass: 'text-[#00ff88]',
+    bgClass: 'bg-[#00ff88]/10 border-[#00ff88]/30',
+    defaultData: {
+      label: 'Webhook Notifier',
+      description: 'Dispara notificações para endpoints remotos com payload estruturado.',
+      category: 'webhook_notify',
+      sourceFile: 'server.js',
+      exposedEndpoints: [
+        { method: 'POST', path: '/api/webhooks/dispatch', description: 'Dispara notificação externa' }
+      ],
+      envVars: [
+        { name: 'WEBHOOK_TARGET_URL', value: 'https://api.external.com/hook', description: 'URL de destino para webhooks' }
+      ],
+      config: {
+        sourceFile: 'server.js',
+        moduleName: 'WebhookNotifier',
+        webhookPath: '/api/webhooks/dispatch',
+        exposedEndpoints: [
+          { method: 'POST', path: '/api/webhooks/dispatch', description: 'Dispara notificação externa' }
+        ],
+        envVars: [
+          { name: 'WEBHOOK_TARGET_URL', value: 'https://api.external.com/hook', description: 'URL de destino para webhooks' }
+        ]
+      }
+    }
+  },
+  {
+    id: 'block-cache-redis',
+    type: 'cache_redis',
+    label: 'Cache Redis / Memory',
+    description: 'Armazenamento chave-valor de alta velocidade em memória com expiração por TTL.',
+    badge: 'CACHE',
+    icon: Layers,
+    colorClass: 'text-[#f59e0b]',
+    bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
+    defaultData: {
+      label: 'Cache Redis & Memory',
+      description: 'Reduz latência guardando respostas frequentes com invalidação automática.',
+      category: 'cache_redis',
+      sourceFile: 'server.js',
+      exposedEndpoints: [
+        { method: 'GET', path: '/api/v1/cache/stats', description: 'Estatísticas de hits e misses do cache' }
+      ],
+      envVars: [
+        { name: 'CACHE_TTL_SECONDS', value: '300', description: 'Tempo de expiração dos dados em cache' }
+      ],
+      config: {
+        sourceFile: 'server.js',
+        moduleName: 'CacheManager',
+        exposedEndpoints: [
+          { method: 'GET', path: '/api/v1/cache/stats', description: 'Estatísticas de hits e misses do cache' }
+        ],
+        envVars: [
+          { name: 'CACHE_TTL_SECONDS', value: '300', description: 'Tempo de expiração dos dados em cache' }
+        ]
+      }
+    }
+  },
+  {
+    id: 'block-worker-queue',
+    type: 'worker_queue',
+    label: 'Background Worker',
+    description: 'Fila de processamento assíncrono para tarefas pesadas sem bloquear o loop de eventos.',
+    badge: 'WORKER',
+    icon: Server,
+    colorClass: 'text-[#ec4899]',
+    bgClass: 'bg-[#ec4899]/10 border-[#ec4899]/30',
+    defaultData: {
+      label: 'Background Worker Queue',
+      description: 'Gerencia e consome tarefas assíncronas com rastreamento de status.',
+      category: 'worker_queue',
+      sourceFile: 'server.js',
+      exposedEndpoints: [
+        { method: 'POST', path: '/api/v1/queue/jobs', description: 'Enfileira nova tarefa assíncrona' },
+        { method: 'GET', path: '/api/v1/queue/jobs', description: 'Consulta tarefas ativas e concluídas' }
+      ],
+      envVars: [
+        { name: 'WORKER_CONCURRENCY', value: '4', description: 'Número máximo de jobs simultâneos' }
+      ],
+      config: {
+        sourceFile: 'server.js',
+        moduleName: 'WorkerQueue',
+        exposedEndpoints: [
+          { method: 'POST', path: '/api/v1/queue/jobs', description: 'Enfileira nova tarefa assíncrona' },
+          { method: 'GET', path: '/api/v1/queue/jobs', description: 'Consulta tarefas ativas e concluídas' }
+        ],
+        envVars: [
+          { name: 'WORKER_CONCURRENCY', value: '4', description: 'Número máximo de jobs simultâneos' }
+        ]
+      }
+    }
+  },
+
   // TRIGGERS
   {
     id: 'trigger-webhook',

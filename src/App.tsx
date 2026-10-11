@@ -47,9 +47,14 @@ import {
 import { saveProjectAsTemplate, CustomTemplate } from './lib/customTemplatesService';
 import { extractOrGenerateSqlSchema } from './lib/sqlSchemaHelper';
 import { useAutoSaveDraft } from './lib/hooks/useAutoSaveDraft';
-import { CanvasStudio } from './components/flow/CanvasStudio';
 import { FlowAST, FlowCompilationResult, WorkspaceMode } from './lib/flow/types';
-import { createDefaultFlowAST } from './lib/flow/compiler';
+import { CanvasStudio } from './components/flow/CanvasStudio';
+import { 
+  createDefaultFlowAST, 
+  synthesizeProjectTopology, 
+  compileAndPatchProject, 
+  generateAsciiFromGraph 
+} from './lib/flow/compiler';
 import { safeJsonParseWithRepair } from './lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from './components/modals/ErrorRecoveryModal';
 import { IotSoftware } from './components/iot/IotSoftware';
@@ -206,6 +211,8 @@ export default function App() {
   const [showExecutionGuideModal, setShowExecutionGuideModal] = useState(false);
   const [recoveryError, setRecoveryError] = useState<{ message: string; onRetry: () => void } | null>(null);
   const [architectureViewMode, setArchitectureViewMode] = useState<'nodes' | 'canvas' | 'ascii'>('nodes');
+  const [studioAstSubTab, setStudioAstSubTab] = useState<'visual' | 'json'>('visual');
+  const [copiedAstJson, setCopiedAstJson] = useState(false);
   const [latestTelemetryPacket, setLatestTelemetryPacket] = useState<TelemetryPacket | null>(null);
   const [telemetryHistory, setTelemetryHistory] = useState<TelemetryPacket[]>([]);
   
@@ -267,17 +274,31 @@ export default function App() {
   const handleCanvasCompileAndSync = (compiled: FlowCompilationResult) => {
     setGeneratedNode(prev => {
       if (!prev) return prev;
+
+      const patchResult = compileAndPatchProject(compiled.ast, {
+        server_js: prev.server_js,
+        package_json: prev.package_json,
+        env_example: prev.env_example
+      });
+
+      const projName = classification?.resumo || 'Parvus App';
+      const sanitizedServer = sanitizeAndRepairServerJs(patchResult.server_js, { projectName: projName });
+      const sanitizedPkg = sanitizeAndRepairPackageJson(patchResult.package_json, sanitizedServer, projName);
+
+      const patchCount = patchResult.appliedPatches.length;
+      showToast(`Arquitetura re-compilada com sucesso: ${patchCount} novos módulos integrados ao código-fonte!`, "success");
+
       return {
         ...prev,
-        server_js: compiled.expressCode,
-        package_json: compiled.packageJson,
-        env_example: compiled.envExample,
-        schema_sql: compiled.schemaSql,
-        arquitetura_ascii: compiled.asciiArchitecture,
+        server_js: sanitizedServer,
+        package_json: sanitizedPkg,
+        env_example: patchResult.env_example,
+        schema_sql: compiled.schemaSql || prev.schema_sql,
+        arquitetura_ascii: patchResult.arquitetura_ascii,
+        flow_ast: compiled.ast,
         codigo_placa: compiled.codigoPlaca || prev.codigo_placa
       };
     });
-    showToast("Código de produção compilado e sincronizado com o Canvas Studio!", "success");
   };
 
   // Background generation state (decoupled from single view)
@@ -868,7 +889,19 @@ RESPOSTAS DO CLIENTE: \n${answersText}
    - Se for Agenda/Reservas: Grade de horários com slots clicáveis para reserva imediata e indicador de ocupação.
    - Se for WhatsApp/Chat/Bots: Simulador de conversa ao vivo onde o usuário digita e recebe resposta automática da regra configurada, além de editor visual de nós.
    - Se for IoT/Painéis Industriais: Toggles animados para ligar/desligar atuadores/relés virtuais com som visual, e telemetria de sensores flutuando em tempo real.
-   - Se for Finanças/Calculadoras/Fórmulas: Simulador de taxas/cálculos em lote com recálculo instantâneo de totais e projeções.
+    - Se for Finanças/Calculadoras/Fórmulas: Simulador de taxas/cálculos em lote com recálculo instantâneo de totais e projeções.
+8. DIRETRIZ ABSOLUTA: ERRADICAÇÃO DE CÓDIGO CENOGRÁFICO (ZERO BOTÕES INERTES):
+   - PROIBIÇÃO SUMÁRIA DE HANDLERS VAZIOS: Nenhum botão pode conter apenas "console.log('click')" ou ser uma casca vazia.
+   - INTEGRAÇÃO FULL-STACK REAL VIA FETCH: Todo botão de ação no frontend DEVE disparar chamadas fetch() assíncronas reais para os endpoints do servidor (/api/...).
+   - SE O ESCOPO FOR STREAMING, VÍDEO OU PLAYER DE MÍDIA:
+     * PROIBIDO VÍDEO CONGELADO OU LINK MOCKADO REPETIDO.
+     * O player DEVE ter controles reais: Play/Pause funcional, barra de progresso com busca, controle de volume, botão de Fullscreen.
+     * O campo de busca DEVE consultar o endpoint '/api/media/search?q=...' via fetch, renderizando dinamicamente a grade de vídeos com thumbnail, título, autor e duração.
+     * Clicar em um vídeo DEVE tocar o stream resolvido via '/api/media/stream/:id' ou embed funcional (https://www.youtube-nocookie.com/embed/VIDEO_ID?autoplay=1), registrando no histórico e atualizando a interface.
+     * Ações de 'Adicionar à Fila' e 'Favoritar' DEVEM enviar POST para '/api/media/queue' e '/api/media/favorites', persistindo no backend e atualizando os contadores e listas na tela instantaneamente.
+     * Exiba telemetria de reprodução com indicador de bitrate e status de buffer consultados de '/api/v1/metrics'.
+   - SE FOR FERRAMENTA DE DADOS, CRM OU DASHBOARD:
+     * Botões de 'Novo Registro', 'Excluir', 'Filtrar' e 'Disparar Webhook' DEVEM invocar a API local (/api/v1/...) via fetch(), atualizando o DOM e os gráficos SVG com feedback de toast.
 
 REGRAS TÉCNICAS ABSOLUTAS:
 - Retorne APENAS o código HTML/JS/CSS limpo. NÃO inclua delimitadores markdown de bloco HTML (como as três crases com a palavra html). Comece diretamente com <!DOCTYPE html>.
@@ -927,6 +960,14 @@ RESPOSTAS: \n${answersText}
      * GET /api/v1/metrics: Resumo estatístico com contadores de registros, volume processado e taxa de sucesso.
      * CRUD COMPLETO: GET (listagem paginada e filtrada), GET /:id (busca por ID com 404), POST (criação com validação estrita de payload e retorno 201), PUT /:id (atualização e validação de transição de estado), DELETE /:id.
      * ENDPOINT DE WEBHOOK: POST /api/v1/webhooks/... para ingestão de eventos externos (com validação simulada de cabeçalho de assinatura 'x-signature-sha256' e log detalhado em português).
+     * SE O ESCOPO FOR STREAMING, MÍDIA OU VÍDEO:
+       - Implemente OBRIGATORIAMENTE os seguintes endpoints REST reais no Express:
+         * GET /api/media/search (ou /api/v1/media/search): Busca no catálogo com filtro ?q= e paginação.
+         * GET /api/media/stream/:id (ou /api/media/resolve): Resolução de stream e retorno de embedUrl funcional.
+         * GET/POST/DELETE /api/media/queue: Fila de reprodução real persistida em ./data/database.json.
+         * GET/POST/DELETE /api/media/favorites: Gerenciamento de vídeos favoritos persistido em disco.
+         * GET /api/media/history: Histórico de reprodução recente.
+         * GET /api/v1/metrics: Métricas de uptime, total de vídeos, fila, favoritos e telemetria.
      * REGRAS ESPECÍFICAS DE DOMÍNIO: Endpoint especializado de negócio (ex: /api/v1/calculate para processar fórmulas com validação matemática; /api/v1/messages/send com interpolação de tags {{nome}}; /api/v1/telemetry com verificação de limites críticos e geração de alarmes).
    - TRATAMENTO DE ERROS PADRONIZADO (RFC 7807):
      * Middleware global de erro devolvendo JSON uniforme: { statusCode, error, message, timestamp, path }.
@@ -1088,7 +1129,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       }
 
       if (currentNode) {
-        currentNode.flow_ast = createDefaultFlowAST(problemDescription, classData.tipo);
+        currentNode.flow_ast = synthesizeProjectTopology(problemDescription, classData.tipo, currentNode.server_js);
       }
 
       setGeneratedNode(currentNode);
@@ -1867,7 +1908,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       }
 
       if (currentNode) {
-        currentNode.flow_ast = createDefaultFlowAST(template.nome, normalizedTipo);
+        currentNode.flow_ast = synthesizeProjectTopology(template.nome, normalizedTipo, currentNode.server_js);
       }
 
       setGeneratedNode(currentNode);
@@ -3410,6 +3451,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         projectTitle={classification?.resumo || 'Arquitetura do Sistema'}
                         projectType={classification?.tipo || 'SOFTWARE'}
                         nodeData={generatedNode}
+                        flowAST={generatedNode?.flow_ast}
+                        onUpdateFlowAST={(updatedAst) => {
+                          setGeneratedNode(prev => prev ? ({ ...prev, flow_ast: updatedAst }) : null);
+                        }}
+                        onCompileAndSync={() => {
+                          if (generatedNode?.flow_ast) {
+                            handleCanvasCompileAndSync({ ast: generatedNode.flow_ast } as any);
+                          }
+                        }}
                         iotProject={activeIotProject}
                         onOpenSandbox={() => setShowSandboxRunner(true)}
                         onNavigateToSoftware={() => setCurrentView('iot-software')}
@@ -3418,14 +3468,75 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       />
                     </div>
                   ) : architectureViewMode === 'canvas' ? (
-                    <div className="p-3 sm:p-5 w-full h-[780px] overflow-auto">
-                      <CanvasStudio
-                        initialAST={generatedNode.flow_ast || createDefaultFlowAST(problemDescription || 'Automação Parvus', classification?.tipo || 'SOFTWARE')}
-                        activeMode={workspaceMode}
-                        onModeChange={setWorkspaceMode}
-                        onCompileAndSync={handleCanvasCompileAndSync}
-                        projectName={classification?.resumo || 'Projeto Parvus Automate'}
-                      />
+                    <div className="flex-1 w-full h-full flex flex-col overflow-hidden">
+                      <div className="px-4 py-2 bg-[#090b12] border-b border-white/10 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setStudioAstSubTab('visual')}
+                            className={`px-3 py-1 text-xs rounded font-bold transition-all ${
+                              studioAstSubTab === 'visual'
+                                ? 'bg-[#00d4ff] text-black shadow-[0_0_10px_rgba(0,212,255,0.3)]'
+                                : 'text-gray-400 hover:text-white'
+                            }`}
+                          >
+                            Editor Visual (Studio AST)
+                          </button>
+                          <button
+                            onClick={() => setStudioAstSubTab('json')}
+                            className={`px-3 py-1 text-xs rounded font-bold transition-all ${
+                              studioAstSubTab === 'json'
+                                ? 'bg-white/20 text-white'
+                                : 'text-gray-400 hover:text-white'
+                            }`}
+                          >
+                            Inspeção JSON da AST
+                          </button>
+                        </div>
+                        {studioAstSubTab === 'json' && (
+                          <div className="flex items-center gap-3">
+                            <span className="text-[11px] text-gray-400 font-mono">
+                              Nós: {(generatedNode.flow_ast?.nodes || []).length} | Arestas: {(generatedNode.flow_ast?.edges || []).length}
+                            </span>
+                            <button
+                              onClick={() => {
+                                const currentAst = generatedNode.flow_ast || synthesizeProjectTopology(problemDescription || 'Automação Parvus', classification?.tipo || 'SOFTWARE', generatedNode?.server_js);
+                                navigator.clipboard.writeText(JSON.stringify(currentAst, null, 2));
+                                setCopiedAstJson(true);
+                                setTimeout(() => setCopiedAstJson(false), 2000);
+                              }}
+                              className="px-2.5 py-1 text-xs rounded bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 transition-all"
+                            >
+                              {copiedAstJson ? <Check size={12} className="text-[#00ff88]" /> : <Copy size={12} />}
+                              <span>{copiedAstJson ? 'Copiado!' : 'Copiar AST'}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {studioAstSubTab === 'visual' ? (
+                        <div className="p-3 sm:p-5 w-full h-[780px] overflow-auto">
+                          <CanvasStudio
+                            initialAST={generatedNode.flow_ast || synthesizeProjectTopology(problemDescription || 'Automação Parvus', classification?.tipo || 'SOFTWARE', generatedNode?.server_js)}
+                            activeMode={workspaceMode}
+                            onModeChange={setWorkspaceMode}
+                            onCompileAndSync={handleCanvasCompileAndSync}
+                            onASTChange={(ast) => {
+                              setGeneratedNode(prev => prev ? ({ ...prev, flow_ast: ast }) : null);
+                            }}
+                            projectName={classification?.resumo || 'Projeto Parvus Automate'}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex-1 p-4 bg-[#050608] overflow-auto">
+                          <pre className="p-4 rounded bg-black/70 border border-white/10 text-[#00d4ff] font-mono text-xs leading-relaxed overflow-x-auto">
+                            {JSON.stringify(
+                              generatedNode.flow_ast || synthesizeProjectTopology(problemDescription || 'Automação Parvus', classification?.tipo || 'SOFTWARE', generatedNode?.server_js),
+                              null,
+                              2
+                            )}
+                          </pre>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="flex-1 w-full bg-[#111111] text-[#00ff88] font-mono text-xs p-8 overflow-auto leading-relaxed">
@@ -3449,7 +3560,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       )}
                       <div className="mb-8 border-b border-white/10 pb-4">
                         <h2 className="text-white text-sm mb-2 font-bold tracking-widest uppercase">Arquitetura de Sistemas</h2>
-                        <pre className="whitespace-pre-wrap">{generatedNode.arquitetura_ascii}</pre>
+                        <pre className="whitespace-pre-wrap">{generatedNode.flow_ast ? generateAsciiFromGraph(generatedNode.flow_ast.nodes, generatedNode.flow_ast.edges) : generatedNode.arquitetura_ascii}</pre>
                       </div>
                       <div className="mb-8 border-b border-white/10 pb-4">
                         <h2 className="text-white text-sm mb-2 font-bold tracking-widest uppercase">Instalação e Deploy (README)</h2>
