@@ -34,6 +34,7 @@ function hasRealMercadoPago(): boolean {
 /** URL pública https do site (Mercado Pago rejeita localhost em notification_url). */
 function getPublicAppUrl(): string | null {
   let url = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (!url && process.env.RENDER_EXTERNAL_URL) url = process.env.RENDER_EXTERNAL_URL.trim().replace(/\/+$/, '');
   if (!url && process.env.VERCEL_PROJECT_PRODUCTION_URL) url = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return url.startsWith('https://') ? url : null;
 }

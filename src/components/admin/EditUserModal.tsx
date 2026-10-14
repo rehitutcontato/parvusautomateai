@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { apiUrl } from '../../lib/apiConfig';
 import { X, Save, AlertTriangle } from 'lucide-react';
 
 interface EditUserModalProps {
@@ -37,7 +38,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     setError('');
 
     try {
-      const res = await fetch('/api/admin/update-user', {
+      const res = await fetch(apiUrl('/api/admin/update-user'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

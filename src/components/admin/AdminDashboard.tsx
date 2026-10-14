@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import { apiUrl } from '../../lib/apiConfig';
 import { 
   Users, DollarSign, Activity, Settings2, ShoppingCart, 
   TrendingUp, Percent, ShieldAlert, Radio, RefreshCw, Zap,
@@ -41,7 +42,7 @@ export function AdminDashboard() {
         }
       }
 
-      const res = await fetch('/api/admin/metrics', {
+      const res = await fetch(apiUrl('/api/admin/metrics'), {
         headers: {
           'x-user-role': role,
           'x-user-email': email
@@ -64,7 +65,7 @@ export function AdminDashboard() {
 
   const handleManualUnlockProject = async (projectId: string) => {
     try {
-      const res = await fetch('/api/admin/unlock-project', {
+      const res = await fetch(apiUrl('/api/admin/unlock-project'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId })

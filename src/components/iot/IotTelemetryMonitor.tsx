@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { ensureSimulationContract, formatSafeTimestamp, VirtualSensor, VirtualActuator } from '../../lib/iotRepairHelper';
 import { useParvusSimulationBus } from '../../lib/simulationBus';
+import { apiUrl } from '../../lib/apiConfig';
 
 export interface TelemetryPacket {
   id: string;
@@ -164,10 +165,10 @@ export function IotTelemetryMonitor({
     setIsSyncing(true);
     try {
       const devId = contract.device_slug || 'esp32_device_01';
-      let res = await fetch(`/api/iot/telemetry/${devId}`).catch(() => null);
+      let res = await fetch(apiUrl(`/api/iot/telemetry/${devId}`)).catch(() => null);
       let data = res && res.ok ? await res.json() : null;
       if (!data?.history || data.history.length === 0) {
-        res = await fetch(`/api/iot/telemetry`).catch(() => null);
+        res = await fetch(apiUrl(`/api/iot/telemetry`)).catch(() => null);
         data = res && res.ok ? await res.json() : null;
       }
       if (data && data.history && data.history.length > 0) {

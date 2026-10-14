@@ -364,7 +364,8 @@ export default function App() {
     isUnlocked?: boolean;
   }) => {
     try {
-      fetch('/api/projects', {
+      const apiEndpoint = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/+$/, '');
+      fetch(`${apiEndpoint}/api/projects`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

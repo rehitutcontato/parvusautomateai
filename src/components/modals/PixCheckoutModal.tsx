@@ -5,6 +5,7 @@ import {
   CreditCard, Lock, User, LogIn, UserPlus, KeyRound, Mail
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { apiUrl } from '../../lib/apiConfig';
 
 interface PixCheckoutModalProps {
   isOpen: boolean;
@@ -199,7 +200,7 @@ export function PixCheckoutModal({
       setLoading(true);
       setError(null);
 
-      const res = await fetch('/api/checkout/mercadopago', {
+      const res = await fetch(apiUrl('/api/checkout/mercadopago'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -380,7 +381,7 @@ export function PixCheckoutModal({
 
     pollingRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`/api/checkout/status/${checkoutData.payment_id}`);
+        const res = await fetch(apiUrl(`/api/checkout/status/${checkoutData.payment_id}`));
         if (res.ok) {
           const statusData = await res.json();
           if (statusData.status === 'approved') {
@@ -527,7 +528,7 @@ export function PixCheckoutModal({
         cpf: cleanDoc
       });
 
-      const res = await fetch('/api/checkout/card', {
+      const res = await fetch(apiUrl('/api/checkout/card'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -569,7 +570,7 @@ export function PixCheckoutModal({
     if (!checkoutData?.payment_id) return;
     setIsSimulatingApproval(true);
     try {
-      const res = await fetch('/api/checkout/simulate-approval', {
+      const res = await fetch(apiUrl('/api/checkout/simulate-approval'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

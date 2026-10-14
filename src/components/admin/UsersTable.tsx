@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import { apiUrl } from '../../lib/apiConfig';
 import { Search, Edit2 } from 'lucide-react';
 import { EditUserModal } from './EditUserModal';
 import { getBadgePlano } from '../../lib/permissions';
@@ -15,7 +16,7 @@ export function UsersTable() {
     setLoading(true);
     try {
       // 1. Tenta consultar a rota administrativa do backend
-      const res = await fetch('/api/admin/users');
+      const res = await fetch(apiUrl('/api/admin/users'));
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.users) && data.users.length > 0) {
@@ -124,7 +125,7 @@ export function UsersTable() {
                       <button
                         onClick={async () => {
                           try {
-                            const res = await fetch('/api/admin/vip-unlock', {
+                            const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({ userId: user.id, plano: 'pro' })
@@ -140,7 +141,7 @@ export function UsersTable() {
                       <button
                         onClick={async () => {
                           try {
-                            const res = await fetch('/api/admin/vip-unlock', {
+                            const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({ userId: user.id, plano: 'agency' })
