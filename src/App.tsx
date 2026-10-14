@@ -303,6 +303,31 @@ export default function App() {
     type: 'single_project_unlock'
   });
 
+  const [pendingCheckoutConfig, setPendingCheckoutConfig] = useState<{
+    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    projectId?: string;
+    projectTitle?: string;
+  } | null>(null);
+
+  const handleInitiateCheckout = (
+    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise',
+    projectId?: string,
+    projectTitle?: string
+  ) => {
+    if (!session?.user) {
+      setPendingCheckoutConfig({ type, projectId, projectTitle });
+      setShowLoginModal(true);
+      showToast('Crie sua conta ou faça login para vincular seu plano.', 'info');
+      return;
+    }
+    setPixCheckoutConfig({
+      isOpen: true,
+      type,
+      projectId,
+      projectTitle
+    });
+  };
+
   const isProjectUnlocked = useMemo(() => {
     if (isAdmin) return true;
     const plan = generationLimit.plan;
@@ -4474,6 +4499,13 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           <IotMonitor 
             onBack={() => setCurrentView('app')} 
             initialProject={activeIotProject}
+            userSession={session}
+            onOpenCheckout={(type, title) => {
+              handleInitiateCheckout(type, undefined, title);
+            }}
+            onOpenLogin={() => {
+              setShowLoginModal(true);
+            }}
             onGenerationStart={(info) => {
               setBackgroundGen({
                 active: true,
@@ -4750,6 +4782,10 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         type={pixCheckoutConfig.type}
         projectId={pixCheckoutConfig.projectId || currentProjectId || undefined}
         projectTitle={pixCheckoutConfig.projectTitle || classification?.resumo || 'Projeto Parvus'}
+        onSessionUpdate={(newSession) => {
+          setSession(newSession);
+          generationLimit.refreshLimit();
+        }}
         onSuccess={(data) => {
           setIsCurrentProjectUnlocked(true);
           if (currentProjectId) {
@@ -4765,7 +4801,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             });
           }
           generationLimit.refreshLimit();
-          showToast('Pagamento confirmado! Projeto desbloqueado com sucesso.', 'success');
+          showToast('Pagamento confirmado! Plano/Projeto ativado com sucesso.', 'success');
           if (pixCheckoutConfig.onSuccess) {
             pixCheckoutConfig.onSuccess(data);
           }
@@ -4784,7 +4820,18 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             >
               <X size={18} />
             </button>
-            <Auth onSession={(s) => { setSession(s); setShowLoginModal(false); }} />
+            <Auth onSession={(s) => { 
+              setSession(s); 
+              setShowLoginModal(false); 
+              generationLimit.refreshLimit();
+              if (pendingCheckoutConfig) {
+                setPixCheckoutConfig({
+                  isOpen: true,
+                  ...pendingCheckoutConfig
+                });
+                setPendingCheckoutConfig(null);
+              }
+            }} />
           </div>
         </div>
       )}

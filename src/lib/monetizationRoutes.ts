@@ -272,6 +272,9 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
           }
         }
 
+        const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
+        const finalInstallments = isMonthlyPlan ? 1 : (parseInt(String(installments), 10) || 1);
+
         if (cardToken) {
           const mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
             method: "POST",
@@ -284,7 +287,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
               transaction_amount: amount,
               token: cardToken,
               description,
-              installments: parseInt(String(installments), 10) || 1,
+              installments: finalInstallments,
               payer: {
                 email: userEmail,
                 identification: {

@@ -14,7 +14,7 @@ import { safeJsonParseWithRepair } from '../../lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
 import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContract } from '../../lib/iotRepairHelper';
-import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity } from 'lucide-react';
+import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn } from 'lucide-react';
 
 const PLACAS = [
   { id: 'esp32', name: 'ESP32 WROOM-32' },
@@ -93,6 +93,9 @@ export interface IotMonitorProps {
   onGenerationComplete?: (project: any) => void;
   onGenerationError?: (error: string) => void;
   initialProject?: any;
+  onOpenCheckout?: (type: 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
+  onOpenLogin?: () => void;
+  userSession?: any;
 }
 
 export function IotMonitor({ 
@@ -101,7 +104,10 @@ export function IotMonitor({
   onGenerationProgress,
   onGenerationComplete,
   onGenerationError,
-  initialProject
+  initialProject,
+  onOpenCheckout,
+  onOpenLogin,
+  userSession
 }: IotMonitorProps) {
   const isTermoAceitoInicial = () => {
     try {
@@ -114,6 +120,7 @@ export function IotMonitor({
   const [checkingAccess, setCheckingAccess] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
   const [userPlan, setUserPlan] = useState('free');
+  const [authenticatedEmail, setAuthenticatedEmail] = useState('');
   const [showTerms, setShowTerms] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(isTermoAceitoInicial);
   const [termsCheckbox, setTermsCheckbox] = useState(false);
@@ -189,7 +196,7 @@ export function IotMonitor({
 
   useEffect(() => {
     checkAccess();
-  }, []);
+  }, [userSession]);
 
   useEffect(() => {
     if (initialProject) {
@@ -251,9 +258,11 @@ export function IotMonitor({
       if (!supabase) throw new Error("Supabase não configurado");
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
+        setAuthenticatedEmail('');
         setHasAccess(false);
         return;
       }
+      setAuthenticatedEmail(user.email || '');
       const { data: profile } = await supabase.from('profiles').select('plano, is_admin').eq('id', user.id).single();
       let plano = profile?.plano?.toLowerCase() || 'free';
       if (profile?.is_admin || user.email === 'rehitutcontato@gmail.com' || user.email?.includes('admin')) {
@@ -988,134 +997,190 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       <div className="flex-1 w-full h-full min-h-0 bg-[#0a0a0a] overflow-y-auto p-4 sm:p-8 flex items-center justify-center relative" 
            style={{ backgroundImage: 'linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px)', backgroundSize: '30px 30px' }}>
         <div className="absolute inset-0 bg-black/40 pointer-events-none z-0"></div>
-        <div className="max-w-5xl w-full mx-auto my-auto text-center z-10 p-6 sm:p-8 border border-[rgba(0,212,255,0.1)] rounded-2xl bg-[#0f0f0f]/80 backdrop-blur-xl shadow-2xl">
-          <Lock size={64} className="mx-auto text-[#ff4444] mb-6 opacity-80 animate-pulse" />
-          <h1 className="text-4xl font-black text-[#ff4444] tracking-widest uppercase mb-6" style={{ fontFamily: '"Syne", sans-serif' }}>
-            ACESSO RESTRITO
+        <div className="max-w-5xl w-full mx-auto my-auto text-center z-10 p-6 sm:p-8 border border-[rgba(0,212,255,0.15)] rounded-3xl bg-[#0f0f0f]/90 backdrop-blur-xl shadow-[0_0_60px_rgba(0,212,255,0.08)]">
+          
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-[11px] font-mono font-bold uppercase tracking-wider mb-4">
+            <Lock size={13} />
+            Módulo Exclusivo para Assinantes Pro Maker & Agency
+          </div>
+
+          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase mb-3 font-display">
+            Desbloqueie o Ecossistema IoT & Hardware Real
           </h1>
-          <p className="text-gray-300 text-lg mb-8" style={{ fontFamily: '"IBM Plex Mono", monospace' }}>
-            O módulo IoT é exclusivo para planos Creator e Enterprise.<br/><br/>
-            Este módulo utiliza IA para projetar sistemas reais de hardware — esquemas de ligação, código de placa, lista de componentes e simulação funcional.
+          <p className="text-gray-400 text-xs sm:text-sm max-w-2xl mx-auto mb-8 font-sans">
+            Gere esquemas elétricos SVG ortogonais, firmware C++ PlatformIO para ESP32/Arduino, simule comportamentos físicos com o Gêmeo Digital e conecte placas físicas via Cabo USB direto no navegador (WebSerial API).
           </p>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left font-mono">
-            {/* Card Creator */}
-            <div className="border border-[rgba(0,212,255,0.2)] bg-black/80 rounded-xl p-6 flex flex-col justify-between hover:border-[#9b59b6]/50 hover:shadow-[0_0_20px_rgba(155,89,182,0.1)] transition-all">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 text-left font-mono">
+            {/* Card Pro Maker (R$ 297/mês) */}
+            <div className="border border-[#00ff88]/40 bg-[#10131a] rounded-2xl p-6 flex flex-col justify-between hover:border-[#00ff88] hover:shadow-[0_0_30px_rgba(0,255,136,0.15)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-[#00ff88] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                Mais Escolhido
+              </div>
               <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="w-3 h-3 bg-[#9b59b6] rounded flex-shrink-0"></span>
-                  <h3 className="text-white font-bold text-lg select-none">CREATOR</h3>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-3 h-3 bg-[#00ff88] rounded-full flex-shrink-0 animate-pulse"></span>
+                  <h3 className="text-white font-bold text-lg">PRO MAKER</h3>
                 </div>
-                <p className="text-[#00d4ff] text-[11px] mb-4 uppercase tracking-wider font-semibold">Acesso a:</p>
-                <ul className="text-xs text-gray-400 space-y-2 mb-6">
+                <p className="text-xs text-gray-400 mb-4 font-sans">Para desenvolvedores, engenheiros e integradores IoT.</p>
+                
+                <div className="border-y border-white/10 py-3 mb-4">
+                  <span className="text-gray-500 text-[10px] block uppercase">Investimento:</span>
+                  <div className="text-2xl font-black text-[#00ff88] font-display">
+                    R$ 297<span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 font-sans">Cobrança à vista no cartão ou PIX</span>
+                </div>
+
+                <ul className="text-xs text-gray-300 space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#9b59b6] font-bold">✓</span>
-                    <span>Gerador (todos os modos)</span>
+                    <span className="text-[#00ff88] font-bold">✓</span>
+                    <span>Síntese C++ PlatformIO & Wokwi</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#9b59b6] font-bold">✓</span>
-                    <span>IoT Creator</span>
+                    <span className="text-[#00ff88] font-bold">✓</span>
+                    <span>Gêmeo Digital com FSM & Alertas</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#9b59b6] font-bold">✓</span>
-                    <span>Agency Way</span>
+                    <span className="text-[#00ff88] font-bold">✓</span>
+                    <span>Esquemas SVG determinísticos</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#9b59b6] font-bold">✓</span>
-                    <span>Landing Pages IA</span>
+                    <span className="text-[#00ff88] font-bold">✓</span>
+                    <span>Exportação ZIP com WebSerial USB</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#00ff88] font-bold">✓</span>
+                    <span>25 Gerações industriais/mês</span>
                   </li>
                 </ul>
               </div>
               <div>
-                <div className="border-t border-white/10 pt-4 mb-4">
-                  <span className="text-gray-500 text-[10px] block uppercase">Valor:</span>
-                  <span className="text-white text-base font-bold">R$ 1k–3k/mês</span>
-                </div>
-                <a href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20plano%20Creator%20do%20Parvus%20Automate" 
-                   target="_blank" rel="noreferrer" 
-                   className="block text-center bg-[#9b59b6] text-white hover:bg-[#8e44ad] text-xs font-bold uppercase py-3 rounded-lg tracking-wider transition-colors">
-                  Contatar Vendas
-                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro', 'Plano Pro Maker Mensal') : null}
+                  className="w-full text-center bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Zap size={14} fill="black" />
+                  <span>Assinar Pro Maker (R$ 297)</span>
+                </button>
               </div>
             </div>
 
-            {/* Card Enterprise */}
-            <div className="border border-[rgba(0,212,255,0.2)] bg-black/80 rounded-xl p-6 flex flex-col justify-between hover:border-[#00d4ff]/50 hover:shadow-[0_0_20px_rgba(0,212,255,0.1)] transition-all">
+            {/* Card Agency & B2B (R$ 897/mês) */}
+            <div className="border border-[#f1c40f]/40 bg-[#10131a] rounded-2xl p-6 flex flex-col justify-between hover:border-[#f1c40f] hover:shadow-[0_0_30px_rgba(241,196,15,0.15)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-[#f1c40f] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                White-label & B2B
+              </div>
               <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="w-3 h-3 bg-[#00d4ff] rounded flex-shrink-0"></span>
-                  <h3 className="text-white font-bold text-lg select-none">ENTERPRISE</h3>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-3 h-3 bg-[#f1c40f] rounded-full flex-shrink-0"></span>
+                  <h3 className="text-white font-bold text-lg">AGENCY & B2B</h3>
                 </div>
-                <p className="text-[#00d4ff] text-[11px] mb-4 uppercase tracking-wider font-semibold">Acesso a:</p>
-                <ul className="text-xs text-gray-400 space-y-2 mb-6">
+                <p className="text-xs text-gray-400 mb-4 font-sans">Para escritórios, agências e fábricas de software.</p>
+                
+                <div className="border-y border-white/10 py-3 mb-4">
+                  <span className="text-gray-500 text-[10px] block uppercase">Investimento:</span>
+                  <div className="text-2xl font-black text-[#f1c40f] font-display">
+                    R$ 897<span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 font-sans">Cobrança à vista no cartão ou PIX</span>
+                </div>
+
+                <ul className="text-xs text-gray-300 space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00d4ff] font-bold">✓</span>
-                    <span>Tudo do Creator</span>
+                    <span className="text-[#f1c40f] font-bold">✓</span>
+                    <span>Tudo incluso no Pro Maker</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00d4ff] font-bold">✓</span>
-                    <span>SLA garantido</span>
+                    <span className="text-[#f1c40f] font-bold">✓</span>
+                    <span>Modo Agência White-label</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00d4ff] font-bold">✓</span>
-                    <span>Suporte dedicado</span>
+                    <span className="text-[#f1c40f] font-bold">✓</span>
+                    <span>75 Gerações completas/mês</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00d4ff] font-bold">✓</span>
-                    <span>Onboarding completo</span>
+                    <span className="text-[#f1c40f] font-bold">✓</span>
+                    <span>SLA e suporte prioritário</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#f1c40f] font-bold">✓</span>
+                    <span>Contratos e documentação customizada</span>
                   </li>
                 </ul>
               </div>
               <div>
-                <div className="border-t border-white/10 pt-4 mb-4">
-                  <span className="text-gray-500 text-[10px] block uppercase">Valor:</span>
-                  <span className="text-white text-base font-bold">Customizado</span>
-                </div>
-                <a href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20plano%20Enterprise%20do%20Parvus%20Automate" 
-                   target="_blank" rel="noreferrer" 
-                   className="block text-center bg-[#00d4ff] text-black hover:bg-[#00b4d8] text-xs font-bold uppercase py-3 rounded-lg tracking-wider transition-colors">
-                  Contatar Vendas
-                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_agency', 'Plano Agency & B2B Mensal') : null}
+                  className="w-full text-center bg-[#f1c40f] hover:bg-[#f1c40f]/90 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(241,196,15,0.3)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Zap size={14} fill="black" />
+                  <span>Assinar Agency (R$ 897)</span>
+                </button>
               </div>
             </div>
 
-            {/* Card WhatsApp Contact */}
-            <div className="border border-white/10 bg-white/5 rounded-xl p-6 flex flex-col justify-between text-left">
+            {/* Card Conta & Suporte */}
+            <div className="border border-white/10 bg-white/[0.03] rounded-2xl p-6 flex flex-col justify-between text-left">
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-[#25D366]"><path d="M12.031 0C5.385 0 .003 5.385.003 12.03c0 2.13.56 4.212 1.611 6.04L0 24l6.103-1.602a11.96 11.96 0 005.928 1.57h.005c6.645 0 12.025-5.384 12.025-12.028C24.06 5.834 21.737 3.511 18.23 1.097 15.65.65 13.9 0 12.03 0zm0 1.942c2.518 0 4.885.987 6.666 2.775 1.782 1.79 2.768 4.168 2.766 6.69-.004 5.228-4.26 9.48-9.48 9.48-2.026 0-4.004-.54-5.719-1.558l-.41-.244-4.25 1.115 1.141-4.143-.268-.425A9.458 9.458 0 011.95 11.411c0-5.23 4.26-9.48 9.486-9.48h.005zM9.467 6.444c-.214-.472-.444-.48-.642-.488-.168-.006-.36-.008-.553-.008-.193 0-.505.074-.77.36s-1.01 1.002-1.01 2.443.513 2.822 1.18 3.511c.717.74 3.197 4.808 6.002 5.86.666.25 1.186.4 1.591.512.67.186 1.28.16 1.76.096.536-.071 1.642-.67 1.874-1.32.23-.65.23-1.206.16-1.32-.07-.114-.265-.183-.553-.328-.288-.143-1.706-.843-1.97-94-.264-.099-.54-.034-.736.216-.275.352-.85 1.082-1.042 1.303-.19.223-.38.25-.668.106-.288-.144-1.217-.45-2.32-1.436-.857-.768-1.436-1.716-1.605-2.003-.17-.288 0-.442.143-.585.127-.127.288-.337.432-.505.143-.168.192-.288.288-.48.095-.19.048-.36-.024-.505-.072-.144-.642-1.55-.88-2.124z"/></svg>
-                  <h3 className="text-white font-bold text-lg">Já tem conta?</h3>
+                  <User size={18} className="text-[#00d4ff]" />
+                  <h3 className="text-white font-bold text-lg">Identificação</h3>
                 </div>
-                <p className="text-gray-400 text-xs leading-relaxed mb-6">
-                  Se você já efetuou o pagamento ou possui um código de ativação corporativo, fale com nosso suporte técnico para liberar seu login imediatamente.
+                
+                {authenticatedEmail ? (
+                  <div className="bg-[#121520] border border-[#00d4ff]/30 rounded-xl p-3 mb-4">
+                    <p className="text-[11px] text-gray-400 font-sans">Conectado como:</p>
+                    <p className="text-xs font-bold text-white font-mono truncate">{authenticatedEmail}</p>
+                    <span className="inline-block mt-1 text-[10px] text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20 font-sans">
+                      Plano atual: {userPlan.toUpperCase()}
+                    </span>
+                    <p className="text-[11px] text-gray-400 mt-2 font-sans leading-relaxed">
+                      Assine o Pro Maker ou Agency para liberar o módulo IoT imediatamente.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-[#121520] border border-white/10 rounded-xl p-3.5 mb-4 space-y-2">
+                    <p className="text-xs text-gray-300 font-sans leading-relaxed">
+                      Você ainda não está logado. Para vincular a assinatura à sua conta:
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onOpenLogin ? onOpenLogin() : null}
+                      className="w-full bg-[#00d4ff] hover:bg-[#00d4ff]/90 text-black font-bold text-xs uppercase py-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <LogIn size={13} />
+                      <span>Fazer Login / Criar Conta</span>
+                    </button>
+                  </div>
+                )}
+
+                <p className="text-gray-400 text-xs leading-relaxed font-sans mb-4">
+                  Dúvidas sobre faturamento corporativo, notas fiscais (PJ) ou integrações sob medida?
                 </p>
               </div>
+
               <div>
-                <div className="border-t border-white/10 pt-4 mb-4">
-                  <span className="text-gray-500 text-[10px] block uppercase">Fale com vendas:</span>
-                  <span className="text-white text-base font-bold">(19) 99465-6845</span>
+                <div className="border-t border-white/10 pt-3 mb-3">
+                  <span className="text-gray-500 text-[10px] block uppercase font-mono">Falar com Arquiteto:</span>
+                  <span className="text-white text-sm font-bold font-mono">(19) 99465-6845</span>
                 </div>
-                <a href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20plano%20Creator%2FEnterprise%20do%20Parvus%20Automate" 
-                   target="_blank" rel="noreferrer" 
-                   className="block text-center bg-[#25D366] hover:bg-[#1ebd56] text-black text-xs font-bold uppercase py-3 rounded-lg tracking-wider transition-colors">
-                  Abrir WhatsApp
+                <a 
+                  href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Gostaria%20de%20tirar%20d%C3%BAvidas%20sobre%20os%20planos%20Pro%20Maker%20e%20Agency%20do%20Parvus%20IoT." 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  className="block text-center bg-[#25D366] hover:bg-[#1ebd56] text-black text-xs font-bold uppercase py-2.5 rounded-xl tracking-wider transition-colors"
+                >
+                  Suporte Direto WhatsApp
                 </a>
               </div>
             </div>
-          </div>
-          
-          <div className="hidden">
-            <p className="text-gray-400 font-mono text-sm">Para contratar, entre em contato:</p>
-            <a href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20módulo%20IoT%20do%20Parvus%20Automate" target="_blank" rel="noreferrer" 
-               className="bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold uppercase tracking-widest px-8 py-4 rounded-xl flex items-center gap-3 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path d="M12.031 0C5.385 0 .003 5.385.003 12.03c0 2.13.56 4.212 1.611 6.04L0 24l6.103-1.602a11.96 11.96 0 005.928 1.57h.005c6.645 0 12.025-5.384 12.025-12.028C24.06 5.834 21.737 3.511 18.23 1.097 15.65.65 13.9 0 12.03 0zm0 1.942c2.518 0 4.885.987 6.666 2.775 1.782 1.79 2.768 4.168 2.766 6.69-.004 5.228-4.26 9.48-9.48 9.48-2.026 0-4.004-.54-5.719-1.558l-.41-.244-4.25 1.115 1.141-4.143-.268-.425A9.458 9.458 0 011.95 11.411c0-5.23 4.26-9.48 9.486-9.48h.005zM9.467 6.444c-.214-.472-.444-.48-.642-.488-.168-.006-.36-.008-.553-.008-.193 0-.505.074-.77.36s-1.01 1.002-1.01 2.443.513 2.822 1.18 3.511c.717.74 3.197 4.808 6.002 5.86.666.25 1.186.4 1.591.512.67.186 1.28.16 1.76.096.536-.071 1.642-.67 1.874-1.32.23-.65.23-1.206.16-1.32-.07-.114-.265-.183-.553-.328-.288-.143-1.706-.843-1.97-94-.264-.099-.54-.034-.736.216-.275.352-.85 1.082-1.042 1.303-.19.223-.38.25-.668.106-.288-.144-1.217-.45-2.32-1.436-.857-.768-1.436-1.716-1.605-2.003-.17-.288 0-.442.143-.585.127-.127.288-.337.432-.505.143-.168.192-.288.288-.48.095-.19.048-.36-.024-.505-.072-.144-.642-1.55-.88-2.124z"/></svg>
-              Abrir WhatsApp
-            </a>
-            <a href="/" className="text-gray-500 hover:text-white mt-4 flex items-center font-mono uppercase text-xs tracking-widest transition-colors"><ArrowLeft size={14} className="mr-2"/> Voltar ao Início</a>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (

@@ -262,7 +262,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                     className="w-full text-center bg-[#f1c40f] hover:bg-[#f1c40f]/90 text-black font-extrabold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
                   >
                     <Zap size={14} fill="black" />
-                    Pagar PIX (R$ 897)
+                    Assinar Agency (PIX / Cartão • R$ 897)
                   </button>
                   <a
                     href={handleWhatsAppContact(PLANS.agency.name, PLANS.agency.price)}
@@ -284,8 +284,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
             <div className="flex items-center gap-3 text-gray-400">
               <Shield className="text-[#00ff88] shrink-0" size={20} />
               <div>
-                <p className="text-white font-medium">Checkout Transparente com QR Code PIX Instantâneo</p>
-                <p className="text-[11px] text-gray-500">Seus dados e transações são processados sob auditoria criptográfica e liberação imediata.</p>
+                <p className="text-white font-medium">Checkout Transparente Mercado Pago (PIX & Cartão)</p>
+                <p className="text-[11px] text-gray-500">Pagamento à vista no cartão de crédito ou PIX instantâneo com liberação imediata.</p>
               </div>
             </div>
             <a
@@ -307,8 +307,16 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
         onClose={() => setPixCheckoutConfig(prev => ({ ...prev, isOpen: false }))}
         type={pixCheckoutConfig.type}
         projectTitle={pixCheckoutConfig.title}
+        onSessionUpdate={(session) => {
+          if (session?.user?.email) {
+            setUserEmail(session.user.email);
+            setUserId(session.user.id);
+            setUserName(session.user.user_metadata?.nome || session.user.email.split('@')[0]);
+          }
+        }}
         onSuccess={() => {
           if (onUpgradeSuccess) onUpgradeSuccess();
+          onClose();
         }}
       />
     </>

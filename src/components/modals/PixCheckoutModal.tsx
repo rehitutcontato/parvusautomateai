@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, Check, Copy, RefreshCw, Zap, ShieldCheck, Clock, 
   Download, AlertCircle, Sparkles, MessageCircle, ArrowRight,
-  CreditCard, Lock
+  CreditCard, Lock, User, LogIn, UserPlus, KeyRound, Mail
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
@@ -13,6 +13,7 @@ interface PixCheckoutModalProps {
   projectId?: string;
   projectTitle?: string;
   onSuccess?: (data: any) => void;
+  onSessionUpdate?: (session: any) => void;
 }
 
 export function PixCheckoutModal({
@@ -21,10 +22,11 @@ export function PixCheckoutModal({
   type,
   projectId,
   projectTitle,
-  onSuccess
+  onSuccess,
+  onSessionUpdate
 }: PixCheckoutModalProps) {
   const [activeMethod, setActiveMethod] = useState<'pix' | 'card'>('pix');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkoutData, setCheckoutData] = useState<{
     payment_id: string;
@@ -35,6 +37,15 @@ export function PixCheckoutModal({
     description: string;
     expires_at: string;
   } | null>(null);
+
+  // Estado de Autenticação Obrigatória
+  const [currentUser, setCurrentUser] = useState<{ id: string; email: string; name?: string } | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const [copied, setCopied] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'approved' | 'expired'>('pending');
@@ -54,69 +65,184 @@ export function PixCheckoutModal({
 
   const pollingRef = useRef<any>(null);
 
-  // Inicia checkout ao abrir o modal
+  // Verifica se o plano é mensal (cobrança recorrente à vista)
+  const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
+
+  const currentAmount = checkoutData?.amount || (
+    type === 'plan_pro' ? 297 :
+    type === 'plan_agency' ? 897 :
+    type === 'plan_enterprise' ? 2497 : 97
+  );
+
+  const itemTitle = type === 'single_project_unlock'
+    ? (projectTitle ? `Desbloqueio: ${projectTitle}` : 'Passe de Projeto Avulso Vitalício')
+    : type === 'plan_pro'
+      ? 'Assinatura Pro Maker (Mensal)'
+      : type === 'plan_agency'
+        ? 'Assinatura Agency & B2B (Mensal)'
+        : 'Assinatura Enterprise Corporativa';
+
+  // Verifica sessão ativa ao abrir
   useEffect(() => {
     if (!isOpen) return;
 
     let isMounted = true;
-    setLoading(true);
     setError(null);
     setCardError(null);
+    setAuthError(null);
     setPaymentStatus('pending');
     setDownloadStarted(false);
 
-    const initCheckout = async () => {
+    const checkUserSession = async () => {
       try {
-        let userEmail = 'cliente@parvuspace.com.br';
-        let userName = 'Cliente Parvus';
-        let userId = 'anon_guest';
-
         if (supabase) {
           const { data: { session } } = await supabase.auth.getSession();
-          if (session?.user) {
-            userEmail = session.user.email || userEmail;
-            userId = session.user.id;
-            userName = session.user.user_metadata?.nome || session.user.email?.split('@')[0] || userName;
+          if (session?.user && isMounted) {
+            const u = {
+              id: session.user.id,
+              email: session.user.email || '',
+              name: session.user.user_metadata?.nome || session.user.email?.split('@')[0] || ''
+            };
+            setCurrentUser(u);
+            initCheckout(u.id, u.email, u.name);
+            return;
           }
         }
-
-        const res = await fetch('/api/checkout/mercadopago', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type,
-            projectId,
-            userEmail,
-            userName,
-            userId
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Não foi possível gerar a cobrança PIX.');
-        }
-
         if (isMounted) {
-          setCheckoutData(data);
+          setCurrentUser(null);
           setLoading(false);
         }
-      } catch (err: any) {
+      } catch (err) {
         if (isMounted) {
-          console.error("Erro no checkout PIX:", err);
-          setError(err.message || 'Erro de conexão com o gateway de pagamento.');
+          setCurrentUser(null);
           setLoading(false);
         }
       }
     };
 
-    initCheckout();
+    checkUserSession();
 
     return () => {
       isMounted = false;
       if (pollingRef.current) clearInterval(pollingRef.current);
     };
   }, [isOpen, type, projectId]);
+
+  // Função para gerar checkout PIX assim que o usuário estiver identificado
+  const initCheckout = async (userId: string, userEmail: string, userName?: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const res = await fetch('/api/checkout/mercadopago', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type,
+          projectId,
+          userEmail,
+          userName: userName || userEmail.split('@')[0],
+          userId
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Não foi possível gerar a cobrança PIX.');
+      }
+
+      setCheckoutData(data);
+    } catch (err: any) {
+      console.error("Erro no checkout PIX:", err);
+      setError(err.message || 'Erro de conexão com o gateway de pagamento.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Submissão do formulário de autenticação (Login ou Cadastro)
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authEmail || !authPassword) {
+      setAuthError('Preencha seu e-mail e senha.');
+      return;
+    }
+    if (authMode === 'register' && !authName) {
+      setAuthError('Informe seu nome completo para emissão do comprovante.');
+      return;
+    }
+    if (authPassword.length < 6) {
+      setAuthError('A senha deve ter no mínimo 6 caracteres.');
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthError(null);
+
+    try {
+      if (!supabase) throw new Error('Serviço de autenticação temporariamente indisponível.');
+
+      if (authMode === 'login') {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: authEmail,
+          password: authPassword
+        });
+        if (error) throw error;
+        if (data.session?.user) {
+          const u = {
+            id: data.session.user.id,
+            email: data.session.user.email || authEmail,
+            name: data.session.user.user_metadata?.nome || authEmail.split('@')[0]
+          };
+          setCurrentUser(u);
+          if (onSessionUpdate) onSessionUpdate(data.session);
+          initCheckout(u.id, u.email, u.name);
+        }
+      } else {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail,
+          password: authPassword,
+          options: {
+            data: { nome: authName }
+          }
+        });
+        if (error) throw error;
+        if (data.session?.user) {
+          const u = {
+            id: data.session.user.id,
+            email: data.session.user.email || authEmail,
+            name: authName
+          };
+          setCurrentUser(u);
+          if (onSessionUpdate) onSessionUpdate(data.session);
+          initCheckout(u.id, u.email, u.name);
+        } else if (data.user) {
+          // Cadastro criado mas requer confirmação ou login direto
+          const loginAttempt = await supabase.auth.signInWithPassword({
+            email: authEmail,
+            password: authPassword
+          });
+          if (loginAttempt.data.session?.user) {
+            const u = {
+              id: loginAttempt.data.session.user.id,
+              email: loginAttempt.data.session.user.email || authEmail,
+              name: authName
+            };
+            setCurrentUser(u);
+            if (onSessionUpdate) onSessionUpdate(loginAttempt.data.session);
+            initCheckout(u.id, u.email, u.name);
+          } else {
+            setAuthError('Conta criada! Por favor, clique na aba "Entrar" e informe seus dados.');
+            setAuthMode('login');
+          }
+        }
+      }
+    } catch (err: any) {
+      setAuthError(err.message || 'Falha na autenticação. Verifique os dados e tente novamente.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   // Polling a cada 2.5s para verificar status do pagamento PIX
   useEffect(() => {
@@ -171,7 +297,6 @@ export function PixCheckoutModal({
     return '';
   };
 
-  // Formatação de inputs de cartão
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value.replace(/\D/g, '').substring(0, 16);
     const parts = v.match(/.{1,4}/g);
@@ -194,7 +319,6 @@ export function PixCheckoutModal({
     setDocNumber(v);
   };
 
-  // Copia o código PIX
   const handleCopyPix = async () => {
     if (!checkoutData?.qr_code) return;
     try {
@@ -216,14 +340,43 @@ export function PixCheckoutModal({
   // Submissão de pagamento com Cartão de Crédito
   const handleCardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cardNumber || !cardholderName || !cardExpiration || !securityCode || !docNumber) {
-      setCardError('Por favor, preencha todos os campos do cartão e CPF.');
+    if (!currentUser) {
+      setCardError('É necessário criar uma conta ou fazer login antes de realizar o pagamento.');
       return;
     }
 
-    const expParts = cardExpiration.split('/');
-    if (expParts.length !== 2 || !expParts[0] || !expParts[1]) {
-      setCardError('Data de validade inválida. Use o formato MM/AA.');
+    const cleanCard = cardNumber.replace(/\D/g, '');
+    if (cleanCard.length < 13) {
+      setCardError('Número do cartão inválido ou incompleto.');
+      return;
+    }
+    if (!cardholderName.trim()) {
+      setCardError('Por favor, informe o nome impresso no cartão.');
+      return;
+    }
+
+    const expClean = cardExpiration.replace(/\D/g, '');
+    if (expClean.length < 4) {
+      setCardError('Data de validade inválida. Informe no formato MM/AA.');
+      return;
+    }
+    const expMonth = expClean.substring(0, 2);
+    const expYear = expClean.substring(2, 4);
+    const monthNum = parseInt(expMonth, 10);
+    if (monthNum < 1 || monthNum > 12) {
+      setCardError('Mês de validade inválido (01 a 12).');
+      return;
+    }
+
+    const cleanCvv = securityCode.replace(/\D/g, '');
+    if (cleanCvv.length < 3) {
+      setCardError('Código de segurança (CVV) inválido.');
+      return;
+    }
+
+    const cleanDoc = docNumber.replace(/\D/g, '');
+    if (cleanDoc.length !== 11) {
+      setCardError('CPF do titular deve conter 11 dígitos.');
       return;
     }
 
@@ -231,15 +384,8 @@ export function PixCheckoutModal({
     setCardError(null);
 
     try {
-      let userEmail = 'cliente@parvuspace.com.br';
-      let userId = 'anon_card_client';
-      if (supabase) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user?.email) {
-          userEmail = session.user.email;
-          userId = session.user.id;
-        }
-      }
+      // Para planos mensais, as parcelas são sempre 1x à vista
+      const finalInstallments = isMonthlyPlan ? 1 : (parseInt(installments, 10) || 1);
 
       const res = await fetch('/api/checkout/card', {
         method: 'POST',
@@ -248,17 +394,17 @@ export function PixCheckoutModal({
           type,
           projectId,
           planId: type.replace('plan_', ''),
-          userEmail,
+          userEmail: currentUser.email,
           userName: cardholderName,
-          userId,
-          cardNumber: cardNumber.replace(/\s+/g, ''),
+          userId: currentUser.id,
+          cardNumber: cleanCard,
           cardholderName,
-          cardExpirationMonth: expParts[0],
-          cardExpirationYear: expParts[1],
-          securityCode,
+          cardExpirationMonth: expMonth,
+          cardExpirationYear: expYear,
+          securityCode: cleanCvv,
           docType: 'CPF',
-          docNumber: docNumber.replace(/\D/g, ''),
-          installments: parseInt(installments, 10) || 1
+          docNumber: cleanDoc,
+          installments: finalInstallments
         })
       });
 
@@ -271,7 +417,7 @@ export function PixCheckoutModal({
         setPaymentStatus('approved');
         handleSuccessfulPayment();
       } else {
-        setCardError(`Pagamento não aprovado pela operadora (${data.status_detail || data.status}). Tente outro cartão ou utilize PIX.`);
+        setCardError(`Pagamento não aprovado pela operadora (${data.status_detail || data.status}). Verifique os dados ou utilize o PIX instantâneo.`);
       }
     } catch (err: any) {
       setCardError(err.message || 'Erro ao processar transação com cartão.');
@@ -280,7 +426,7 @@ export function PixCheckoutModal({
     }
   };
 
-  // Simulação de aprovação PIX
+  // Simulação de aprovação PIX (para modo teste)
   const handleSimulateApproval = async () => {
     if (!checkoutData?.payment_id) return;
     setIsSimulatingApproval(true);
@@ -307,10 +453,9 @@ export function PixCheckoutModal({
     }
   };
 
-  // Dispara ações de sucesso (download ZIP automático + callbacks)
   const handleSuccessfulPayment = () => {
     if (onSuccess) {
-      onSuccess({ type, projectId });
+      onSuccess({ type, projectId, userId: currentUser?.id });
     }
 
     if (projectId && !downloadStarted) {
@@ -332,24 +477,9 @@ export function PixCheckoutModal({
   const minutes = Math.floor(timeLeftSeconds / 60);
   const seconds = timeLeftSeconds % 60;
   const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-
-  const currentAmount = checkoutData?.amount || (
-    type === 'plan_pro' ? 297 :
-    type === 'plan_agency' ? 897 :
-    type === 'plan_enterprise' ? 2497 : 97
-  );
-
-  const itemTitle = type === 'single_project_unlock'
-    ? (projectTitle ? `Desbloqueio: ${projectTitle}` : 'Passe de Projeto Avulso Vitalício')
-    : type === 'plan_pro'
-      ? 'Assinatura Pro Maker (Mensal)'
-      : type === 'plan_agency'
-        ? 'Assinatura Agency & B2B (Mensal)'
-        : 'Assinatura Enterprise Corporativa';
-
   const cardBrand = getCardBrand(cardNumber);
 
-  // Geração de opções de parcelamento
+  // Parcelamento para passe avulso (até 12x)
   const installmentOptions = Array.from({ length: 12 }, (_, i) => {
     const n = i + 1;
     const val = currentAmount / n;
@@ -361,7 +491,7 @@ export function PixCheckoutModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-[#0b0c12] border border-white/15 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-[0_0_80px_rgba(0,255,136,0.15)] relative my-auto">
+      <div className="bg-[#0b0c12] border border-white/15 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-[0_0_80px_rgba(0,255,136,0.15)] relative my-auto max-h-[92vh] overflow-y-auto">
         
         {/* Glow ambient */}
         <div className="absolute top-0 right-0 w-48 h-48 bg-[#00ff88]/10 blur-3xl pointer-events-none rounded-full"></div>
@@ -382,58 +512,159 @@ export function PixCheckoutModal({
             Checkout Seguro Mercado Pago • Parvus Automate
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">
-            {paymentStatus === 'approved' ? 'Pagamento Confirmado com Sucesso!' : 'Escolha a Forma de Pagamento'}
+            {paymentStatus === 'approved' 
+              ? 'Pagamento Confirmado com Sucesso!' 
+              : !currentUser 
+                ? 'Identifique sua Conta para Concluir' 
+                : 'Escolha a Forma de Pagamento'}
           </h2>
           <p className="text-xs text-gray-400 mt-1 max-w-md mx-auto">
             {paymentStatus === 'approved' 
-              ? 'Seu projeto foi liberado permanentemente. O download do pacote ZIP com código e firmware começará automaticamente.'
+              ? 'Seu plano/projeto foi ativado permanentemente. O acesso está 100% liberado na sua conta.'
               : itemTitle}
           </p>
         </div>
 
-        {/* Success View */}
-        {!loading && !error && paymentStatus === 'approved' && (
-          <div className="text-center py-8 space-y-5">
-            <div className="w-20 h-20 rounded-full bg-[#00ff88]/20 border-2 border-[#00ff88] flex items-center justify-center mx-auto text-[#00ff88] shadow-[0_0_40px_rgba(0,255,136,0.4)] animate-in zoom-in duration-300">
-              <Check size={40} strokeWidth={3} />
-            </div>
-
-            <div>
-              <h3 className="text-xl font-extrabold text-white mb-1">Acesso Desbloqueado!</h3>
-              <p className="text-xs text-gray-300">
-                Código-fonte completo, firmware ESP32 PlatformIO, diagramas e Docker já estão disponíveis.
+        {/* STEP 1: AUTHENTICATION ENFORCEMENT (Se o usuário não estiver logado) */}
+        {!currentUser && paymentStatus !== 'approved' && (
+          <div className="space-y-4 animate-in fade-in duration-200">
+            <div className="bg-[#121520] border border-[#00d4ff]/30 rounded-2xl p-4 text-left">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#00d4ff] mb-1">
+                <Lock size={15} />
+                <span>Conta Obrigatória para Ativação do Plano</span>
+              </div>
+              <p className="text-[11px] text-gray-300 leading-relaxed">
+                Para vincular a assinatura, liberar o código-fonte e garantir acesso permanente à sua licença, faça login ou cadastre-se antes do pagamento.
               </p>
             </div>
 
-            {projectId && (
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3 text-left">
-                <div>
-                  <p className="text-xs font-bold text-white">{projectTitle || 'Pacote ZIP Completo'}</p>
-                  <p className="text-[11px] text-gray-400">Download direto sem limitações de linhas</p>
-                </div>
-                <a
-                  href={`/api/projects/${projectId}/export`}
-                  download
-                  className="bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)]"
-                >
-                  <Download size={14} /> Baixar ZIP
-                </a>
+            {/* Auth Mode Toggle */}
+            <div className="grid grid-cols-2 gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => { setAuthMode('register'); setAuthError(null); }}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  authMode === 'register'
+                    ? 'bg-[#00ff88] text-black shadow-[0_0_15px_rgba(0,255,136,0.3)]'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <UserPlus size={13} />
+                <span>Criar Nova Conta</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthMode('login'); setAuthError(null); }}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  authMode === 'login'
+                    ? 'bg-[#00d4ff] text-black shadow-[0_0_15px_rgba(0,212,255,0.3)]'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <LogIn size={13} />
+                <span>Já Tenho Conta</span>
+              </button>
+            </div>
+
+            {authError && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-xs flex items-center gap-2">
+                <AlertCircle size={15} className="shrink-0" />
+                <span>{authError}</span>
               </div>
             )}
 
-            <button
-              onClick={onClose}
-              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer"
-            >
-              Concluir e Voltar ao Editor
-            </button>
+            <form onSubmit={handleAuthSubmit} className="space-y-3">
+              {authMode === 'register' && (
+                <div>
+                  <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                    Nome Completo
+                  </label>
+                  <div className="relative">
+                    <User size={14} className="absolute left-3 top-3 text-gray-500" />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Seu nome ou Razão Social"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00ff88]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                  E-mail
+                </label>
+                <div className="relative">
+                  <Mail size={14} className="absolute left-3 top-3 text-gray-500" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="seu.email@empresa.com"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00ff88]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                  Senha
+                </label>
+                <div className="relative">
+                  <KeyRound size={14} className="absolute left-3 top-3 text-gray-500" />
+                  <input
+                    type="password"
+                    required
+                    placeholder="Mínimo 6 caracteres"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00ff88]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full bg-gradient-to-r from-[#00ff88] to-[#00d4ff] hover:opacity-90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,255,136,0.3)] cursor-pointer disabled:opacity-50 mt-2"
+              >
+                {authLoading ? (
+                  <>
+                    <RefreshCw size={14} className="animate-spin" />
+                    <span>Autenticando...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{authMode === 'register' ? 'Criar Conta e Prosseguir para Pagamento' : 'Entrar e Prosseguir para Pagamento'}</span>
+                    <ArrowRight size={14} />
+                  </>
+                )}
+              </button>
+            </form>
           </div>
         )}
 
-        {/* Active Payment View (PIX or Credit Card) */}
-        {!loading && !error && paymentStatus === 'pending' && (
-          <div className="space-y-5">
+        {/* STEP 2: PAYMENT METHOD SELECTION & CHECKOUT (Quando o usuário está autenticado) */}
+        {currentUser && paymentStatus === 'pending' && (
+          <div className="space-y-5 animate-in fade-in duration-200">
             
+            {/* User Account Verification Badge */}
+            <div className="bg-white/[0.03] border border-white/10 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-ping"></span>
+                <span className="text-gray-400">
+                  Conta vinculada: <strong className="text-white font-mono">{currentUser.email}</strong>
+                </span>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#00ff88] bg-[#00ff88]/10 px-2 py-0.5 rounded border border-[#00ff88]/20">
+                Ativação Direta
+              </span>
+            </div>
+
             {/* Payment Method Selector Tabs */}
             <div className="grid grid-cols-2 gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
               <button
@@ -458,7 +689,7 @@ export function PixCheckoutModal({
                 }`}
               >
                 <CreditCard size={14} />
-                <span>Cartão de Crédito (12x)</span>
+                <span>Cartão de Crédito {isMonthlyPlan ? '(À Vista)' : '(até 12x)'}</span>
               </button>
             </div>
 
@@ -483,80 +714,118 @@ export function PixCheckoutModal({
                     <span className="text-[10px] font-mono uppercase text-gray-400 tracking-wider flex items-center gap-1 justify-end">
                       <Lock size={11} className="text-[#00d4ff]" /> SSL 256-Bit
                     </span>
-                    <span className="text-xs font-mono font-bold text-[#00d4ff]">Em até 12x</span>
+                    <span className="text-xs font-mono font-bold text-[#00d4ff]">
+                      {isMonthlyPlan ? 'Cobrança Mensal à Vista' : 'Em até 12x sem juros'}
+                    </span>
                   </>
                 )}
               </div>
             </div>
 
             {/* TAB 1: PIX VIEW */}
-            {activeMethod === 'pix' && checkoutData && (
+            {activeMethod === 'pix' && (
               <div className="space-y-4 animate-in fade-in duration-200">
-                {/* QR Code Container */}
-                <div className="bg-white rounded-2xl p-4 flex items-center justify-center mx-auto w-60 h-60 border-4 border-[#00ff88]/30 shadow-[0_0_30px_rgba(0,255,136,0.15)] relative overflow-hidden">
-                  {checkoutData.qr_code_base64 ? (
-                    <img
-                      src={checkoutData.qr_code_base64}
-                      alt="QR Code PIX"
-                      className="w-full h-full object-contain"
-                    />
-                  ) : (
-                    <div className="text-black text-xs font-mono text-center p-4">
-                      Código QR indisponível. Utilize o código copia e cola abaixo.
-                    </div>
-                  )}
-                </div>
-
-                {/* Copia e Cola Field */}
-                <div>
-                  <label className="text-[11px] font-mono font-bold uppercase text-gray-300 block mb-1.5">
-                    Código PIX Copia e Cola
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={checkoutData.qr_code}
-                      className="flex-1 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-gray-300 truncate focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCopyPix}
-                      className="bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all whitespace-nowrap shadow-[0_0_15px_rgba(0,255,136,0.3)] cursor-pointer"
-                    >
-                      {copied ? <Check size={14} /> : <Copy size={14} />}
-                      {copied ? 'Copiado!' : 'Copiar'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Mock / Demo Mode Sandbox Banner & 1-Click Simulation Button */}
-                {checkoutData.is_mock && (
-                  <div className="bg-[#121824] border border-[#00d4ff]/30 rounded-2xl p-3.5 space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#00d4ff]">
-                      <Sparkles size={14} />
-                      <span>Modo Demonstração (Ambiente de Testes)</span>
-                    </div>
-                    <p className="text-[11px] text-gray-400 leading-relaxed">
-                      Para validar o fluxo de ponta a ponta sem debitar sua conta bancária, clique abaixo para aprovar imediatamente:
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleSimulateApproval}
-                      disabled={isSimulatingApproval}
-                      className="w-full bg-gradient-to-r from-[#00d4ff] to-[#00ff88] text-black font-extrabold py-2 rounded-xl text-xs uppercase tracking-wider transition-all hover:scale-[1.01] flex items-center justify-center gap-2 shadow-lg shadow-[#00d4ff]/20 cursor-pointer disabled:opacity-50"
-                    >
-                      <Zap size={14} fill="black" className={isSimulatingApproval ? 'animate-bounce' : ''} />
-                      {isSimulatingApproval ? 'Aprovando...' : '⚡ Simular Aprovação Imediata PIX (Teste)'}
-                    </button>
+                {loading && (
+                  <div className="bg-white/5 rounded-2xl p-10 flex flex-col items-center justify-center text-center space-y-3">
+                    <RefreshCw size={28} className="animate-spin text-[#00ff88]" />
+                    <p className="text-xs text-gray-300 font-mono">Gerando QR Code PIX seguro via Mercado Pago...</p>
                   </div>
                 )}
 
-                {/* Realtime waiting indicator */}
-                <div className="flex items-center justify-center gap-2 text-xs text-gray-400 font-mono pt-1">
-                  <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-ping"></span>
-                  <span>Aguardando confirmação do Banco Central...</span>
-                </div>
+                {error && !loading && (
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-red-400 text-xs font-bold">
+                      <AlertCircle size={16} />
+                      <span>{error}</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => currentUser && initCheckout(currentUser.id, currentUser.email, currentUser.name)}
+                        className="bg-white/10 hover:bg-white/20 text-white font-bold px-3 py-1.5 rounded-lg text-xs"
+                      >
+                        Tentar Novamente
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveMethod('card')}
+                        className="bg-[#00d4ff] text-black font-bold px-3 py-1.5 rounded-lg text-xs"
+                      >
+                        Pagar com Cartão
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!loading && !error && checkoutData && (
+                  <>
+                    {/* QR Code Container */}
+                    <div className="bg-white rounded-2xl p-4 flex items-center justify-center mx-auto w-60 h-60 border-4 border-[#00ff88]/30 shadow-[0_0_30px_rgba(0,255,136,0.15)] relative overflow-hidden">
+                      {checkoutData.qr_code_base64 ? (
+                        <img
+                          src={checkoutData.qr_code_base64}
+                          alt="QR Code PIX"
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <div className="text-black text-xs font-mono text-center p-4">
+                          Código QR indisponível. Utilize o código copia e cola abaixo.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Copia e Cola Field */}
+                    <div>
+                      <label className="text-[11px] font-mono font-bold uppercase text-gray-300 block mb-1.5">
+                        Código PIX Copia e Cola
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          readOnly
+                          value={checkoutData.qr_code}
+                          className="flex-1 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-gray-300 truncate focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleCopyPix}
+                          className="bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all whitespace-nowrap shadow-[0_0_15px_rgba(0,255,136,0.3)] cursor-pointer"
+                        >
+                          {copied ? <Check size={14} /> : <Copy size={14} />}
+                          {copied ? 'Copiado!' : 'Copiar'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Mock Sandbox Simulation Button */}
+                    {checkoutData.is_mock && (
+                      <div className="bg-[#121824] border border-[#00d4ff]/30 rounded-2xl p-3.5 space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-bold text-[#00d4ff]">
+                          <Sparkles size={14} />
+                          <span>Modo Demonstração (Ambiente de Testes)</span>
+                        </div>
+                        <p className="text-[11px] text-gray-400 leading-relaxed">
+                          Para testar a liberação imediata sem debitar sua conta bancária real, aprove o pagamento abaixo:
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleSimulateApproval}
+                          disabled={isSimulatingApproval}
+                          className="w-full bg-gradient-to-r from-[#00d4ff] to-[#00ff88] text-black font-extrabold py-2 rounded-xl text-xs uppercase tracking-wider transition-all hover:scale-[1.01] flex items-center justify-center gap-2 shadow-lg shadow-[#00d4ff]/20 cursor-pointer disabled:opacity-50"
+                        >
+                          <Zap size={14} fill="black" className={isSimulatingApproval ? 'animate-bounce' : ''} />
+                          {isSimulatingApproval ? 'Aprovando...' : '⚡ Simular Aprovação Imediata PIX (Teste)'}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Waiting Indicator */}
+                    <div className="flex items-center justify-center gap-2 text-xs text-gray-400 font-mono pt-1">
+                      <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-ping"></span>
+                      <span>Aguardando confirmação do Banco Central...</span>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -573,7 +842,7 @@ export function PixCheckoutModal({
                 {/* Número do Cartão */}
                 <div>
                   <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
-                    Número do Cartão
+                    Número do Cartão de Crédito
                   </label>
                   <div className="relative">
                     <input
@@ -651,23 +920,35 @@ export function PixCheckoutModal({
                   </div>
                 </div>
 
-                {/* Seletor de Parcelas */}
-                <div>
-                  <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
-                    Número de Parcelas
-                  </label>
-                  <select
-                    value={installments}
-                    onChange={(e) => setInstallments(e.target.value)}
-                    className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00d4ff] cursor-pointer"
-                  >
-                    {installmentOptions.map(opt => (
-                      <option key={opt.value} value={opt.value} className="bg-[#0b0c12] text-white">
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {/* Parcelamento: À Vista para Planos Mensais / Até 12x para Passe Avulso */}
+                {isMonthlyPlan ? (
+                  <div className="bg-white/[0.04] border border-[#00d4ff]/30 rounded-xl p-3 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-gray-300">
+                      <RefreshCw size={14} className="text-[#00d4ff]" />
+                      <span>Cobrança: <strong>Mensal Recorrente</strong></span>
+                    </div>
+                    <span className="text-[#00d4ff] font-mono font-bold bg-[#00d4ff]/10 px-2.5 py-1 rounded-md border border-[#00d4ff]/20">
+                      1x de R$ {currentAmount.toFixed(2).replace('.', ',')} (À Vista)
+                    </span>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                      Número de Parcelas
+                    </label>
+                    <select
+                      value={installments}
+                      onChange={(e) => setInstallments(e.target.value)}
+                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00d4ff] cursor-pointer"
+                    >
+                      {installmentOptions.map(opt => (
+                        <option key={opt.value} value={opt.value} className="bg-[#0b0c12] text-white">
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {/* Botão de Pagamento com Cartão */}
                 <button
@@ -683,7 +964,7 @@ export function PixCheckoutModal({
                   ) : (
                     <>
                       <Lock size={14} />
-                      <span>Pagar R$ {currentAmount.toFixed(2).replace('.', ',')} com Cartão</span>
+                      <span>Pagar R$ {currentAmount.toFixed(2).replace('.', ',')} com Cartão {isMonthlyPlan ? '(À Vista)' : ''}</span>
                     </>
                   )}
                 </button>
@@ -705,6 +986,47 @@ export function PixCheckoutModal({
                 <MessageCircle size={13} /> Suporte no WhatsApp
               </a>
             </div>
+          </div>
+        )}
+
+        {/* STEP 3: SUCCESS VIEW */}
+        {paymentStatus === 'approved' && (
+          <div className="text-center py-8 space-y-5">
+            <div className="w-20 h-20 rounded-full bg-[#00ff88]/20 border-2 border-[#00ff88] flex items-center justify-center mx-auto text-[#00ff88] shadow-[0_0_40px_rgba(0,255,136,0.4)] animate-in zoom-in duration-300">
+              <Check size={40} strokeWidth={3} />
+            </div>
+
+            <div>
+              <h3 className="text-xl font-extrabold text-white mb-1">Acesso Desbloqueado com Sucesso!</h3>
+              <p className="text-xs text-gray-300 max-w-md mx-auto">
+                {isMonthlyPlan 
+                  ? 'Sua assinatura foi ativada na sua conta! O Ecossistema IoT, gerador de hardware, simulador e exportações já estão disponíveis.'
+                  : 'Código-fonte completo, firmware ESP32 PlatformIO, diagramas e Docker já estão liberados.'}
+              </p>
+            </div>
+
+            {projectId && (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3 text-left">
+                <div>
+                  <p className="text-xs font-bold text-white">{projectTitle || 'Pacote ZIP Completo'}</p>
+                  <p className="text-[11px] text-gray-400">Download direto com código-fonte e firmware integral</p>
+                </div>
+                <a
+                  href={`/api/projects/${projectId}/export`}
+                  download
+                  className="bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)]"
+                >
+                  <Download size={14} /> Baixar ZIP
+                </a>
+              </div>
+            )}
+
+            <button
+              onClick={onClose}
+              className="w-full bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_20px_rgba(0,255,136,0.3)]"
+            >
+              Concluir e Começar a Usar
+            </button>
           </div>
         )}
 
