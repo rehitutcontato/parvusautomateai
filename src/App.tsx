@@ -31,6 +31,7 @@ import { incrementGenerationCount } from './lib/services/generationLimitService'
 import { SettingsPage } from './components/SettingsPage';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { UpgradeModal } from './components/modals/UpgradeModal';
+import { PixCheckoutModal } from './components/modals/PixCheckoutModal';
 import { WebhookSimulatorModal } from './components/modals/WebhookSimulatorModal';
 import { SqlSchemaModal } from './components/modals/SqlSchemaModal';
 import { EnvConfigModal } from './components/modals/EnvConfigModal';
@@ -206,7 +207,16 @@ export default function App() {
   
   const [phase, setPhase] = useState<Phase>('input');
   const [entryFlow, setEntryFlow] = useState<'selection' | 'ai' | 'templates' | 'briefing'>('selection');
-  const [currentView, setCurrentView] = useState<'app' | 'marketplace' | 'purchases' | 'admin' | 'iot' | 'iot-generator' | 'iot-software' | 'iot-monitor' | 'settings'>('app');
+  const [currentView, setCurrentView] = useState<'app' | 'marketplace' | 'purchases' | 'admin' | 'iot' | 'iot-generator' | 'iot-software' | 'iot-monitor' | 'settings'>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname;
+      const search = window.location.search;
+      if (path === '/admin' || search.includes('admin')) {
+        return 'admin';
+      }
+    }
+    return 'app';
+  });
   const [showSandboxRunner, setShowSandboxRunner] = useState(false);
   const [showExecutionGuideModal, setShowExecutionGuideModal] = useState(false);
   const [recoveryError, setRecoveryError] = useState<{ message: string; onRetry: () => void } | null>(null);
@@ -260,8 +270,70 @@ export default function App() {
   const [previewProject, setPreviewProject] = useState<any>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showLanding, setShowLanding] = useState<boolean>(() => !localStorage.getItem('parvus_has_seen_landing'));
+  const [showLanding, setShowLanding] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname;
+      const search = window.location.search;
+      if (path === '/admin' || search.includes('admin')) {
+        return false;
+      }
+    }
+    return !localStorage.getItem('parvus_has_seen_landing');
+  });
   const generationLimit = useGenerationLimit();
+
+  // Monetization & Paywall states (V2.0 4 Tiers & PIX)
+  const [unlockedProjectIds, setUnlockedProjectIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem('parvus_unlocked_projects');
+      return saved ? new Set(JSON.parse(saved)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+  const [isCurrentProjectUnlocked, setIsCurrentProjectUnlocked] = useState<boolean>(false);
+  const [pixCheckoutConfig, setPixCheckoutConfig] = useState<{
+    isOpen: boolean;
+    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    projectId?: string;
+    projectTitle?: string;
+    onSuccess?: (data: any) => void;
+  }>({
+    isOpen: false,
+    type: 'single_project_unlock'
+  });
+
+  const isProjectUnlocked = useMemo(() => {
+    if (isAdmin) return true;
+    const plan = generationLimit.plan;
+    if (plan && ['pro', 'agency', 'enterprise', 'admin'].includes(plan)) return true;
+    if (isCurrentProjectUnlocked) return true;
+    if (currentProjectId && unlockedProjectIds.has(currentProjectId)) return true;
+    return false;
+  }, [isAdmin, generationLimit.plan, isCurrentProjectUnlocked, currentProjectId, unlockedProjectIds]);
+
+  // Listener para rotas SPA (/admin)
+  useEffect(() => {
+    const handleLocationChange = () => {
+      if (typeof window !== 'undefined') {
+        const path = window.location.pathname;
+        const search = window.location.search;
+        if (path === '/admin' || search.includes('admin')) {
+          setShowLanding(false);
+          setCurrentView('admin');
+        }
+      }
+    };
+    handleLocationChange();
+    window.addEventListener('popstate', handleLocationChange);
+    return () => window.removeEventListener('popstate', handleLocationChange);
+  }, []);
+
+  useEffect(() => {
+    if (currentProjectId && unlockedProjectIds.has(currentProjectId)) {
+      setIsCurrentProjectUnlocked(true);
+    }
+  }, [currentProjectId, unlockedProjectIds]);
 
   // New enterprise modals states
   const [showWebhookModal, setShowWebhookModal] = useState(false);
@@ -336,9 +408,9 @@ export default function App() {
   const checkAdmin = async (userId: string) => {
     if (!supabase) return;
     try {
-      const { data, error } = await supabase.from('profiles').select('is_admin, plano').eq('id', userId).single();
+      const { data, error } = await supabase.from('profiles').select('is_admin, plano, role').eq('id', userId).single();
       if (!error && data) {
-        setIsAdmin(!!data.is_admin || data.plano === 'admin');
+        setIsAdmin(!!data.is_admin || data.plano === 'admin' || (data as any).role === 'admin');
       } else {
         // Fallback checks if column not created yet but manual override
         const { data: { session } } = await supabase.auth.getSession();
@@ -456,6 +528,19 @@ export default function App() {
         return generatedHtml || '';
     }
   }, [codeActiveFile, generatedHtml, generatedNode, classification, problemDescription]);
+
+  // Paywall: Trunca código em 15 linhas se o projeto estiver bloqueado no plano free
+  const displayedCodeContent = useMemo(() => {
+    if (isProjectUnlocked) {
+      return currentCodeFileContent;
+    }
+    const lines = currentCodeFileContent.split('\n');
+    if (lines.length <= 15) {
+      return currentCodeFileContent;
+    }
+    const truncated = lines.slice(0, 15).join('\n');
+    return `${truncated}\n\n// --------------------------------------------------------------------\n// 🔒 [CÓDIGO TRUNCADO - PARVUS AUTOMATE V2.0 PAYWALL]\n// Visualização limitada a 15 linhas no plano gratuito.\n// Total de linhas deste arquivo: ${lines.length} linhas.\n// Adquira o Passe de Desbloqueio Avulso (R$ 97,00) via PIX ou assine o Pro Maker para acesso total.\n// --------------------------------------------------------------------`;
+  }, [isProjectUnlocked, currentCodeFileContent]);
   
   // Generation state
   const [logs, setLogs] = useState<{message: string, status: 'pending' | 'done' | 'active' | 'error'}[]>([]);
@@ -1301,6 +1386,19 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const downloadNode = async () => {
     if (!generatedNode) return;
+    if (!isProjectUnlocked) {
+      showToast('O download do backend requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
+      setPixCheckoutConfig({
+        isOpen: true,
+        type: 'single_project_unlock',
+        projectId: currentProjectId || undefined,
+        projectTitle: classification?.resumo || 'Projeto Parvus',
+        onSuccess: () => {
+          setTimeout(() => downloadNode(), 800);
+        }
+      });
+      return;
+    }
     try {
       showToast('Empacotando backend com launchers 1-clique e persistência...', 'info');
       const blob = await exportCompleteProjectZip({
@@ -1319,6 +1417,16 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   };
 
   const downloadDockerPkg = async () => {
+    if (!isProjectUnlocked) {
+      showToast('O pacote Docker corporativo requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
+      setPixCheckoutConfig({
+        isOpen: true,
+        type: 'single_project_unlock',
+        projectId: currentProjectId || undefined,
+        projectTitle: classification?.resumo || 'Projeto Parvus'
+      });
+      return;
+    }
     const zip = new JSZip();
     const dockerFiles = generateDockerFiles({
       projectName: 'parvus-app',
@@ -1363,6 +1471,20 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   };
 
   const handleExportAllZip = async () => {
+    if (!isProjectUnlocked) {
+      showToast('O download do pacote empresarial completo requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
+      setPixCheckoutConfig({
+        isOpen: true,
+        type: 'single_project_unlock',
+        projectId: currentProjectId || undefined,
+        projectTitle: classification?.resumo || 'Projeto Parvus',
+        onSuccess: () => {
+          setTimeout(() => handleExportAllZip(), 800);
+        }
+      });
+      return;
+    }
+
     try {
       showToast('Empacotando projeto completo (HTML, Node.js, Launchers, SQL, Docker)...', 'info');
       const blob = await exportCompleteProjectZip({
@@ -3376,6 +3498,16 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <div className="flex items-center gap-2">
                       <button
                         onClick={async () => {
+                          if (!isProjectUnlocked) {
+                            showToast('Desbloqueie o projeto (R$ 97) para copiar o código integral!', 'info');
+                            setPixCheckoutConfig({
+                              isOpen: true,
+                              type: 'single_project_unlock',
+                              projectId: currentProjectId || undefined,
+                              projectTitle: classification?.resumo || 'Projeto Parvus'
+                            });
+                            return;
+                          }
                           try {
                             await navigator.clipboard.writeText(currentCodeFileContent);
                             setCopiedFile(true);
@@ -3385,7 +3517,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             showToast('Erro ao copiar arquivo.', 'error');
                           }
                         }}
-                        className="px-2.5 py-1 text-[10px] bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white rounded flex items-center gap-1 transition-colors uppercase font-mono"
+                        className="px-2.5 py-1 text-[10px] bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white rounded flex items-center gap-1 transition-colors uppercase font-mono cursor-pointer"
                         title="Copiar conteúdo deste arquivo"
                       >
                         {copiedFile ? <Check size={11} className="text-[#00ff88]" /> : <Copy size={11} />}
@@ -3393,11 +3525,21 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       </button>
                       <button
                         onClick={() => {
+                          if (!isProjectUnlocked) {
+                            showToast('Desbloqueie o projeto (R$ 97) para baixar o arquivo individual!', 'info');
+                            setPixCheckoutConfig({
+                              isOpen: true,
+                              type: 'single_project_unlock',
+                              projectId: currentProjectId || undefined,
+                              projectTitle: classification?.resumo || 'Projeto Parvus'
+                            });
+                            return;
+                          }
                           const blob = new Blob([currentCodeFileContent], { type: 'text/plain;charset=utf-8' });
                           downloadBlob(blob, codeActiveFile);
                           showToast(`Arquivo ${codeActiveFile} baixado!`, 'success');
                         }}
-                        className="px-2.5 py-1 text-[10px] bg-[#00ff88]/15 border border-[#00ff88]/40 hover:bg-[#00ff88]/30 text-[#00ff88] rounded flex items-center gap-1 transition-colors uppercase font-mono font-bold"
+                        className="px-2.5 py-1 text-[10px] bg-[#00ff88]/15 border border-[#00ff88]/40 hover:bg-[#00ff88]/30 text-[#00ff88] rounded flex items-center gap-1 transition-colors uppercase font-mono font-bold cursor-pointer"
                         title="Baixar este arquivo individualmente"
                       >
                         <Download size={11} /> BAIXAR
@@ -3405,8 +3547,51 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     </div>
                   </div>
                   {/* Code editor / pre */}
-                  <div className="flex-1 p-6 overflow-auto text-[#d4d4d4] font-mono text-[12px] leading-relaxed select-text bg-[#0b0c10]">
-                    <pre><code>{currentCodeFileContent}</code></pre>
+                  <div className="flex-1 p-6 overflow-auto text-[#d4d4d4] font-mono text-[12px] leading-relaxed select-text bg-[#0b0c10] relative flex flex-col justify-between">
+                    <pre className="flex-1"><code>{displayedCodeContent}</code></pre>
+
+                    {/* Paywall Overlay Banner when project is locked */}
+                    {!isProjectUnlocked && (
+                      <div className="sticky bottom-0 left-0 right-0 mt-6 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/95 to-transparent pt-8 pb-2 z-10">
+                        <div className="bg-[#12141e]/95 border border-[#00ff88]/40 rounded-2xl p-5 shadow-[0_0_50px_rgba(0,255,136,0.15)] flex flex-col md:flex-row items-center justify-between gap-4">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-2xl bg-[#00ff88]/15 border border-[#00ff88]/30 flex items-center justify-center shrink-0 text-[#00ff88]">
+                              <Shield size={24} />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-white font-bold text-sm">Código-Fonte Protegido — Prévia de 15 Linhas</h4>
+                                <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase font-bold">
+                                  Paywall Ativo
+                                </span>
+                              </div>
+                              <p className="text-xs text-gray-400 mt-1 max-w-xl">
+                                Obtenha o código completo sem travas, todos os arquivos de backend Node.js, launchers .bat 1-clique e esquemas SQL prontos para produção.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
+                            <button
+                              onClick={() => setPixCheckoutConfig({
+                                isOpen: true,
+                                type: 'single_project_unlock',
+                                projectId: currentProjectId || undefined,
+                                projectTitle: classification?.resumo || 'Projeto Parvus'
+                              })}
+                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#00ff88] text-black font-black text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,255,136,0.4)] flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                              <Zap size={14} fill="black" /> Desbloquear Projeto R$ 97
+                            </button>
+                            <button
+                              onClick={() => setShowUpgradeModal(true)}
+                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <Sparkles size={13} className="text-[#00ff88]" /> Ver Planos Pro
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -4338,7 +4523,33 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         ) : currentView === 'purchases' ? (
           renderPurchases()
         ) : currentView === 'admin' ? (
-          isAdmin ? renderAdmin() : <div className="text-center mt-20 text-red-500">Acesso negado. Funcionalidade exclusiva para administradores.</div>
+          isAdmin ? renderAdmin() : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0a0a0a] text-center min-h-[400px]">
+              <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mb-4 shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+                <Shield size={32} />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2 uppercase tracking-wider">Acesso Restrito ao Painel Executivo</h3>
+              <p className="text-xs text-gray-400 max-w-md mb-6 leading-relaxed">
+                Esta área é exclusiva para administradores da plataforma Parvus Automate. Faça login com uma conta administrativa para gerenciar o Command Center, finanças e usuários.
+              </p>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setCurrentView('app')} 
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Voltar para o App
+                </button>
+                {!session && (
+                  <button 
+                    onClick={() => setShowLoginModal(true)} 
+                    className="px-4 py-2 rounded-xl bg-[#00ff88] text-black text-xs font-black uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer shadow-[0_0_15px_rgba(0,255,136,0.3)]"
+                  >
+                    Fazer Login Admin
+                  </button>
+                )}
+              </div>
+            </div>
+          )
         ) : currentView === 'settings' ? (
           <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[#07080c]">
             <SettingsPage onLogout={handleLogout} />
@@ -4469,8 +4680,41 @@ Sem markdown no retorno. Apenas o JSON válido.`;
 
       {/* UPGRADE & PRICING MODAL */}
       {showUpgradeModal && (
-        <UpgradeModal onClose={() => setShowUpgradeModal(false)} />
+        <UpgradeModal 
+          onClose={() => setShowUpgradeModal(false)} 
+          onUpgradeSuccess={() => generationLimit.refreshLimit()}
+        />
       )}
+
+      {/* PIX CHECKOUT MODAL TRANSPARENTE MERCADO PAGO */}
+      <PixCheckoutModal
+        isOpen={pixCheckoutConfig.isOpen}
+        onClose={() => setPixCheckoutConfig(prev => ({ ...prev, isOpen: false }))}
+        type={pixCheckoutConfig.type}
+        projectId={pixCheckoutConfig.projectId || currentProjectId || undefined}
+        projectTitle={pixCheckoutConfig.projectTitle || classification?.resumo || 'Projeto Parvus'}
+        onSuccess={(data) => {
+          setIsCurrentProjectUnlocked(true);
+          if (currentProjectId) {
+            setUnlockedProjectIds(prev => {
+              const next = new Set(prev);
+              next.add(currentProjectId);
+              try {
+                localStorage.setItem('parvus_unlocked_projects', JSON.stringify(Array.from(next)));
+              } catch (e) {
+                console.error(e);
+              }
+              return next;
+            });
+          }
+          generationLimit.refreshLimit();
+          showToast('Pagamento confirmado! Projeto desbloqueado com sucesso.', 'success');
+          if (pixCheckoutConfig.onSuccess) {
+            pixCheckoutConfig.onSuccess(data);
+          }
+          setPixCheckoutConfig(prev => ({ ...prev, isOpen: false }));
+        }}
+      />
 
       {/* LOGIN / SIGNUP MODAL */}
       {showLoginModal && !session && supabase && (

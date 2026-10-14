@@ -16,18 +16,19 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
   const limitesPadrao: Record<string, number> = {
     free: 1,
-    starter: 5,
-    creator: 10,
-    pro: 20,
-    agency: 50,
-    enterprise: 100,
+    single_project: 1,
+    pro: 25,
+    agency: 75,
+    enterprise: 200,
     admin: 999999,
+    starter: 5,
+    creator: 10
   };
 
   const handlePlanChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const novoPlano = e.target.value;
     setPlano(novoPlano);
-    setLimite(limitesPadrao[novoPlano]);
+    setLimite(limitesPadrao[novoPlano] || 25);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,7 +48,9 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
           geracoes_limite: limite,
           geracoes_usadas_mes: 0, // Reseta o uso ao mudar de plano
           mes_referencia: mesAtual,
-          plano_ativo_desde: new Date().toISOString(),
+          is_admin: plano === 'admin',
+          role: plano === 'admin' ? 'admin' : 'user',
+          updated_at: new Date().toISOString()
         })
         .eq('id', user.id);
 
@@ -94,13 +97,12 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
               onChange={handlePlanChange}
               className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#00ff88]"
             >
-              <option value="free">Free (1)</option>
-              <option value="starter">Starter (5)</option>
-              <option value="creator">Creator (10)</option>
-              <option value="pro">Pro (20)</option>
-              <option value="agency">Agency (50)</option>
-              <option value="enterprise">Enterprise (100)</option>
-              <option value="admin">Admin (∞)</option>
+              <option value="free">Free Trial (1)</option>
+              <option value="single_project">Passe Projeto Avulso (1)</option>
+              <option value="pro">Pro Maker (25)</option>
+              <option value="agency">Agency & B2B (75)</option>
+              <option value="enterprise">Enterprise (200)</option>
+              <option value="admin">Admin Master (∞)</option>
             </select>
           </div>
 

@@ -21,6 +21,7 @@ import {
   DEFAULT_NVIDIA_MODEL,
   DEFAULT_GEMINI_MODEL
 } from "./src/lib/aiBrokerHelper";
+import { monetizationRouter } from "./src/lib/monetizationRoutes";
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
@@ -36,11 +37,15 @@ app.use(cors({
     'nvidia-api-key',
     'gemini-api-key',
     'x-nvidia-api-key',
-    'x-gemini-api-key'
+    'x-gemini-api-key',
+    'x-user-plan',
+    'x-user-role',
+    'x-user-id'
   ]
 }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(monetizationRouter);
 
 // --- AI API PROXY MANAGER ---
 function getCleanApiKey(userKey: string | undefined, envKeyName: string): string | undefined {

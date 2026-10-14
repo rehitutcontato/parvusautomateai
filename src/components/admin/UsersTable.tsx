@@ -100,13 +100,47 @@ export function UsersTable() {
                     {user.plano === 'admin' ? '∞/∞' : `${user.geracoes_usadas_mes || 0}/${user.geracoes_limite || 0}`}
                   </td>
                   <td className="p-3 text-right">
-                    <button 
-                      onClick={() => setEditingUser(user)}
-                      className="text-gray-400 hover:text-white transition-colors p-1"
-                      title="Editar plano"
-                    >
-                      <Edit2 size={16} />
-                    </button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await fetch('/api/admin/vip-unlock', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ userId: user.id, plano: 'pro' })
+                            });
+                            if (res.ok) fetchUsers();
+                          } catch (e) {}
+                        }}
+                        className="px-2 py-1 rounded bg-[#00ff88]/15 hover:bg-[#00ff88]/30 text-[#00ff88] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                        title="Liberação VIP Pro em 1-clique (25 gerações)"
+                      >
+                        ⚡ Pro (1-clique)
+                      </button>
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await fetch('/api/admin/vip-unlock', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ userId: user.id, plano: 'agency' })
+                            });
+                            if (res.ok) fetchUsers();
+                          } catch (e) {}
+                        }}
+                        className="px-2 py-1 rounded bg-[#f1c40f]/15 hover:bg-[#f1c40f]/30 text-[#f1c40f] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                        title="Liberação VIP Agency em 1-clique (75 gerações)"
+                      >
+                        ⚡ Agency
+                      </button>
+                      <button 
+                        onClick={() => setEditingUser(user)}
+                        className="text-gray-400 hover:text-white transition-colors p-1 ml-1"
+                        title="Editar plano customizado"
+                      >
+                        <Edit2 size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))

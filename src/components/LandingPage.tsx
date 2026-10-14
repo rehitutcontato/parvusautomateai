@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { 
   Bot, Code2, Network, ChevronRight, Zap, Shield, Sparkles, Terminal, 
   CheckCircle2, ArrowRight, Star, Cpu, Layers, DollarSign, HelpCircle, 
-  ChevronDown, MessageCircle, ExternalLink, Activity, Play, Download
+  ChevronDown, MessageCircle, ExternalLink, Activity, Play, Download, Server, Box
 } from 'lucide-react';
 import { PLANS } from '../lib/plans.config';
 import { supabase } from '../lib/supabase';
 import { buildWhatsAppCheckoutUrl } from '../lib/whatsappCheckout';
+import { PixCheckoutModal } from './modals/PixCheckoutModal';
 
 interface LandingPageProps {
   onEnter: () => void;
@@ -15,6 +16,15 @@ interface LandingPageProps {
 export function LandingPage({ onEnter }: LandingPageProps) {
   const [matrixText, setMatrixText] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [pixModal, setPixModal] = useState<{
+    isOpen: boolean;
+    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    title: string;
+  }>({
+    isOpen: false,
+    type: 'plan_pro',
+    title: ''
+  });
   const [userProfile, setUserProfile] = useState<{ name: string; email: string; id: string }>({
     name: '',
     email: '',
@@ -422,6 +432,139 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         </div>
       </section>
 
+      {/* Authority Section: Wokwi, PlatformIO, Docker & Mosquitto Industrial Stack */}
+      <section id="arquitetura" className="relative z-10 border-t border-white/10 bg-[#07090e] py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] text-xs font-bold uppercase tracking-wider mb-4">
+              <Cpu size={14} />
+              Padrão Industrial de Engenharia
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-extrabold text-white uppercase tracking-tight font-display mb-4">
+              Arquitetura Homologada para Hardware Real & Nuvem
+            </h2>
+            <p className="text-sm sm:text-base text-gray-400">
+              Não entregamos apenas código solto. O Parvus Automate compila a infraestrutura completa para você testar no navegador e subir em campo no mesmo dia.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            
+            {/* Wokwi Simulator */}
+            <div className="bg-[#0b0e17] border border-[#00ff88]/30 hover:border-[#00ff88] p-7 rounded-2xl transition-all relative overflow-hidden group shadow-[0_0_30px_rgba(0,255,136,0.08)]">
+              <div className="w-12 h-12 rounded-xl bg-[#00ff88]/10 flex items-center justify-center text-[#00ff88] mb-6 border border-[#00ff88]/30">
+                <Play size={24} />
+              </div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xl font-bold text-white tracking-tight font-display">
+                  Wokwi Simulator
+                </h3>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#00ff88]/15 text-[#00ff88]">
+                  Web Circuit
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-gray-400 leading-relaxed mb-6">
+                Arquivo <code className="text-[#00ff88] font-mono">diagram.json</code> gerado automaticamente. Simule o circuito eletrônico completo do ESP32 com display, sensores HX711/DHT22 e relés online em 1 clique, antes de montar a placa real.
+              </p>
+              <ul className="text-xs text-gray-300 space-y-2 border-t border-white/5 pt-4 font-mono">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#00ff88]" /> Diagrama visual de fiação eletrônica
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#00ff88]" /> Teste de botões e sinais em tempo real
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#00ff88]" /> Zero risco de curto-circuito na bancada
+                </li>
+              </ul>
+            </div>
+
+            {/* PlatformIO */}
+            <div className="bg-[#0b0e17] border border-[#00d4ff]/30 hover:border-[#00d4ff] p-7 rounded-2xl transition-all relative overflow-hidden group shadow-[0_0_30px_rgba(0,212,255,0.08)]">
+              <div className="w-12 h-12 rounded-xl bg-[#00d4ff]/10 flex items-center justify-center text-[#00d4ff] mb-6 border border-[#00d4ff]/30">
+                <Terminal size={24} />
+              </div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xl font-bold text-white tracking-tight font-display">
+                  PlatformIO & C++
+                </h3>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#00d4ff]/15 text-[#00d4ff]">
+                  Engenharia C++
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-gray-400 leading-relaxed mb-6">
+                Estrutura de pastas profissional com <code className="text-[#00d4ff] font-mono">platformio.ini</code>, <code className="text-[#00d4ff] font-mono">src/main.cpp</code> e bibliotecas <code className="text-[#00d4ff] font-mono">lib_deps</code> pré-configuradas. Compatível com VS Code, Arduino IDE e ESP-IDF.
+              </p>
+              <ul className="text-xs text-gray-300 space-y-2 border-t border-white/5 pt-4 font-mono">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#00d4ff]" /> FreeRTOS tasks e loops não-bloqueantes
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#00d4ff]" /> Reconexão resiliente Wi-Fi + MQTT
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#00d4ff]" /> Compilação garantida sem conflito de pinos
+                </li>
+              </ul>
+            </div>
+
+            {/* Docker & Mosquitto */}
+            <div className="bg-[#0b0e17] border border-[#9b59b6]/30 hover:border-[#9b59b6] p-7 rounded-2xl transition-all relative overflow-hidden group shadow-[0_0_30px_rgba(155,89,182,0.08)]">
+              <div className="w-12 h-12 rounded-xl bg-[#9b59b6]/10 flex items-center justify-center text-[#9b59b6] mb-6 border border-[#9b59b6]/30">
+                <Box size={24} />
+              </div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xl font-bold text-white tracking-tight font-display">
+                  Docker & Mosquitto
+                </h3>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#9b59b6]/15 text-[#9b59b6]">
+                  Container Ready
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-gray-400 leading-relaxed mb-6">
+                Pronto para rodar com <code className="text-[#9b59b6] font-mono">docker compose up -d</code>. Entrega container do Broker Eclipse Mosquitto MQTT isolado na porta 1883 + servidor Express Node.js pronto para VPS ou Raspberry Pi.
+              </p>
+              <ul className="text-xs text-gray-300 space-y-2 border-t border-white/5 pt-4 font-mono">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#9b59b6]" /> docker-compose.yml multi-container
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#9b59b6]" /> mosquitto.conf ajustado com autenticação
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className="text-[#9b59b6]" /> Deploy instantâneo em Render, Railway ou VPS
+                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          {/* Interactive Live Demo Callout */}
+          <div className="bg-gradient-to-r from-[#0c121e] via-[#09101b] to-[#0c121e] border border-[#00ff88]/30 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_50px_rgba(0,255,136,0.12)]">
+            <div className="space-y-2 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#00ff88] uppercase">
+                <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-ping"></span>
+                Demo Interativa em Tempo Real
+              </div>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-white font-display">
+                Experimente a Central de Telemetria e o Emulador Serial IoT
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-400 max-w-xl">
+                Envie comandos de Tara para a célula de carga HX711, visualize oscilações dinâmicas de sensores e inspecione pacotes JSON transmitidos em tempo real.
+              </p>
+            </div>
+            <button
+              onClick={onEnter}
+              className="bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-black px-6 py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all hover:scale-[1.03] shadow-[0_0_25px_rgba(0,255,136,0.35)] flex items-center gap-2 shrink-0 cursor-pointer"
+            >
+              <Play size={16} fill="black" />
+              Abrir Demo Interativa no App <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+
       {/* Comparison Section */}
       <section id="comparativo" className="relative z-10 border-t border-white/10 bg-[#080a10] py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
@@ -495,20 +638,20 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       <section id="planos" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-28">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] text-xs font-bold uppercase tracking-wider mb-4">
-            Investimento & Upgrade
+            Investimento & Upgrade V2.0
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-white uppercase tracking-tight font-display mb-4">
             Planos Sob Medida para o Seu Nível
           </h2>
           <p className="text-sm sm:text-base text-gray-400">
-            Liberação imediata via WhatsApp oficial (19 99465-6845). Escolha o plano ideal e turbine sua capacidade de entrega.
+            Liberação imediata via PIX transparente ou WhatsApp oficial (19 99465-6845). Escolha o plano ideal e turbine sua capacidade de entrega.
           </p>
         </div>
 
-        {/* Pricing Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+        {/* Pricing Cards Grid - 4 Official Tiers */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           
-          {/* Free / Teste */}
+          {/* Opção 1: Free Trial */}
           <div className="bg-[#0b0c12] border border-white/10 p-6 rounded-2xl flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-start mb-2">
@@ -522,8 +665,8 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               <p className="text-xs text-gray-400 mb-6">Para testar a inteligência do motor sem compromisso.</p>
               <ul className="text-xs text-gray-300 space-y-2.5 mb-8">
                 {PLANS.free.features.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-gray-500 shrink-0" />
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 size={14} className="text-gray-500 shrink-0 mt-0.5" />
                     <span>{f}</span>
                   </li>
                 ))}
@@ -531,86 +674,50 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             </div>
             <button
               onClick={onEnter}
-              className="w-full text-center bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all"
+              className="w-full text-center bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer"
             >
               Testar Gratuitamente
             </button>
           </div>
 
-          {/* Starter */}
-          <div className="bg-[#0b0c12] border border-white/15 hover:border-white/30 p-6 rounded-2xl flex flex-col justify-between transition-all">
+          {/* Opção 2: Passe Projeto Avulso (R$ 97) */}
+          <div className="bg-[#0a0f18] border border-[#00d4ff]/40 hover:border-[#00d4ff] p-6 rounded-2xl flex flex-col justify-between transition-all relative shadow-[0_0_25px_rgba(0,212,255,0.08)]">
+            <div className="absolute -top-3 right-5 bg-[#00d4ff] text-black font-black text-[9px] uppercase tracking-wider px-3 py-0.5 rounded-full">
+              Sem Mensalidade
+            </div>
             <div>
               <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-lg text-white tracking-tight">{PLANS.starter.name}</h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-gray-200">
-                  {PLANS.starter.generations} Gerações/mês
+                <h3 className="font-bold text-lg text-white tracking-tight">{PLANS.single_project.name}</h3>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00d4ff]/15 text-[#00d4ff] font-bold">
+                  Vitalício
                 </span>
               </div>
               <div className="text-3xl font-black text-white font-display my-3">
-                R$ {PLANS.starter.price}
-                <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
+                R$ {PLANS.single_project.price}
+                <span className="text-xs font-normal text-gray-400 font-sans">/único</span>
               </div>
-              <p className="text-xs text-gray-400 mb-6">Ideal para validação rápida de projetos pontuais.</p>
-              <ul className="text-xs text-gray-300 space-y-2.5 mb-8">
-                {PLANS.starter.features.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-[#00ff88] shrink-0" />
+              <p className="text-xs text-gray-400 mb-6">Desbloqueio vitalício de 1 projeto com exportação ZIP integral.</p>
+              <ul className="text-xs text-gray-200 space-y-2.5 mb-8">
+                {PLANS.single_project.features.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 size={14} className="text-[#00d4ff] shrink-0 mt-0.5" />
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <a
-              href={getWhatsAppPlanUrl(PLANS.starter.name, PLANS.starter.price)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+            <button
+              onClick={() => setPixModal({ isOpen: true, type: 'single_project_unlock', title: 'Passe Projeto Avulso Vitalício' })}
+              className="w-full text-center bg-[#00d4ff] hover:bg-[#00d4ff]/90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:scale-[1.02] cursor-pointer"
             >
-              <MessageCircle size={15} />
-              Contratar Starter
-            </a>
+              <Download size={14} />
+              Desbloquear por PIX (R$ 97)
+            </button>
           </div>
 
-          {/* Creator */}
-          <div className="bg-[#0b0c12] border border-[#9b59b6]/40 hover:border-[#9b59b6] p-6 rounded-2xl flex flex-col justify-between transition-all relative">
-            <div className="absolute -top-3 right-5 bg-[#9b59b6] text-black font-black text-[9px] uppercase tracking-wider px-3 py-0.5 rounded-full">
-              IoT + WhiteLabel
-            </div>
-            <div>
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-lg text-white tracking-tight">{PLANS.creator.name}</h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#9b59b6]/20 text-[#9b59b6]">
-                  {PLANS.creator.generations} Gerações/mês
-                </span>
-              </div>
-              <div className="text-3xl font-black text-white font-display my-3">
-                R$ {PLANS.creator.price}
-                <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
-              </div>
-              <p className="text-xs text-gray-400 mb-6">Para desenvolvedores, makers e engenheiros de automação.</p>
-              <ul className="text-xs text-gray-300 space-y-2.5 mb-8">
-                {PLANS.creator.features.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-[#9b59b6] shrink-0" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <a
-              href={getWhatsAppPlanUrl(PLANS.creator.name, PLANS.creator.price)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center bg-[#9b59b6]/20 hover:bg-[#9b59b6] text-white hover:text-black font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
-            >
-              <MessageCircle size={15} />
-              Contratar Creator
-            </a>
-          </div>
-
-          {/* Pro - Mais Popular */}
-          <div className="bg-[#0e131d] border-2 border-[#00ff88] p-6 rounded-2xl flex flex-col justify-between transition-all relative shadow-[0_0_35px_rgba(0,255,136,0.2)]">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-black text-[10px] uppercase tracking-wider px-3.5 py-0.5 rounded-full flex items-center gap-1.5">
+          {/* Opção 3: Plano Pro Maker (R$ 297/mês) - Mais Popular */}
+          <div className="bg-[#0e131d] border-2 border-[#00ff88] p-6 rounded-2xl flex flex-col justify-between transition-all relative shadow-[0_0_35px_rgba(0,255,136,0.25)]">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-black text-[10px] uppercase tracking-wider px-3.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-md">
               <Star size={12} fill="black" />
               Mais Popular • Recomendado
             </div>
@@ -625,36 +732,34 @@ export function LandingPage({ onEnter }: LandingPageProps) {
                 R$ {PLANS.pro.price}
                 <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
               </div>
-              <p className="text-xs text-[#00ff88] mb-6">Máximo poder para produção frequente e clientes comerciais.</p>
+              <p className="text-xs text-[#00ff88] mb-6">Downloads ilimitados, monitor IoT, simulador Wokwi e Docker.</p>
               <ul className="text-xs text-gray-200 space-y-2.5 mb-8">
                 {PLANS.pro.features.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-[#00ff88] shrink-0" />
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 size={14} className="text-[#00ff88] shrink-0 mt-0.5" />
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <a
-              href={getWhatsAppPlanUrl(PLANS.pro.name, PLANS.pro.price)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,255,136,0.4)] hover:scale-[1.02]"
+            <button
+              onClick={() => setPixModal({ isOpen: true, type: 'plan_pro', title: 'Plano Pro Maker Mensal' })}
+              className="w-full text-center bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-black py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,255,136,0.4)] hover:scale-[1.02] cursor-pointer"
             >
               <Zap size={15} fill="black" />
-              Assinar Plano Pro
-            </a>
+              Assinar Pro Maker por PIX
+            </button>
           </div>
 
-          {/* Agency */}
-          <div className="bg-[#0b0c12] border border-[#f1c40f]/40 hover:border-[#f1c40f] p-6 rounded-2xl flex flex-col justify-between transition-all relative">
+          {/* Opção 4: Plano Agency & B2B (R$ 897/mês) */}
+          <div className="bg-[#0b0c12] border border-[#f1c40f]/40 hover:border-[#f1c40f] p-6 rounded-2xl flex flex-col justify-between transition-all relative shadow-[0_0_20px_rgba(241,196,15,0.08)]">
             <div className="absolute -top-3 right-5 bg-[#f1c40f] text-black font-black text-[9px] uppercase tracking-wider px-3 py-0.5 rounded-full">
-              Escritórios B2B
+              Escritórios & B2B
             </div>
             <div>
               <div className="flex justify-between items-start mb-2">
                 <h3 className="font-bold text-lg text-white tracking-tight">{PLANS.agency.name}</h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f1c40f]/20 text-[#f1c40f]">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f1c40f]/20 text-[#f1c40f] font-bold">
                   {PLANS.agency.generations} Gerações/mês
                 </span>
               </div>
@@ -662,65 +767,59 @@ export function LandingPage({ onEnter }: LandingPageProps) {
                 R$ {PLANS.agency.price}
                 <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
               </div>
-              <p className="text-xs text-gray-400 mb-6">Para agências de software que faturam criando soluções para terceiros.</p>
+              <p className="text-xs text-gray-400 mb-6">White-label para agências faturarem alto com automação de clientes.</p>
               <ul className="text-xs text-gray-300 space-y-2.5 mb-8">
                 {PLANS.agency.features.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-[#f1c40f] shrink-0" />
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 size={14} className="text-[#f1c40f] shrink-0 mt-0.5" />
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <a
-              href={getWhatsAppPlanUrl(PLANS.agency.name, PLANS.agency.price)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center bg-[#f1c40f]/20 hover:bg-[#f1c40f] text-white hover:text-black font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
-            >
-              <MessageCircle size={15} />
-              Contratar Agency
-            </a>
-          </div>
-
-          {/* Enterprise */}
-          <div className="bg-gradient-to-br from-[#0c121e] to-[#080d17] border border-[#00d4ff]/40 hover:border-[#00d4ff] p-6 rounded-2xl flex flex-col justify-between transition-all relative shadow-[0_0_30px_rgba(0,212,255,0.15)]">
-            <div className="absolute -top-3 right-5 bg-[#00d4ff] text-black font-black text-[9px] uppercase tracking-wider px-3 py-0.5 rounded-full">
-              SLA Corporativo
+            <div className="space-y-2">
+              <button
+                onClick={() => setPixModal({ isOpen: true, type: 'plan_agency', title: 'Plano Agency & B2B Mensal' })}
+                className="w-full text-center bg-[#f1c40f] hover:bg-[#f1c40f]/90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                <Zap size={15} fill="black" />
+                Pagar com PIX (R$ 897)
+              </button>
+              <a
+                href={getWhatsAppPlanUrl(PLANS.agency.name, PLANS.agency.price)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full text-center bg-white/5 hover:bg-white/10 text-gray-300 font-bold py-2 rounded-xl text-[11px] transition-all flex items-center justify-center gap-1.5"
+              >
+                <MessageCircle size={13} className="text-[#25D366]" />
+                WhatsApp (19 99465-6845)
+              </a>
             </div>
-            <div>
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-lg text-white tracking-tight">{PLANS.enterprise.name}</h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00d4ff]/20 text-[#00d4ff]">
-                  {PLANS.enterprise.generations} Gerações/mês
-                </span>
-              </div>
-              <div className="text-3xl font-black text-white font-display my-3">
-                R$ {PLANS.enterprise.price}
-                <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
-              </div>
-              <p className="text-xs text-gray-400 mb-6">Operações críticas, suporte direto 24/7 e arquiteturas exclusivas.</p>
-              <ul className="text-xs text-gray-300 space-y-2.5 mb-8">
-                {PLANS.enterprise.features.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-[#00d4ff] shrink-0" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <a
-              href={getWhatsAppPlanUrl(PLANS.enterprise.name, PLANS.enterprise.price)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center bg-gradient-to-r from-[#00d4ff] to-[#00ff88] text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 hover:brightness-110 shadow-lg shadow-[#00d4ff]/20"
-            >
-              <Zap size={15} fill="black" />
-              Contratar Enterprise
-            </a>
           </div>
 
         </div>
+
+        {/* Enterprise Callout */}
+        <div className="bg-gradient-to-r from-[#0c1424] via-[#09101b] to-[#0c1424] border border-[#00d4ff]/40 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 mb-12 shadow-[0_0_40px_rgba(0,212,255,0.1)]">
+          <div className="space-y-1 text-center md:text-left">
+            <span className="text-[10px] font-mono font-bold text-[#00d4ff] uppercase tracking-wider">Demanda Customizada</span>
+            <h3 className="text-xl font-bold text-white font-display">
+              Precisa de volume corporativo, SLA 24/7 ou firmware customizado?
+            </h3>
+            <p className="text-xs text-gray-400">
+              O Plano Enterprise atende indústrias e corporações com contratos formalizados, engenheiro dedicado e NF-e.
+            </p>
+          </div>
+          <a
+            href={getWhatsAppPlanUrl('Enterprise Custom', 2497)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-[#00d4ff] hover:bg-[#00d4ff]/90 text-black font-extrabold px-6 py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all whitespace-nowrap shadow-lg shadow-[#00d4ff]/20 shrink-0"
+          >
+            Falar com Engenheiro Sênior
+          </a>
+        </div>
+
 
         {/* WhatsApp Checkout Direct Callout */}
         <div className="bg-[#0b0f19] border border-white/10 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -840,6 +939,17 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           </div>
         </div>
       </footer>
+
+      {/* Modal de Checkout PIX Transparente */}
+      <PixCheckoutModal
+        isOpen={pixModal.isOpen}
+        onClose={() => setPixModal(prev => ({ ...prev, isOpen: false }))}
+        type={pixModal.type}
+        projectTitle={pixModal.title}
+        onSuccess={() => {
+          onEnter();
+        }}
+      />
 
     </div>
   );

@@ -69,21 +69,27 @@ export function IotTelemetryMonitor({
     }
   }, [isScale]);
 
-  // Histórico de pontos inicial com dados realistas
+  // Histórico de pontos inicial com espaçamento retroativo estrito de 5 segundos
   const [dataPoints, setDataPoints] = useState<TelemetryPacket[]>(() => {
-    if (telemetryHistory && telemetryHistory.length > 0) {
-      return telemetryHistory.map(p => ({
-        ...p,
-        timestamp: formatSafeTimestamp(p.timestamp)
-      }));
-    }
-    const initial: TelemetryPacket[] = [];
-    const baseTime = Date.now() - 10 * 30000;
+    const totalSamples = 10;
     const devId = activeProject?.placa ? (isScale ? 'esp32_scale_01' : 'esp32_gateway_01') : 'esp32_iot_node';
 
+    if (telemetryHistory && telemetryHistory.length > 0) {
+      const histCount = telemetryHistory.length;
+      return telemetryHistory.map((p, i) => ({
+        ...p,
+        timestamp: p.timestamp 
+          ? formatSafeTimestamp(p.timestamp) 
+          : formatSafeTimestamp(new Date(Date.now() - (histCount - 1 - i) * 5000))
+      }));
+    }
+
+    const initial: TelemetryPacket[] = [];
+
     if (isScale) {
-      for (let i = 0; i < 10; i++) {
-        const t = new Date(baseTime + i * 30000);
+      for (let i = 0; i < totalSamples; i++) {
+        // Cálculo estrito de timestamps retroativos espaçados em 5 segundos
+        const t = new Date(Date.now() - (totalSamples - 1 - i) * 5000);
         const currentWeight = 0.0;
         const adc = Math.round(840000 + (Math.random() * 4 - 2));
 
@@ -105,8 +111,9 @@ export function IotTelemetryMonitor({
       return initial;
     }
 
-    for (let i = 0; i < 10; i++) {
-      const t = new Date(baseTime + i * 30000);
+    for (let i = 0; i < totalSamples; i++) {
+      // Cálculo estrito de timestamps retroativos espaçados em 5 segundos
+      const t = new Date(Date.now() - (totalSamples - 1 - i) * 5000);
       initial.push({
         id: `pkt_${i}`,
         device_id: devId,
