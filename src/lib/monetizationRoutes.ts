@@ -24,6 +24,87 @@ import { ensureSimulationContract } from "./iotRepairHelper";
 export const monetizationRouter = express.Router();
 
 // ----------------------------------------------------------------------------
+// HELPERS DE PRODUÇÃO
+// ----------------------------------------------------------------------------
+function hasRealMercadoPago(): boolean {
+  const t = process.env.MP_ACCESS_TOKEN?.trim();
+  return Boolean(t && t !== 'SUA_CHAVE_AQUI' && !t.startsWith('YOUR_') && t.length > 20);
+}
+
+/** URL pública https do site (Mercado Pago rejeita localhost em notification_url). */
+function getPublicAppUrl(): string | null {
+  let url = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (!url && process.env.VERCEL_PROJECT_PRODUCTION_URL) url = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return url.startsWith('https://') ? url : null;
+}
+
+async function fetchMpPayment(paymentId: string): Promise<any | null> {
+  const token = process.env.MP_ACCESS_TOKEN?.trim();
+  if (!token) return null;
+  try {
+    const r = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    return r.ok ? await r.json() : null;
+  } catch (e) {
+    console.error('[MP] Falha ao consultar pagamento', paymentId, e);
+    return null;
+  }
+}
+
+/** Valida a assinatura x-signature do webhook (obrigatória se MP_WEBHOOK_SECRET estiver definido). */
+function verifyMpWebhookSignature(req: express.Request, dataId: string): boolean {
+  const secret = process.env.MP_WEBHOOK_SECRET?.trim();
+  if (!secret) return true; // sem segredo configurado: a confirmação é feita consultando a API do MP
+  const sigHeader = String(req.headers['x-signature'] || '');
+  const requestId = String(req.headers['x-request-id'] || '');
+  const parts = Object.fromEntries(sigHeader.split(',').map(p => p.trim().split('=') as [string, string]));
+  if (!parts.ts || !parts.v1) return false;
+  const manifest = `id:${String(dataId).toLowerCase()};request-id:${requestId};ts:${parts.ts};`;
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1));
+  } catch {
+    return false;
+  }
+}
+
+/** Aplica a aprovação (desbloqueia projeto / ativa plano) de forma idempotente. */
+async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string }) {
+  const txn = inMemoryTransactions.get(paymentId);
+  if (txn) {
+    txn.status = 'approved';
+    txn.updated_at = new Date().toISOString();
+  }
+  const projectId = info.projectId || txn?.project_id;
+  const userId = info.userId || txn?.user_id;
+  const tipo = info.tipo || txn?.tipo;
+
+  if (projectId && inMemoryProjects.has(projectId)) {
+    const p = inMemoryProjects.get(projectId)!;
+    p.is_unlocked = true;
+    p.unlocked_at = new Date().toISOString();
+  }
+
+  const sb = await getSupabaseAdmin();
+  if (sb) {
+    try {
+      await sb.from('transactions').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('mp_payment_id', paymentId);
+      if (projectId) {
+        await sb.from('projects').update({ is_unlocked: true, unlocked_at: new Date().toISOString() }).eq('id', projectId);
+      }
+      if (userId && !String(userId).startsWith('anon_')) {
+        if (tipo === 'plan_pro') await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
+        else if (tipo === 'plan_agency') await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
+      }
+    } catch (dbErr) {
+      console.error('[MP] Erro ao persistir aprovação no Supabase:', dbErr);
+    }
+  }
+  return { projectId, userId, tipo };
+}
+
+// ----------------------------------------------------------------------------
 // 1. CHECKOUT MERCADO PAGO (PIX REAL OU MOCK SE CREDENCIAIS AUSENTES)
 // ----------------------------------------------------------------------------
 monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
@@ -88,7 +169,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
               first_name: userName.split(" ")[0] || "Cliente",
               last_name: userName.split(" ").slice(1).join(" ") || "Parvus"
             },
-            notification_url: `${process.env.APP_URL || 'https://parvuspace.com.br'}/api/webhooks/mercadopago`,
+            ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
             metadata: {
               user_id: userId,
               project_id: projectId,
@@ -107,18 +188,19 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
             : generateQrCodeSvg(qrCode || paymentId);
           console.log(`[CHECKOUT ${reqId}] PIX real gerado com sucesso no Mercado Pago. ID: ${paymentId}`);
         } else {
-          console.warn(`[CHECKOUT ${reqId}] Erro retornado pelo Mercado Pago. Ativando contingência mock nativa:`, mpData.message);
-          isMock = true;
-          paymentId = `mock_pay_${crypto.randomUUID().substring(0, 10)}`;
-          qrCode = `00020126580014br.gov.bcb.pix0136parvus-pix-mock520400005303986540${amount.toFixed(2)}5802BR5913PARVUS_SPACE6009CAMPINAS62070503***6304${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-          qrCodeBase64 = generateQrCodeSvg(qrCode);
+          // MODO PRODUÇÃO: nunca simular pagamento quando há credenciais reais.
+          console.error(`[CHECKOUT ${reqId}] Mercado Pago recusou a cobrança PIX:`, mpData.message, JSON.stringify(mpData.cause || []));
+          return res.status(502).json({
+            success: false,
+            error: `O Mercado Pago não conseguiu gerar o PIX (${mpData.message || mpRes.status}). Tente novamente em instantes.`
+          });
         }
       } catch (err: any) {
-        console.warn(`[CHECKOUT ${reqId}] Falha de rede Mercado Pago. Ativando mock:`, err.message);
-        isMock = true;
-        paymentId = `mock_pay_${crypto.randomUUID().substring(0, 10)}`;
-        qrCode = `00020126580014br.gov.bcb.pix0136parvus-pix-mock520400005303986540${amount.toFixed(2)}5802BR5913PARVUS_SPACE6009CAMPINAS62070503***6304${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-        qrCodeBase64 = generateQrCodeSvg(qrCode);
+        console.error(`[CHECKOUT ${reqId}] Falha de rede com Mercado Pago (PIX):`, err.message);
+        return res.status(502).json({
+          success: false,
+          error: 'Falha de comunicação com o Mercado Pago. Tente novamente em instantes.'
+        });
       }
     } else {
       // Simulação Mock nativa para desenvolvimento e demonstração
@@ -204,15 +286,12 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
       userEmail = 'cliente@parvuspace.com.br',
       userName = 'Cliente Parvus',
       userId = 'anon_' + reqId,
-      cardNumber,
-      cardholderName,
-      cardExpirationMonth,
-      cardExpirationYear,
-      securityCode,
       installments = 1,
       docType = 'CPF',
-      docNumber = '00000000000',
-      token
+      docNumber = '',
+      token,
+      paymentMethodId,
+      issuerId
     } = req.body || {};
 
     let amount = 297.00;
@@ -229,12 +308,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
-    const hasRealMpCredentials = Boolean(
-      mpAccessToken &&
-      mpAccessToken !== 'SUA_CHAVE_AQUI' &&
-      !mpAccessToken.startsWith('YOUR_') &&
-      mpAccessToken.length > 20
-    );
+    const hasRealMpCredentials = hasRealMercadoPago();
 
     let paymentId: string;
     let status: 'approved' | 'in_process' | 'rejected' = 'approved';
@@ -242,94 +316,65 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
     let isMock = true;
 
     if (hasRealMpCredentials) {
-      try {
-        console.log(`[CHECKOUT CARD ${reqId}] Processando transação de Cartão de Crédito...`);
-        let cardToken = token;
-        if (!cardToken && cardNumber) {
-          const cleanCard = cardNumber.replace(/\s+/g, '');
-          const tokenRes = await fetch("https://api.mercadopago.com/v1/card_tokens", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${mpAccessToken}`
-            },
-            body: JSON.stringify({
-              card_number: cleanCard,
-              cardholder: {
-                name: cardholderName || userName,
-                identification: { type: docType, number: (docNumber || '11111111111').replace(/\D/g, '') }
-              },
-              expiration_month: parseInt(cardExpirationMonth, 10),
-              expiration_year: parseInt(String(cardExpirationYear).length === 2 ? `20${cardExpirationYear}` : String(cardExpirationYear), 10),
-              security_code: securityCode
-            })
-          });
-          const tokenData = await tokenRes.json();
-          if (tokenRes.ok && tokenData.id) {
-            cardToken = tokenData.id;
-          } else {
-            console.warn(`[CHECKOUT CARD ${reqId}] Tokenização retornou aviso:`, tokenData.message || tokenData);
-          }
-        }
-
-        const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
-        const finalInstallments = isMonthlyPlan ? 1 : (parseInt(String(installments), 10) || 1);
-
-        if (cardToken) {
-          const mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${mpAccessToken}`,
-              "X-Idempotency-Key": crypto.randomUUID()
-            },
-            body: JSON.stringify({
-              transaction_amount: amount,
-              token: cardToken,
-              description,
-              installments: finalInstallments,
-              payer: {
-                email: userEmail,
-                identification: {
-                  type: docType,
-                  number: (docNumber || '11111111111').replace(/\D/g, '')
-                }
-              },
-              metadata: {
-                user_id: userId,
-                project_id: projectId,
-                tipo: type
-              }
-            })
-          });
-
-          const mpData = await mpRes.json();
-          if (mpRes.ok && mpData.id) {
-            isMock = false;
-            paymentId = String(mpData.id);
-            status = mpData.status === 'approved' ? 'approved' : mpData.status === 'in_process' ? 'in_process' : 'rejected';
-            statusDetail = mpData.status_detail || 'accredited';
-          } else {
-            console.warn(`[CHECKOUT CARD ${reqId}] Pagamento real de cartão: simulando aprovação para demo:`, mpData.message || mpData);
-            isMock = true;
-            paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
-            status = 'approved';
-            statusDetail = 'accredited';
-          }
-        } else {
-          isMock = true;
-          paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
-          status = 'approved';
-          statusDetail = 'accredited';
-        }
-      } catch (err: any) {
-        console.warn(`[CHECKOUT CARD ${reqId}] Falha de rede cartão: simulando aprovação:`, err.message);
-        isMock = true;
-        paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
-        status = 'approved';
-        statusDetail = 'accredited';
+      // PRODUÇÃO: o cartão é tokenizado no navegador (MercadoPago.js) — o servidor só recebe o token.
+      if (!token || !paymentMethodId) {
+        return res.status(400).json({
+          success: false,
+          error: 'Token do cartão ausente. Recarregue a página e tente novamente.'
+        });
       }
+
+      const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
+      const finalInstallments = isMonthlyPlan ? 1 : (parseInt(String(installments), 10) || 1);
+      const cleanDoc = String(docNumber || '').replace(/\D/g, '');
+
+      console.log(`[CHECKOUT CARD ${reqId}] Enviando cobrança de cartão ao Mercado Pago (${type}, R$ ${amount})...`);
+      let mpRes: Response;
+      try {
+        mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${mpAccessToken}`,
+            "X-Idempotency-Key": crypto.randomUUID()
+          },
+          body: JSON.stringify({
+            transaction_amount: amount,
+            token,
+            description,
+            installments: finalInstallments,
+            payment_method_id: paymentMethodId,
+            ...(issuerId ? { issuer_id: Number(issuerId) } : {}),
+            statement_descriptor: 'PARVUS AUTOMATE',
+            payer: {
+              email: userEmail,
+              identification: { type: docType, number: cleanDoc }
+            },
+            ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
+            metadata: { user_id: userId, project_id: projectId, tipo: type }
+          })
+        });
+      } catch (err: any) {
+        console.error(`[CHECKOUT CARD ${reqId}] Falha de rede com Mercado Pago:`, err.message);
+        return res.status(502).json({ success: false, error: 'Falha de comunicação com o Mercado Pago. Tente novamente.' });
+      }
+
+      const mpData: any = await mpRes.json();
+      if (!mpRes.ok || !mpData.id) {
+        console.error(`[CHECKOUT CARD ${reqId}] Mercado Pago recusou:`, mpData.message, JSON.stringify(mpData.cause || []));
+        return res.status(502).json({
+          success: false,
+          error: `O Mercado Pago não processou o cartão (${mpData.message || mpRes.status}).`
+        });
+      }
+
+      isMock = false;
+      paymentId = String(mpData.id);
+      status = mpData.status === 'approved' ? 'approved' : mpData.status === 'in_process' || mpData.status === 'pending' ? 'in_process' : 'rejected';
+      statusDetail = mpData.status_detail || mpData.status;
+      console.log(`[CHECKOUT CARD ${reqId}] Pagamento ${paymentId} => ${mpData.status} (${statusDetail})`);
     } else {
+      // Sem credenciais: modo simulação para desenvolvimento
       isMock = true;
       paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
       status = 'approved';
@@ -412,6 +457,10 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 // ----------------------------------------------------------------------------
 monetizationRouter.post("/api/checkout/simulate-approval", async (req, res) => {
   try {
+    // SEGURANÇA: com credenciais reais, simulação de aprovação é proibida (qualquer um liberaria planos de graça).
+    if (hasRealMercadoPago()) {
+      return res.status(403).json({ success: false, error: "Simulação desabilitada em produção." });
+    }
     const { payment_id, projectId, userId, type } = req.body || {};
     if (!payment_id) {
       return res.status(400).json({ success: false, error: "payment_id é obrigatório." });
@@ -507,6 +556,29 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
   try {
     const paymentId = req.params.paymentId;
     let txn = inMemoryTransactions.get(paymentId);
+    let mpStatus: string | undefined;
+
+    // Pagamentos reais: o Mercado Pago é a fonte da verdade (funciona sem webhook e em serverless)
+    if (hasRealMercadoPago() && /^\d+$/.test(paymentId) && txn?.status !== 'approved') {
+      const mpPayment = await fetchMpPayment(paymentId);
+      if (mpPayment) {
+        mpStatus = mpPayment.status;
+        if (mpPayment.status === 'approved') {
+          const md = mpPayment.metadata || {};
+          await applyPaymentApproval(paymentId, { projectId: md.project_id, userId: md.user_id, tipo: md.tipo });
+          txn = inMemoryTransactions.get(paymentId) || txn;
+          return res.json({
+            success: true,
+            status: 'approved',
+            is_unlocked: true,
+            transaction: txn
+          });
+        }
+        if (['cancelled', 'rejected', 'expired'].includes(mpPayment.status)) {
+          return res.json({ success: true, status: mpPayment.status, is_unlocked: false, transaction: txn });
+        }
+      }
+    }
 
     // Se estiver no Supabase
     if (!txn || txn.status === 'pending') {
@@ -539,7 +611,7 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
     const isUnlocked = txn?.status === 'approved';
     res.json({
       success: true,
-      status: txn?.status || 'pending',
+      status: txn?.status || mpStatus || 'pending',
       is_unlocked: isUnlocked,
       transaction: txn
     });
@@ -555,8 +627,8 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
   const start = Date.now();
   try {
     const body = req.body || {};
-    const paymentId = body.data?.id || body.id || req.query["data.id"] || req.query.id;
-    const eventType = body.type || body.action || "payment.updated";
+    const paymentId = body.data?.id || req.query["data.id"] || (body.type === 'payment' ? body.id : undefined) || req.query.id;
+    const eventType = body.type || body.action || (req.query.type as string) || "payment.updated";
 
     console.log(`[WEBHOOK MERCADO PAGO] Recebido: ${eventType} para Payment ID: ${paymentId}`);
 
@@ -573,79 +645,49 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
     inMemoryWebhookLogs.unshift(webhookRecord);
     if (inMemoryWebhookLogs.length > 50) inMemoryWebhookLogs.pop();
 
-    if (paymentId) {
-      const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
-      let isApproved = false;
-      let metadata: any = {};
+    if (!paymentId) {
+      return res.status(200).json({ success: true, processed: false });
+    }
 
-      if (mpAccessToken && !String(paymentId).startsWith('mock_')) {
-        try {
-          const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-            headers: { "Authorization": `Bearer ${mpAccessToken}` }
-          });
-          if (mpRes.ok) {
-            const paymentData = await mpRes.json();
-            isApproved = paymentData.status === 'approved';
-            metadata = paymentData.metadata || {};
-          }
-        } catch (mpErr) {
-          console.error("Erro ao validar webhook no Mercado Pago:", mpErr);
-        }
-      } else {
-        // Se for transação mockada
-        isApproved = body.status === 'approved' || body.action === 'payment.created';
+    const realMode = hasRealMercadoPago();
+
+    // Em produção a assinatura é obrigatória quando MP_WEBHOOK_SECRET está configurado.
+    if (realMode && !verifyMpWebhookSignature(req, String(paymentId))) {
+      webhookRecord.status = 'invalid_signature';
+      console.warn(`[WEBHOOK MERCADO PAGO] Assinatura inválida para ${paymentId}. Ignorado.`);
+      await logSecurityEvent('WEBHOOK_INVALID_SIGNATURE', undefined, req.ip, req.headers['user-agent'], { paymentId });
+      return res.status(401).json({ success: false, error: 'invalid signature' });
+    }
+
+    let isApproved = false;
+    let metadata: any = {};
+
+    if (realMode) {
+      // Fonte da verdade: o status retornado pela API do Mercado Pago, nunca o corpo da requisição.
+      const paymentData = await fetchMpPayment(String(paymentId));
+      if (!paymentData) {
+        // Responde 500 para o MP tentar reenviar a notificação.
+        return res.status(500).json({ success: false, error: 'payment lookup failed' });
       }
+      isApproved = paymentData.status === 'approved';
+      metadata = paymentData.metadata || {};
+    } else {
+      // Modo simulação (sem credenciais): aceita apenas pagamentos mockados conhecidos.
+      isApproved = inMemoryTransactions.has(String(paymentId)) && body.status === 'approved';
+    }
 
-      if (isApproved) {
-        const txn = inMemoryTransactions.get(String(paymentId));
-        if (txn) {
-          txn.status = 'approved';
-          txn.updated_at = new Date().toISOString();
-        }
-
-        const projectId = metadata.project_id || txn?.project_id;
-        const userId = metadata.user_id || txn?.user_id;
-        const tipo = metadata.tipo || txn?.tipo;
-
-        if (projectId) {
-          const proj = inMemoryProjects.get(projectId);
-          if (proj) {
-            proj.is_unlocked = true;
-            proj.unlocked_at = new Date().toISOString();
-          }
-        }
-
-        const sb = await getSupabaseAdmin();
-        if (sb) {
-          try {
-            await sb.from('transactions').update({
-              status: 'approved',
-              updated_at: new Date().toISOString()
-            }).eq('mp_payment_id', String(paymentId));
-
-            if (projectId) {
-              await sb.from('projects').update({
-                is_unlocked: true,
-                unlocked_at: new Date().toISOString()
-              }).eq('id', projectId);
-            }
-
-            if (tipo === 'plan_pro' && userId && !userId.startsWith('anon_')) {
-              await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
-            } else if (tipo === 'plan_agency' && userId && !userId.startsWith('anon_')) {
-              await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
-            }
-          } catch (dbErr) {
-            console.error("Erro ao persistir aprovação de webhook:", dbErr);
-          }
-        }
-
-        await logSecurityEvent('PIX_PAYMENT_APPROVED_WEBHOOK', userId, req.ip, req.headers['user-agent'], {
-          paymentId,
-          projectId,
-          tipo
-        });
-      }
+    if (isApproved) {
+      const applied = await applyPaymentApproval(String(paymentId), {
+        projectId: metadata.project_id,
+        userId: metadata.user_id,
+        tipo: metadata.tipo
+      });
+      webhookRecord.status = 'approved';
+      await logSecurityEvent('PAYMENT_APPROVED_WEBHOOK', applied.userId, req.ip, req.headers['user-agent'], {
+        paymentId,
+        projectId: applied.projectId,
+        tipo: applied.tipo
+      });
     }
 
     res.status(200).json({ success: true, processed: true });

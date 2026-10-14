@@ -16,6 +16,50 @@ interface PixCheckoutModalProps {
   onSessionUpdate?: (session: any) => void;
 }
 
+const MP_PUBLIC_KEY: string = (import.meta as any).env?.VITE_MP_PUBLIC_KEY || '';
+
+let mpSdkPromise: Promise<any> | null = null;
+function loadMercadoPagoSdk(): Promise<any> {
+  if ((window as any).MercadoPago) return Promise.resolve((window as any).MercadoPago);
+  if (mpSdkPromise) return mpSdkPromise;
+  mpSdkPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://sdk.mercadopago.com/js/v2';
+    s.async = true;
+    s.onload = () => resolve((window as any).MercadoPago);
+    s.onerror = () => { mpSdkPromise = null; reject(new Error('Não foi possível carregar o SDK seguro do Mercado Pago.')); };
+    document.head.appendChild(s);
+  });
+  return mpSdkPromise;
+}
+
+/** Tokeniza o cartão direto no Mercado Pago (PCI): o servidor Parvus recebe apenas o token. */
+async function tokenizeCard(card: {
+  number: string; holder: string; month: string; year: string; cvv: string; cpf: string;
+}) {
+  if (!MP_PUBLIC_KEY) return null;
+  const MercadoPago = await loadMercadoPagoSdk();
+  const mp = new MercadoPago(MP_PUBLIC_KEY, { locale: 'pt-BR' });
+
+  const bin = card.number.substring(0, 6);
+  const pm = await mp.getPaymentMethods({ bin });
+  const method = pm?.results?.[0];
+  if (!method) throw new Error('Bandeira do cartão não reconhecida. Confira o número.');
+
+  const tokenData = await mp.createCardToken({
+    cardNumber: card.number,
+    cardholderName: card.holder,
+    cardExpirationMonth: card.month,
+    cardExpirationYear: card.year.length === 2 ? `20${card.year}` : card.year,
+    securityCode: card.cvv,
+    identificationType: 'CPF',
+    identificationNumber: card.cpf
+  });
+  if (!tokenData?.id) throw new Error('Não foi possível validar os dados do cartão.');
+
+  return { token: tokenData.id as string, paymentMethodId: method.id as string, issuerId: method.issuer?.id as number | undefined };
+}
+
 export function PixCheckoutModal({
   isOpen,
   onClose,
@@ -473,6 +517,16 @@ export function PixCheckoutModal({
       // Para planos mensais, as parcelas são sempre 1x à vista
       const finalInstallments = isMonthlyPlan ? 1 : (parseInt(installments, 10) || 1);
 
+      // Tokenização segura direto no Mercado Pago (o servidor nunca vê número/CVV)
+      const tokenized = await tokenizeCard({
+        number: cleanCard,
+        holder: cardholderName.trim(),
+        month: expMonth,
+        year: expYear,
+        cvv: cleanCvv,
+        cpf: cleanDoc
+      });
+
       const res = await fetch('/api/checkout/card', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -483,11 +537,9 @@ export function PixCheckoutModal({
           userEmail: currentUser.email,
           userName: cardholderName,
           userId: currentUser.id,
-          cardNumber: cleanCard,
-          cardholderName,
-          cardExpirationMonth: expMonth,
-          cardExpirationYear: expYear,
-          securityCode: cleanCvv,
+          token: tokenized?.token,
+          paymentMethodId: tokenized?.paymentMethodId,
+          issuerId: tokenized?.issuerId,
           docType: 'CPF',
           docNumber: cleanDoc,
           installments: finalInstallments
