@@ -10,10 +10,12 @@ import {
   getProductionEnergyFirmware,
   getProductionTankFirmware,
   getProductionGenericFirmware,
+  getProductionMedicalFirmware,
   generatePlatformioIni,
   generateHardwareConfigH,
   generatePinoutCsv,
-  generateFieldManualMd
+  generateFieldManualMd,
+  ensureSimulationContract
 } from '../src/lib/iotRepairHelper';
 import { generateWokwiDiagram } from '../src/lib/wokwiHelper';
 import { renderCyberSchematicSvg } from '../src/lib/schematicSvgHelper';
@@ -229,6 +231,116 @@ async function runAllTests() {
   assert.ok(mosquittoText?.includes('listener 1883'), 'mosquitto.conf configures port 1883');
 
   pass('Complete deployable IoT starter kit ZIP package structure 100% verified.');
+
+  console.log('\n--- 11. Testing Simulation & Telemetry Contract Synthesis (PLD V3.0) ---');
+  for (const cat of ['scale', 'weather', 'energy', 'tank', 'medical', 'access', 'generic']) {
+    const proj = { titulo: `Dispositivo de Teste ${cat}`, placa: 'ESP32 WROOM-32' };
+    const contract = ensureSimulationContract(proj, cat);
+    assert.ok(contract.device_slug, `Contract for ${cat} has device_slug`);
+    assert.ok(contract.mqtt_topic_telemetry.includes(contract.device_slug), `Telemetry topic uses slug for ${cat}`);
+    assert.ok(contract.mqtt_topic_commands.includes(contract.device_slug), `Commands topic uses slug for ${cat}`);
+    assert.ok(Array.isArray(contract.virtual_sensors) && contract.virtual_sensors.length > 0, `Contract has virtual_sensors for ${cat}`);
+    assert.ok(Array.isArray(contract.virtual_actuators) && contract.virtual_actuators.length > 0, `Contract has virtual_actuators for ${cat}`);
+    assert.ok(Array.isArray(contract.fsm_rules) && contract.fsm_rules.length > 0, `Contract has fsm_rules for ${cat}`);
+    assert.ok(Array.isArray(contract.pinout_mapping) && contract.pinout_mapping.length > 0, `Contract has pinout_mapping for ${cat}`);
+    assert.ok(Array.isArray(contract.safety_warnings) && contract.safety_warnings.length > 0, `Contract has safety_warnings for ${cat}`);
+    assert.ok(Array.isArray(contract.quick_upload_steps) && contract.quick_upload_steps.length > 0, `Contract has quick_upload_steps for ${cat}`);
+
+    // Valida propriedades numéricas estritas dos sensores virtuais
+    for (const vs of contract.virtual_sensors) {
+      assert.strictEqual(typeof vs.min, 'number', `${cat}.${vs.id} min is number`);
+      assert.strictEqual(typeof vs.max, 'number', `${cat}.${vs.id} max is number`);
+      assert.ok(vs.max >= vs.min, `${cat}.${vs.id} max >= min`);
+      assert.strictEqual(typeof vs.default_value, 'number', `${cat}.${vs.id} default_value is number`);
+      assert.ok(vs.physical_principle && vs.physical_principle.length > 10, `${cat}.${vs.id} has physical_principle`);
+    }
+
+    // Valida pinout mapping
+    for (const pm of contract.pinout_mapping) {
+      assert.ok(pm.component_name, 'pinout has component_name');
+      assert.ok(pm.component_pin, 'pinout has component_pin');
+      assert.ok(pm.mcu_pin, 'pinout has mcu_pin');
+      assert.ok(pm.wire_color_hex?.startsWith('#'), 'wire_color_hex is valid hex');
+    }
+  }
+  pass('Simulation and telemetry contracts validated across all 7 hardware domains.');
+
+  console.log('\n--- 12. Testing Standalone WebSerial Dashboard & Interactive Manual in ZIP ---');
+  assert.ok(zip.file('dashboard_web/index.html'), 'ZIP must contain dashboard_web/index.html');
+  assert.ok(zip.file('dashboard.html'), 'ZIP must contain root dashboard.html shortcut');
+  assert.ok(zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md'), 'ZIP must contain MANUAL_DE_ENGENHARIA_E_MONTAGEM.md');
+  assert.ok(zip.file('MANUAL_INTERATIVO.html'), 'ZIP must contain MANUAL_INTERATIVO.html');
+
+  const dashHtml = await zip.file('dashboard_web/index.html')?.async('text');
+  assert.ok(dashHtml?.includes('navigator.serial'), 'Dashboard index.html contains WebSerial API implementation');
+  assert.ok(dashHtml?.includes('115200'), 'Dashboard index.html configures 115200 baud default');
+  assert.ok(dashHtml?.includes('Modo Cabo USB Direto (WebSerial API)'), 'Dashboard index.html has USB WebSerial mode selector');
+  assert.ok(dashHtml?.includes('Modo Rede Local / Wi-Fi (MQTT & HTTP)'), 'Dashboard index.html has Network Wi-Fi MQTT/HTTP mode selector');
+  assert.ok(dashHtml?.includes('Modo Simulação de Bancada (Loopback)'), 'Dashboard index.html has Loopback mode selector');
+  assert.ok(dashHtml?.includes('telemetryChart'), 'Dashboard index.html contains HTML5 canvas dynamic time-series chart');
+  assert.ok(dashHtml?.includes('evaluateFsmRules'), 'Dashboard index.html contains FSM rule evaluation logic');
+  assert.ok(dashHtml?.includes('alarmBanner'), 'Dashboard index.html contains FSM alarm banner');
+  assert.ok(dashHtml?.includes('processPacket'), 'Dashboard index.html has real-time packet processor');
+
+  const manualHtml = await zip.file('MANUAL_INTERATIVO.html')?.async('text');
+  assert.ok(manualHtml?.includes('<svg'), 'Interactive manual contains embedded schematic SVG');
+  assert.ok(manualHtml?.includes('pinSearch'), 'Interactive manual contains pinout search input');
+  assert.ok(manualHtml?.includes('Bill of Materials'), 'Interactive manual contains BOM table');
+
+  const manualMd = await zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md')?.async('text');
+  assert.ok(manualMd?.includes('TUTORIAL EXPRESS: CONEXÃO USB WEBSERIAL NO DASHBOARD'), 'Manual contains 10-second WebSerial tutorial');
+  assert.ok(manualMd?.includes('INFRAESTRUTURA DE REDE SEM FIO (DOCKER & BROKER MQTT)'), 'Manual contains Docker & MQTT setup guide');
+  assert.ok(manualMd?.includes('docker-compose up -d'), 'Manual specifies docker-compose command');
+  pass('Standalone WebSerial Dashboard & Interactive Manual verified inside ZIP bundle.');
+
+  console.log('\n--- 13. Testing Deterministic Orthogonal Manhattan Routing in Schematic SVG ---');
+  const medicalProject = {
+    titulo: 'Monitor Multiparamétrico de Pressão e SpO2',
+    placa: 'ESP32 WROOM-32'
+  };
+  const medicalSvg = renderCyberSchematicSvg(medicalProject);
+  assert.ok(medicalSvg.startsWith('<svg'), 'Rendered valid SVG tag for medical project');
+  assert.ok(medicalSvg.includes('ESP32 DEVKIT V1'), 'Center MCU is rendered');
+  assert.ok(medicalSvg.includes('M '), 'SVG contains Manhattan path move commands');
+  assert.ok(medicalSvg.includes('L '), 'SVG contains Manhattan orthogonal path line commands');
+  assert.ok(medicalSvg.includes('ORTHO 90°'), 'Schematic includes 90 degree routing banner');
+  pass('Deterministic orthogonal Manhattan routing in Schematic SVG verified.');
+
+  console.log('\n--- 14. Testing Medical Category Firmware & ADS1115 / MPX5700AP ---');
+  assert.strictEqual(detectDeviceCategory({ titulo: 'Esfigmomanômetro Digital com MPX5700AP' }), 'medical', 'Medical detected by title MPX5700AP');
+  assert.strictEqual(detectDeviceCategory({ descricao: 'Monitor de sinais vitais e oximetria SpO2' }), 'medical', 'Medical detected by SpO2');
+  const medFw = getProductionMedicalFirmware('ESP32 WROOM-32', 'Monitor de Pressão');
+  assert.ok(medFw.includes('ADS1115'), 'Medical firmware uses ADS1115 ADC');
+  assert.ok(medFw.includes('MPX5700AP'), 'Medical firmware handles MPX5700AP pressure sensor');
+  assert.ok(medFw.includes('pressao_sistolica'), 'Medical firmware reports systolic telemetry');
+  assert.ok(medFw.includes('Serial.begin(115200);'), 'Medical firmware begins Serial at 115200');
+  assert.ok(medFw.includes('Serial.println(buffer);'), 'Medical firmware emits USB Serial JSON');
+  assert.ok(medFw.includes('CMD:ABRIR_VALVULA'), 'Medical firmware handles relief valve command');
+  pass('Medical domain dual-link firmware and telemetry validated.');
+
+  console.log('\n--- 15. Testing Eradication of Scale Strings on Non-Scale Projects & Dynamic Pinout Synthesis ---');
+  const nonScaleCategories = ['weather', 'energy', 'tank', 'medical', 'access', 'generic'];
+  for (const cat of nonScaleCategories) {
+    const rawProj = { titulo: `Dispositivo ${cat} Industrial`, placa: 'ESP32 WROOM-32' };
+    const repaired = repairIncompleteIotProject(rawProj, `Projeto de teste ${cat}`);
+    const contract = repaired.simulation_and_telemetry_contract;
+    const contractStr = JSON.stringify(contract);
+
+    assert.ok(!contractStr.includes('HX711'), `${cat} contract must NOT contain HX711`);
+    assert.ok(!contractStr.includes('1250'), `${cat} contract must NOT contain default 1250`);
+    assert.ok(!contractStr.includes('Peso Líquido'), `${cat} contract must NOT contain Peso Líquido`);
+    assert.ok(!contractStr.includes('esp32_scale_01'), `${cat} contract must NOT contain esp32_scale_01`);
+    assert.ok(!contractStr.includes('Wheatstone'), `${cat} contract must NOT contain Wheatstone`);
+
+    assert.ok(repaired.avisos_seguranca?.length > 0, `${cat} has real safety warnings`);
+    assert.ok(!repaired.avisos_seguranca[0].includes('Nenhum aviso'), `${cat} does not have generic safety fallback`);
+    assert.ok(repaired.proximos_passos?.length > 0, `${cat} has upload steps`);
+    assert.ok(!repaired.proximos_passos[0].includes('Siga as instruções'), `${cat} does not have generic upload fallback`);
+
+    assert.ok(repaired.esquema_ligacao?.conexoes?.length > 0, `${cat} synthesized esquema_ligacao.conexoes`);
+    assert.ok(repaired.esquema_ligacao.descricao_textual.length > 20, `${cat} has descriptive wiring instructions`);
+  }
+  pass('All non-scale projects 100% free of scale artifacts and have synthesized pinout wiring.');
 
   console.log('\n======================================================');
   console.log('ALL IOT VERIFICATION TESTS PASSED SUCCESSFULLY! (100% OK)');

@@ -5,7 +5,7 @@ import {
   ExternalLink, Layers, Database, Lock, Sliders, Webhook
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { detectDeviceCategory, formatSafeTimestamp } from '../../lib/iotRepairHelper';
+import { detectDeviceCategory, formatSafeTimestamp, ensureSimulationContract } from '../../lib/iotRepairHelper';
 import { DigitalTwinSimulator } from './DigitalTwinSimulator';
 
 interface IotSoftwareProps {
@@ -36,10 +36,13 @@ export function IotSoftware({
   const [activeTab, setActiveTab] = useState<'digital-twin' | 'wizard' | 'rules' | 'api' | 'telemetry-stream'>('digital-twin');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const contract = ensureSimulationContract(currentHardwareProject);
+  const deviceSlug = contract.device_slug || 'esp32_device_01';
+
   // Wizard States
   const [wizardStep, setWizardStep] = useState(1);
   const [tenantName, setTenantName] = useState('local');
-  const [deviceId, setDeviceId] = useState(() => 'esp32_device_01');
+  const [deviceId, setDeviceId] = useState(() => deviceSlug);
   const [apiKey, setApiKey] = useState(() => 'parvus_local_key_' + Math.random().toString(36).substring(2, 10));
   const [authToken, setAuthToken] = useState(() => 'parvus_device_token');
   const [wifiSsid, setWifiSsid] = useState('MinhaRede_WiFi');
@@ -47,28 +50,20 @@ export function IotSoftware({
   const [brokerHost, setBrokerHost] = useState('127.0.0.1');
   const [brokerPort, setBrokerPort] = useState(1883);
 
-  const isScale = detectDeviceCategory(currentHardwareProject) === 'scale';
-
   // Test Packet States adaptativo
   const [testPayload, setTestPayload] = useState<any>(() => {
-    if (isScale) {
-      return {
-        peso: 1250.4,
-        unidade: 'g',
-        tara: 0.0,
-        adc_raw: 842100,
-        estavel: true,
-        rssi: -58,
-        bateria_mv: 4120
-      };
-    }
-    return {
-      temperatura: 25.4,
-      umidade: 62.0,
-      rele_1: false,
+    const payload: any = {
       rssi: -58,
       bateria_mv: 4120
     };
+    if (contract?.virtual_sensors && contract.virtual_sensors.length > 0) {
+      contract.virtual_sensors.forEach((s) => {
+        payload[s.id] = s.default_value;
+      });
+    } else {
+      payload.valor_analogico = 512;
+    }
+    return payload;
   });
 
   const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
@@ -79,129 +74,67 @@ export function IotSoftware({
 
   // Automation Rules adaptativas ao projeto
   const [rules, setRules] = useState<AutomationRule[]>(() => {
-    if (isScale) {
-      return [
-        {
-          id: 'rule_1',
-          name: 'Alerta de Sobrecarga (Peso > 5000g)',
-          conditionSensor: 'peso',
-          conditionOperator: '>',
-          conditionValue: 5000,
-          actionType: 'MQTT_COMMAND',
-          actionTarget: `parvus/devices/${deviceId}/commands {"alarme": true}`,
-          active: true,
-          lastTriggered: 'Nunca'
-        },
-        {
-          id: 'rule_2',
-          name: 'Notificação de Pesagem Estabilizada',
-          conditionSensor: 'estavel',
-          conditionOperator: '==',
-          conditionValue: 1,
-          actionType: 'WEBHOOK_POST',
-          actionTarget: 'https://api.empresa.com/webhooks/pesagem-estavel',
-          active: true,
-          lastTriggered: '10 min atrás'
-        },
-        {
-          id: 'rule_3',
-          name: 'Snapshot em Banco Supabase a cada Pesagem',
-          conditionSensor: 'peso',
-          conditionOperator: '>',
-          conditionValue: 0,
-          actionType: 'DATABASE_LOG',
-          actionTarget: 'supabase.table("iot_devices")',
-          active: true,
-          lastTriggered: 'Há 5 segundos'
-        }
-      ];
+    if (contract?.fsm_rules && contract.fsm_rules.length > 0) {
+      return contract.fsm_rules.map((r, i) => ({
+        id: r.id || `rule_${i + 1}`,
+        name: r.name || `Regra de Automação ${i + 1}`,
+        conditionSensor: r.sensor_id,
+        conditionOperator: (r.operator === '>' || r.operator === '<' || r.operator === '==') ? r.operator : '>',
+        conditionValue: r.threshold,
+        actionType: 'MQTT_COMMAND' as const,
+        actionTarget: `parvus/devices/${contract.device_slug || deviceSlug}/commands ${r.mqtt_command_payload || '{"alarme": true}'}`,
+        active: true,
+        lastTriggered: 'Nunca'
+      }));
     }
     return [
       {
         id: 'rule_1',
-        name: 'Resfriamento Crítico (Temp > 30°C)',
-        conditionSensor: 'temperatura',
-        conditionOperator: '>',
-        conditionValue: 30,
-        actionType: 'MQTT_COMMAND',
-        actionTarget: `parvus/devices/${deviceId}/commands {"rele_1": true}`,
-        active: true,
-        lastTriggered: '10 min atrás'
-      },
-      {
-        id: 'rule_2',
-        name: 'Alerta de Umidade Baixa (< 30%)',
-        conditionSensor: 'umidade',
-        conditionOperator: '<',
-        conditionValue: 30,
-        actionType: 'WEBHOOK_POST',
-        actionTarget: 'https://api.empresa.com/webhooks/alertas-ambiente',
+        name: 'Alerta Operacional Crítico',
+        conditionSensor: contract?.virtual_sensors?.[0]?.id || 'sensor_1',
+        conditionOperator: '>' as const,
+        conditionValue: contract?.virtual_sensors?.[0]?.nominal_max || 80,
+        actionType: 'MQTT_COMMAND' as const,
+        actionTarget: `parvus/devices/${deviceSlug}/commands {"alarme": true}`,
         active: true,
         lastTriggered: 'Nunca'
-      },
-      {
-        id: 'rule_3',
-        name: 'Snapshot em Banco Supabase a cada 60s',
-        conditionSensor: 'temperatura',
-        conditionOperator: '>',
-        conditionValue: -50,
-        actionType: 'DATABASE_LOG',
-        actionTarget: 'supabase.table("iot_telemetry")',
-        active: true,
-        lastTriggered: 'Há 5 segundos'
       }
     ];
   });
 
   // Atualiza payload e regras ao trocar projeto ativo
   useEffect(() => {
-    if (isScale) {
-      setTestPayload({
-        peso: 1250.4,
-        unidade: 'g',
-        tara: 0.0,
-        adc_raw: 842100,
-        estavel: true,
-        rssi: -58,
-        bateria_mv: 4120
-      });
-      setRules([
-        {
-          id: 'rule_1',
-          name: 'Alerta de Sobrecarga (Peso > 5000g)',
-          conditionSensor: 'peso',
-          conditionOperator: '>',
-          conditionValue: 5000,
-          actionType: 'MQTT_COMMAND',
-          actionTarget: `parvus/devices/${deviceId}/commands {"alarme": true}`,
-          active: true,
-          lastTriggered: 'Nunca'
-        },
-        {
-          id: 'rule_2',
-          name: 'Notificação de Pesagem Estabilizada',
-          conditionSensor: 'estavel',
-          conditionOperator: '==',
-          conditionValue: 1,
-          actionType: 'WEBHOOK_POST',
-          actionTarget: 'https://api.empresa.com/webhooks/pesagem-estavel',
-          active: true,
-          lastTriggered: 'Recente'
-        },
-        {
-          id: 'rule_3',
-          name: 'Snapshot em Banco Supabase a cada Pesagem',
-          conditionSensor: 'peso',
-          conditionOperator: '>',
-          conditionValue: 0,
-          actionType: 'DATABASE_LOG',
-          actionTarget: 'supabase.table("iot_devices")',
-          active: true,
-          lastTriggered: 'Há 2 segundos'
-        }
-      ]);
+    const c = ensureSimulationContract(currentHardwareProject);
+    if (c?.device_slug) {
+      setDeviceId(c.device_slug);
     }
-  }, [isScale]);
+    const p: any = {
+      rssi: -58,
+      bateria_mv: 4120
+    };
+    if (c?.virtual_sensors && c.virtual_sensors.length > 0) {
+      c.virtual_sensors.forEach((s) => {
+        p[s.id] = s.default_value;
+      });
+    } else {
+      p.valor_analogico = 512;
+    }
+    setTestPayload(p);
+
+    if (c?.fsm_rules && c.fsm_rules.length > 0) {
+      setRules(c.fsm_rules.map((r, i) => ({
+        id: r.id || `rule_${i + 1}`,
+        name: r.name || `Regra de Automação ${i + 1}`,
+        conditionSensor: r.sensor_id,
+        conditionOperator: (r.operator === '>' || r.operator === '<' || r.operator === '==') ? r.operator : '>',
+        conditionValue: r.threshold,
+        actionType: 'MQTT_COMMAND' as const,
+        actionTarget: `${c.mqtt_topic_commands || ('parvus/devices/' + (c.device_slug || deviceId) + '/commands')} ${r.mqtt_command_payload || '{"alarme": true}'}`,
+        active: true,
+        lastTriggered: 'Nunca'
+      })));
+    }
+  }, [currentHardwareProject?.titulo, currentHardwareProject?.id]);
 
   const copyText = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -209,8 +142,8 @@ export function IotSoftware({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const topicTelemetry = `parvus/devices/${deviceId}/telemetry`;
-  const topicCommands = `parvus/devices/${deviceId}/commands`;
+  const topicTelemetry = contract.mqtt_topic_telemetry || `parvus/devices/${deviceId}/telemetry`;
+  const topicCommands = contract.mqtt_topic_commands || `parvus/devices/${deviceId}/commands`;
   const endpointHttp = `http://localhost:3000/api/v1/telemetry`;
 
   // Dynamic Firmware Snippet generated for user
@@ -235,32 +168,19 @@ const char* TOPIC_COMMANDS  = "${topicCommands}";
 
 // Exemplo de Envio no Loop com ArduinoJson:
 /*
-${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
+void enviarTelemetria() {
   StaticJsonDocument<256> doc;
   doc["device_id"] = DEVICE_ID;
-  doc["peso"] = peso;
-  doc["unidade"] = "g";
-  doc["tara"] = 0.0;
-  doc["estavel"] = estavel;
-  doc["adc_raw"] = adcRaw;
-  doc["timestamp"] = millis();
-  
-  char buffer[256];
-  serializeJson(doc, buffer);
-  client.publish(TOPIC_TELEMETRY, buffer);
-  Serial.println("[MQTT] Pesagem despachada com sucesso!");
-}` : `void enviarTelemetria(float temp, float umid) {
-  StaticJsonDocument<256> doc;
-  doc["device_id"] = DEVICE_ID;
-  doc["temperatura"] = temp;
-  doc["umidade"] = umid;
+${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
+  ? contract.virtual_sensors.map(s => `  doc["${s.id}"] = ${s.default_value}; // ${s.label}`).join('\n')
+  : '  doc["status"] = "OK";'}
   doc["timestamp"] = millis();
   
   char buffer[256];
   serializeJson(doc, buffer);
   client.publish(TOPIC_TELEMETRY, buffer);
   Serial.println("[MQTT] Telemetria despachada com sucesso!");
-}`}
+}
 */`;
 
   const handleSendTestTelemetry = () => {
@@ -290,9 +210,8 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
         onDispatchTelemetry(packet);
       }
 
-      const summary = isScale
-        ? `Peso: ${testPayload.peso}g, ADC: ${testPayload.adc_raw}, Estável: ${testPayload.estavel ? 'SIM' : 'NÃO'}`
-        : `Temp: ${testPayload.temperatura}°C, Umid: ${testPayload.umidade}%`;
+      const summaryKeys = Object.keys(testPayload).filter(k => k !== 'rssi' && k !== 'bateria_mv').slice(0, 3);
+      const summary = summaryKeys.map(k => `${k}: ${testPayload[k]}`).join(', ') || 'Telemetria OK';
 
       // Adiciona aos logs locais
       setLogs(prev => [
@@ -305,16 +224,23 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
       ]);
 
       // Verifica regras de automação
-      if (isScale && testPayload.peso > 5000) {
-        setLogs(prev => [
-          { time: timeNow, msg: `[TRIGGER] Regra "Alerta de Sobrecarga" disparada! Comando enviado para ${topicCommands}`, type: 'warn' },
-          ...prev
-        ]);
-      } else if (!isScale && testPayload.temperatura > 30) {
-        setLogs(prev => [
-          { time: timeNow, msg: `[TRIGGER] Regra "Resfriamento Crítico" disparada! Comando enviado para ${topicCommands}`, type: 'warn' },
-          ...prev
-        ]);
+      if (contract?.fsm_rules && contract.fsm_rules.length > 0) {
+        contract.fsm_rules.forEach(r => {
+          const val = testPayload[r.sensor_id];
+          if (typeof val === 'number') {
+            const hit = (r.operator === '>' && val > r.threshold) ||
+                        (r.operator === '>=' && val >= r.threshold) ||
+                        (r.operator === '<' && val < r.threshold) ||
+                        (r.operator === '<=' && val <= r.threshold) ||
+                        (r.operator === '==' && val === r.threshold);
+            if (hit) {
+              setLogs(prev => [
+                { time: timeNow, msg: `[TRIGGER] Regra "${r.name}" disparada! Comando enviado para ${topicCommands}`, type: 'warn' },
+                ...prev
+              ]);
+            }
+          }
+        });
       }
 
       setDispatchStatus('sucesso');
@@ -700,148 +626,78 @@ ${isScale ? `void enviarTelemetria(float peso, long adcRaw, bool estavel) {
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-                    {isScale ? (
-                      <>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 focus-within:border-[#00ff88]/50">
-                          <span className="text-gray-400 block text-[10px]">Peso Líquido (g):</span>
-                          <div className="flex items-center gap-1">
-                            <input 
-                              type="number"
-                              step="0.1"
-                              value={testPayload.peso ?? 0}
-                              onChange={(e) => {
-                                const val = parseFloat(e.target.value) || 0;
-                                setTestPayload((prev: any) => ({
-                                  ...prev,
-                                  peso: val,
-                                  adc_raw: Math.round(840000 + val * 420.5)
-                                }));
-                              }}
-                              className="bg-transparent text-white font-bold text-sm w-full outline-none"
-                            />
-                            <span className="text-[#00ff88]">g</span>
-                          </div>
+                    {contract.virtual_sensors.map((sensor) => (
+                      <div key={sensor.id} className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 focus-within:border-cyan-400/50">
+                        <span className="text-gray-400 block text-[10px] truncate">{sensor.label}:</span>
+                        <div className="flex items-center gap-1">
+                          <input 
+                            type="number"
+                            step={sensor.step || 1}
+                            value={testPayload[sensor.id] ?? sensor.default_value}
+                            onChange={(e) => {
+                              const val = parseFloat(e.target.value) || 0;
+                              setTestPayload((prev: any) => ({ ...prev, [sensor.id]: val }));
+                            }}
+                            className="bg-transparent text-white font-bold text-sm w-full outline-none"
+                          />
+                          <span className="text-cyan-400 text-xs">{sensor.unit}</span>
                         </div>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 focus-within:border-amber-400/50">
-                          <span className="text-gray-400 block text-[10px]">Tara / Zero (g):</span>
-                          <div className="flex items-center gap-1">
-                            <input 
-                              type="number"
-                              step="0.1"
-                              value={testPayload.tara ?? 0}
-                              onChange={(e) => {
-                                const val = parseFloat(e.target.value) || 0;
-                                setTestPayload((prev: any) => ({ ...prev, tara: val }));
-                              }}
-                              className="bg-transparent text-white font-bold text-sm w-full outline-none"
-                            />
-                            <span className="text-amber-400">g</span>
-                          </div>
-                        </div>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10">
-                          <span className="text-gray-400 block text-[10px]">ADC HX711 (Counts):</span>
-                          <span className="text-cyan-300 font-bold text-sm block mt-1">
-                            {(testPayload.adc_raw ?? Math.round(840000 + (testPayload.peso ?? 0) * 420.5)).toLocaleString('pt-BR')}
-                          </span>
-                        </div>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 flex flex-col justify-between">
-                          <span className="text-gray-400 block text-[10px]">Estabilidade:</span>
-                          <button
-                            type="button"
-                            onClick={() => setTestPayload((prev: any) => ({ ...prev, estavel: !prev.estavel }))}
-                            className={`px-2 py-0.5 rounded text-xs font-bold transition-colors cursor-pointer w-fit ${
-                              testPayload.estavel ? "bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40" : "bg-amber-500/20 text-amber-400 border border-amber-500/40"
-                            }`}
-                          >
-                            {testPayload.estavel ? "● ESTÁVEL" : "◌ OSCILANDO"}
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 focus-within:border-amber-400/50">
-                          <span className="text-gray-400 block text-[10px]">Temperatura (°C):</span>
-                          <div className="flex items-center gap-1">
-                            <input 
-                              type="number"
-                              step="0.1"
-                              value={testPayload.temperatura ?? 25}
-                              onChange={(e) => {
-                                const val = parseFloat(e.target.value) || 0;
-                                setTestPayload((prev: any) => ({ ...prev, temperatura: val }));
-                              }}
-                              className="bg-transparent text-white font-bold text-sm w-full outline-none"
-                            />
-                            <span className="text-amber-400">°C</span>
-                          </div>
-                        </div>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 focus-within:border-[#00d4ff]/50">
-                          <span className="text-gray-400 block text-[10px]">Umidade (%):</span>
-                          <div className="flex items-center gap-1">
-                            <input 
-                              type="number"
-                              step="0.1"
-                              value={testPayload.umidade ?? 60}
-                              onChange={(e) => {
-                                const val = parseFloat(e.target.value) || 0;
-                                setTestPayload((prev: any) => ({ ...prev, umidade: val }));
-                              }}
-                              className="bg-transparent text-white font-bold text-sm w-full outline-none"
-                            />
-                            <span className="text-[#00d4ff]">%</span>
-                          </div>
-                        </div>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10">
-                          <span className="text-gray-400 block text-[10px]">RSSI Wi-Fi:</span>
-                          <span className="text-[#00d4ff] font-bold text-sm block mt-1">{testPayload.rssi ?? -58} dBm</span>
-                        </div>
-                        <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 flex flex-col justify-between">
-                          <span className="text-gray-400 block text-[10px]">Relé 1:</span>
-                          <button
-                            type="button"
-                            onClick={() => setTestPayload((prev: any) => ({ ...prev, rele_1: !prev.rele_1 }))}
-                            className={`px-2 py-0.5 rounded text-xs font-bold transition-colors cursor-pointer w-fit ${
-                              testPayload.rele_1 ? "bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40" : "bg-gray-800 text-gray-400 border border-gray-700"
-                            }`}
-                          >
-                            {testPayload.rele_1 ? "LIGADO (ON)" : "DESLIGADO (OFF)"}
-                          </button>
-                        </div>
-                      </>
-                    )}
+                      </div>
+                    ))}
+
+                    <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10">
+                      <span className="text-gray-400 block text-[10px]">RSSI Wi-Fi:</span>
+                      <span className="text-[#00d4ff] font-bold text-sm block mt-1">{testPayload.rssi ?? -58} dBm</span>
+                    </div>
+
+                    <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10">
+                      <span className="text-gray-400 block text-[10px]">Tensão Nominal:</span>
+                      <span className="text-purple-400 font-bold text-sm block mt-1">{testPayload.bateria_mv ?? 3300} mV</span>
+                    </div>
                   </div>
 
-                  {isScale && (
+                  {/* Atuadores Virtuais */}
+                  {contract.virtual_actuators && contract.virtual_actuators.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
-                      <span className="text-gray-500">Cargas Rápidas de Teste:</span>
-                      <button
-                        type="button"
-                        onClick={() => setTestPayload((prev: any) => ({ ...prev, peso: 0.0, adc_raw: 840000, estavel: true }))}
-                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 cursor-pointer"
-                      >
-                        0g (Vazia)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTestPayload((prev: any) => ({ ...prev, peso: 500.0, adc_raw: 1050250, estavel: true }))}
-                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 cursor-pointer"
-                      >
-                        500g (Padrão)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTestPayload((prev: any) => ({ ...prev, peso: 2500.0, adc_raw: 1891250, estavel: true }))}
-                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 cursor-pointer"
-                      >
-                        2500g (Carga Média)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTestPayload((prev: any) => ({ ...prev, peso: 5500.0, adc_raw: 3152750, estavel: false }))}
-                        className="px-2 py-0.5 rounded bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 font-bold cursor-pointer"
-                      >
-                        ⚠ 5500g (Sobrecarga)
-                      </button>
+                      <span className="text-gray-500">Atuadores Virtuais:</span>
+                      {contract.virtual_actuators.map((act) => {
+                        const currentState = testPayload[act.id] || act.default_state || (act.states && act.states[0]) || 'DESLIGADO';
+                        const isAct = currentState !== 'DESLIGADO' && currentState !== 'DESLIGADA' && currentState !== 'SILENCIOSO' && currentState !== 'TRAVADA' && currentState !== 'FECHADA';
+                        return (
+                          <button
+                            key={act.id}
+                            type="button"
+                            onClick={() => {
+                              const states = act.states || ['DESLIGADO', 'LIGADO'];
+                              const idx = states.indexOf(currentState);
+                              const next = states[(idx + 1) % states.length];
+                              setTestPayload((prev: any) => ({ ...prev, [act.id]: next }));
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                              isAct ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-gray-800 text-gray-400 border border-gray-700"
+                            }`}
+                          >
+                            {act.label}: {currentState}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Valores Nominais Rápidos */}
+                  {contract.virtual_sensors && contract.virtual_sensors.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
+                      <span className="text-gray-500">Valores Nominais Rápidos:</span>
+                      {contract.virtual_sensors.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setTestPayload((prev: any) => ({ ...prev, [s.id]: s.default_value }))}
+                          className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-cyan-300 border border-white/10 cursor-pointer"
+                        >
+                          {s.label}: {s.default_value} {s.unit}
+                        </button>
+                      ))}
                     </div>
                   )}
 

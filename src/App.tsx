@@ -502,21 +502,18 @@ export default function App() {
                           packetData.peso !== undefined || 
                           packetData.data?.peso !== undefined;
 
+    const contract = activeIotProject?.simulation_and_telemetry_contract;
+    const defaultDevId = contract?.device_slug || (isScaleDevice ? 'esp32_scale_01' : 'esp32_device_01');
+
     const norm: TelemetryPacket = {
       id: packetData.id || 'pkt_' + Math.random().toString(36).substring(2, 8),
-      device_id: packetData.device_id || activeIotProject?.placa || (isScaleDevice ? 'esp32_scale_01' : 'esp32_gateway_01'),
-      tenant: packetData.tenant || 'enterprise-corp',
+      device_id: packetData.device_id || activeIotProject?.device_slug || defaultDevId,
+      tenant: packetData.tenant || 'default',
       timestamp: formattedTs,
-      // Se for balança, não injeta temperatura/umidade fictícia
-      ...(isScaleDevice ? {} : {
-        temperatura: Number(packetData.data?.temperatura ?? packetData.temperatura ?? 24.5),
-        umidade: Number(packetData.data?.umidade ?? packetData.umidade ?? 58.0),
-        rele_1: Boolean(packetData.data?.rele_1 ?? packetData.rele_1),
-      }),
       rssi: Number(packetData.data?.rssi ?? packetData.rssi ?? -56),
-      bateria_mv: Number(packetData.data?.bateria_mv ?? packetData.bateria_mv ?? 4110),
+      bateria_mv: Number(packetData.data?.bateria_mv ?? packetData.bateria_mv ?? 3300),
       rawJson: packetData.rawJson || JSON.stringify(packetData.data || packetData),
-      // Preserva dinamicamente quaisquer métricas do hardware (peso, tara, adc_raw, etc.)
+      // Preserva dinamicamente quaisquer métricas do hardware (peso, pressão, temperatura, atuadores, etc.)
       ...(packetData.data || {}),
       ...packetData
     };

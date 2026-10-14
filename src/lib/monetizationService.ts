@@ -8,6 +8,8 @@ import crypto from "crypto";
 import JSZip from "jszip";
 import { generate1ClickLaunchers, sanitizeAndRepairPackageJson, sanitizeAndRepairServerJs } from "./serverSanitizer";
 import { generateDockerFiles } from "./dockerGenerator";
+import { injectIotPackageToZip } from "./iotPackageExporter";
+import { generatePlatformioIni, detectDeviceCategory } from "./iotRepairHelper";
 
 // In-Memory Fallback Stores (Garante funcionamento 100% mesmo se Supabase offline)
 export interface TransactionRecord {
@@ -411,22 +413,29 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
   zip.file('.dockerignore', docker.dockerignore);
   zip.file('README_DOCKER.md', docker.readmeDeploy);
 
-  // 5. Firmware IoT C++ se aplicável
-  if (node.codigo_placa) {
+  // 5. Firmware IoT C++ & Pacote de Bancada Físico Completo
+  const isIot = projectData.tipo === 'iot' || 
+                Boolean(node.codigo_placa) || 
+                Boolean(projectData.full_source_payload?.placa) || 
+                Boolean(projectData.full_source_payload?.simulation_and_telemetry_contract) ||
+                Boolean(projectData.full_source_payload?.componentes);
+
+  if (isIot) {
+    const iotSource = projectData.full_source_payload || projectData;
+    injectIotPackageToZip(zip, {
+      ...iotSource,
+      titulo: rawTitle,
+      codigo: {
+        ...(iotSource.codigo || {}),
+        codigo_completo: node.codigo_placa || iotSource.codigo?.codigo_completo || ''
+      }
+    });
+  } else if (node.codigo_placa) {
     const fwFolder = zip.folder('firmware');
     if (fwFolder) {
       fwFolder.file('main.cpp', node.codigo_placa);
-      fwFolder.file('platformio.ini', `[env:esp32dev]
-platform = espressif32
-board = esp32dev
-framework = arduino
-monitor_speed = 115200
-upload_speed = 921600
-lib_deps =
-  bblanchon/ArduinoJson@^7.0.0
-  knolleary/PubSubClient@^2.8
-  bogde/HX711@^0.7.5
-`);
+      const cat = detectDeviceCategory(projectData);
+      fwFolder.file('platformio.ini', generatePlatformioIni('ESP32 WROOM-32', cat));
     }
   }
 

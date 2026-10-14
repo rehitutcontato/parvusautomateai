@@ -7,12 +7,13 @@ import { generateWokwiDiagram } from '../../lib/wokwiHelper';
 import { WokwiSimulator } from './WokwiSimulator';
 import { WebSerialTerminal } from './WebSerialTerminal';
 import { DigitalTwinSimulator } from './DigitalTwinSimulator';
+import { SchematicRendererSVG } from './SchematicRendererSVG';
 import { buildIotPackageZip } from '../../lib/iotPackageExporter';
 import { useAutoSaveDraft } from '../../lib/hooks/useAutoSaveDraft';
 import { safeJsonParseWithRepair } from '../../lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
-import { repairIncompleteIotProject, sanitizeFirmwareCode } from '../../lib/iotRepairHelper';
+import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContract } from '../../lib/iotRepairHelper';
 import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity } from 'lucide-react';
 
 const PLACAS = [
@@ -427,7 +428,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
   ],
   "componentes": [
     {
-      "nome": "Nome do componente (ex: Célula de Carga com HX711 / Sensor DHT22)",
+      "nome": "Nome do componente (ex: Sensor de Pressão MPX5700AP / Sensor DHT22 / Transdutor Calibrado)",
       "quantidade": 1,
       "especificacao": "Part number exato, faixa de tensão de operação",
       "pino_sugerido": "GPIO 4",
@@ -441,17 +442,79 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
     "descricao_textual": "Instruções didáticas passo a passo fio a fio: especifique exatamente de qual pino da placa sai o cabo, a cor recomendada do fio, e em qual borne ou pino do módulo se conecta.",
     "conexoes": [
       {
-        "de": "ESP32 3V3",
+        "de": "${selectedPlaca} 3V3",
         "para": "VCC do Sensor",
         "via": "Linha positiva da protoboard"
       },
       {
-        "de": "ESP32 GND",
+        "de": "${selectedPlaca} GND",
         "para": "GND do Sensor",
         "via": "Linha negativa da protoboard"
       }
     ],
     "pinout_svg": ""
+  },
+  "simulation_and_telemetry_contract": {
+    "device_slug": "identificador_unico_do_dispositivo",
+    "mqtt_topic_telemetry": "parvus/devices/slug_do_projeto/telemetry",
+    "mqtt_topic_commands": "parvus/devices/slug_do_projeto/commands",
+    "safety_warnings": [
+      "Aviso técnico de segurança 1 específico para os componentes e tensões do circuito",
+      "Aviso técnico de segurança 2 sobre limites de corrente, calor ou isolamento"
+    ],
+    "quick_upload_steps": [
+      "Passo 1 detalhado para a placa ${selectedPlaca}",
+      "Passo 2 de instalação de dependências e gravação a 115200 baud"
+    ],
+    "virtual_sensors": [
+      {
+        "id": "chave_metrica",
+        "label": "Nome da Variável Física",
+        "sensor_hardware": "Modelo do Sensor Real",
+        "unit": "unidade",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "default_value": 50,
+        "nominal_min": 20,
+        "nominal_max": 80,
+        "physical_principle": "Descrição do princípio físico medido pelo sensor"
+      }
+    ],
+    "virtual_actuators": [
+      {
+        "id": "chave_atuador",
+        "label": "Nome do Atuador",
+        "pin": "GPIO do atuador",
+        "states": ["DESLIGADO", "LIGADO"],
+        "default_state": "DESLIGADO",
+        "action_button_label": "Alternar Atuador"
+      }
+    ],
+    "fsm_rules": [
+      {
+        "id": "rule_01",
+        "name": "Nome da Regra FSM",
+        "sensor_id": "chave_metrica",
+        "operator": ">",
+        "threshold": 80,
+        "severity": "critical",
+        "trigger_actuator_id": "chave_atuador",
+        "trigger_actuator_state": "LIGADO",
+        "mqtt_command_payload": "{\"alarm\": true}",
+        "alert_message": "ALERTA CRÍTICO: Limite de segurança ultrapassado!"
+      }
+    ],
+    "pinout_mapping": [
+      {
+        "component_name": "Nome do Componente",
+        "component_pin": "Pino do Componente (ex: VCC, GND, SDA, OUT)",
+        "mcu_pin": "Pino na Placa (ex: 3V3, GND, GPIO 4)",
+        "signal_type": "POWER | GROUND | I2C | SPI | ANALOG | PWM | DIGITAL",
+        "wire_color_hex": "#ff3366",
+        "notes": "Observação de montagem elétrica"
+      }
+    ]
   },
   "aplicativo": {
     "framework": "React (Web Dashboard)",
@@ -461,7 +524,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
   },
   "comportamento_falha_implementado": "Descrição técnica do failsafe: desliga atuadores de risco e aciona watchdog.",
   "avisos_seguranca": [
-    "⚠️ SEGURANÇA ELÉTRICA: Respeite os limites nominais de corrente e use aterramento comum."
+    "Aviso técnico de segurança real específico para o circuito e tensões nominais envolvidas."
   ],
   "referencias": [
     {
@@ -471,9 +534,9 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
     }
   ],
   "proximos_passos": [
-    "1. Montar o circuito em protoboard conferindo as linhas de 3.3V e GND",
-    "2. Instalar as bibliotecas requeridas na Arduino IDE",
-    "3. Conectar a placa via USB e carregar o firmware"
+    "1. Montar o circuito em protoboard conferindo as linhas de alimentação e terra",
+    "2. Instalar as bibliotecas requeridas na Arduino IDE ou PlatformIO",
+    "3. Conectar a placa via USB e carregar o firmware a 115200 baud"
   ]
 }`;
       } else {
@@ -513,7 +576,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
   ],
   "componentes": [
     {
-      "nome": "Nome claro do componente (ex: Célula de Carga com HX711 / Sensor DHT22)",
+      "nome": "Nome claro do componente (ex: Sensor de Pressão MPX5700AP / Sensor DHT22 / Transdutor Calibrado)",
       "quantidade": 1,
       "especificacao": "Part number e especificações elétricas exatas",
       "pino_sugerido": "GPIO 4",
@@ -539,6 +602,68 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
     ],
     "pinout_svg": ""
   },
+  "simulation_and_telemetry_contract": {
+    "device_slug": "identificador_unico_do_dispositivo",
+    "mqtt_topic_telemetry": "parvus/devices/slug_do_projeto/telemetry",
+    "mqtt_topic_commands": "parvus/devices/slug_do_projeto/commands",
+    "safety_warnings": [
+      "Aviso técnico de segurança 1 específico para os componentes e tensões do circuito",
+      "Aviso técnico de segurança 2 sobre limites de corrente, calor ou isolamento"
+    ],
+    "quick_upload_steps": [
+      "Passo 1 detalhado para a placa ${selectedPlaca}",
+      "Passo 2 de instalação de dependências e gravação a 115200 baud"
+    ],
+    "virtual_sensors": [
+      {
+        "id": "chave_metrica",
+        "label": "Nome da Variável Física",
+        "sensor_hardware": "Modelo do Sensor Real",
+        "unit": "unidade",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "default_value": 50,
+        "nominal_min": 20,
+        "nominal_max": 80,
+        "physical_principle": "Descrição do princípio físico medido pelo sensor"
+      }
+    ],
+    "virtual_actuators": [
+      {
+        "id": "chave_atuador",
+        "label": "Nome do Atuador",
+        "pin": "GPIO do atuador",
+        "states": ["DESLIGADO", "LIGADO"],
+        "default_state": "DESLIGADO",
+        "action_button_label": "Alternar Atuador"
+      }
+    ],
+    "fsm_rules": [
+      {
+        "id": "rule_01",
+        "name": "Nome da Regra FSM",
+        "sensor_id": "chave_metrica",
+        "operator": ">",
+        "threshold": 80,
+        "severity": "critical",
+        "trigger_actuator_id": "chave_atuador",
+        "trigger_actuator_state": "LIGADO",
+        "mqtt_command_payload": "{\"alarm\": true}",
+        "alert_message": "ALERTA CRÍTICO: Limite de segurança ultrapassado!"
+      }
+    ],
+    "pinout_mapping": [
+      {
+        "component_name": "Nome do Componente",
+        "component_pin": "Pino do Componente (ex: VCC, GND, SDA, OUT)",
+        "mcu_pin": "Pino na Placa (ex: 3V3, GND, GPIO 4)",
+        "signal_type": "POWER | GROUND | I2C | SPI | ANALOG | PWM | DIGITAL",
+        "wire_color_hex": "#ff3366",
+        "notes": "Observação de montagem elétrica"
+      }
+    ]
+  },
   "aplicativo": {
     "framework": "React (Web Dashboard)",
     "arquivo_principal": "DashboardIot.jsx",
@@ -546,7 +671,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
     "instrucoes": "Como executar o dashboard e conectar ao broker MQTT ou API REST."
   },
   "avisos_seguranca": [
-    "⚠️ Atenção aos limites nominais de tensão e corrente do circuito."
+    "Aviso técnico de segurança real específico para este circuito e tensão de operação."
   ],
   "referencias": [
     {
@@ -557,7 +682,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
   ],
   "proximos_passos": [
     "1. Montar os componentes na protoboard conferindo alimentação e terra",
-    "2. Carregar o firmware compilado via porta USB",
+    "2. Carregar o firmware compilado via porta USB a 115200 baud",
     "3. Abrir o Serial Monitor a 115200 baud para verificar a inicialização"
   ]
 }`;
@@ -1505,30 +1630,42 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                        <div className="flex-1">
                           <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest mb-4">&gt;_ AVISOS DE SEGURANÇA</h3>
                           <div className="space-y-3">
-                             {projeto.avisos_seguranca?.length > 0 ? projeto.avisos_seguranca.map((av: string, i: number) => (
-                               <div key={i} className="flex gap-3 bg-[#ffaa00]/10 border border-[#ffaa00]/30 text-[#ffaa00] p-4 rounded text-sm">
-                                 <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-                                 <div className="markdown-body text-[#ffaa00] m-0 p-0">
-                                   <ReactMarkdown>{av}</ReactMarkdown>
+                             {(() => {
+                               const safeSafetyWarnings: string[] = (projeto.avisos_seguranca?.length > 0 && !projeto.avisos_seguranca[0]?.includes('Nenhum aviso'))
+                                 ? projeto.avisos_seguranca
+                                 : (projeto.simulation_and_telemetry_contract?.safety_warnings?.length > 0
+                                     ? projeto.simulation_and_telemetry_contract.safety_warnings
+                                     : ensureSimulationContract(projeto).safety_warnings);
+
+                               return safeSafetyWarnings.map((av: string, i: number) => (
+                                 <div key={i} className="flex gap-3 bg-[#ffaa00]/10 border border-[#ffaa00]/30 text-[#ffaa00] p-4 rounded text-sm">
+                                   <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                                   <div className="markdown-body text-[#ffaa00] m-0 p-0">
+                                     <ReactMarkdown>{av}</ReactMarkdown>
+                                   </div>
                                  </div>
-                               </div>
-                             )) : (
-                               <p className="text-gray-500 text-sm italic">Nenhum aviso de segurança específico retornado.</p>
-                             )}
+                               ));
+                             })()}
                           </div>
                           
                           <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest mt-8 mb-4">&gt;_ PRÓXIMOS PASSOS</h3>
                           <ul className="space-y-4">
-                            {projeto.proximos_passos?.length > 0 ? projeto.proximos_passos.map((passo: string, i: number) => (
-                              <li key={i} className="flex gap-4">
-                                <span className="text-[#00d4ff] font-bold mt-1">0{i+1}</span>
-                                <div className="text-gray-300 text-sm markdown-body m-0 p-0">
-                                  <ReactMarkdown>{passo}</ReactMarkdown>
-                                </div>
-                              </li>
-                            )) : (
-                              <p className="text-gray-500 text-sm italic">Siga as instruções de upload.</p>
-                            )}
+                            {(() => {
+                              const safeUploadSteps: string[] = (projeto.proximos_passos?.length > 0 && !projeto.proximos_passos[0]?.includes('Siga as instruções'))
+                                ? projeto.proximos_passos
+                                : (projeto.simulation_and_telemetry_contract?.quick_upload_steps?.length > 0
+                                    ? projeto.simulation_and_telemetry_contract.quick_upload_steps
+                                    : ensureSimulationContract(projeto).quick_upload_steps);
+
+                              return safeUploadSteps.map((passo: string, i: number) => (
+                                <li key={i} className="flex gap-4">
+                                  <span className="text-[#00d4ff] font-bold mt-1">0{i+1}</span>
+                                  <div className="text-gray-300 text-sm markdown-body m-0 p-0">
+                                    <ReactMarkdown>{passo}</ReactMarkdown>
+                                  </div>
+                                </li>
+                              ));
+                            })()}
                           </ul>
                        </div>
                     </div>
@@ -1538,40 +1675,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                  {/* 2. ESQUEMA */}
                  {activeTab === 'ESQUEMA' && (
                    <div className="animate-in fade-in duration-300">
-                      <div className="flex justify-between items-center mb-6">
-                         <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest">&gt;_ Mapeamento de Pinos e Blueprint Eletrônico</h3>
-                         <button onClick={() => downloadFile('esquema.svg', renderCyberSchematicSvg(projeto))} className="flex items-center gap-2 text-[#00d4ff] border border-[#00d4ff]/30 px-4 py-2 rounded text-xs uppercase hover:bg-[#00d4ff]/10">
-                           <Download size={14} /> Baixar SVG
-                         </button>
-                      </div>
-                      <div className="bg-[#050505] border border-[#333] rounded-lg p-4 mb-8 flex items-center justify-center overflow-x-auto min-h-[420px]" 
-                           dangerouslySetInnerHTML={{ __html: renderCyberSchematicSvg(projeto).replace(/<style.*?>.*?<\/style>/is, '') }} />
-                      
-                      <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest mb-4">&gt;_ Conexões Físicas</h3>
-                      <div className="markdown-body mb-6">
-                        <ReactMarkdown>{projeto?.esquema_ligacao?.descricao_textual || 'Sem descrição.'}</ReactMarkdown>
-                      </div>
-                      
-                      <div className="overflow-x-auto w-full border border-[#222] rounded-lg">
-                        <table className="w-full text-sm text-left">
-                          <thead className="text-xs text-gray-500 uppercase bg-[#111]">
-                            <tr>
-                              <th className="px-6 py-3">Origem (DE)</th>
-                              <th className="px-6 py-3">Destino (PARA)</th>
-                              <th className="px-6 py-3">Intermediário (VIA)</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {projeto?.esquema_ligacao?.conexoes?.map((c: any, i: number) => (
-                              <tr key={i} className="bg-[#0a0a0a] border-b border-[#222] last:border-b-0">
-                                <td className="px-6 py-4 font-bold text-white">{c.de}</td>
-                                <td className="px-6 py-4 text-gray-300">{c.para}</td>
-                                <td className="px-6 py-4 text-[#ffaa00]">{c.via}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                     <SchematicRendererSVG project={projeto} />
                    </div>
                  )}
 

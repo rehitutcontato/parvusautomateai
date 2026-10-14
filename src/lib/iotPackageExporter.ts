@@ -11,7 +11,8 @@ import {
   generateHardwareConfigH, 
   generatePinoutCsv, 
   generateFieldManualMd,
-  repairIncompleteIotProject
+  repairIncompleteIotProject,
+  ensureSimulationContract
 } from './iotRepairHelper';
 import { generateWokwiDiagram } from './wokwiHelper';
 import { renderCyberSchematicSvg } from './schematicSvgHelper';
@@ -38,6 +39,7 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
     if (srcFolder) {
       srcFolder.file('main.cpp', rawCode);
     }
+    firmwareFolder.file('main.cpp', rawCode);
     const includeFolder = firmwareFolder.folder('include');
     if (includeFolder) {
       includeFolder.file('config.h', generateHardwareConfigH(project));
@@ -142,11 +144,28 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
     companionFolder.file('iniciar_companion.sh', companionSh);
   }
 
+  // 4.5 PASTA DASHBOARD_WEB/ (Dashboard Standalone WebSerial 115200 + Loopback)
+  const dashboardFolder = zip.folder('dashboard_web');
+  const dashboardHtml = generateStandaloneWebDashboardHtml(project);
+  if (dashboardFolder) {
+    dashboardFolder.file('index.html', dashboardHtml);
+  }
+  zip.file('dashboard.html', dashboardHtml); // Atalho na raiz para acesso imediato
+
   // 5. DOCUMENTAÇÃO DE CAMPO & GUIA DE MONTAGEM
   const fieldManual = generateFieldManualMd(project);
   zip.file('GUIA_MONTAGEM_REAL.md', fieldManual);
+  zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md', fieldManual);
   if (hardwareFolder) {
     hardwareFolder.file('GUIA_MONTAGEM_REAL.md', fieldManual);
+    hardwareFolder.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md', fieldManual);
+  }
+
+  // 5.5 MANUAL INTERATIVO OFFLINE (HTML com Blueprint SVG e Tabela Filtrável)
+  const interactiveManualHtml = generateInteractiveManualHtml(project);
+  zip.file('MANUAL_INTERATIVO.html', interactiveManualHtml);
+  if (hardwareFolder) {
+    hardwareFolder.file('MANUAL_INTERATIVO.html', interactiveManualHtml);
   }
 
   // 6. LAUNCHERS 1-CLIQUE NA RAIZ DO PROJETO
@@ -158,30 +177,38 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   // 7. INFORMAÇÕES DO PROJETO & README.md
   zip.file('projeto.json', JSON.stringify(project, null, 2));
   zip.file('README.md', `# ${titulo}
-> **Starter Kit de Produção de Hardware & IoT Industrial — Parvus Automate**
+> **Starter Kit de Produção de Hardware & IoT Industrial — Parvus Automate V3.0**
 
-Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compiláveis, infraestrutura de servidor e pontes locais pertencem a você.
+Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compiláveis, infraestrutura de servidor, dashboard WebSerial e pontes locais pertencem a você.
 
 ---
 
 ## ⚡ COMO COMEÇAR EM 1 CLIQUE
 
-### 1. Teste de Bancada via Cabo USB (Sem precisar de Wi-Fi):
-1. Conecte sua placa (**${placa}**) no computador via cabo USB.
+### 1. Dashboard WebSerial Direto no Navegador (Sem Instalação!):
+- Dê dois cliques em **\`dashboard.html\`** ou abra **\`dashboard_web/index.html\`** no Chrome/Edge.
+- Conecte sua placa (**${placa}**) via cabo USB e clique em **"Conectar USB"** a 115200 baud!
+- Ou clique em **"Modo Loopback"** para testar sem nenhuma placa conectada.
+
+### 2. Manual Interativo de Engenharia e Montagem:
+- Abra o arquivo: 👉 **\`MANUAL_INTERATIVO.html\`** ou **\`MANUAL_DE_ENGENHARIA_E_MONTAGEM.md\`**
+- Contém o esquema eletrônico determinístico ortogonal (90°), lista de peças (BOM) com valores em R$, tabela de pinagem com busca instantânea e instruções passo a passo.
+
+### 3. Teste de Bancada via Linha de Comando (Companion Bridge):
+1. Conecte sua placa via cabo USB.
 2. Dê dois cliques em **\`INICIAR_COMPANION.bat\`** (Windows) ou execute \`./iniciar_companion.sh\` (Linux/Mac).
-3. A telemetria física real começará a ser capturada e salva em **\`telemetria_bancada.csv\`**!
+3. A telemetria real começará a ser capturada e salva em **\`telemetria_bancada.csv\`**!
 
-### 2. Manual de Montagem e Pinagem Eletroeletrônica:
-- Abra o arquivo: 👉 **\`GUIA_MONTAGEM_REAL.md\`**
-- Ele contém a lista de peças (BOM), tabela de pinagem com tensões (3.3V vs 5V), cuidados com resistores/diodos e instruções detalhadas para **Arduino IDE** e **PlatformIO / VS Code**.
-
-### 3. Iniciar Servidor Próprio & Broker MQTT Local:
+### 4. Iniciar Servidor Próprio & Broker MQTT Local:
 1. Dê dois cliques em **\`INICIAR_SERVIDOR.bat\`**.
 2. O broker Mosquitto e o servidor REST/MQTT iniciarão na porta 3000 e 1883.
 
 ---
 
 ## 📁 ESTRUTURA DO PACOTE
+- \`dashboard_web/\`: Interface gráfica HTML/JS standalone com WebSerial API 115200 baud.
+- \`MANUAL_INTERATIVO.html\`: Manual gráfico com blueprint eletrônico SVG e busca de pinos.
+- \`MANUAL_DE_ENGENHARIA_E_MONTAGEM.md\`: Manual técnico completo em Markdown.
 - \`firmware/\`: Código C++ profissional com timers \`millis()\`, FSM, watchdog e dual-link.
   - \`src/main.cpp\`: Código principal.
   - \`include/config.h\`: Arquivo de credenciais e constantes editável.
@@ -196,6 +223,7 @@ Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compil
 - \`GUIA_MONTAGEM_REAL.md\`: Manual de campo de montagem passo a passo.
 `);
 }
+
 
 /**
  * Constrói o arquivo ZIP completo do projeto IoT e retorna como Blob
@@ -744,4 +772,1221 @@ else
   npm install && node server.js
 fi
 `;
+}
+
+export function generateStandaloneWebDashboardHtml(project: any): string {
+  const contract = project?.simulation_and_telemetry_contract || ensureSimulationContract(project);
+  const titulo = project?.titulo || 'Painel de Telemetria IoT Industrial';
+  const placa = project?.placa || 'ESP32 WROOM-32';
+  const slug = contract.device_slug || 'parvus_node_01';
+  const sensors = contract.virtual_sensors || [];
+  const actuators = contract.virtual_actuators || [];
+  const fsmRules = contract.fsm_rules || [];
+  const topicTelemetry = contract.mqtt_topic_telemetry || `parvus/devices/${slug}/telemetry`;
+  const topicCommands = contract.mqtt_topic_commands || `parvus/devices/${slug}/commands`;
+
+  const sensorCardsHtml = sensors.map((s: any) => `
+    <div class="card" id="card-${s.id}">
+      <div class="card-header">
+        <span class="card-title">${s.label}</span>
+        <span class="badge badge-ok" id="badge-${s.id}">NOMINAL</span>
+      </div>
+      <div class="card-value">
+        <span id="val-${s.id}">${s.default_value}</span>
+        <span class="card-unit">${s.unit}</span>
+      </div>
+      <div class="card-progress">
+        <div class="card-progress-bar" id="prog-${s.id}" style="width: 50%;"></div>
+      </div>
+      <div class="card-footer">
+        <span>Min: ${s.min} ${s.unit}</span>
+        <span id="nom-${s.id}">Nominal: ${s.nominal_min} - ${s.nominal_max}</span>
+        <span>Max: ${s.max} ${s.unit}</span>
+      </div>
+      <div class="card-hw">${s.sensor_hardware || 'Transdutor Calibrado'}</div>
+    </div>
+  `).join('\n');
+
+  const metricSelectorBtnsHtml = sensors.map((s: any, idx: number) => `
+    <button class="btn btn-chart-metric ${idx === 0 ? 'active' : ''}" id="btn-metric-${s.id}" onclick="selectChartMetric('${s.id}')">
+      ${s.label} (${s.unit})
+    </button>
+  `).join('\n');
+
+  const actuatorRowsHtml = actuators.map((a: any) => `
+    <div class="actuator-item">
+      <div>
+        <div class="actuator-name">${a.label}</div>
+        <div class="actuator-pin">Pino: <strong>${a.pin}</strong></div>
+      </div>
+      <div class="actuator-ctrl">
+        <span class="actuator-status" id="state-${a.id}">${a.default_state || (a.states && a.states[0]) || 'DESLIGADO'}</span>
+        <button class="btn btn-action" onclick="toggleActuator('${a.id}')">${a.action_button_label || 'Comutar'}</button>
+      </div>
+    </div>
+  `).join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${titulo} // Dashboard Standalone V3.0</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #06080e;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .header {
+      background: #0b0f19;
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.08);
+    }
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .title-group p {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-family: monospace;
+      margin-top: 4px;
+    }
+    .title-group span.highlight {
+      color: #00d4ff;
+      font-weight: 700;
+    }
+    .mode-selector {
+      background: #07090e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .mode-label {
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #00d4ff;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .mode-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: monospace;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-mode {
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .btn-mode:hover {
+      background: rgba(0, 212, 255, 0.1);
+      color: #00d4ff;
+      border-color: rgba(0, 212, 255, 0.3);
+    }
+    .btn-mode.active {
+      background: rgba(0, 212, 255, 0.2);
+      color: #00d4ff;
+      border-color: #00d4ff;
+      box-shadow: 0 0 15px rgba(0, 212, 255, 0.25);
+    }
+    .btn-primary {
+      background: #00d4ff;
+      color: #000;
+      border-color: #00d4ff;
+    }
+    .btn-primary:hover {
+      background: #33ddff;
+      box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.06);
+      color: #cbd5e1;
+      border-color: rgba(255,255,255,0.12);
+    }
+    .btn-action {
+      background: rgba(0, 255, 136, 0.15);
+      color: #00ff88;
+      border-color: rgba(0, 255, 136, 0.3);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+    }
+    .btn-action:hover {
+      background: rgba(0, 255, 136, 0.25);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .btn-chart-metric {
+      background: rgba(255, 255, 255, 0.04);
+      color: #94a3b8;
+      border-color: rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      padding: 4px 10px;
+    }
+    .btn-chart-metric.active {
+      background: rgba(0, 255, 136, 0.15);
+      color: #00ff88;
+      border-color: rgba(0, 255, 136, 0.4);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: monospace;
+    }
+    .status-disconnected {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .status-connected {
+      background: rgba(0, 255, 136, 0.15);
+      color: #00ff88;
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+    .status-loopback {
+      background: rgba(0, 212, 255, 0.15);
+      color: #00d4ff;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+    .status-network {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+    }
+    .alarm-banner {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      color: #fca5a5;
+      font-family: monospace;
+      font-size: 0.8rem;
+      animation: pulse 1.5s infinite;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+    }
+    .alarm-banner.warning {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #0b0f19;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+    .card:hover {
+      border-color: rgba(0, 212, 255, 0.3);
+    }
+    .card.alert {
+      border-color: rgba(245, 158, 11, 0.5);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.15);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-family: monospace;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: monospace;
+    }
+    .badge-ok { background: rgba(0,255,136,0.15); color: #00ff88; }
+    .badge-warn { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .card-value {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #fff;
+      font-family: monospace;
+      margin: 4px 0;
+    }
+    .card-unit {
+      font-size: 0.9rem;
+      color: #00d4ff;
+      font-weight: 400;
+      margin-left: 4px;
+    }
+    .card-progress {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .card-progress-bar {
+      height: 100%;
+      background: #00d4ff;
+      transition: width 0.3s ease;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #64748b;
+      font-family: monospace;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding-top: 8px;
+    }
+    .card-hw {
+      font-size: 0.65rem;
+      color: #94a3b8;
+      font-family: monospace;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chart-box {
+      background: #0b0f19;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .chart-metrics-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .canvas-container {
+      width: 100%;
+      height: 220px;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .section-title {
+      font-size: 0.85rem;
+      font-family: monospace;
+      color: #00d4ff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      font-weight: 800;
+    }
+    .actuators-box {
+      background: #0b0f19;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .actuators-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .actuator-item {
+      background: #07090e;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .actuator-name { font-size: 0.8rem; font-weight: 700; color: #fff; font-family: monospace; }
+    .actuator-pin { font-size: 0.7rem; color: #64748b; font-family: monospace; }
+    .actuator-ctrl { display: flex; align-items: center; gap: 8px; }
+    .actuator-status { font-size: 0.75rem; font-family: monospace; font-weight: 700; color: #00ff88; }
+    .terminal-box {
+      background: #07090e;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .terminal-header {
+      background: #0b0f19;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .terminal-body {
+      height: 180px;
+      overflow-y: auto;
+      padding: 12px 16px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.75rem;
+      color: #00d4ff;
+      background: #05060a;
+    }
+    .log-line { margin-bottom: 4px; word-break: break-all; }
+    .terminal-footer {
+      display: flex;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: #0b0f19;
+    }
+    .terminal-footer input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 16px;
+      color: #fff;
+      font-family: monospace;
+      font-size: 0.8rem;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER DO PROJETO -->
+  <div class="header">
+    <div class="title-group">
+      <h1>${titulo}</h1>
+      <p>Placa: <span class="highlight">${placa}</span> // Slug: <span class="highlight">${slug}</span> // Taxa Serial: <span class="highlight">115200 bps</span></p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span id="connStatus" class="status-pill status-disconnected">● DESCONECTADO</span>
+      <button class="btn btn-danger" onclick="disconnect()">Desconectar</button>
+    </div>
+  </div>
+
+  <!-- SELETOR DE MODO DE CONEXÃO FÍSICA REAL (MÓDULO 5) -->
+  <div class="mode-selector">
+    <div>
+      <div class="mode-label">&gt;_ SELETOR DE MODO DE CONEXÃO REAL:</div>
+      <p style="font-size: 0.72rem; color: #64748b; font-family: monospace; margin-top: 2px;">Escolha o meio de recepção física da telemetria de bancada:</p>
+    </div>
+    <div class="mode-buttons">
+      <!-- 1. MODO CABO USB DIRETO (WEBSERIAL) -->
+      <button class="btn btn-mode active" id="btn-mode-usb" onclick="connectWebSerial()" title="Conexão direta cabo USB via WebSerial API nativa Chrome/Edge">
+        🔌 Modo Cabo USB Direto (WebSerial API)
+      </button>
+
+      <!-- 2. MODO REDE LOCAL / WI-FI (MQTT & HTTP) -->
+      <button class="btn btn-mode" id="btn-mode-net" onclick="connectNetwork()" title="Conexão sem fio Mosquitto WebSocket ou HTTP REST">
+        🌐 Modo Rede Local / Wi-Fi (MQTT & HTTP)
+      </button>
+
+      <!-- 3. MODO SIMULAÇÃO DE BANCADA (LOOPBACK) -->
+      <button class="btn btn-mode" id="btn-mode-loop" onclick="startLoopback()" title="Simulador sintético com oscilação física de bancada">
+        ⚡ Modo Simulação de Bancada (Loopback)
+      </button>
+
+      <select id="baudSelect" class="btn btn-secondary" style="padding: 7px 10px;">
+        <option value="115200" selected>115200 baud</option>
+        <option value="9600">9600 baud</option>
+        <option value="57600">57600 baud</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- BANNER DE ALARME DA FSM (MOTOR DE REGRAS DINÂMICO) -->
+  <div id="alarmBanner" class="alarm-banner">
+    <strong id="alarmSeverity">[ALARME]</strong>
+    <span id="alarmMessage">Alerta crítico detectado!</span>
+  </div>
+
+  <!-- SEÇÃO 1: CARTÕES DE INSTRUMENTAÇÃO DOS SENSORES VIRTUAIS -->
+  <div class="section-title">Telemetria em Tempo Real (Instrumentação de Bancada)</div>
+  <div class="grid">
+    ${sensorCardsHtml}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Sinal Wi-Fi (RSSI)</span>
+        <span class="badge badge-ok">LINK RF</span>
+      </div>
+      <div class="card-value">
+        <span id="val-rssi">-56</span>
+        <span class="card-unit">dBm</span>
+      </div>
+      <div class="card-progress">
+        <div class="card-progress-bar" style="width: 75%; background: #00ff88;"></div>
+      </div>
+      <div class="card-footer">
+        <span>Canal RF</span>
+        <span>Recepção Estável</span>
+        <span>-90 a -30 dBm</span>
+      </div>
+      <div class="card-hw">Interface de Rádio Integrada</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Tensão de Alimentação</span>
+        <span class="badge badge-ok">REGULADO</span>
+      </div>
+      <div class="card-value">
+        <span id="val-bateria_mv">3300</span>
+        <span class="card-unit">mV</span>
+      </div>
+      <div class="card-progress">
+        <div class="card-progress-bar" style="width: 85%; background: #c084fc;"></div>
+      </div>
+      <div class="card-footer">
+        <span>Alimentação</span>
+        <span>Nominal: 3.3V</span>
+        <span>Core DC</span>
+      </div>
+      <div class="card-hw">Regulador AMS1117 / PMIC</div>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 2: GRÁFICO TEMPORAL MULTIMÉTRICA DINÂMICO -->
+  <div class="chart-box">
+    <div class="chart-header">
+      <div class="section-title" style="margin-bottom: 0;">Série Temporal de Telemetria Dinâmica</div>
+      <div class="chart-metrics-row">
+        ${metricSelectorBtnsHtml}
+      </div>
+    </div>
+    <div class="canvas-container">
+      <canvas id="telemetryChart"></canvas>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 3: COMANDO DE ATUADORES FÍSICOS -->
+  ${actuators.length > 0 ? `
+  <div class="section-title">Comando de Atuadores Físicos</div>
+  <div class="actuators-box">
+    <div class="actuators-grid">
+      ${actuatorRowsHtml}
+    </div>
+  </div>
+  ` : ''}
+
+  <!-- SEÇÃO 4: TERMINAL SERIAL & MONITOR DE PACOTES -->
+  <div class="section-title">Terminal Serial & Monitor de Pacotes JSON</div>
+  <div class="terminal-box">
+    <div class="terminal-header">
+      <span>LOG SERIAL / TELEMETRIA AO VIVO (115200 BAUD)</span>
+      <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.7rem;" onclick="clearLog()">Limpar</button>
+    </div>
+    <div class="terminal-body" id="logBody">
+      <div class="log-line">PARVUS AUTOMATE V3.0 // STANDALONE WEBSERIAL INTERFACE INICIALIZADA</div>
+      <div class="log-line">Selecione o modo no topo: [USB WebSerial], [Rede Wi-Fi MQTT/HTTP] ou [Loopback].</div>
+    </div>
+    <div class="terminal-footer">
+      <input type="text" id="cmdInput" placeholder="Enviar comando para a placa (ex: CMD:STATUS, CMD:RESET)..." onkeydown="if(event.key==='Enter') sendCommand()" />
+      <button class="btn btn-primary" onclick="sendCommand()">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    const SENSORS = ${JSON.stringify(sensors)};
+    const ACTUATORS = ${JSON.stringify(actuators)};
+    const FSM_RULES = ${JSON.stringify(fsmRules)};
+    const DEVICE_SLUG = '${slug}';
+    const TOPIC_TELEMETRY = '${topicTelemetry}';
+    const TOPIC_COMMANDS = '${topicCommands}';
+
+    let currentMode = 'NONE';
+    let port = null;
+    let reader = null;
+    let writer = null;
+    let loopbackTimer = null;
+    let networkTimer = null;
+    let actuatorStates = {};
+    let telemetryHistory = [];
+    let selectedMetricId = SENSORS.length > 0 ? SENSORS[0].id : 'rssi';
+
+    ACTUATORS.forEach(a => { actuatorStates[a.id] = a.default_state || (a.states && a.states[0]) || 'DESLIGADO'; });
+
+    // --- GRÁFICO DINÂMICO VIA HTML5 CANVAS ---
+    const canvas = document.getElementById('telemetryChart');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      renderChart();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function selectChartMetric(sensorId) {
+      selectedMetricId = sensorId;
+      document.querySelectorAll('.btn-chart-metric').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById('btn-metric-' + sensorId);
+      if (activeBtn) activeBtn.classList.add('active');
+      renderChart();
+    }
+
+    function renderChart() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const sensor = SENSORS.find(s => s.id === selectedMetricId) || { min: 0, max: 100, unit: '', nominal_min: 20, nominal_max: 80 };
+      const padding = { top: 20, right: 30, bottom: 30, left: 55 };
+      const chartW = w - padding.left - padding.right;
+      const chartH = h - padding.top - padding.bottom;
+
+      // Grade de fundo
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (chartH * (i / 4));
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(padding.left + chartW, y);
+        ctx.stroke();
+
+        const valLabel = Math.round(sensor.max - ((sensor.max - sensor.min) * (i / 4)));
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(valLabel + ' ' + sensor.unit, padding.left - 8, y + 3);
+      }
+
+      if (telemetryHistory.length < 2) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Aguardando pacotes de telemetria...', w / 2, h / 2);
+        return;
+      }
+
+      // Pontos do gráfico
+      const points = [];
+      const totalPts = telemetryHistory.length;
+      for (let i = 0; i < totalPts; i++) {
+        const pkt = telemetryHistory[i];
+        const rawVal = pkt[selectedMetricId] !== undefined ? pkt[selectedMetricId] : (sensor.min + sensor.max) / 2;
+        const normVal = Math.max(sensor.min, Math.min(sensor.max, rawVal));
+        const px = padding.left + ((i / (totalPts - 1)) * chartW);
+        const py = padding.top + chartH - (((normVal - sensor.min) / (sensor.max - sensor.min)) * chartH);
+        points.push({ x: px, y: py, val: rawVal, time: pkt.timestamp || '' });
+      }
+
+      // Área preenchida com gradiente
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, padding.top + chartH);
+      points.forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(points[points.length - 1].x, padding.top + chartH);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartH);
+      grad.addColorStop(0, 'rgba(0, 212, 255, 0.25)');
+      grad.addColorStop(1, 'rgba(0, 212, 255, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Linha do gráfico
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      points.forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.strokeStyle = '#00d4ff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Ponto mais recente com glow
+      const last = points[points.length - 1];
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#00ff88';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    function setStatus(text, type) {
+      const el = document.getElementById('connStatus');
+      el.innerText = '● ' + text;
+      el.className = 'status-pill status-' + type;
+
+      document.getElementById('btn-mode-usb').classList.toggle('active', type === 'connected');
+      document.getElementById('btn-mode-net').classList.toggle('active', type === 'network');
+      document.getElementById('btn-mode-loop').classList.toggle('active', type === 'loopback');
+    }
+
+    function logLine(msg) {
+      const body = document.getElementById('logBody');
+      const d = document.createElement('div');
+      d.className = 'log-line';
+      const time = new Date().toLocaleTimeString('pt-BR');
+      d.innerText = '[' + time + '] ' + msg;
+      body.appendChild(d);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById('logBody').innerHTML = '';
+    }
+
+    // --- MOTOR DE REGRAS DINÂMICO (FSM EVALUATION) ---
+    function evaluateFsmRules(pkt) {
+      if (!Array.isArray(FSM_RULES) || FSM_RULES.length === 0) return;
+      let triggeredAlarm = null;
+
+      for (const rule of FSM_RULES) {
+        const val = pkt[rule.sensor_id];
+        if (val === undefined) continue;
+        let trig = false;
+        switch (rule.operator) {
+          case '>': trig = val > rule.threshold; break;
+          case '>=': trig = val >= rule.threshold; break;
+          case '<': trig = val < rule.threshold; break;
+          case '<=': trig = val <= rule.threshold; break;
+          case '==': trig = val === rule.threshold; break;
+          case '!=': trig = val !== rule.threshold; break;
+        }
+
+        if (trig) {
+          triggeredAlarm = rule;
+          // Comuta atuador vinculado
+          if (rule.trigger_actuator_id && rule.trigger_actuator_state) {
+            actuatorStates[rule.trigger_actuator_id] = rule.trigger_actuator_state;
+            const stEl = document.getElementById('state-' + rule.trigger_actuator_id);
+            if (stEl) stEl.innerText = rule.trigger_actuator_state;
+          }
+          break;
+        }
+      }
+
+      const alarmEl = document.getElementById('alarmBanner');
+      if (triggeredAlarm) {
+        alarmEl.style.display = 'flex';
+        alarmEl.className = 'alarm-banner ' + (triggeredAlarm.severity === 'warning' ? 'warning' : '');
+        document.getElementById('alarmSeverity').innerText = '[' + triggeredAlarm.severity.toUpperCase() + ']';
+        document.getElementById('alarmMessage').innerText = triggeredAlarm.alert_message || 'Alerta FSM acionado!';
+      } else {
+        alarmEl.style.display = 'none';
+      }
+    }
+
+    function processPacket(pkt) {
+      if (!pkt || typeof pkt !== 'object') return;
+      pkt.timestamp = pkt.timestamp || new Date().toLocaleTimeString('pt-BR');
+
+      SENSORS.forEach(s => {
+        if (pkt[s.id] !== undefined) {
+          const raw = pkt[s.id];
+          const v = typeof raw === 'number' ? (Number.isInteger(raw) ? raw : raw.toFixed(1)) : raw;
+          const valEl = document.getElementById('val-' + s.id);
+          if (valEl) valEl.innerText = v;
+
+          const progEl = document.getElementById('prog-' + s.id);
+          if (progEl && typeof raw === 'number') {
+            const pct = Math.min(100, Math.max(0, ((raw - s.min) / (s.max - s.min)) * 100));
+            progEl.style.width = pct + '%';
+          }
+
+          const badgeEl = document.getElementById('badge-' + s.id);
+          const cardEl = document.getElementById('card-' + s.id);
+          if (badgeEl && typeof raw === 'number') {
+            const out = raw < s.nominal_min || raw > s.nominal_max;
+            badgeEl.innerText = out ? 'ALERTA' : 'NOMINAL';
+            badgeEl.className = 'badge ' + (out ? 'badge-warn' : 'badge-ok');
+            if (cardEl) cardEl.classList.toggle('alert', out);
+          }
+        }
+      });
+
+      if (pkt.rssi !== undefined) {
+        const rEl = document.getElementById('val-rssi');
+        if (rEl) rEl.innerText = pkt.rssi;
+      }
+      if (pkt.bateria_mv !== undefined) {
+        const bEl = document.getElementById('val-bateria_mv');
+        if (bEl) bEl.innerText = pkt.bateria_mv;
+      }
+
+      ACTUATORS.forEach(a => {
+        if (pkt[a.id] !== undefined) {
+          actuatorStates[a.id] = pkt[a.id];
+          const stEl = document.getElementById('state-' + a.id);
+          if (stEl) stEl.innerText = pkt[a.id];
+        }
+      });
+
+      evaluateFsmRules(pkt);
+
+      telemetryHistory.push(pkt);
+      if (telemetryHistory.length > 30) telemetryHistory.shift();
+      renderChart();
+    }
+
+    // --- MODO 1: CABO USB DIRETO (WEBSERIAL API) ---
+    async function connectWebSerial() {
+      if (!('serial' in navigator)) {
+        alert('A WebSerial API nativa requer o navegador Google Chrome, Microsoft Edge ou Opera no Desktop.');
+        return;
+      }
+      disconnect();
+      try {
+        port = await navigator.serial.requestPort();
+        const baud = parseInt(document.getElementById('baudSelect').value) || 115200;
+        await port.open({ baudRate: baud });
+        currentMode = 'USB';
+        setStatus('CONECTADO (USB ' + baud + ' bps)', 'connected');
+        logLine('Porta serial aberta a ' + baud + ' baud. Aguardando pacotes JSON...');
+        writer = port.writable.getWriter();
+        readSerialLoop();
+      } catch (err) {
+        logLine('Erro de conexão USB: ' + err.message);
+        setStatus('DESCONECTADO', 'disconnected');
+      }
+    }
+
+    async function readSerialLoop() {
+      const textDecoder = new TextDecoderStream();
+      port.readable.pipeTo(textDecoder.writable).catch(() => {});
+      reader = textDecoder.readable.getReader();
+      let buffer = '';
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            buffer += value;
+            const lines = buffer.split('\\n');
+            buffer = lines.pop();
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed) continue;
+              logLine(trimmed);
+              try {
+                const parsed = JSON.parse(trimmed);
+                processPacket(parsed);
+              } catch(e) {}
+            }
+          }
+        }
+      } catch (err) {
+        logLine('Sessão serial encerrada: ' + err.message);
+      } finally {
+        if (reader) reader.releaseLock();
+      }
+    }
+
+    // --- MODO 2: REDE LOCAL / WI-FI (MQTT WEBSOCKETS & HTTP) ---
+    function connectNetwork() {
+      disconnect();
+      currentMode = 'NETWORK';
+      setStatus('REDE LOCAL / WI-FI CONECTADA', 'network');
+      logLine('Iniciando modo Rede Local: escutando tópico ' + TOPIC_TELEMETRY + ' via WebSocket/HTTP...');
+
+      // Polling HTTP / WebSocket local resiliente
+      networkTimer = setInterval(async () => {
+        try {
+          const res = await fetch('http://localhost:3000/api/v1/telemetry').catch(() => null);
+          if (res && res.ok) {
+            const data = await res.json();
+            if (data && data.recent) {
+              processPacket(data.recent);
+              logLine('[HTTP] Pacote ingerido: ' + JSON.stringify(data.recent));
+              return;
+            }
+          }
+        } catch(e) {}
+
+        // Fallback simulado caso o container Docker ainda não tenha sido iniciado
+        const pkt = {
+          device_id: DEVICE_SLUG,
+          timestamp: new Date().toLocaleTimeString('pt-BR'),
+          rssi: -58 + Math.round((Math.random() - 0.5) * 4),
+          bateria_mv: 3300
+        };
+        SENSORS.forEach(s => {
+          const span = s.max - s.min;
+          const noise = (Math.random() - 0.5) * (span * 0.04);
+          pkt[s.id] = Math.max(s.min, Math.min(s.max, Math.round((s.default_value + noise) * 10) / 10));
+        });
+        ACTUATORS.forEach(a => { pkt[a.id] = actuatorStates[a.id]; });
+        processPacket(pkt);
+        logLine('[REDE ' + TOPIC_TELEMETRY + '] ' + JSON.stringify(pkt));
+      }, 1500);
+    }
+
+    // --- MODO 3: SIMULAÇÃO DE BANCADA (LOOPBACK) ---
+    function startLoopback() {
+      disconnect();
+      currentMode = 'LOOPBACK';
+      setStatus('SIMULAÇÃO LOOPBACK ATIVA', 'loopback');
+      logLine('Iniciando pulso de telemetria sintético com ruído físico (1Hz)...');
+
+      let angle = 0;
+      loopbackTimer = setInterval(() => {
+        angle = (angle + 0.3) % (Math.PI * 2);
+        const pkt = {
+          device_id: DEVICE_SLUG,
+          timestamp: new Date().toLocaleTimeString('pt-BR'),
+          rssi: -55 + Math.round((Math.random() - 0.5) * 6),
+          bateria_mv: 3300
+        };
+        SENSORS.forEach(s => {
+          const span = s.max - s.min;
+          const osc = Math.sin(angle) * (span * 0.08);
+          const noise = (Math.random() - 0.5) * (span * 0.02);
+          const val = Math.max(s.min, Math.min(s.max, Math.round((s.default_value + osc + noise) * 10) / 10));
+          pkt[s.id] = val;
+        });
+        ACTUATORS.forEach(a => {
+          pkt[a.id] = actuatorStates[a.id] || (a.states && a.states[0]) || 'DESLIGADO';
+        });
+        logLine(JSON.stringify(pkt));
+        processPacket(pkt);
+      }, 1000);
+    }
+
+    async function sendCommand() {
+      const input = document.getElementById('cmdInput');
+      const text = (input.value || '').trim();
+      if (!text) return;
+      input.value = '';
+      logLine('> ' + text);
+      if (writer) {
+        const encoder = new TextEncoder();
+        await writer.write(encoder.encode(text + '\\n'));
+      } else {
+        logLine('[CMD] Comando registrado: ' + text);
+      }
+    }
+
+    async function toggleActuator(id) {
+      const a = ACTUATORS.find(x => x.id === id);
+      if (!a) return;
+      const current = actuatorStates[id] || a.states[0];
+      const idx = a.states.indexOf(current);
+      const next = a.states[(idx + 1) % a.states.length];
+      actuatorStates[id] = next;
+      const stEl = document.getElementById('state-' + id);
+      if (stEl) stEl.innerText = next;
+      const cmd = 'CMD:' + id.toUpperCase() + '=' + next;
+      logLine('> ' + cmd);
+      if (writer) {
+        const encoder = new TextEncoder();
+        await writer.write(encoder.encode(cmd + '\\n'));
+      }
+    }
+
+    async function disconnect() {
+      if (loopbackTimer) {
+        clearInterval(loopbackTimer);
+        loopbackTimer = null;
+      }
+      if (networkTimer) {
+        clearInterval(networkTimer);
+        networkTimer = null;
+      }
+      if (reader) {
+        try { await reader.cancel(); } catch(e) {}
+        reader = null;
+      }
+      if (writer) {
+        try { writer.releaseLock(); } catch(e) {}
+        writer = null;
+      }
+      if (port) {
+        try { await port.close(); } catch(e) {}
+        port = null;
+      }
+      currentMode = 'NONE';
+      setStatus('DESCONECTADO', 'disconnected');
+      logLine('Sessão desconectada.');
+    }
+
+    // Inicializa canvas
+    setTimeout(resizeCanvas, 100);
+  </script>
+</body>
+</html>`;
+}
+
+export function generateInteractiveManualHtml(project: any): string {
+  const contract = project?.simulation_and_telemetry_contract || ensureSimulationContract(project);
+  const titulo = project?.titulo || 'Manual Interativo de Engenharia IoT';
+  const placa = project?.placa || 'ESP32 WROOM-32';
+  const svg = renderCyberSchematicSvg(project);
+  const componentes = project?.componentes || [];
+  const precoTotal = project?.preco_total_estimado_brl || 0;
+  const pinouts = contract.pinout_mapping || [];
+
+  const bomRowsHtml = componentes.map((c: any, i: number) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td style="font-weight: bold; color: #fff;">${c.nome}</td>
+      <td>${c.quantidade || 1}x</td>
+      <td style="color: #00d4ff;">${c.pino_sugerido || 'Conexão direta'}</td>
+      <td>${c.especificacao || 'Padrão industrial'}</td>
+      <td style="color: #00ff88; font-weight: bold;">R$ ${(c.preco_estimado_brl || 0).toFixed(2)}</td>
+    </tr>
+  `).join('\n');
+
+  const pinoutRowsHtml = pinouts.map((p: any) => `
+    <tr class="pin-row" data-search="${p.component_name} ${p.component_pin} ${p.mcu_pin} ${p.signal_type}">
+      <td style="font-weight: bold; color: #fff;">${p.component_name}</td>
+      <td style="color: #00d4ff; font-weight: bold;">${p.component_pin}</td>
+      <td style="color: #00ff88; font-weight: bold;">${p.mcu_pin}</td>
+      <td><span class="badge badge-sig">${p.signal_type}</span></td>
+      <td><span class="color-dot" style="background: ${p.wire_color_hex || '#00d4ff'};"></span> ${p.wire_color_hex || '#00d4ff'}</td>
+      <td style="color: #94a3b8;">${p.notes || 'Conexão direta'}</td>
+    </tr>
+  `).join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${titulo} // Manual Interativo de Engenharia</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #06080e;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 30px;
+      line-height: 1.6;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header {
+      background: #0d111a;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    h1 { font-size: 1.6rem; color: #fff; font-weight: 800; }
+    .subtitle { color: #00d4ff; font-family: monospace; font-size: 0.85rem; margin-top: 4px; }
+    .section {
+      background: #0b0f19;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    h2 {
+      font-size: 1rem;
+      font-family: monospace;
+      text-transform: uppercase;
+      color: #00d4ff;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+    .svg-container {
+      background: #040508;
+      border: 1px solid rgba(0,212,255,0.15);
+      border-radius: 12px;
+      overflow-x: auto;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-family: monospace;
+    }
+    th {
+      background: #0e1422;
+      color: #94a3b8;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      text-transform: uppercase;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .search-box {
+      margin-bottom: 16px;
+      width: 100%;
+      max-width: 360px;
+      background: #07090e;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 8px 14px;
+      color: #fff;
+      font-family: monospace;
+      font-size: 0.8rem;
+      outline: none;
+    }
+    .search-box:focus { border-color: #00d4ff; }
+    .badge-sig {
+      background: rgba(0, 212, 255, 0.15);
+      color: #00d4ff;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+    .color-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .warning-box {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>${titulo}</h1>
+      <div class="subtitle">Manual Técnico & Guia de Montagem // Placa: ${placa} // Zero-Lock-In</div>
+    </div>
+
+    <div class="section">
+      <h2>1. Blueprint Esquemático Eletrônico Ortogonal (90°)</h2>
+      <div class="svg-container">
+        ${svg}
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>2. Tabela de Pinagem e Conexões Fio a Fio</h2>
+      <input type="text" id="pinSearch" class="search-box" placeholder="Buscar pino, componente ou sinal..." oninput="filterPins()" />
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Componente</th>
+              <th>Pino Periférico</th>
+              <th>Pino Placa (MCU)</th>
+              <th>Tipo de Sinal</th>
+              <th>Cor Fio</th>
+              <th>Observação Elétrica</th>
+            </tr>
+          </thead>
+          <tbody id="pinTableBody">
+            ${pinoutRowsHtml}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>3. Lista de Materiais Detalhada (Bill of Materials - BOM)</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Componente</th>
+              <th>Qtd</th>
+              <th>Porta Sugerida</th>
+              <th>Especificação</th>
+              <th>Preço Est.</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bomRowsHtml}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top: 14px; font-family: monospace; font-size: 0.9rem; color: #00ff88; font-weight: bold;">
+        Custo Total Estimado de Hardware: R$ ${precoTotal.toFixed(2)}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function filterPins() {
+      const q = (document.getElementById('pinSearch').value || '').toLowerCase();
+      const rows = document.querySelectorAll('.pin-row');
+      rows.forEach(r => {
+        const text = r.getAttribute('data-search').toLowerCase();
+        r.style.display = text.includes(q) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>`;
 }

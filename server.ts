@@ -346,9 +346,9 @@ const telemetryBuffer = new Map<string, any[]>();
 const globalRecentPackets: any[] = [];
 const deviceCommandBuffer = new Map<string, any[]>();
 
-app.post("/api/ai/generate-iot", async (req, res) => {
+app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  console.log(`[REQ ${reqId}] POST /api/ai/generate-iot - Recebendo pedido para placa: ${req.body?.placa}`);
+  console.log(`[REQ ${reqId}] POST ${req.path} - Recebendo pedido para placa: ${req.body?.placa}`);
   
   try {
     const { prompt, placa } = req.body;
@@ -388,13 +388,8 @@ app.post("/api/ai/generate-iot", async (req, res) => {
         }
       }
 
-      // Se o firmware veio truncado ou incompleto (ex: sem loop ou sem setup), repara imediatamente
-      const codeStr = parsedJson?.codigo?.codigo_completo || '';
-      const isIncomplete = !codeStr || !codeStr.includes('void loop') || !codeStr.includes('void setup') || codeStr.length < 250;
-      if (isIncomplete) {
-        console.warn(`[REQ ${reqId}] Firmware truncado ou incompleto detectado. Acionando síntese de engenharia industrial...`);
-        parsedJson = repairIncompleteIotProject(parsedJson, prompt, placa);
-      }
+      // Garante integridade do firmware e sintetiza o contrato de simulação e telemetria paramétrico V3.0
+      parsedJson = repairIncompleteIotProject(parsedJson, prompt, placa);
       
       res.write(JSON.stringify(parsedJson));
       res.end();
@@ -419,8 +414,8 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   try {
     const body = req.body || {};
-    const deviceId = body.device_id || body.deviceId || 'esp32_scale_01';
-    const tenant = body.tenant || 'enterprise-corp';
+    const deviceId = body.device_id || body.deviceId || 'esp32_device_01';
+    const tenant = body.tenant || 'default';
     
     const packet = {
       id: 'pkt_' + Math.random().toString(36).substring(2, 8),
