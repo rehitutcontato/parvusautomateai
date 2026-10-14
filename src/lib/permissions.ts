@@ -2,7 +2,7 @@ export const ACESSO_POR_RECURSO: Record<string, string[]> = {
   gerador_simples:   ['free', 'starter', 'single_project', 'pro', 'creator', 'agency', 'enterprise', 'admin'],
   marketplace:       ['free', 'starter', 'single_project', 'pro', 'creator', 'agency', 'enterprise', 'admin'],
   minhas_compras:    ['free', 'starter', 'single_project', 'pro', 'creator', 'agency', 'enterprise', 'admin'],
-  iot_monitor:       ['pro', 'creator', 'agency', 'enterprise', 'admin'],
+  iot_monitor:       ['single_project', 'pro', 'creator', 'agency', 'enterprise', 'admin'],
   agency_mode:       ['agency', 'enterprise', 'admin', 'creator'],
   export_unlimited:  ['pro', 'creator', 'agency', 'enterprise', 'admin'],
   painel_admin:      ['admin']

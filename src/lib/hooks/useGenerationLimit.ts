@@ -25,14 +25,16 @@ export function useGenerationLimit() {
     setStatus(prev => ({ ...prev, loading: true }));
     if (!supabase) {
       const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
-      if (['pro', 'agency', 'enterprise', 'admin'].includes(localPlan)) {
-        const limit = localPlan === 'pro' ? 50 : 200;
+      const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+      if (['single_project', 'pro', 'agency', 'enterprise', 'admin'].includes(localPlan) || localCotas > 0) {
+        const activePlan = localPlan !== 'free' ? localPlan : 'single_project';
+        const limit = activePlan === 'single_project' ? Math.max(1, localCotas) : activePlan === 'pro' ? 25 : 75;
         const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
         setStatus({
           allowed: used < limit,
           usedThisMonth: used,
           limit,
-          plan: localPlan,
+          plan: activePlan,
           remainingGenerations: Math.max(0, limit - used),
           loading: false,
         });
@@ -56,14 +58,16 @@ export function useGenerationLimit() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
-        if (['pro', 'agency', 'enterprise', 'admin'].includes(localPlan)) {
-          const limit = localPlan === 'pro' ? 50 : 200;
+        const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+        if (['single_project', 'pro', 'agency', 'enterprise', 'admin'].includes(localPlan) || localCotas > 0) {
+          const activePlan = localPlan !== 'free' ? localPlan : 'single_project';
+          const limit = activePlan === 'single_project' ? Math.max(1, localCotas) : activePlan === 'pro' ? 25 : 75;
           const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
           setStatus({
             allowed: used < limit,
             usedThisMonth: used,
             limit,
-            plan: localPlan,
+            plan: activePlan,
             remainingGenerations: Math.max(0, limit - used),
             loading: false,
           });

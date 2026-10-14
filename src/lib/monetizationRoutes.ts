@@ -71,7 +71,7 @@ function verifyMpWebhookSignature(req: express.Request, dataId: string): boolean
 }
 
 /** Aplica a aprovação (desbloqueia projeto / ativa plano) de forma idempotente. */
-async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string }) {
+async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string; userEmail?: string }) {
   const txn = inMemoryTransactions.get(paymentId);
   if (txn) {
     txn.status = 'approved';
@@ -94,9 +94,38 @@ async function applyPaymentApproval(paymentId: string, info: { projectId?: strin
       if (projectId) {
         await sb.from('projects').update({ is_unlocked: true, unlocked_at: new Date().toISOString() }).eq('id', projectId);
       }
-      if (userId && !String(userId).startsWith('anon_')) {
-        if (tipo === 'plan_pro') await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
-        else if (tipo === 'plan_agency') await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
+      const userEmail = (info as any).userEmail || txn?.user_email;
+      if (tipo === 'plan_pro') {
+        if (userId && !String(userId).startsWith('anon_')) {
+          await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
+        }
+        if (userEmail) {
+          await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('email', userEmail);
+        }
+      } else if (tipo === 'plan_agency') {
+        if (userId && !String(userId).startsWith('anon_')) {
+          await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
+        }
+        if (userEmail) {
+          await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('email', userEmail);
+        }
+      } else if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+        if (userId && !String(userId).startsWith('anon_')) {
+          const { data: prof } = await sb.from('profiles').select('id, plano, geracoes_limite').eq('id', userId).single();
+          if (prof) {
+            const nextLimit = (prof.geracoes_limite || 0) + 1;
+            const nextPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(prof.plano?.toLowerCase()) ? prof.plano : 'single_project';
+            await sb.from('profiles').update({ plano: nextPlan, geracoes_limite: nextLimit }).eq('id', userId);
+          }
+        }
+        if (userEmail) {
+          const { data: prof } = await sb.from('profiles').select('id, plano, geracoes_limite').eq('email', userEmail).single();
+          if (prof) {
+            const nextLimit = (prof.geracoes_limite || 0) + 1;
+            const nextPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(prof.plano?.toLowerCase()) ? prof.plano : 'single_project';
+            await sb.from('profiles').update({ plano: nextPlan, geracoes_limite: nextLimit }).eq('id', prof.id);
+          }
+        }
       }
     } catch (dbErr) {
       console.error('[MP] Erro ao persistir aprovação no Supabase:', dbErr);
@@ -566,7 +595,12 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
         mpStatus = mpPayment.status;
         if (mpPayment.status === 'approved') {
           const md = mpPayment.metadata || {};
-          await applyPaymentApproval(paymentId, { projectId: md.project_id, userId: md.user_id, tipo: md.tipo });
+          await applyPaymentApproval(paymentId, {
+            projectId: md.project_id,
+            userId: md.user_id,
+            tipo: md.tipo,
+            userEmail: md.user_email || mpPayment.payer?.email
+          });
           txn = inMemoryTransactions.get(paymentId) || txn;
           return res.json({
             success: true,

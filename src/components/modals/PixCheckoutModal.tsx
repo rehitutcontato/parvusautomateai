@@ -609,18 +609,43 @@ export function PixCheckoutModal({
         }
       }
       window.dispatchEvent(new Event('parvus_auth_change'));
-    } else if (type === 'single_project_unlock' && projectId) {
-      try {
-        const saved = localStorage.getItem('parvus_unlocked_projects');
-        const ids: string[] = saved ? JSON.parse(saved) : [];
-        if (!ids.includes(String(projectId))) {
-          ids.push(String(projectId));
-          localStorage.setItem('parvus_unlocked_projects', JSON.stringify(ids));
+    } else if (type === 'single_project_unlock') {
+      const currentCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+      localStorage.setItem('parvus_project_cotas', String(currentCotas + 1));
+
+      const currentPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+      if (!['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
+        localStorage.setItem('parvus_user_plan', 'single_project');
+      }
+
+      const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+      if (localUserRaw) {
+        try {
+          const u = JSON.parse(localUserRaw);
+          if (!['pro', 'agency', 'enterprise', 'admin'].includes(u.plano)) {
+            u.plano = 'single_project';
+          }
+          u.cotas_projetos = (u.cotas_projetos || 0) + 1;
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
+      }
+
+      if (projectId) {
+        try {
+          const saved = localStorage.getItem('parvus_unlocked_projects');
+          const ids: string[] = saved ? JSON.parse(saved) : [];
+          if (!ids.includes(String(projectId))) {
+            ids.push(String(projectId));
+            localStorage.setItem('parvus_unlocked_projects', JSON.stringify(ids));
+          }
+        } catch {
+          // ignore
+        }
       }
       window.dispatchEvent(new Event('parvus_auth_change'));
+      window.dispatchEvent(new Event('parvus_plan_updated'));
     }
 
     if (onSuccess) {
@@ -630,7 +655,7 @@ export function PixCheckoutModal({
     if (projectId && !downloadStarted) {
       setDownloadStarted(true);
       setTimeout(() => {
-        const exportUrl = `/api/projects/${projectId}/export`;
+        const exportUrl = apiUrl(`/api/projects/${projectId}/export`);
         const a = document.createElement('a');
         a.href = exportUrl;
         a.download = `${(projectTitle || 'parvus-project').toLowerCase().replace(/[^a-z0-9_-]/g, '-')}.zip`;

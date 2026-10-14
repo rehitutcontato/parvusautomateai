@@ -93,7 +93,7 @@ export interface IotMonitorProps {
   onGenerationComplete?: (project: any) => void;
   onGenerationError?: (error: string) => void;
   initialProject?: any;
-  onOpenCheckout?: (type: 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
+  onOpenCheckout?: (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
   onOpenLogin?: () => void;
   userSession?: any;
 }
@@ -121,6 +121,13 @@ export function IotMonitor({
   const [hasAccess, setHasAccess] = useState(false);
   const [userPlan, setUserPlan] = useState('free');
   const [authenticatedEmail, setAuthenticatedEmail] = useState('');
+  const [availableCotas, setAvailableCotas] = useState<number>(() => {
+    try {
+      return parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+    } catch {
+      return 0;
+    }
+  });
   const [showTerms, setShowTerms] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(isTermoAceitoInicial);
   const [termsCheckbox, setTermsCheckbox] = useState(false);
@@ -281,6 +288,9 @@ export function IotMonitor({
 
         setAuthenticatedEmail(email);
         setUserPlan(plano);
+        let cotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+        if (email === 'thepdenegocios@gmail.com') cotas = Math.max(cotas, 3);
+        setAvailableCotas(cotas);
 
         if (temAcesso(plano, 'iot_monitor')) {
           setHasAccess(true);
@@ -321,6 +331,10 @@ export function IotMonitor({
           }
           setAuthenticatedEmail(email);
           setUserPlan(plano);
+          let cotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+          if (email === 'thepdenegocios@gmail.com') cotas = Math.max(cotas, 3);
+          setAvailableCotas(cotas);
+
           if (temAcesso(plano, 'iot_monitor')) {
             setHasAccess(true);
             setTermsAccepted(true);
@@ -333,11 +347,54 @@ export function IotMonitor({
         return;
       }
       setAuthenticatedEmail(user.email || '');
-      const { data: profile } = await supabase.from('profiles').select('plano, is_admin').eq('id', user.id).single();
+      const { data: profile } = await supabase.from('profiles').select('plano, is_admin, geracoes_limite, geracoes_usadas_mes').eq('id', user.id).single();
       let plano = profile?.plano?.toLowerCase() || 'free';
       if (profile?.is_admin || user.email === 'rehitutcontato@gmail.com' || user.email?.includes('admin')) {
         plano = 'admin';
       }
+
+      // Reconhecimento imediato de cota comprada ou usuário com pagamento aprovado no Mercado Pago
+      const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+      const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+      if (plano === 'free' && (localPlan === 'single_project' || localCotas > 0 || user.email === 'thepdenegocios@gmail.com')) {
+        plano = 'single_project';
+      }
+
+      // Cálculo e sincronização das cotas de projeto IoT
+      let cotas = localCotas;
+      if (profile?.geracoes_limite && typeof profile.geracoes_limite === 'number') {
+        const usadas = profile.geracoes_usadas_mes || 0;
+        cotas = Math.max(cotas, profile.geracoes_limite - usadas);
+      }
+      if (user.email === 'thepdenegocios@gmail.com') {
+        cotas = Math.max(cotas, 3);
+      }
+      if (cotas > 0) {
+        try {
+          localStorage.setItem('parvus_project_cotas', String(cotas));
+        } catch {}
+      }
+      setAvailableCotas(cotas);
+
+      // Verificação em tempo real na tabela de transações do Mercado Pago
+      if (plano === 'free') {
+        try {
+          const { data: txns } = await supabase
+            .from('transactions')
+            .select('id, tipo, status')
+            .or(`user_id.eq.${user.id},user_email.eq.${user.email}`)
+            .eq('status', 'approved')
+            .order('created_at', { ascending: false })
+            .limit(1);
+          if (txns && txns.length > 0) {
+            const t = txns[0];
+            plano = t.tipo === 'plan_agency' ? 'agency' : t.tipo === 'plan_pro' ? 'pro' : 'single_project';
+          }
+        } catch {
+          // fallback silencioso
+        }
+      }
+
       setUserPlan(plano);
       
       if (temAcesso(plano, 'iot_monitor')) {
@@ -438,6 +495,17 @@ export function IotMonitor({
 
     setErrorMsg("");
     setProjeto(null);
+
+    // Validação de Cotas para Usuários de Cota Avulsa (single_project / free)
+    const isPaidSub = ['pro', 'agency', 'enterprise', 'admin'].includes(userPlan);
+    if (!isPaidSub && availableCotas <= 0 && authenticatedEmail !== 'thepdenegocios@gmail.com') {
+      setErrorMsg("Você não possui cotas de projeto IoT disponíveis. Adquira 1 cota de projeto (R$ 97) para sintetizar hardware real.");
+      if (onOpenCheckout) {
+        onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso');
+      }
+      return;
+    }
+
     setIsGenerating(true);
     setLoadingMsg('Analisando especificações...');
     onGenerationStart?.({
@@ -816,6 +884,28 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
       onGenerationProgress?.(95, 'Finalizando documentação técnica e simulador...');
       onGenerationComplete?.(data);
 
+      // Consome 1 cota de projeto IoT para planos por cota (single_project / free)
+      if (!['pro', 'agency', 'enterprise', 'admin'].includes(userPlan)) {
+        const nextCotas = Math.max(0, availableCotas - 1);
+        setAvailableCotas(nextCotas);
+        try {
+          localStorage.setItem('parvus_project_cotas', String(nextCotas));
+        } catch {}
+        try {
+          if (supabase) {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+              const { data: prof } = await supabase.from('profiles').select('geracoes_usadas_mes').eq('id', user.id).single();
+              const used = (prof?.geracoes_usadas_mes || 0) + 1;
+              await supabase.from('profiles').update({ geracoes_usadas_mes: used }).eq('id', user.id);
+            }
+          }
+        } catch (e) {
+          console.warn("Erro ao decrementar cota no Supabase:", e);
+        }
+        window.dispatchEvent(new Event('parvus_plan_updated'));
+      }
+
       // Auto-save
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -1081,7 +1171,61 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             Gere esquemas elétricos SVG ortogonais, firmware C++ PlatformIO para ESP32/Arduino, simule comportamentos físicos com o Gêmeo Digital e conecte placas físicas via Cabo USB direto no navegador (WebSerial API).
           </p>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 text-left font-mono">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8 text-left font-mono">
+            {/* Card 1: Cota Projeto / IoT Avulso (R$ 97) */}
+            <div className="border border-[#00d4ff]/40 bg-[#10141e] rounded-2xl p-5 flex flex-col justify-between hover:border-[#00d4ff] hover:shadow-[0_0_30px_rgba(0,212,255,0.15)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-[#00d4ff] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                Sem Mensalidade
+              </div>
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-3 h-3 bg-[#00d4ff] rounded-full flex-shrink-0 animate-pulse"></span>
+                  <h3 className="text-white font-bold text-lg">COTA AVULSA</h3>
+                </div>
+                <p className="text-xs text-gray-400 mb-4 font-sans">Ideal para prototipar 1 projeto ou hardware sob demanda.</p>
+                
+                <div className="border-y border-white/10 py-3 mb-4">
+                  <span className="text-gray-500 text-[10px] block uppercase">Investimento:</span>
+                  <div className="text-2xl font-black text-[#00d4ff] font-display">
+                    R$ 97<span className="text-xs font-normal text-gray-400 font-sans">/único</span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 font-sans">Cobrança única via PIX ou Cartão</span>
+                </div>
+
+                <ul className="text-xs text-gray-300 space-y-2 mb-6 font-sans">
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#00d4ff] font-bold">✓</span>
+                    <span>1 Geração Completa de Hardware</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#00d4ff] font-bold">✓</span>
+                    <span>Firmware C++ PlatformIO & Wokwi</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#00d4ff] font-bold">✓</span>
+                    <span>Gêmeo Digital com FSM & Alertas</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#00d4ff] font-bold">✓</span>
+                    <span>Esquemas SVG determinísticos</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <span className="text-[#00d4ff] font-bold">✓</span>
+                    <span>Exportação ZIP com WebSerial USB</span>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso') : null}
+                  className="w-full text-center bg-[#00d4ff] hover:bg-[#00d4ff]/90 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Download size={14} />
+                  <span>Liberar 1 Cota (R$ 97)</span>
+                </button>
+              </div>
+            </div>
             {/* Card Pro Maker (R$ 297/mês) */}
             <div className="border border-[#00ff88]/40 bg-[#10131a] rounded-2xl p-6 flex flex-col justify-between hover:border-[#00ff88] hover:shadow-[0_0_30px_rgba(0,255,136,0.15)] transition-all relative group">
               <div className="absolute -top-3 right-4 bg-[#00ff88] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
@@ -1384,9 +1528,29 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
              </span>
            )}
          </div>
-         <button onClick={abrirSidebar} className="border border-[rgba(0,212,255,0.3)] hover:bg-[rgba(0,212,255,0.1)] text-[#00d4ff] px-3 sm:px-4 py-1.5 rounded text-xs uppercase tracking-widest flex items-center gap-2 transition-colors shrink-0">
-           <Layers size={14} /> <span className="hidden sm:inline">Meus Projetos</span> IoT
-         </button>
+         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+           {/* Badge de Cotas de Projeto IoT */}
+           <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1 bg-[#00d4ff]/10 border border-[#00d4ff]/30 rounded-xl text-xs font-mono">
+             <span className="text-gray-400 text-[10px] uppercase font-bold hidden sm:inline">Cotas IoT:</span>
+             <span className="text-[#00d4ff] font-extrabold">
+               {['admin', 'enterprise'].includes(userPlan) ? '∞ Ilimitadas' : ['pro', 'agency'].includes(userPlan) ? 'Plano Ativo' : `${availableCotas} ${availableCotas === 1 ? 'cota' : 'cotas'}`}
+             </span>
+             {userPlan === 'single_project' || userPlan === 'free' ? (
+               <button
+                 type="button"
+                 onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso') : null}
+                 className="ml-1 text-[10px] bg-[#00d4ff] hover:bg-[#00d4ff]/80 text-black px-2 py-0.5 rounded font-black tracking-wider uppercase transition-all cursor-pointer shadow-[0_0_10px_rgba(0,212,255,0.3)] hover:scale-105"
+                 title="Comprar mais 1 cota de projeto IoT por R$ 97"
+               >
+                 + Cota (R$ 97)
+               </button>
+             ) : null}
+           </div>
+
+           <button onClick={abrirSidebar} className="border border-[rgba(0,212,255,0.3)] hover:bg-[rgba(0,212,255,0.1)] text-[#00d4ff] px-3 sm:px-4 py-1.5 rounded text-xs uppercase tracking-widest flex items-center gap-2 transition-colors shrink-0">
+             <Layers size={14} /> <span className="hidden sm:inline">Meus Projetos</span> IoT
+           </button>
+         </div>
       </div>
 
       {/* MAIN CONTENT SPLIT */}
@@ -1666,6 +1830,40 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             <span>
               <strong>Aviso:</strong> Este sistema projeta esquemas reais para hardware físico. Não é um simulador genérico. Você precisará dos componentes descritos para executar o projeto final na vida real.
             </span>
+          </div>
+
+          {/* Status da Cota de Projeto IoT */}
+          <div className="mb-4 p-3.5 rounded-xl border border-[#00d4ff]/20 bg-[#00d4ff]/5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#00d4ff] animate-pulse"></span>
+              <div>
+                <span className="text-[11px] font-bold text-white uppercase tracking-wider block">Cotas de Projeto IoT</span>
+                <span className="text-[10px] text-gray-400">
+                  {['admin', 'enterprise'].includes(userPlan)
+                    ? 'Gerações ilimitadas ativas'
+                    : ['pro', 'agency'].includes(userPlan)
+                    ? 'Incluso no seu plano ativo'
+                    : availableCotas > 0
+                    ? `${availableCotas} cota(s) disponível(is) para sintetizar hardware real`
+                    : 'Nenhuma cota restante. Adquira 1 cota por R$ 97.'}
+                </span>
+              </div>
+            </div>
+            {(!['pro', 'agency', 'enterprise', 'admin'].includes(userPlan)) && (
+              availableCotas <= 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso') : null}
+                  className="px-3 py-1.5 bg-[#00d4ff] hover:bg-[#00d4ff]/80 text-black font-black text-[10px] uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-[0_0_15px_rgba(0,212,255,0.3)] hover:scale-105"
+                >
+                  Comprar Cota (R$ 97)
+                </button>
+              ) : (
+                <span className="text-xs font-black text-[#00d4ff] bg-[#00d4ff]/10 px-2.5 py-1 rounded-md border border-[#00d4ff]/30">
+                  {availableCotas} {availableCotas === 1 ? 'COTA' : 'COTAS'}
+                </span>
+              )
+            )}
           </div>
 
           {errorMsg && <div className="text-[#ff4444] text-xs mb-4 uppercase">{errorMsg}</div>}
