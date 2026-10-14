@@ -314,12 +314,6 @@ export default function App() {
     projectId?: string,
     projectTitle?: string
   ) => {
-    if (!session?.user) {
-      setPendingCheckoutConfig({ type, projectId, projectTitle });
-      setShowLoginModal(true);
-      showToast('Crie sua conta ou faça login para vincular seu plano.', 'info');
-      return;
-    }
     setPixCheckoutConfig({
       isOpen: true,
       type,
@@ -631,36 +625,74 @@ export default function App() {
 
   // Check auth session
   useEffect(() => {
+    const syncLocalSession = () => {
+      const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+      if (localUserRaw) {
+        try {
+          const u = JSON.parse(localUserRaw);
+          if (u && u.email) {
+            setSession({
+              user: {
+                id: u.id || 'usr_local',
+                email: u.email,
+                user_metadata: { nome: u.name || u.nome || u.email.split('@')[0] }
+              }
+            });
+            const localPlan = localStorage.getItem('parvus_user_plan') || u.plano;
+            if (localPlan === 'admin') setIsAdmin(true);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+
     if (!supabase) {
       // Offline fallback
+      syncLocalSession();
       setCheckingAuth(false);
       setHistory(JSON.parse(localStorage.getItem('parvus_history') || '[]'));
-      return;
+
+      const handleAuthChange = () => {
+        syncLocalSession();
+      };
+      window.addEventListener('parvus_auth_change', handleAuthChange);
+      return () => window.removeEventListener('parvus_auth_change', handleAuthChange);
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setCheckingAuth(false);
       if (session) {
+        setSession(session);
         fetchProjects();
         checkAdmin(session.user.id);
       } else {
+        syncLocalSession();
         setHistory(JSON.parse(localStorage.getItem('parvus_history') || '[]'));
       }
+      setCheckingAuth(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
       if (session) {
+        setSession(session);
         fetchProjects();
         checkAdmin(session.user.id);
       } else {
+        syncLocalSession();
         setIsAdmin(false);
         setHistory(JSON.parse(localStorage.getItem('parvus_history') || '[]'));
       }
     });
 
-    return () => subscription.unsubscribe();
+    const handleAuthChange = () => {
+      syncLocalSession();
+    };
+    window.addEventListener('parvus_auth_change', handleAuthChange);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('parvus_auth_change', handleAuthChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -4810,7 +4842,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       />
 
       {/* LOGIN / SIGNUP MODAL */}
-      {showLoginModal && !session && supabase && (
+      {showLoginModal && !session && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
           <div className="relative w-full max-w-md bg-[#0f1118] border border-white/15 rounded-3xl p-6 shadow-2xl">
             <button 

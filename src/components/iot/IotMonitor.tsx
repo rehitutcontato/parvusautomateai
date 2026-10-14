@@ -196,6 +196,11 @@ export function IotMonitor({
 
   useEffect(() => {
     checkAccess();
+    const handleAuthChange = () => {
+      checkAccess();
+    };
+    window.addEventListener('parvus_auth_change', handleAuthChange);
+    return () => window.removeEventListener('parvus_auth_change', handleAuthChange);
   }, [userSession]);
 
   useEffect(() => {
@@ -255,9 +260,74 @@ export function IotMonitor({
   const checkAccess = async () => {
     try {
       setCheckingAccess(true);
-      if (!supabase) throw new Error("Supabase não configurado");
+      if (!supabase) {
+        // Fallback para modo local / offline
+        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+        const localPlan = localStorage.getItem('parvus_user_plan') || 'free';
+        let email = '';
+        let plano = localPlan.toLowerCase();
+
+        if (localUserRaw) {
+          try {
+            const u = JSON.parse(localUserRaw);
+            email = u.email || '';
+            if (u.plano) plano = u.plano.toLowerCase();
+          } catch {
+            // ignore
+          }
+        } else if (userSession?.user?.email) {
+          email = userSession.user.email;
+        }
+
+        setAuthenticatedEmail(email);
+        setUserPlan(plano);
+
+        if (temAcesso(plano, 'iot_monitor')) {
+          setHasAccess(true);
+          let accepted = false;
+          try {
+            accepted = localStorage.getItem('parvus_iot_termo') === 'aceito' || sessionStorage.getItem('parvus_iot_termo') === 'aceito';
+          } catch {
+            accepted = false;
+          }
+          if (accepted) {
+            setTermsAccepted(true);
+            setShowTerms(false);
+          } else {
+            setShowTerms(true);
+          }
+        } else {
+          setHasAccess(false);
+        }
+        return;
+      }
+
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
+        // Se supabase não tiver usuário, ainda checa fallback local
+        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+        const localPlan = localStorage.getItem('parvus_user_plan') || 'free';
+        if (localUserRaw || localPlan !== 'free') {
+          let email = '';
+          let plano = localPlan.toLowerCase();
+          if (localUserRaw) {
+            try {
+              const u = JSON.parse(localUserRaw);
+              email = u.email || '';
+              if (u.plano) plano = u.plano.toLowerCase();
+            } catch {
+              // ignore
+            }
+          }
+          setAuthenticatedEmail(email);
+          setUserPlan(plano);
+          if (temAcesso(plano, 'iot_monitor')) {
+            setHasAccess(true);
+            setTermsAccepted(true);
+            setShowTerms(false);
+            return;
+          }
+        }
         setAuthenticatedEmail('');
         setHasAccess(false);
         return;

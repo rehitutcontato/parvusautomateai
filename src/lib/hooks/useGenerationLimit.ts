@@ -24,6 +24,21 @@ export function useGenerationLimit() {
   const refreshLimit = async () => {
     setStatus(prev => ({ ...prev, loading: true }));
     if (!supabase) {
+      const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+      if (['pro', 'agency', 'enterprise', 'admin'].includes(localPlan)) {
+        const limit = localPlan === 'pro' ? 50 : 200;
+        const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
+        setStatus({
+          allowed: used < limit,
+          usedThisMonth: used,
+          limit,
+          plan: localPlan,
+          remainingGenerations: Math.max(0, limit - used),
+          loading: false,
+        });
+        return;
+      }
+
       const guestCount = parseInt(localStorage.getItem('parvus_free_generations_done') || '0', 10);
       const allowed = guestCount < 1;
       setStatus({
@@ -40,6 +55,21 @@ export function useGenerationLimit() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
+        const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+        if (['pro', 'agency', 'enterprise', 'admin'].includes(localPlan)) {
+          const limit = localPlan === 'pro' ? 50 : 200;
+          const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
+          setStatus({
+            allowed: used < limit,
+            usedThisMonth: used,
+            limit,
+            plan: localPlan,
+            remainingGenerations: Math.max(0, limit - used),
+            loading: false,
+          });
+          return;
+        }
+
         const guestCount = parseInt(localStorage.getItem('parvus_free_generations_done') || '0', 10);
         const allowed = guestCount < 1;
         setStatus({
@@ -71,6 +101,11 @@ export function useGenerationLimit() {
 
   useEffect(() => {
     refreshLimit();
+    const handleAuthChange = () => {
+      refreshLimit();
+    };
+    window.addEventListener('parvus_auth_change', handleAuthChange);
+    return () => window.removeEventListener('parvus_auth_change', handleAuthChange);
   }, []);
 
   return { ...status, refreshLimit };

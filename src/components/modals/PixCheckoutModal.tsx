@@ -108,6 +108,27 @@ export function PixCheckoutModal({
             return;
           }
         }
+
+        // Fallback local: verifica se o usuário já possui login/cadastro salvo localmente
+        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+        if (localUserRaw) {
+          try {
+            const localUser = JSON.parse(localUserRaw);
+            if (localUser && localUser.email && isMounted) {
+              const u = {
+                id: localUser.id || 'usr_' + Math.random().toString(36).substring(2, 9),
+                email: localUser.email,
+                name: localUser.name || localUser.nome || localUser.email.split('@')[0]
+              };
+              setCurrentUser(u);
+              initCheckout(u.id, u.email, u.name);
+              return;
+            }
+          } catch {
+            // ignore
+          }
+        }
+
         if (isMounted) {
           setCurrentUser(null);
           setLoading(false);
@@ -180,7 +201,72 @@ export function PixCheckoutModal({
     setAuthError(null);
 
     try {
-      if (!supabase) throw new Error('Serviço de autenticação temporariamente indisponível.');
+      if (!supabase) {
+        // Fallback local resiliente sem depender de conexão externa do Supabase
+        const registeredUsersKey = 'parvus_registered_users';
+        let registeredUsers: any[] = [];
+        try {
+          const raw = localStorage.getItem(registeredUsersKey);
+          if (raw) registeredUsers = JSON.parse(raw);
+        } catch {
+          registeredUsers = [];
+        }
+
+        if (authMode === 'login') {
+          const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === authEmail.toLowerCase());
+          if (existing && existing.password && existing.password !== authPassword) {
+            throw new Error('Senha incorreta para este usuário.');
+          }
+          const userObj = {
+            id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
+            email: authEmail,
+            name: existing?.name || authEmail.split('@')[0],
+            created_at: existing?.created_at || new Date().toISOString()
+          };
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
+          setCurrentUser(userObj);
+          if (onSessionUpdate) {
+            onSessionUpdate({
+              user: {
+                id: userObj.id,
+                email: userObj.email,
+                user_metadata: { nome: userObj.name }
+              }
+            } as any);
+          }
+          window.dispatchEvent(new Event('parvus_auth_change'));
+          initCheckout(userObj.id, userObj.email, userObj.name);
+          return;
+        } else {
+          // Registro de nova conta local
+          const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === authEmail.toLowerCase());
+          const userObj = {
+            id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
+            email: authEmail,
+            name: authName,
+            password: authPassword,
+            created_at: new Date().toISOString()
+          };
+          if (!existing) {
+            registeredUsers.push(userObj);
+            localStorage.setItem(registeredUsersKey, JSON.stringify(registeredUsers));
+          }
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
+          setCurrentUser(userObj);
+          if (onSessionUpdate) {
+            onSessionUpdate({
+              user: {
+                id: userObj.id,
+                email: userObj.email,
+                user_metadata: { nome: userObj.name }
+              }
+            } as any);
+          }
+          window.dispatchEvent(new Event('parvus_auth_change'));
+          initCheckout(userObj.id, userObj.email, userObj.name);
+          return;
+        }
+      }
 
       if (authMode === 'login') {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -454,6 +540,36 @@ export function PixCheckoutModal({
   };
 
   const handleSuccessfulPayment = () => {
+    // Atualiza permissões e planos localmente
+    if (type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise') {
+      const planName = type === 'plan_agency' ? 'agency' : type === 'plan_enterprise' ? 'enterprise' : 'pro';
+      localStorage.setItem('parvus_user_plan', planName);
+
+      const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+      if (localUserRaw) {
+        try {
+          const u = JSON.parse(localUserRaw);
+          u.plano = planName;
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
+        } catch {
+          // ignore
+        }
+      }
+      window.dispatchEvent(new Event('parvus_auth_change'));
+    } else if (type === 'single_project_unlock' && projectId) {
+      try {
+        const saved = localStorage.getItem('parvus_unlocked_projects');
+        const ids: string[] = saved ? JSON.parse(saved) : [];
+        if (!ids.includes(String(projectId))) {
+          ids.push(String(projectId));
+          localStorage.setItem('parvus_unlocked_projects', JSON.stringify(ids));
+        }
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(new Event('parvus_auth_change'));
+    }
+
     if (onSuccess) {
       onSuccess({ type, projectId, userId: currentUser?.id });
     }

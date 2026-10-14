@@ -21,7 +21,62 @@ export function Auth({ onSession }: AuthProps) {
 
     try {
       if (!supabase) {
-         throw new Error('Supabase não configurado. Verifique as variáveis de ambiente.');
+        // Modo fallback local quando Supabase não estiver configurado
+        const registeredUsersKey = 'parvus_registered_users';
+        let registeredUsers: any[] = [];
+        try {
+          const raw = localStorage.getItem(registeredUsersKey);
+          if (raw) registeredUsers = JSON.parse(raw);
+        } catch {
+          registeredUsers = [];
+        }
+
+        if (isLogin) {
+          const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
+          if (existing && existing.password && existing.password !== password) {
+            throw new Error('Senha incorreta para este usuário.');
+          }
+          const userObj = {
+            id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
+            email,
+            name: existing?.name || email.split('@')[0],
+            created_at: existing?.created_at || new Date().toISOString()
+          };
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
+          window.dispatchEvent(new Event('parvus_auth_change'));
+          onSession({
+            user: {
+              id: userObj.id,
+              email: userObj.email,
+              user_metadata: { nome: userObj.name }
+            }
+          });
+          return;
+        } else {
+          // Cadastro local
+          const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
+          const userObj = {
+            id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
+            email,
+            name: name || email.split('@')[0],
+            password,
+            created_at: new Date().toISOString()
+          };
+          if (!existing) {
+            registeredUsers.push(userObj);
+            localStorage.setItem(registeredUsersKey, JSON.stringify(registeredUsers));
+          }
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
+          window.dispatchEvent(new Event('parvus_auth_change'));
+          onSession({
+            user: {
+              id: userObj.id,
+              email: userObj.email,
+              user_metadata: { nome: userObj.name }
+            }
+          });
+          return;
+        }
       }
 
       if (isLogin) {
