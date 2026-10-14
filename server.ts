@@ -438,10 +438,12 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
     console.log(`[REQ ${reqId}] Telemetria ingerida de ${deviceId}:`, JSON.stringify(packet).substring(0, 120));
 
     // Persistência no Supabase se configurado
-    if (process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY)) {
+    const sbUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    if (sbUrl && sbKey) {
       try {
         const { createClient } = await import('@supabase/supabase-js');
-        const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY!);
+        const sb = createClient(sbUrl, sbKey);
         await sb.from('iot_devices').update({
           dados_atuais: packet,
           ultimo_ping: new Date().toISOString(),
@@ -472,10 +474,12 @@ app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res)
   }
 
   // Fallback para Supabase se o buffer em memória estiver vazio
-  if (history.length === 0 && process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY)) {
+  const sbGetUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const sbGetKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (history.length === 0 && sbGetUrl && sbGetKey) {
     try {
       const { createClient } = await import('@supabase/supabase-js');
-      const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY!);
+      const sb = createClient(sbGetUrl, sbGetKey);
       const { data } = await sb.from('iot_devices')
         .select('dados_atuais, ultimo_ping, nome, hardware')
         .order('updated_at', { ascending: false })
