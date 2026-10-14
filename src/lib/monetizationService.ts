@@ -380,40 +380,6 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
   const node = projectData.full_source_payload?.nodeGerado || projectData.nodeGerado || {};
   const html = projectData.full_source_payload?.htmlGerado || projectData.htmlGerado || '<!DOCTYPE html><html><body><h1>Parvus App</h1></body></html>';
 
-  // 1. Frontend SPA
-  zip.file('index.html', html);
-  const src = zip.folder('src');
-  if (src) src.file('index.html', html);
-
-  // 2. Backend Node.js
-  const serverJs = sanitizeAndRepairServerJs(node.server_js || '', { projectName: rawTitle });
-  const packageJson = sanitizeAndRepairPackageJson(node.package_json, serverJs, safeName);
-  zip.file('server.js', serverJs);
-  zip.file('package.json', packageJson);
-
-  // 3. Launchers 1-clique e Scripts de Inicialização
-  const launchers = generate1ClickLaunchers(rawTitle);
-  zip.file('start.bat', launchers.startBat || launchers.batLauncher);
-  zip.file('start.sh', launchers.startSh || launchers.shLauncher);
-  zip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
-  zip.file('iniciar.sh', launchers.shLauncher);
-  zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', launchers.desktopShortcutBat);
-  zip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
-  zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
-  zip.file('data/database.json', launchers.initialDatabaseJson);
-  zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus Automate Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
-  zip.file('schema.sql', node.schema_sql || `-- Schema SQL gerado para ${rawTitle}\nCREATE TABLE IF NOT EXISTS records (id SERIAL PRIMARY KEY, payload JSONB, created_at TIMESTAMPTZ DEFAULT now());\n`);
-  zip.file('.env', 'PORT=3000\nNODE_ENV=development\n');
-  zip.file('.env.example', 'PORT=3000\nNODE_ENV=production\n');
-
-  // 4. Docker & Mosquitto
-  const docker = generateDockerFiles({ projectName: safeName, port: 3000, includeMqtt: true });
-  zip.file('Dockerfile', docker.dockerfile);
-  zip.file('docker-compose.yml', docker.dockerCompose);
-  zip.file('.dockerignore', docker.dockerignore);
-  zip.file('README_DOCKER.md', docker.readmeDeploy);
-
-  // 5. Firmware IoT C++ & Pacote de Bancada Físico Completo
   const isIot = projectData.tipo === 'iot' || 
                 Boolean(node.codigo_placa) || 
                 Boolean(projectData.full_source_payload?.placa) || 
@@ -421,6 +387,7 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
                 Boolean(projectData.full_source_payload?.componentes);
 
   if (isIot) {
+    // 1. Pacote Canônico de Hardware & IoT Industrial (Zero Duplicação)
     const iotSource = projectData.full_source_payload || projectData;
     injectIotPackageToZip(zip, {
       ...iotSource,
@@ -430,12 +397,48 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
         codigo_completo: node.codigo_placa || iotSource.codigo?.codigo_completo || ''
       }
     });
-  } else if (node.codigo_placa) {
-    const fwFolder = zip.folder('firmware');
-    if (fwFolder) {
-      fwFolder.file('main.cpp', node.codigo_placa);
-      const cat = detectDeviceCategory(projectData);
-      fwFolder.file('platformio.ini', generatePlatformioIni('ESP32 WROOM-32', cat));
+  } else {
+    // 2. Aplicação Web / Software Full-Stack Convencional
+    // Frontend SPA
+    zip.file('index.html', html);
+    const src = zip.folder('src');
+    if (src) src.file('index.html', html);
+
+    // Backend Node.js
+    const serverJs = sanitizeAndRepairServerJs(node.server_js || '', { projectName: rawTitle });
+    const packageJson = sanitizeAndRepairPackageJson(node.package_json, serverJs, safeName);
+    zip.file('server.js', serverJs);
+    zip.file('package.json', packageJson);
+
+    // Launchers 1-clique e Scripts de Inicialização
+    const launchers = generate1ClickLaunchers(rawTitle);
+    zip.file('start.bat', launchers.startBat || launchers.batLauncher);
+    zip.file('start.sh', launchers.startSh || launchers.shLauncher);
+    zip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
+    zip.file('iniciar.sh', launchers.shLauncher);
+    zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', launchers.desktopShortcutBat);
+    zip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
+    zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
+    zip.file('data/database.json', launchers.initialDatabaseJson);
+    zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus Automate Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
+    zip.file('schema.sql', node.schema_sql || `-- Schema SQL gerado para ${rawTitle}\nCREATE TABLE IF NOT EXISTS records (id SERIAL PRIMARY KEY, payload JSONB, created_at TIMESTAMPTZ DEFAULT now());\n`);
+    zip.file('.env', 'PORT=3000\nNODE_ENV=development\n');
+    zip.file('.env.example', 'PORT=3000\nNODE_ENV=production\n');
+
+    // Docker & Mosquitto
+    const docker = generateDockerFiles({ projectName: safeName, port: 3000, includeMqtt: false });
+    zip.file('Dockerfile', docker.dockerfile);
+    zip.file('docker-compose.yml', docker.dockerCompose);
+    zip.file('.dockerignore', docker.dockerignore);
+    zip.file('README_DOCKER.md', docker.readmeDeploy);
+
+    if (node.codigo_placa) {
+      const fwFolder = zip.folder('firmware');
+      if (fwFolder) {
+        fwFolder.file('main.cpp', node.codigo_placa);
+        const cat = detectDeviceCategory(projectData);
+        fwFolder.file('platformio.ini', generatePlatformioIni('ESP32 WROOM-32', cat));
+      }
     }
   }
 

@@ -39,14 +39,11 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
     if (srcFolder) {
       srcFolder.file('main.cpp', rawCode);
     }
-    firmwareFolder.file('main.cpp', rawCode);
     const includeFolder = firmwareFolder.folder('include');
     if (includeFolder) {
       includeFolder.file('config.h', generateHardwareConfigH(project));
     }
     firmwareFolder.file('platformio.ini', generatePlatformioIni(placa, category));
-    firmwareFolder.file('firmware.ino', rawCode);
-    firmwareFolder.file('sketch.ino', rawCode);
     if (project.codigo?.instrucoes_upload) {
       firmwareFolder.file('INSTRUCOES_UPLOAD.md', project.codigo.instrucoes_upload);
     }
@@ -58,7 +55,6 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
     const svgContent = renderCyberSchematicSvg(project);
     if (svgContent) {
       hardwareFolder.file('esquema.svg', svgContent);
-      zip.file('esquema.svg', svgContent); // Atalho na raiz também
     }
     hardwareFolder.file('tabela_pinagem.csv', generatePinoutCsv(project));
 
@@ -68,14 +64,6 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
       hardwareFolder.file('wokwi.toml', wokwiBundle.wokwiToml);
       if (wokwiBundle.librariesTxt) {
         hardwareFolder.file('libraries.txt', wokwiBundle.librariesTxt);
-      }
-      // Também mantém na pasta firmware para compatibilidade imediata com extensões Wokwi do VS Code
-      if (firmwareFolder) {
-        firmwareFolder.file('diagram.json', wokwiBundle.diagramJson);
-        firmwareFolder.file('wokwi.toml', wokwiBundle.wokwiToml);
-        if (wokwiBundle.librariesTxt) {
-          firmwareFolder.file('libraries.txt', wokwiBundle.librariesTxt);
-        }
       }
     } catch (e) {
       console.warn('Wokwi diagram bundle generation warning:', e);
@@ -150,23 +138,14 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   if (dashboardFolder) {
     dashboardFolder.file('index.html', dashboardHtml);
   }
-  zip.file('dashboard.html', dashboardHtml); // Atalho na raiz para acesso imediato
 
-  // 5. DOCUMENTAÇÃO DE CAMPO & GUIA DE MONTAGEM
+  // 5. DOCUMENTAÇÃO DE CAMPO & GUIA DE MONTAGEM (Árvore Canônica na Raiz)
   const fieldManual = generateFieldManualMd(project);
-  zip.file('GUIA_MONTAGEM_REAL.md', fieldManual);
   zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md', fieldManual);
-  if (hardwareFolder) {
-    hardwareFolder.file('GUIA_MONTAGEM_REAL.md', fieldManual);
-    hardwareFolder.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md', fieldManual);
-  }
 
   // 5.5 MANUAL INTERATIVO OFFLINE (HTML com Blueprint SVG e Tabela Filtrável)
   const interactiveManualHtml = generateInteractiveManualHtml(project);
   zip.file('MANUAL_INTERATIVO.html', interactiveManualHtml);
-  if (hardwareFolder) {
-    hardwareFolder.file('MANUAL_INTERATIVO.html', interactiveManualHtml);
-  }
 
   // 6. LAUNCHERS 1-CLIQUE NA RAIZ DO PROJETO
   zip.file('INICIAR_COMPANION.bat', companionBat);
@@ -186,7 +165,7 @@ Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compil
 ## ⚡ COMO COMEÇAR EM 1 CLIQUE
 
 ### 1. Dashboard WebSerial Direto no Navegador (Sem Instalação!):
-- Dê dois cliques em **\`dashboard.html\`** ou abra **\`dashboard_web/index.html\`** no Chrome/Edge.
+- Abra **\`dashboard_web/index.html\`** no Chrome ou Edge.
 - Conecte sua placa (**${placa}**) via cabo USB e clique em **"Conectar USB"** a 115200 baud!
 - Ou clique em **"Modo Loopback"** para testar sem nenhuma placa conectada.
 
@@ -205,22 +184,20 @@ Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compil
 
 ---
 
-## 📁 ESTRUTURA DO PACOTE
-- \`dashboard_web/\`: Interface gráfica HTML/JS standalone com WebSerial API 115200 baud.
+## 📁 ESTRUTURA CANÔNICA DO PACOTE
+- \`dashboard_web/index.html\`: Interface gráfica HTML/JS standalone com WebSerial API 115200 baud.
 - \`MANUAL_INTERATIVO.html\`: Manual gráfico com blueprint eletrônico SVG e busca de pinos.
 - \`MANUAL_DE_ENGENHARIA_E_MONTAGEM.md\`: Manual técnico completo em Markdown.
 - \`firmware/\`: Código C++ profissional com timers \`millis()\`, FSM, watchdog e dual-link.
-  - \`src/main.cpp\`: Código principal.
+  - \`src/main.cpp\`: Código principal de produção.
   - \`include/config.h\`: Arquivo de credenciais e constantes editável.
   - \`platformio.ini\`: Configuração de 1-clique para VS Code / PlatformIO.
-  - \`firmware.ino\`: Código pronto para Arduino IDE.
 - \`hardware/\`:
-  - \`esquema.svg\`: Diagrama esquemático em estilo blueprint.
+  - \`esquema.svg\`: Diagrama esquemático em estilo blueprint ortogonal.
   - \`tabela_pinagem.csv\`: Planilha de pinos, tensões e cuidados elétricos.
   - \`diagram.json\` e \`wokwi.toml\`: Simulação no Wokwi Simulator.
 - \`server/\`: Backend próprio em Node.js com ingestão de telemetria e \`docker-compose.yml\` com Eclipse Mosquitto MQTT.
 - \`companion_bridge/\`: Scripts Python e Node.js para conectar a placa via porta USB serial.
-- \`GUIA_MONTAGEM_REAL.md\`: Manual de campo de montagem passo a passo.
 `);
 }
 

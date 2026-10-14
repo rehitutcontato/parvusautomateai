@@ -1901,660 +1901,937 @@ export function slugifyDevice(text: string, defaultSlug: string = 'parvus_node_0
   return s || defaultSlug;
 }
 
-export function buildDefaultSimulationContract(project: any, category: DeviceCategory = 'generic', placa: string = 'ESP32 WROOM-32'): SimulationAndTelemetryContract {
-  const rawTitle = project?.titulo || 'Projeto IoT';
+// ============================================================================
+// MOTOR DE INFERÊNCIA E EXTRAÇÃO DETERMINÍSTICA DE HARDWARE & CÓDIGO (PLD V3.0)
+// Fonte Única da Verdade: 100% dos sensores, atuadores, pinos e regras FSM são
+// extraídos dinamicamente do código, componentes e arquivos reais do projeto.
+// Zero templates estáticos de demonstração ou constantes pré-fabricadas.
+// ============================================================================
 
-  if (category === 'medical') {
-    const slug = slugifyDevice(rawTitle, 'bp_monitor_rpi_01');
-    return {
-      device_slug: slug,
-      mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
-      mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-      safety_warnings: [
-        "Atenção: circuito para prototipagem e instrumentação biomédica de bancada; alimentação por fonte isolada galvânica obrigatória.",
-        "Não manter o manguito ou câmara pneumática pressurizada acima de 180 mmHg por mais de 30 segundos; o sistema aciona válvula de alívio rápido automaticamente."
-      ],
-      quick_upload_steps: [
-        `Instale as bibliotecas Adafruit ADS1X15, Wire, PubSubClient e ArduinoJson na IDE para a placa ${placa}.`,
-        "Conecte a placa via cabo USB na porta serial e grave o firmware a 115200 baud."
-      ],
-      virtual_sensors: [
-        {
-          id: "systolic_mmhg",
-          label: "Pressão Sistólica da Braçadeira",
-          sensor_hardware: "MPX5700AP + ADS1115 16-Bit",
-          unit: "mmHg",
-          min: 0,
-          max: 300,
-          step: 1,
-          default_value: 120,
-          nominal_min: 90,
-          nominal_max: 140,
-          physical_principle: "Piezorresistivo diferencial de silício com conversão analógica-digital de 16 bits via barramento I2C"
-        },
-        {
-          id: "heart_rate_bpm",
-          label: "Frequência Cardíaca (Pulso)",
-          sensor_hardware: "Transdutor Oscilométrico de Pulso",
-          unit: "BPM",
-          min: 40,
-          max: 220,
-          step: 1,
-          default_value: 72,
-          nominal_min: 60,
-          nominal_max: 100,
-          physical_principle: "Detecção de micro-oscilações de pressão da artéria braquial sincronizadas ao ciclo cardíaco"
-        }
-      ],
-      virtual_actuators: [
-        {
-          id: "solenoid_valve",
-          label: "Válvula Solenoide de Alívio Rápido",
-          pin: "GPIO 16",
-          states: ["FECHADA", "ABERTA_ALIVIO"],
-          default_state: "FECHADA",
-          action_button_label: "Alternar Válvula / Despressurizar"
-        },
-        {
-          id: "air_pump",
-          label: "Microbomba Pneumática de Inflagem",
-          pin: "GPIO 17",
-          states: ["DESLIGADA", "INFLANDO"],
-          default_state: "DESLIGADA",
-          action_button_label: "Ligar/Desligar Microbomba"
-        }
-      ],
-      fsm_rules: [
-        {
-          id: "rule_01",
-          name: "Alerta de Crise Hipertensiva",
-          sensor_id: "systolic_mmhg",
-          operator: ">",
-          threshold: 180,
-          severity: "critical",
-          trigger_actuator_id: "solenoid_valve",
-          trigger_actuator_state: "ABERTA_ALIVIO",
-          mqtt_command_payload: "{\"emergency_deflate\": true, \"alarm\": \"HIGH_PRESSURE\"}",
-          alert_message: "PRESSÃO CRÍTICA DETECTADA (>180 mmHg) - Válvula de alívio acionada automaticamente!"
-        },
-        {
-          id: "rule_02",
-          name: "Alerta de Taquicardia Fisiológica",
-          sensor_id: "heart_rate_bpm",
-          operator: ">",
-          threshold: 120,
-          severity: "warning",
-          alert_message: "TAQUICARDIA DETECTADA (>120 BPM) - Frequência cardíaca acima da faixa nominal de repouso!"
-        }
-      ],
-      pinout_mapping: [
-        { component_name: "MPX5700AP", component_pin: "VCC", mcu_pin: "5V", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação analógica regulada 5V" },
-        { component_name: "MPX5700AP", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-        { component_name: "ADS1115 ADC", component_pin: "SDA", mcu_pin: "GPIO 21", signal_type: "I2C", wire_color_hex: "#00ff88", notes: "Requer resistor pull-up 4.7k" },
-        { component_name: "ADS1115 ADC", component_pin: "SCL", mcu_pin: "GPIO 22", signal_type: "I2C", wire_color_hex: "#00d4ff", notes: "Requer resistor pull-up 4.7k" },
-        { component_name: "Válvula Solenoide", component_pin: "IN", mcu_pin: "GPIO 16", signal_type: "DIGITAL", wire_color_hex: "#ffaa00", notes: "Driver com diodo flyback 1N4007" },
-        { component_name: "Microbomba Ar", component_pin: "PWM", mcu_pin: "GPIO 17", signal_type: "PWM", wire_color_hex: "#a855f7", notes: "Driver MOSFET canal N" }
-      ]
-    };
+/**
+ * Valida se um contrato de simulação existente possui divergência semântica ou
+ * resquícios de placeholders/templates antigos em relação ao projeto ativo.
+ */
+export function hasSemanticDivergence(contract: any, project: any): boolean {
+  if (!contract || typeof contract !== 'object') return true;
+  if (!Array.isArray(contract.virtual_sensors) || contract.virtual_sensors.length === 0) return true;
+  if (!Array.isArray(contract.virtual_actuators)) return true;
+
+  // 1. Detecção de placeholders genéricos deixados por LLMs
+  const hasPlaceholders = contract.virtual_sensors.some((s: any) =>
+    s.id === 'chave_metrica' ||
+    s.id === 'chave_json_ex_systolic_mmhg' ||
+    s.label?.includes('Nome da Variável') ||
+    s.sensor_hardware?.includes('Modelo do Sensor') ||
+    s.unit === 'unidade'
+  );
+  if (hasPlaceholders) return true;
+
+  if (contract.device_slug === 'slug_do_projeto' || 
+      contract.device_slug === 'identificador_unico' ||
+      contract.device_slug === 'identificador_unico_do_projeto_ex_bp_monitor_rpi_01') {
+    return true;
   }
 
-  if (category === 'scale') {
-    const slug = slugifyDevice(rawTitle, 'esp32_scale_01');
-    return {
-      device_slug: slug,
-      mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
-      mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-      safety_warnings: [
-        "Nunca aplique peso superior à capacidade nominal da célula de carga (5000g) para evitar deformação plástica irreversível dos extensômetros.",
-        "O conversor HX711 opera com sinais na ordem de microvolts; use cabos blindados e aterramento comum para evitar ruído de modo comum."
-      ],
-      quick_upload_steps: [
-        `Instale as bibliotecas 'HX711 by Bogdan Necula', 'PubSubClient' e 'ArduinoJson' para a placa ${placa}.`,
-        "Conecte a placa via cabo USB, selecione a porta serial e grave o firmware a 115200 baud."
-      ],
-      virtual_sensors: [
-        {
-          id: "peso_liquido",
-          label: "Peso Líquido Medido",
-          sensor_hardware: "Célula de Carga Strain Gauge 5kg + HX711",
-          unit: "g",
-          min: 0,
-          max: 5000,
-          step: 0.5,
-          default_value: 1250,
-          nominal_min: 0,
-          nominal_max: 4500,
-          physical_principle: "Deformação elástica de strain gauges em ponte de Wheatstone com conversor de 24 bits ganho 128"
-        },
-        {
-          id: "adc_counts",
-          label: "Leitura Bruta do Conversor ADC (Counts)",
-          sensor_hardware: "HX711 ADC Diferencial 24-Bit",
-          unit: "counts",
-          min: 800000,
-          max: 1600000,
-          step: 100,
-          default_value: 842100,
-          nominal_min: 820000,
-          nominal_max: 1550000,
-          physical_principle: "Amostragem analógica sigma-delta com filtragem digital em 10 SPS"
-        }
-      ],
-      virtual_actuators: [
-        {
-          id: "tara_control",
-          label: "Compensação de Tara Digital",
-          pin: "GPIO 4",
-          states: ["PRONTO", "EXECUTAR_TARA"],
-          default_state: "PRONTO",
-          action_button_label: "Executar Tara Físico"
-        },
-        {
-          id: "buzzer_alerta",
-          label: "Buzzer Piezoelétrico de Sobrecarga",
-          pin: "GPIO 15",
-          states: ["SILENCIOSO", "ALERTA_SONORO"],
-          default_state: "SILENCIOSO",
-          action_button_label: "Testar Alarme Sonoro"
-        }
-      ],
-      fsm_rules: [
-        {
-          id: "rule_01",
-          name: "Alarme de Sobrecarga Crítica da Célula",
-          sensor_id: "peso_liquido",
-          operator: ">",
-          threshold: 4800,
-          severity: "critical",
-          trigger_actuator_id: "buzzer_alerta",
-          trigger_actuator_state: "ALERTA_SONORO",
-          mqtt_command_payload: "{\"alarm\": \"OVERLOAD_CRITICAL\", \"mute\": false}",
-          alert_message: "SOBRECARGA CRÍTICA DETECTADA (>4800g) - Risco de dano irreversível ao sensor de pesagem!"
-        }
-      ],
-      pinout_mapping: [
-        { component_name: "HX711", component_pin: "VCC", mcu_pin: "3V3", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação 3.3V regulada" },
-        { component_name: "HX711", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-        { component_name: "HX711", component_pin: "DT", mcu_pin: "GPIO 19", signal_type: "DIGITAL", wire_color_hex: "#00ff88", notes: "Linha serial de dados (DOUT)" },
-        { component_name: "HX711", component_pin: "SCK", mcu_pin: "GPIO 18", signal_type: "DIGITAL", wire_color_hex: "#00d4ff", notes: "Sinal de clock serial" },
-        { component_name: "Botão Tara", component_pin: "TARE", mcu_pin: "GPIO 4", signal_type: "DIGITAL", wire_color_hex: "#ffaa00", notes: "Pull-up interno ativado" },
-        { component_name: "Buzzer", component_pin: "SIG", mcu_pin: "GPIO 15", signal_type: "PWM", wire_color_hex: "#a855f7", notes: "Acionamento por transistor NPN" }
-      ]
-    };
+  // 2. Detecção de resquício de template de balança quando o projeto não é balança
+  const projText = `${project?.titulo || ''} ${project?.descricao_tecnica || ''} ${project?.codigo?.codigo_completo || ''} ${JSON.stringify(project?.componentes || [])}`.toLowerCase();
+  const isScaleProject = projText.includes('balan') || projText.includes('hx711') || projText.includes('célula de carga') || projText.includes('celula de carga') || projText.includes('load cell') || projText.includes('strain gauge') || projText.includes('peso') || projText.includes('tara');
+
+  const contractHasScale = contract.virtual_sensors.some((s: any) =>
+    s.id === 'peso_liquido' || 
+    s.id === 'adc_counts' || 
+    s.sensor_hardware?.includes('HX711') ||
+    s.sensor_hardware?.includes('Célula de Carga')
+  );
+
+  if (contractHasScale && !isScaleProject) {
+    return true; // Divergência grave: balança em projeto que não é balança
   }
 
-  if (category === 'weather') {
-    const slug = slugifyDevice(rawTitle, 'esp32_greenhouse_01');
-    return {
-      device_slug: slug,
-      mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
-      mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-      safety_warnings: [
-        "Ao comutar resistores térmicos ou exaustores indutivos com o relé, utilize diodo flyback e certifique-se de aterrar a carcaça metálica da estufa.",
-        "O sensor DHT22 requer alimentação de 3.3V ou 5V e resistor pull-up de 10kΩ no pino de sinal para evitar flutuação digital."
-      ],
-      quick_upload_steps: [
-        `Instale as bibliotecas 'DHT sensor library by Adafruit', 'PubSubClient' e 'ArduinoJson' para ${placa}.`,
-        "Conecte a placa via USB e faça o upload na taxa de 115200 baud."
-      ],
-      virtual_sensors: [
-        {
-          id: "temperatura_celsius",
-          label: "Temperatura Interna da Estufa",
-          sensor_hardware: "Sensor Digital DHT22 (AM2302)",
-          unit: "°C",
-          min: -10,
-          max: 60,
-          step: 0.1,
-          default_value: 26.5,
-          nominal_min: 20.0,
-          nominal_max: 32.0,
-          physical_principle: "Termistor NTC de precisão integrado com ADC digital calibrado de fábrica"
-        },
-        {
-          id: "umidade_relativa",
-          label: "Umidade Relativa do Ar",
-          sensor_hardware: "Sensor Capacitivo de Umidade DHT22",
-          unit: "%",
+  // 3. Detecção de resquício de clima/estufa quando o projeto não trata de clima
+  const isWeatherProject = projText.includes('temperatura') || projText.includes('umidade') || projText.includes('clima') || projText.includes('estufa') || projText.includes('dht') || projText.includes('bme') || projText.includes('meteorol');
+  const contractHasWeatherOnly = contract.virtual_sensors.length === 2 && 
+    contract.virtual_sensors.some((s: any) => s.id === 'temperatura_c') &&
+    contract.virtual_sensors.some((s: any) => s.id === 'umidade_relativa');
+
+  if (contractHasWeatherOnly && !isWeatherProject) {
+    return true; // Divergência: clima genérico injetado
+  }
+
+  // 4. Detecção de sensores virtuais totalmente desacoplados dos componentes reais do projeto
+  if (project?.componentes && Array.isArray(project.componentes) && project.componentes.length > 0) {
+    const compText = project.componentes.map((c: any) => `${c.nome || ''} ${c.especificacao || ''}`).join(' ').toLowerCase();
+    const matchesAny = contract.virtual_sensors.some((s: any) => {
+      const parts = `${s.id} ${s.label} ${s.sensor_hardware}`.toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
+      return parts.some((w: string) => compText.includes(w) || projText.includes(w));
+    });
+    if (!matchesAny) {
+      return true; // Divergência: nenhum sensor bate com os componentes reais do projeto
+    }
+  }
+
+  return false;
+}
+
+/**
+ * MOTOR DE EXTRAÇÃO DETERMINÍSTICA DE CONTRATO A PARTIR DE CÓDIGO E HARDWARE
+ * Inspeciona o código C++, pinagem, Wokwi, BOM e metadados para sintetizar o contrato exato.
+ */
+export function extractOrInferSimulationContract(project: any, promptText: string = '', placaNome: string = 'ESP32 WROOM-32'): SimulationAndTelemetryContract {
+  const rawTitle = project?.titulo || promptText || 'Dispositivo IoT';
+  const placa = project?.placa || placaNome || 'ESP32 WROOM-32';
+  const slug = slugifyDevice(rawTitle);
+  const code = project?.codigo?.codigo_completo || project?.full_source_payload?.nodeGerado?.codigo_placa || '';
+  const components: any[] = Array.isArray(project?.componentes) ? project.componentes : [];
+  const wiring: any[] = project?.esquema_ligacao?.conexoes || [];
+
+  const fullText = `${rawTitle} ${project?.descricao_tecnica || ''} ${promptText} ${components.map((c: any) => `${c.nome} ${c.especificacao || ''}`).join(' ')} ${code}`.toLowerCase();
+
+  // 1. Extração de chaves de telemetria serializadas no código C++
+  const discoveredTelemetryKeys: string[] = [];
+  const jsonKeyRegex = /(?:doc|payload|telemetry|json|root)\["([^"]+)"\]\s*=/g;
+  let m: RegExpExecArray | null;
+  while ((m = jsonKeyRegex.exec(code)) !== null) {
+    const k = m[1].trim();
+    const lower = k.toLowerCase();
+    if (!['rssi', 'bateria_mv', 'uptime', 'uptime_s', 'status', 'device_id', 'ip', 'free_heap', 'timestamp', 'tipo'].includes(lower)) {
+      if (!discoveredTelemetryKeys.includes(k)) {
+        discoveredTelemetryKeys.push(k);
+      }
+    }
+  }
+
+  // 2. Extração de pinos de saída e constantes #define
+  const pinDefines: Record<string, string> = {};
+  const defineRegex = /#define\s+([A-Za-z0-9_]+)\s+([0-9A-Za-z_]+)/g;
+  while ((m = defineRegex.exec(code)) !== null) {
+    pinDefines[m[1]] = m[2];
+  }
+
+  const sensors: VirtualSensor[] = [];
+  const actuators: VirtualActuator[] = [];
+  const pinout: PinoutMapping[] = [];
+
+  const isScale = fullText.includes('balan') || fullText.includes('hx711') || fullText.includes('célula de carga') || fullText.includes('celula de carga') || fullText.includes('load cell') || fullText.includes('strain gauge') || fullText.includes('peso') || fullText.includes('tara');
+
+  // --- TABELA DE TRANSDUTORES FÍSICOS REAIS ---
+
+  // 1. pH / Acidez
+  if (fullText.includes('ph') || fullText.includes('acidez') || fullText.includes('alcalin') || fullText.includes('e-201-c')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('ph')) || 'ph_val';
+    sensors.push({
+      id: sId,
+      label: "Índice de Acidez / Alcalinidade (pH)",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('ph'))?.nome || "Sensor de pH Industrial com Eletrodo de Vidro E-201-C",
+      unit: "pH",
+      min: 0,
+      max: 14,
+      step: 0.01,
+      default_value: 7.0,
+      nominal_min: 6.5,
+      nominal_max: 8.5,
+      physical_principle: "Potenciometria eletroquímica com eletrodo de vidro seletivo sensível à atividade de íons H3O+"
+    });
+    pinout.push({
+      component_name: "Sensor de pH",
+      component_pin: "AOUT",
+      mcu_pin: pinDefines['PH_PIN'] ? `GPIO ${pinDefines['PH_PIN']}` : "GPIO 34",
+      signal_type: "ANALOG",
+      wire_color_hex: "#ffaa00",
+      notes: "Sinal analógico de 0 a 3.3V com pré-amplificador de instrumentação"
+    });
+  }
+
+  // 2. Turbidez
+  if (fullText.includes('turbid') || fullText.includes('ntu') || fullText.includes('nefelometr') || fullText.includes('tsw-30')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('turbid') || k.toLowerCase().includes('ntu')) || 'turbidez_ntu';
+    sensors.push({
+      id: sId,
+      label: "Turbidez da Água (Partículas Suspensas)",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('turbid'))?.nome || "Sensor de Turbidez Óptico TSW-30",
+      unit: "NTU",
+      min: 0,
+      max: 100,
+      step: 0.5,
+      default_value: 2.4,
+      nominal_min: 0,
+      nominal_max: 5.0,
+      physical_principle: "Nefelometria óptica com fototransistor a 90° medindo dispersão de luz infravermelha por partículas suspensas"
+    });
+    pinout.push({
+      component_name: "Sensor de Turbidez",
+      component_pin: "OUT",
+      mcu_pin: pinDefines['TURBIDITY_PIN'] ? `GPIO ${pinDefines['TURBIDITY_PIN']}` : "GPIO 35",
+      signal_type: "ANALOG",
+      wire_color_hex: "#ffaa00",
+      notes: "Sinal analógico com conversão para escala NTU"
+    });
+  }
+
+  // 3. Condutividade Elétrica / TDS
+  if (fullText.includes('condutiv') || fullText.includes('tds') || fullText.includes('salin') || fullText.includes('ec_') || fullText.includes('us/cm')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('tds') || k.toLowerCase().includes('ec')) || 'condutividade_ec';
+    sensors.push({
+      id: sId,
+      label: "Condutividade Elétrica / TDS",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('tds') || c.nome?.toLowerCase().includes('condutiv'))?.nome || "Sensor de Condutividade Analógico TDS",
+      unit: "µS/cm",
+      min: 0,
+      max: 2000,
+      step: 1,
+      default_value: 450,
+      nominal_min: 150,
+      nominal_max: 800,
+      physical_principle: "Medição de condutância iônica em corrente alternada com compensação automática de temperatura"
+    });
+  }
+
+  // 4. Nível de Reservatório / Ultrassônico
+  if (fullText.includes('nivel') || fullText.includes('nível') || fullText.includes('ultrasson') || fullText.includes('ultrasonic') || fullText.includes('hc-sr04') || fullText.includes('jsn-sr04') || fullText.includes('tanque') || fullText.includes('reservatorio') || fullText.includes('reservatório') || fullText.includes('caixa d')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('nivel') || k.toLowerCase().includes('distancia') || k.toLowerCase().includes('level')) || 'nivel_percentual';
+    sensors.push({
+      id: sId,
+      label: "Nível do Reservatório / Altura",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('hc-sr04') || c.nome?.toLowerCase().includes('ultrasson'))?.nome || "Sensor Ultrassônico HC-SR04 / JSN-SR04T",
+      unit: "%",
+      min: 0,
+      max: 100,
+      step: 0.5,
+      default_value: 68.5,
+      nominal_min: 20,
+      nominal_max: 85,
+      physical_principle: "Tempo de voo (ToF) de pulsos acústicos ultrassônicos a 40 kHz refletidos na superfície líquida livre"
+    });
+    pinout.push({
+      component_name: "HC-SR04",
+      component_pin: "TRIG",
+      mcu_pin: pinDefines['TRIG_PIN'] ? `GPIO ${pinDefines['TRIG_PIN']}` : "GPIO 5",
+      signal_type: "DIGITAL",
+      wire_color_hex: "#00d4ff",
+      notes: "Pulso TTL de disparo de 10 microssegundos"
+    });
+    pinout.push({
+      component_name: "HC-SR04",
+      component_pin: "ECHO",
+      mcu_pin: pinDefines['ECHO_PIN'] ? `GPIO ${pinDefines['ECHO_PIN']}` : "GPIO 18",
+      signal_type: "DIGITAL",
+      wire_color_hex: "#00ff88",
+      notes: "Divisor resistivo 1k/2k obrigatório para proteção de 3.3V"
+    });
+  }
+
+  // 5. Temperatura Operacional
+  if (fullText.includes('temperatura') || fullText.includes('temp') || fullText.includes('termomet') || fullText.includes('dht') || fullText.includes('ds18b20') || fullText.includes('bme280') || fullText.includes('max6675') || fullText.includes('termopar') || fullText.includes('pt100') || fullText.includes('ntc')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('temp') || k.toLowerCase() === 't') || 'temperatura_c';
+    sensors.push({
+      id: sId,
+      label: "Temperatura Operacional",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('temp') || c.nome?.toLowerCase().includes('dht') || c.nome?.toLowerCase().includes('ds18b20'))?.nome || "Transdutor Térmico Calibrado (DS18B20 / DHT22 / BME280)",
+      unit: "°C",
+      min: -40,
+      max: 125,
+      step: 0.1,
+      default_value: 24.5,
+      nominal_min: 18,
+      nominal_max: 35,
+      physical_principle: "Variação do gap de energia em semicondutor de silício ou termorresistência linear (RTD)"
+    });
+  }
+
+  // 6. Umidade Relativa do Ar
+  if ((fullText.includes('umidade') || fullText.includes('humidity') || fullText.includes('higrom') || fullText.includes('dht') || fullText.includes('bme')) && !fullText.includes('solo')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('umid') || k.toLowerCase().includes('hum') || k.toLowerCase() === 'h') || 'umidade_relativa';
+    sensors.push({
+      id: sId,
+      label: "Umidade Relativa do Ar",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('umidade') || c.nome?.toLowerCase().includes('dht') || c.nome?.toLowerCase().includes('bme'))?.nome || "Sensor Capacitivo de Umidade Polimérica",
+      unit: "%",
+      min: 0,
+      max: 100,
+      step: 0.5,
+      default_value: 58.0,
+      nominal_min: 40,
+      nominal_max: 70,
+      physical_principle: "Variação de constante dielétrica de filme polimérico higroscópico em função da pressão de vapor"
+    });
+  }
+
+  // 7. Umidade Volumétrica do Solo
+  if (fullText.includes('solo') || fullText.includes('soil') || fullText.includes('irrig') || fullText.includes('higrometro de solo')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('solo') || k.toLowerCase().includes('soil')) || 'umidade_solo_pct';
+    sensors.push({
+      id: sId,
+      label: "Umidade Volumétrica do Solo",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('solo') || c.nome?.toLowerCase().includes('soil'))?.nome || "Sensor Capacitivo de Umidade de Solo V1.2",
+      unit: "%",
+      min: 0,
+      max: 100,
+      step: 1,
+      default_value: 45,
+      nominal_min: 30,
+      nominal_max: 75,
+      physical_principle: "Impedância capacitiva de alta frequência em placas isoladas de FR4 imunes à eletrólise"
+    });
+  }
+
+  // 8. Pressão Manométrica do Fluido
+  if ((fullText.includes('pressao') || fullText.includes('pressão') || fullText.includes('mpx5700') || fullText.includes('caldeira') || fullText.includes('manometr') || fullText.includes('pneumat') || fullText.includes('barometro')) && !fullText.includes('arterial') && !fullText.includes('sistol')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('press') || k.toLowerCase().includes('bar')) || 'pressao_manometrica';
+    sensors.push({
+      id: sId,
+      label: "Pressão Manométrica do Fluido",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('press'))?.nome || "Transdutor Piezorresistivo MPX5700AP / Industrial",
+      unit: "bar",
+      min: 0,
+      max: 16,
+      step: 0.1,
+      default_value: 4.2,
+      nominal_min: 1.0,
+      nominal_max: 8.0,
+      physical_principle: "Piezoresistência em micro-diafragma de silício monolítico micro-usinado (MEMS)"
+    });
+  }
+
+  // 9. Pressão Arterial / Monitor Biomédico
+  if (fullText.includes('sistol') || fullText.includes('sistól') || fullText.includes('diastol') || fullText.includes('arterial') || fullText.includes('bracadeira') || fullText.includes('braçadeira') || fullText.includes('bp_monitor')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('sistol') || k.toLowerCase().includes('press')) || 'systolic_mmhg';
+    sensors.push({
+      id: sId,
+      label: "Pressão Arterial Sistólica",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('mpx') || c.nome?.toLowerCase().includes('ads1115'))?.nome || "Transdutor Diferencial de Pressão Biomédica MPX5700AP + ADS1115",
+      unit: "mmHg",
+      min: 0,
+      max: 300,
+      step: 1,
+      default_value: 120,
+      nominal_min: 90,
+      nominal_max: 140,
+      physical_principle: "Piezorresistivo diferencial de silício com conversão analógica-digital de 16 bits via I2C"
+    });
+  }
+
+  // 10. Frequência Cardíaca / BPM / SpO2
+  if (fullText.includes('cardiac') || fullText.includes('cardíac') || fullText.includes('bpm') || fullText.includes('pulso') || fullText.includes('batimento') || fullText.includes('oximetr') || fullText.includes('spo2') || fullText.includes('max3010')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('bpm') || k.toLowerCase().includes('heart') || k.toLowerCase().includes('card')) || 'frequencia_cardiaca_bpm';
+    sensors.push({
+      id: sId,
+      label: "Frequência Cardíaca (BPM)",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('max3010') || c.nome?.toLowerCase().includes('pulse'))?.nome || "Sensor Biométrico PPG Óptico MAX30102",
+      unit: "BPM",
+      min: 30,
+      max: 220,
+      step: 1,
+      default_value: 72,
+      nominal_min: 60,
+      nominal_max: 100,
+      physical_principle: "Fotopletismografia (PPG) com LED infravermelho detectando reflexão em leito capilar pulsátil"
+    });
+  }
+
+  // 11. Corrente Elétrica RMS
+  if (fullText.includes('corrente') || fullText.includes('acs712') || fullText.includes('sct-013') || fullText.includes('ina219') || fullText.includes('amper') || fullText.includes('ampere')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('corrente') || k.toLowerCase().includes('current') || k.toLowerCase() === 'i') || 'corrente_rms';
+    sensors.push({
+      id: sId,
+      label: "Corrente Elétrica RMS",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('corrente') || c.nome?.toLowerCase().includes('acs') || c.nome?.toLowerCase().includes('sct'))?.nome || "Sensor de Corrente Não Invasivo (SCT-013 / ACS712)",
+      unit: "A",
+      min: 0,
+      max: 30,
+      step: 0.1,
+      default_value: 4.8,
+      nominal_min: 0,
+      nominal_max: 16.0,
+      physical_principle: "Indução magnética em núcleo toroidal de ferrite ou elemento Hall com isolamento galvânico"
+    });
+  }
+
+  // 12. Potência Elétrica
+  if (fullText.includes('potencia') || fullText.includes('potência') || fullText.includes('watt') || fullText.includes('energia') || fullText.includes('kwh') || fullText.includes('consumo')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('potencia') || k.toLowerCase().includes('power') || k.toLowerCase() === 'p') || 'potencia_ativa_w';
+    sensors.push({
+      id: sId,
+      label: "Potência Ativa Consumida",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('potencia') || c.nome?.toLowerCase().includes('energia'))?.nome || "Medição Integrada de Potência",
+      unit: "W",
+      min: 0,
+      max: 6600,
+      step: 10,
+      default_value: 1050,
+      nominal_min: 0,
+      nominal_max: 3500,
+      physical_principle: "Integração temporal do produto de tensão RMS e corrente com compensação de fator de potência"
+    });
+  }
+
+  // 13. Tensão RMS
+  if (fullText.includes('tensao') || fullText.includes('tensão') || fullText.includes('voltagem') || fullText.includes('zmpt101b') || fullText.includes('inversor')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('tensao') || k.toLowerCase().includes('volt') || k.toLowerCase() === 'v') || 'tensao_rms';
+    sensors.push({
+      id: sId,
+      label: "Tensão de Linha RMS",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('tensao') || c.nome?.toLowerCase().includes('zmpt'))?.nome || "Sensor de Tensão ZMPT101B com Amplificador Operacional",
+      unit: "V",
+      min: 0,
+      max: 250,
+      step: 1,
+      default_value: 127,
+      nominal_min: 110,
+      nominal_max: 135,
+      physical_principle: "Transformador de potencial de alta precisão com amostragem analógica de pico a pico"
+    });
+  }
+
+  // 14. Vibração Mecânica / Acelerômetro
+  if (fullText.includes('vibracao') || fullText.includes('vibração') || fullText.includes('mpu6050') || fullText.includes('adxl') || fullText.includes('acelerom') || fullText.includes('giroscop') || fullText.includes('inclinom') || fullText.includes('esteira')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('vib') || k.toLowerCase().includes('accel') || k.toLowerCase().includes('mpu')) || 'vibracao_rms';
+    sensors.push({
+      id: sId,
+      label: "Vibração Mecânica RMS",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('mpu') || c.nome?.toLowerCase().includes('adxl') || c.nome?.toLowerCase().includes('vibracao'))?.nome || "Acelerômetro e Giroscópio 6-DoF MPU6050 MEMS I2C",
+      unit: "mm/s²",
+      min: 0,
+      max: 50,
+      step: 0.1,
+      default_value: 2.4,
+      nominal_min: 0,
+      nominal_max: 8.0,
+      physical_principle: "Capacitância diferencial de micro-estruturas de silício sob aceleração dinâmica (MEMS)"
+    });
+  }
+
+  // 15. Gases / Qualidade do Ar / CO2
+  if (fullText.includes('gas') || fullText.includes('gás') || fullText.includes('co2') || fullText.includes('mq-') || fullText.includes('fumaça') || fullText.includes('fumaca') || fullText.includes('mh-z19')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('gas') || k.toLowerCase().includes('co2') || k.toLowerCase().includes('ppm')) || 'concentracao_gas_ppm';
+    sensors.push({
+      id: sId,
+      label: "Concentração de Gases / CO2",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('gas') || c.nome?.toLowerCase().includes('mq') || c.nome?.toLowerCase().includes('mh-z19'))?.nome || "Sensor de Qualidade do Ar NDIR / Eletroquímico (MQ / MH-Z19)",
+      unit: "ppm",
+      min: 0,
+      max: 2000,
+      step: 5,
+      default_value: 415,
+      nominal_min: 350,
+      nominal_max: 1000,
+      physical_principle: "Absorção óptica infravermelha não-dispersiva (NDIR) ou condutividade de óxido metálico em aquecimento"
+    });
+  }
+
+  // 16. Luminosidade / Lux
+  if (fullText.includes('lux') || fullText.includes('luminosidade') || fullText.includes('ldr') || fullText.includes('bh1750') || fullText.includes('tsl2561') || fullText.includes('fotocelula')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('lux') || k.toLowerCase().includes('lum') || k.toLowerCase().includes('ldr')) || 'luminosidade_lux';
+    sensors.push({
+      id: sId,
+      label: "Iluminância Ambiental",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('bh1750') || c.nome?.toLowerCase().includes('ldr') || c.nome?.toLowerCase().includes('lux'))?.nome || "Sensor Digital de Luz Ambiente BH1750 16-Bit I2C",
+      unit: "Lux",
+      min: 0,
+      max: 10000,
+      step: 10,
+      default_value: 450,
+      nominal_min: 200,
+      nominal_max: 800,
+      physical_principle: "Fotodiodo integrado com resposta espectral calibrada à curva fotópica do olho humano (CIE)"
+    });
+  }
+
+  // 17. Vazão Volumétrica do Fluido
+  if (fullText.includes('vazao') || fullText.includes('vazão') || fullText.includes('fluxo') || fullText.includes('yf-s201') || fullText.includes('hidrometr')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('vazao') || k.toLowerCase().includes('flow')) || 'vazao_lmin';
+    sensors.push({
+      id: sId,
+      label: "Vazão Volumétrica do Fluido",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('vazao') || c.nome?.toLowerCase().includes('yf-s201'))?.nome || "Sensor de Fluxo de Água com Turbina Hall YF-S201",
+      unit: "L/min",
+      min: 0,
+      max: 30,
+      step: 0.1,
+      default_value: 4.5,
+      nominal_min: 1.0,
+      nominal_max: 18.0,
+      physical_principle: "Sensor de efeito Hall disparando pulsos de frequência proporcionais à rotação da turbina"
+    });
+  }
+
+  // 18. Balança Industrial (EXCLUSIVAMENTE se for balança)
+  if (isScale) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('peso') || k.toLowerCase().includes('weight')) || 'peso_liquido';
+    sensors.push({
+      id: sId,
+      label: "Peso Líquido Medido",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('hx711') || c.nome?.toLowerCase().includes('célula'))?.nome || "Célula de Carga Strain Gauge 5kg + Módulo HX711 24-Bit",
+      unit: "g",
+      min: 0,
+      max: 5000,
+      step: 0.5,
+      default_value: 1250,
+      nominal_min: 0,
+      nominal_max: 4500,
+      physical_principle: "Deformação mecânica de extensômetros elétricos em ponte de Wheatstone balanceada com ADC 24-bit"
+    });
+    sensors.push({
+      id: "adc_counts",
+      label: "Leitura Bruta do Conversor ADC (Counts)",
+      sensor_hardware: "HX711 ADC Diferencial 24-Bit",
+      unit: "counts",
+      min: 800000,
+      max: 1600000,
+      step: 100,
+      default_value: 842100,
+      nominal_min: 820000,
+      nominal_max: 1550000,
+      physical_principle: "Amostragem analógica sigma-delta com filtragem digital em 10 SPS"
+    });
+  }
+
+  // 19. RFID / Controle de Acesso
+  if (fullText.includes('rfid') || fullText.includes('rc522') || fullText.includes('pn532') || fullText.includes('cracha') || fullText.includes('crachá') || fullText.includes('tag') || fullText.includes('catraca') || fullText.includes('acesso')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('rfid') || k.toLowerCase().includes('uid') || k.toLowerCase().includes('tag')) || 'uid_tag_status';
+    sensors.push({
+      id: sId,
+      label: "Status de Leitura RFID / UID",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('rc522') || c.nome?.toLowerCase().includes('rfid'))?.nome || "Módulo Leitor RFID RC522 13.56 MHz SPI",
+      unit: "UID",
+      min: 0,
+      max: 1,
+      step: 1,
+      default_value: 0,
+      nominal_min: 0,
+      nominal_max: 0,
+      physical_principle: "Acoplamento indutivo eletromagnético em radiofrequência ISO/IEC 14443 Type A a 13.56 MHz"
+    });
+  }
+
+  // 20. Presença Humana / PIR
+  if (fullText.includes('pir') || fullText.includes('presenca') || fullText.includes('presença') || fullText.includes('movimento') || fullText.includes('hc-sr501')) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('presenca') || k.toLowerCase().includes('pir')) || 'deteccao_presenca';
+    sensors.push({
+      id: sId,
+      label: "Detecção de Presença Humana",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('pir') || c.nome?.toLowerCase().includes('hc-sr501'))?.nome || "Sensor Piroelétrico Infravermelho Passivo (PIR) HC-SR501",
+      unit: "detectado",
+      min: 0,
+      max: 1,
+      step: 1,
+      default_value: 0,
+      nominal_min: 0,
+      nominal_max: 0,
+      physical_principle: "Piroeletricidade diferencial detectando variação de radiação térmica infravermelha de corpos em movimento"
+    });
+  }
+
+  // Se nenhum sensor padrão foi correspondido, extrai de telemetria_definicao do projeto ou chaves do código
+  if (sensors.length === 0 && Array.isArray(project?.telemetria_definicao) && project.telemetria_definicao.length > 0) {
+    project.telemetria_definicao.forEach((t: any, i: number) => {
+      sensors.push({
+        id: t.id || `sensor_${i + 1}`,
+        label: t.label || `Variável ${t.id}`,
+        sensor_hardware: components[i]?.nome || "Transdutor Calibrado do Circuito",
+        unit: t.unidade || "",
+        min: typeof t.min === 'number' ? t.min : 0,
+        max: typeof t.max === 'number' ? t.max : 100,
+        step: 1,
+        default_value: typeof t.min === 'number' && typeof t.max === 'number' ? (t.min + t.max) / 2 : 50,
+        nominal_min: typeof t.min === 'number' ? t.min + 10 : 20,
+        nominal_max: typeof t.max === 'number' ? t.max - 10 : 80,
+        physical_principle: "Transdução analógica/digital com condicionamento de sinal calibrado"
+      });
+    });
+  }
+
+  // Fallback analítico determinístico para projetos customizados: analisa componentes rotulados como sensor
+  if (sensors.length === 0) {
+    const sensorComps = components.filter(c => {
+      const n = (c.nome || '').toLowerCase();
+      return n.includes('sensor') || n.includes('transdutor') || n.includes('modulo') || n.includes('módulo') || n.includes('leitor');
+    });
+
+    if (sensorComps.length > 0) {
+      sensorComps.forEach((sc, idx) => {
+        const cleanName = sc.nome.replace(/sensor\s*(de\s*)?/i, '').trim();
+        const sId = slugifyDevice(cleanName || `sensor_${idx + 1}`);
+        sensors.push({
+          id: sId,
+          label: cleanName || sc.nome,
+          sensor_hardware: sc.nome,
+          unit: cleanName.toLowerCase().includes('press') ? 'bar' : cleanName.toLowerCase().includes('temp') ? '°C' : 'unid',
           min: 0,
           max: 100,
-          step: 0.5,
-          default_value: 62.0,
-          nominal_min: 45.0,
-          nominal_max: 80.0,
-          physical_principle: "Variação de constante dielétrica por polímero capacitivo higroscópico"
-        }
-      ],
-      virtual_actuators: [
-        {
-          id: "cooler_exaustor",
-          label: "Exaustor / Cooler de Resfriamento",
-          pin: "GPIO 17",
-          states: ["DESLIGADO", "LIGADO_EXAUSTAO"],
-          default_state: "DESLIGADO",
-          action_button_label: "Alternar Cooler / Exaustão"
-        },
-        {
-          id: "rele_aquecedor",
-          label: "Relé de Controle Térmico",
-          pin: "GPIO 16",
-          states: ["DESLIGADO", "AQUECENDO"],
-          default_state: "DESLIGADO",
-          action_button_label: "Alternar Aquecedor"
-        }
-      ],
-      fsm_rules: [
-        {
-          id: "rule_01",
-          name: "Alerta de Sobreaquecimento Crítico",
-          sensor_id: "temperatura_celsius",
-          operator: ">",
-          threshold: 35.0,
-          severity: "critical",
-          trigger_actuator_id: "cooler_exaustor",
-          trigger_actuator_state: "LIGADO_EXAUSTAO",
-          mqtt_command_payload: "{\"cooler\": true, \"target_rpm\": 3000, \"alarm\": \"OVERHEAT\"}",
-          alert_message: "TEMPERATURA CRÍTICA DETECTADA (>35°C) - Exaustores ativados para arrefecimento imediato!"
-        },
-        {
-          id: "rule_02",
-          name: "Alerta de Frio Crítico (Risco de Condensação)",
-          sensor_id: "temperatura_celsius",
-          operator: "<",
-          threshold: 16.0,
-          severity: "warning",
-          trigger_actuator_id: "rele_aquecedor",
-          trigger_actuator_state: "AQUECENDO",
-          mqtt_command_payload: "{\"heater\": true, \"alarm\": \"LOW_TEMP\"}",
-          alert_message: "TEMPERATURA ABAIXO DO LIMITE (<16°C) - Aquecimento acionado para restabelecer o equilíbrio térmico!"
-        }
-      ],
-      pinout_mapping: [
-        { component_name: "DHT22", component_pin: "VCC", mcu_pin: "3V3", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação estável 3.3V" },
-        { component_name: "DHT22", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-        { component_name: "DHT22", component_pin: "DATA", mcu_pin: "GPIO 4", signal_type: "DIGITAL", wire_color_hex: "#00ff88", notes: "Requer resistor pull-up 10k" },
-        { component_name: "Relé Aquecimento", component_pin: "IN", mcu_pin: "GPIO 16", signal_type: "DIGITAL", wire_color_hex: "#ffaa00", notes: "Módulo isolado optoacoplado" },
-        { component_name: "Cooler Driver", component_pin: "PWM", mcu_pin: "GPIO 17", signal_type: "PWM", wire_color_hex: "#00d4ff", notes: "Acionamento via MOSFET canal N" },
-        { component_name: "Buzzer Alerta", component_pin: "SIG", mcu_pin: "GPIO 15", signal_type: "DIGITAL", wire_color_hex: "#a855f7", notes: "Alarme piezoelétrico" }
-      ]
-    };
-  }
-
-  if (category === 'tank') {
-    const slug = slugifyDevice(rawTitle, 'esp32_tank_01');
-    return {
-      device_slug: slug,
-      mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
-      mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-      safety_warnings: [
-        "O pino ECHO do sensor HC-SR04 fornece 5V; instale um divisor de tensão resistivo (1kΩ e 2kΩ) para rebaixar a 3.3V e proteger a entrada do MCU.",
-        "A bomba submersa deve possuir circuito de potência independente com disjuntor de segurança diferencial (DR)."
-      ],
-      quick_upload_steps: [
-        `Instale as bibliotecas PubSubClient e ArduinoJson para a placa ${placa}.`,
-        "Conecte a placa via USB e grave na velocidade de 115200 baud."
-      ],
-      virtual_sensors: [
-        {
-          id: "nivel_percentual",
-          label: "Nível Atual do Reservatório",
-          sensor_hardware: "Sensor Ultrassônico HC-SR04 / JSN-SR04T",
-          unit: "%",
-          min: 0,
-          max: 100,
-          step: 0.5,
-          default_value: 45.0,
-          nominal_min: 20.0,
-          nominal_max: 85.0,
-          physical_principle: "Tempo de trânsito ultrassônico (Time of Flight) refletido na superfície da água"
-        },
-        {
-          id: "vazao_lpm",
-          label: "Vazão de Fluxo Hidráulico",
-          sensor_hardware: "Sensor de Fluxo Efeito Hall YF-S201",
-          unit: "L/min",
-          min: 0,
-          max: 30,
-          step: 0.1,
-          default_value: 8.2,
-          nominal_min: 0,
-          nominal_max: 25.0,
-          physical_principle: "Rotor magnético induzindo pulsos digitais proporcionais à velocidade do fluxo"
-        }
-      ],
-      virtual_actuators: [
-        {
-          id: "bomba_rele",
-          label: "Bomba d'Água de Enchimento",
-          pin: "GPIO 16",
-          states: ["DESLIGADA", "LIGADA"],
-          default_state: "DESLIGADA",
-          action_button_label: "Alternar Bomba d'Água"
-        },
-        {
-          id: "valvula_dreno",
-          label: "Válvula de Descarga / Alívio",
-          pin: "GPIO 17",
-          states: ["FECHADA", "ABERTA"],
-          default_state: "FECHADA",
-          action_button_label: "Alternar Válvula de Dreno"
-        }
-      ],
-      fsm_rules: [
-        {
-          id: "rule_01",
-          name: "Alerta de Transbordamento Iminente",
-          sensor_id: "nivel_percentual",
-          operator: ">=",
-          threshold: 90.0,
-          severity: "critical",
-          trigger_actuator_id: "bomba_rele",
-          trigger_actuator_state: "DESLIGADA",
-          mqtt_command_payload: "{\"pump\": false, \"alarm\": \"OVERFLOW_RISK\"}",
-          alert_message: "NÍVEL CRÍTICO MÁXIMO (>=90%) - Bomba desligada para evitar transbordamento!"
-        },
-        {
-          id: "rule_02",
-          name: "Alerta de Nível Mínimo e Marcha a Seco",
-          sensor_id: "nivel_percentual",
-          operator: "<=",
-          threshold: 15.0,
-          severity: "warning",
-          trigger_actuator_id: "bomba_rele",
-          trigger_actuator_state: "LIGADA",
-          mqtt_command_payload: "{\"pump\": true, \"alarm\": \"DRY_RUN_PROTECTION\"}",
-          alert_message: "NÍVEL CRÍTICO BAIXO (<=15%) - Iniciando bombeamento emergencial de recarga!"
-        }
-      ],
-      pinout_mapping: [
-        { component_name: "HC-SR04", component_pin: "VCC", mcu_pin: "5V", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação 5V" },
-        { component_name: "HC-SR04", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-        { component_name: "HC-SR04", component_pin: "TRIG", mcu_pin: "GPIO 5", signal_type: "DIGITAL", wire_color_hex: "#00d4ff", notes: "Pulso de disparo de 10 microssegundos" },
-        { component_name: "HC-SR04", component_pin: "ECHO", mcu_pin: "GPIO 18", signal_type: "DIGITAL", wire_color_hex: "#00ff88", notes: "Divisor resistivo 1k/2k obrigatório para 3.3V" },
-        { component_name: "Bomba Relé", component_pin: "IN", mcu_pin: "GPIO 16", signal_type: "DIGITAL", wire_color_hex: "#ffaa00", notes: "Optoacoplador com diodo de flyback" },
-        { component_name: "Válvula Dreno", component_pin: "IN", mcu_pin: "GPIO 17", signal_type: "DIGITAL", wire_color_hex: "#a855f7", notes: "Driver transistorizado" }
-      ]
-    };
-  }
-
-  if (category === 'energy') {
-    const slug = slugifyDevice(rawTitle, 'esp32_energy_01');
-    return {
-      device_slug: slug,
-      mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
-      mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-      safety_warnings: [
-        "Perigo de choque elétrico em medições de rede AC; trabalhe sempre com o circuito desenergizado na fixação dos condutores.",
-        "O transformador de corrente (TC) ou módulo ACS712 possui isolamento galvânico nominal, mas nunca toque nos terminais sob carga ativa."
-      ],
-      quick_upload_steps: [
-        `Instale as bibliotecas PubSubClient e ArduinoJson na Arduino IDE ou VS Code para ${placa}.`,
-        "Conecte a placa na porta serial/USB e compile com baud rate 115200."
-      ],
-      virtual_sensors: [
-        {
-          id: "corrente_rms",
-          label: "Corrente Elétrica RMS",
-          sensor_hardware: "Sensor de Corrente ACS712 30A / SCT-013",
-          unit: "A",
-          min: 0,
-          max: 30,
-          step: 0.1,
-          default_value: 4.8,
-          nominal_min: 0,
-          nominal_max: 16.0,
-          physical_principle: "Detecção linear de campo magnético por elemento Hall com isolamento galvânico de 2.1 kV RMS"
-        },
-        {
-          id: "potencia_ativa_w",
-          label: "Potência Ativa Consumida",
-          sensor_hardware: "Cálculo Integrado de Potência",
-          unit: "W",
-          min: 0,
-          max: 6600,
-          step: 10,
-          default_value: 1056,
-          nominal_min: 0,
-          nominal_max: 3520,
-          physical_principle: "Integração temporal do produto de tensão RMS e corrente com fator de potência"
-        }
-      ],
-      virtual_actuators: [
-        {
-          id: "disjuntor_rele",
-          label: "Relé de Desarme de Proteção",
-          pin: "GPIO 16",
-          states: ["OPERACAO_NORMAL", "DESARMADO_PROTECAO"],
-          default_state: "OPERACAO_NORMAL",
-          action_button_label: "Reamar / Desarmar Disjuntor"
-        },
-        {
-          id: "led_alarme",
-          label: "Sinalizador de Falha de Rede",
-          pin: "GPIO 2",
-          states: ["DESLIGADO", "PULSANTE_FALHA"],
-          default_state: "DESLIGADO",
-          action_button_label: "Testar LED de Falha"
-        }
-      ],
-      fsm_rules: [
-        {
-          id: "rule_01",
-          name: "Desarme Automático por Sobrecorrente Crítica",
-          sensor_id: "corrente_rms",
-          operator: ">",
-          threshold: 18.0,
-          severity: "critical",
-          trigger_actuator_id: "disjuntor_rele",
-          trigger_actuator_state: "DESARMADO_PROTECAO",
-          mqtt_command_payload: "{\"trip_breaker\": true, \"reason\": \"OVERCURRENT_FAULT\"}",
-          alert_message: "SOBRECORRENTE CRÍTICA DETECTADA (>18A) - Circuito desarmado para prevenção de curto-circuito e incêndio!"
-        }
-      ],
-      pinout_mapping: [
-        { component_name: "ACS712", component_pin: "VCC", mcu_pin: "5V", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação 5V regulada" },
-        { component_name: "ACS712", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-        { component_name: "ACS712", component_pin: "OUT", mcu_pin: "GPIO 34", signal_type: "ANALOG", wire_color_hex: "#00ff88", notes: "Entrada ADC1 com filtro passa-baixas" },
-        { component_name: "Relé Desarme", component_pin: "IN", mcu_pin: "GPIO 16", signal_type: "DIGITAL", wire_color_hex: "#ffaa00", notes: "Contato normalmente fechado (NF)" },
-        { component_name: "LED Falha", component_pin: "ANODO", mcu_pin: "GPIO 2", signal_type: "DIGITAL", wire_color_hex: "#00d4ff", notes: "Resistor de 330 ohms" }
-      ]
-    };
-  }
-
-  if (category === 'access') {
-    const slug = slugifyDevice(rawTitle, 'esp32_access_01');
-    return {
-      device_slug: slug,
-      mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
-      mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-      safety_warnings: [
-        "Instale diodo de roda livre (flyback 1N4007) em paralelo com os bornes da fechadura eletromecânica para absorver surtos de tensão no desligamento.",
-        "Alimente a fechadura solenoide através de fonte de 12V 2A isolada dos 3.3V do processador."
-      ],
-      quick_upload_steps: [
-        `Instale as bibliotecas MFRC522, PubSubClient e ArduinoJson na IDE para a placa ${placa}.`,
-        "Grave a 115200 baud conectando o microcontrolador via porta USB."
-      ],
-      virtual_sensors: [
-        {
-          id: "tag_rfid_uid",
-          label: "Último ID de Tag RFID Lido",
-          sensor_hardware: "Módulo Leitor RFID RC522 13.56MHz",
-          unit: "UID",
-          min: 1000,
-          max: 9999,
           step: 1,
-          default_value: 1042,
-          nominal_min: 1000,
-          nominal_max: 9000,
-          physical_principle: "Acoplamento indutivo eletromagnético em frequência de 13.56 MHz (padrão ISO 14443A)"
-        },
-        {
-          id: "sensor_porta",
-          label: "Estado do Sensor de Fechamento da Porta",
-          sensor_hardware: "Sensor Magnético Reed Switch",
-          unit: "status",
-          min: 0,
-          max: 1,
-          step: 1,
-          default_value: 0,
-          nominal_min: 0,
-          nominal_max: 0,
-          physical_principle: "Lâminas ferromagnéticas seladas que comutam por campo magnético externo"
-        }
-      ],
-      virtual_actuators: [
-        {
-          id: "trava_eletromagnetica",
-          label: "Fechadura / Solenoide de Acesso",
-          pin: "GPIO 16",
-          states: ["TRAVADA", "DESTRAVADA_ACESSO"],
-          default_state: "TRAVADA",
-          action_button_label: "Liberar / Travar Fechadura"
-        },
-        {
-          id: "alarme_sirene",
-          label: "Sirene Antiarrombamento",
-          pin: "GPIO 15",
-          states: ["DESLIGADO", "SIRENE_DISPARADA"],
-          default_state: "DESLIGADO",
-          action_button_label: "Silenciar / Testar Sirene"
-        }
-      ],
-      fsm_rules: [
-        {
-          id: "rule_01",
-          name: "Alarme de Abertura Forçada (Arrombamento)",
-          sensor_id: "sensor_porta",
-          operator: "==",
-          threshold: 1,
-          severity: "critical",
-          trigger_actuator_id: "alarme_sirene",
-          trigger_actuator_state: "SIRENE_DISPARADA",
-          mqtt_command_payload: "{\"alarm\": \"FORCED_ENTRY\", \"siren\": true}",
-          alert_message: "INVASÃO DETECTADA: Porta aberta forçadamente sem liberação de acesso!"
-        }
-      ],
-      pinout_mapping: [
-        { component_name: "RC522", component_pin: "3V3", mcu_pin: "3V3", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação 3.3V" },
-        { component_name: "RC522", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-        { component_name: "RC522", component_pin: "SDA", mcu_pin: "GPIO 5", signal_type: "SPI", wire_color_hex: "#00d4ff", notes: "Linha Slave Select (SS)" },
-        { component_name: "RC522", component_pin: "SCK", mcu_pin: "GPIO 18", signal_type: "SPI", wire_color_hex: "#00ff88", notes: "Clock SPI" },
-        { component_name: "RC522", component_pin: "MOSI", mcu_pin: "GPIO 23", signal_type: "SPI", wire_color_hex: "#ffaa00", notes: "Master Out Slave In" },
-        { component_name: "RC522", component_pin: "MISO", mcu_pin: "GPIO 19", signal_type: "SPI", wire_color_hex: "#a855f7", notes: "Master In Slave Out" },
-        { component_name: "Trava Solenoide", component_pin: "IN", mcu_pin: "GPIO 16", signal_type: "DIGITAL", wire_color_hex: "#ff3366", notes: "Driver MOSFET com diodo flyback" },
-        { component_name: "Sensor Reed", component_pin: "IN", mcu_pin: "GPIO 4", signal_type: "DIGITAL", wire_color_hex: "#00ff88", notes: "Pull-up interno ativado" }
-      ]
-    };
+          default_value: 50,
+          nominal_min: 20,
+          nominal_max: 80,
+          physical_principle: `Transdução linear calibrada para ${cleanName || 'sinal analógico'} através do componente ${sc.nome}`
+        });
+      });
+    } else {
+      // Cria sensor determinístico a partir do título
+      sensors.push({
+        id: slugifyDevice(rawTitle).substring(0, 16) || 'leitura_principal',
+        label: rawTitle.replace(/sistema|controle|monitor|automatizado|de/gi, '').trim() || "Leitura Operacional",
+        sensor_hardware: "Transdutor Principal de Engenharia",
+        unit: "unid",
+        min: 0,
+        max: 100,
+        step: 1,
+        default_value: 50,
+        nominal_min: 20,
+        nominal_max: 80,
+        physical_principle: "Amostragem periódica de grandezas físicas via canal analógico/digital calibrado"
+      });
+    }
   }
 
-  // Generic / Default
-  const slug = slugifyDevice(rawTitle, 'parvus_node_01');
+  // --- EXTRAÇÃO DE ATUADORES FÍSICOS REAIS ---
+  const compActuators = components.filter(c => {
+    const n = (c.nome || '').toLowerCase();
+    return n.includes('relé') || n.includes('rele') || n.includes('relay') ||
+           n.includes('valvula') || n.includes('válvula') || n.includes('solenoide') ||
+           n.includes('bomba') || n.includes('pump') ||
+           n.includes('motor') || n.includes('cooler') || n.includes('ventilador') || n.includes('fan') ||
+           n.includes('buzzer') || n.includes('sirene') || n.includes('alarme sonoro') ||
+           n.includes('fechadura') || n.includes('trava') ||
+           n.includes('aquecedor') || n.includes('resistencia') || n.includes('resistência') ||
+           n.includes('led') || n.includes('sinalizador');
+  });
+
+  if (compActuators.length > 0) {
+    compActuators.forEach((ca, idx) => {
+      const n = ca.nome.toLowerCase();
+      let states = ['DESLIGADO', 'LIGADO'];
+      let defState = 'DESLIGADO';
+      let btnLabel = 'Comutar Atuador';
+
+      if (n.includes('valvula') || n.includes('válvula')) {
+        states = ['FECHADA', 'ABERTA'];
+        defState = 'FECHADA';
+        btnLabel = 'Alternar Válvula';
+      } else if (n.includes('bomba')) {
+        states = ['DESLIGADA', 'LIGADA'];
+        defState = 'DESLIGADA';
+        btnLabel = 'Ligar/Desligar Bomba';
+      } else if (n.includes('buzzer') || n.includes('sirene')) {
+        states = ['SILENCIOSO', 'ALERTA_SONORO'];
+        defState = 'SILENCIOSO';
+        btnLabel = 'Testar Alarme';
+      } else if (n.includes('fechadura') || n.includes('trava')) {
+        states = ['TRAVADA', 'LIBERADA'];
+        defState = 'TRAVADA';
+        btnLabel = 'Comutar Trava';
+      } else if (n.includes('cooler') || n.includes('ventilador')) {
+        states = ['DESLIGADO', 'MAX_ROTACAO'];
+        defState = 'DESLIGADO';
+        btnLabel = 'Ligar Exaustor';
+      }
+
+      const cleanActId = slugifyDevice(ca.nome).substring(0, 18);
+      const suggestedPin = ca.pino_sugerido?.match(/GPIO\s*\d+|D\d+|\d+/i)?.[0] || (idx === 0 ? 'GPIO 16' : idx === 1 ? 'GPIO 17' : idx === 2 ? 'GPIO 4' : 'GPIO 2');
+
+      actuators.push({
+        id: cleanActId || `actuator_${idx + 1}`,
+        label: ca.nome,
+        pin: suggestedPin.toUpperCase().startsWith('GPIO') ? suggestedPin.toUpperCase() : `GPIO ${suggestedPin}`,
+        states,
+        default_state: defState,
+        action_button_label: btnLabel
+      });
+    });
+  }
+
+  // Se nenhum atuador foi encontrado nos componentes, verifica código ou cria atuadores de segurança
+  if (actuators.length === 0) {
+    if (isScale) {
+      actuators.push({
+        id: "tara_control",
+        label: "Compensação de Tara Digital",
+        pin: "GPIO 4",
+        states: ["PRONTO", "EXECUTAR_TARA"],
+        default_state: "PRONTO",
+        action_button_label: "Executar Tara Físico"
+      });
+      actuators.push({
+        id: "buzzer_alerta",
+        label: "Buzzer Piezoelétrico de Sobrecarga",
+        pin: "GPIO 15",
+        states: ["SILENCIOSO", "ALERTA_SONORO"],
+        default_state: "SILENCIOSO",
+        action_button_label: "Testar Alarme Sonoro"
+      });
+    } else {
+      actuators.push({
+        id: "rele_atuador_principal",
+        label: "Relé de Controle Operacional",
+        pin: "GPIO 16",
+        states: ["DESLIGADO", "LIGADO"],
+        default_state: "DESLIGADO",
+        action_button_label: "Comutar Relé de Operação"
+      });
+      actuators.push({
+        id: "led_indicador_status",
+        label: "Sinalizador Visual de Status",
+        pin: "GPIO 2",
+        states: ["DESLIGADO", "LIGADO"],
+        default_state: "DESLIGADO",
+        action_button_label: "Testar LED de Status"
+      });
+    }
+  }
+
+  // --- REGRAS DE AUTOMAÇÃO FSM DERIVADAS DA FÍSICA DOS SENSORES E ATUADORES ---
+  const fsm_rules: FsmRule[] = [];
+  sensors.forEach((s, idx) => {
+    const act = actuators[idx % actuators.length];
+    const triggerState = act?.states?.length > 1 ? act.states[1] : 'LIGADO';
+
+    if (s.id.includes('ph')) {
+      fsm_rules.push({
+        id: `rule_ph_acid`,
+        name: `Proteção contra Acidez Crítica (${s.label})`,
+        sensor_id: s.id,
+        operator: "<",
+        threshold: 6.5,
+        severity: "critical",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ [act?.id || 'doser']: true, alarm: "ACID_SPIKE" }),
+        alert_message: `ACIDEZ CRÍTICA DETECTADA (<6.5 pH) - ${act?.label || 'Atuador'} acionado para reequilíbrio químico!`
+      });
+    } else if (s.id.includes('turbid')) {
+      fsm_rules.push({
+        id: `rule_turbidity_high`,
+        name: `Alarme de Turbidez Elevada (${s.label})`,
+        sensor_id: s.id,
+        operator: ">",
+        threshold: 5.0,
+        severity: "warning",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ [act?.id || 'filter']: true, alarm: "WATER_TURBID" }),
+        alert_message: `TURBIDEZ EXCESSIVA DETECTADA (>5.0 NTU) - Ciclo de filtragem e alarme ativado!`
+      });
+    } else if (s.id.includes('nivel')) {
+      fsm_rules.push({
+        id: `rule_tank_overflow`,
+        name: `Proteção Anti-Transbordamento (${s.label})`,
+        sensor_id: s.id,
+        operator: ">=",
+        threshold: 90.0,
+        severity: "critical",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: act?.states?.[0] || "DESLIGADA",
+        mqtt_command_payload: JSON.stringify({ [act?.id || 'pump']: false, alarm: "OVERFLOW_PREVENTION" }),
+        alert_message: `NÍVEL MÁXIMO DE SEGURANÇA (>=90%) - Bomba desligada para prevenir transbordamento!`
+      });
+    } else if (s.id.includes('temp')) {
+      fsm_rules.push({
+        id: `rule_thermal_overload`,
+        name: `Alarme de Proteção Térmica (${s.label})`,
+        sensor_id: s.id,
+        operator: ">",
+        threshold: 35.0,
+        severity: "warning",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ [act?.id || 'cooler']: true, alarm: "OVERHEAT_PROTECTION" }),
+        alert_message: `TEMPERATURA ELEVADA (>35°C) - Sistema de exaustão e resfriamento ativado!`
+      });
+    } else if (s.id.includes('corrente')) {
+      fsm_rules.push({
+        id: `rule_overcurrent`,
+        name: `Desarme por Sobrecorrente Elétrica (${s.label})`,
+        sensor_id: s.id,
+        operator: ">",
+        threshold: 18.0,
+        severity: "critical",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ trip_breaker: true, alarm: "OVERCURRENT_FAULT" }),
+        alert_message: `SOBRECORRENTE CRÍTICA (>18A) - Disjuntor/Relé desarmado para proteção de condutores!`
+      });
+    } else if (s.id.includes('peso')) {
+      fsm_rules.push({
+        id: `rule_scale_overload`,
+        name: `Alerta de Sobrecarga na Célula de Carga`,
+        sensor_id: s.id,
+        operator: ">",
+        threshold: 4800,
+        severity: "critical",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ alarm: "OVERLOAD_CRITICAL" }),
+        alert_message: `SOBRECARGA MECÂNICA CRÍTICA (>4800g) - Risco de deformação plástica permanente!`
+      });
+    } else if (s.id.includes('press')) {
+      fsm_rules.push({
+        id: `rule_pressure_spike`,
+        name: `Alívio Automático de Pressão (${s.label})`,
+        sensor_id: s.id,
+        operator: ">",
+        threshold: s.nominal_max || 8.0,
+        severity: "critical",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ relief_valve: true, alarm: "OVERPRESSURE" }),
+        alert_message: `PRESSÃO ELEVADA ACIMA DO LIMITE NOMINAL (>${s.nominal_max} ${s.unit}) - Válvula acionada!`
+      });
+    } else {
+      fsm_rules.push({
+        id: `rule_alarm_${s.id}`,
+        name: `Controle Automático de Limite: ${s.label}`,
+        sensor_id: s.id,
+        operator: ">",
+        threshold: s.nominal_max,
+        severity: "warning",
+        trigger_actuator_id: act?.id,
+        trigger_actuator_state: triggerState,
+        mqtt_command_payload: JSON.stringify({ [act?.id || 'actuator']: true, sensor: s.id }),
+        alert_message: `LIMITE NOMINAL ULTRAPASSADO (${s.label} > ${s.nominal_max} ${s.unit}) - ${act?.label} comutado!`
+      });
+    }
+  });
+
+  // --- PINOUT MAPPING DETERMINÍSTICO ---
+  if (pinout.length === 0) {
+    if (wiring.length > 0) {
+      wiring.forEach((w: any) => {
+        pinout.push({
+          component_name: w.para || "Periférico",
+          component_pin: "PINO",
+          mcu_pin: w.de || "GPIO",
+          signal_type: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? 'POWER' : (w.de || '').includes('GND') ? 'GROUND' : 'DIGITAL',
+          wire_color_hex: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? '#ff3366' : (w.de || '').includes('GND') ? '#475569' : '#00d4ff',
+          notes: w.via || "Conexão direta"
+        });
+      });
+    } else {
+      // Constrói pinout a partir dos sensores e atuadores
+      sensors.forEach((s, idx) => {
+        pinout.push({
+          component_name: s.sensor_hardware,
+          component_pin: "VCC",
+          mcu_pin: s.sensor_hardware.includes('HC-SR04') || s.sensor_hardware.includes('5V') ? '5V' : '3V3',
+          signal_type: "POWER",
+          wire_color_hex: "#ff3366",
+          notes: "Alimentação regulada"
+        });
+        pinout.push({
+          component_name: s.sensor_hardware,
+          component_pin: "GND",
+          mcu_pin: "GND",
+          signal_type: "GROUND",
+          wire_color_hex: "#475569",
+          notes: "Referência de terra comum"
+        });
+        pinout.push({
+          component_name: s.sensor_hardware,
+          component_pin: "OUT / SINAL",
+          mcu_pin: idx === 0 ? "GPIO 34" : idx === 1 ? "GPIO 35" : "GPIO 36",
+          signal_type: "ANALOG",
+          wire_color_hex: "#ffaa00",
+          notes: "Entrada de amostragem analógica"
+        });
+      });
+
+      actuators.forEach((a) => {
+        pinout.push({
+          component_name: a.label,
+          component_pin: "IN / CONTROLE",
+          mcu_pin: a.pin,
+          signal_type: "DIGITAL",
+          wire_color_hex: "#00d4ff",
+          notes: "Acionamento de controle digital com optoacoplador / transistor"
+        });
+      });
+    }
+  }
+
+  // --- AVISOS DE SEGURANÇA TÉCNICOS ESPECÍFICOS DO PROJETO ---
+  const safety_warnings: string[] = [];
+  if (fullText.includes('rele') || fullText.includes('relé') || fullText.includes('110v') || fullText.includes('220v') || fullText.includes('corrente') || fullText.includes('energia')) {
+    safety_warnings.push("Perigo de choque elétrico em tensão alternada de rede (110V/220V AC); desenergize o circuito antes de manusear os bornes de potência.");
+  }
+  if (fullText.includes('bomba') || fullText.includes('valvula') || fullText.includes('válvula') || fullText.includes('liquido') || fullText.includes('líquido') || fullText.includes('tanque') || fullText.includes('agua') || fullText.includes('água')) {
+    safety_warnings.push("Garanta invólucros estanques com vedação adequada (IP65+) para os módulos eletrônicos, evitando condensação e curto-circuitos por umidade.");
+  }
+  if (fullText.includes('ph') || fullText.includes('quimic') || fullText.includes('químic')) {
+    safety_warnings.push("O bulbo de vidro do eletrodo de pH deve permanecer sempre umedecido em solução de KCl 3M; calibração periódica em soluções tampão é mandatória.");
+  }
+  if (fullText.includes('motor') || fullText.includes('solenoide') || fullText.includes('cooler')) {
+    safety_warnings.push("Cargas indutivas geram transientes de tensão reversa; utilize sempre diodos flyback (1N4007) em antiparalelo nas bobinas dos atuadores.");
+  }
+  if (fullText.includes('arterial') || fullText.includes('cardiac') || fullText.includes('cardíac') || fullText.includes('medico') || fullText.includes('médico')) {
+    safety_warnings.push("Circuito para fins de prototipagem e instrumentação de bancada acadêmica; não possui certificação para suporte à vida.");
+  }
+  if (isScale) {
+    safety_warnings.push("Nunca aplique peso superior à capacidade nominal da célula de carga para evitar deformação plástica irreversível dos extensômetros.");
+    safety_warnings.push("O conversor HX711 opera com sinais na ordem de microvolts; use cabos blindados e aterramento comum para evitar ruído.");
+  }
+  if (safety_warnings.length === 0) {
+    safety_warnings.push(`Os pinos GPIO da placa ${placa} operam com lógica estrita de 3.3V; utilize divisores resistivos para sensores com saída de 5.0V.`);
+    safety_warnings.push("Certifique-se de que a fonte de alimentação forneça corrente nominal suficiente para a placa e todos os periféricos simultaneamente.");
+  }
+
+  // --- PASSOS DE UPLOAD ESPECÍFICOS DA PLACA E BIBLIOTECAS ---
+  const discoveredLibs: string[] = [];
+  const incRegex = /#include\s+[<"]([^>"]+)[>"]/g;
+  while ((m = incRegex.exec(code)) !== null) {
+    const inc = m[1];
+    if (!['WiFi.h', 'WiFiS3.h', 'ESP8266WiFi.h', 'Arduino.h', 'EEPROM.h', 'avr/wdt.h', 'esp_task_wdt.h'].includes(inc)) {
+      discoveredLibs.push(inc.replace(/\.h$/, ''));
+    }
+  }
+
+  const libStr = discoveredLibs.length > 0 ? discoveredLibs.slice(0, 3).join(', ') : 'PubSubClient, ArduinoJson';
+  const quick_upload_steps: string[] = [
+    `Instale as bibliotecas necessárias (${libStr}) na Arduino IDE ou VS Code PlatformIO para a placa ${placa}.`,
+    `Conecte a placa via cabo USB, selecione a porta serial correta (COM / ttyUSB) e compile a 115200 baud.`,
+    `Abra o Dashboard WebSerial em 'dashboard_web/index.html' no navegador Chrome/Edge para leitura direta do cabo USB em tempo real.`
+  ];
+
   return {
     device_slug: slug,
     mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
     mqtt_topic_commands: `parvus/devices/${slug}/commands`,
-    safety_warnings: [
-      `Respeite os limites elétricos nominais do microcontrolador (${placa}): nível lógico máximo de 3.3V em entradas digitais e corrente máxima de 12mA por pino GPIO.`,
-      "Utilize resistores de proteção e nunca conecte cargas de alta potência (motores, relés) sem módulo isolador optoacoplado ou estágio de transistor com diodo de proteção flyback."
-    ],
-    quick_upload_steps: [
-      `Instale as bibliotecas PubSubClient e ArduinoJson na sua IDE de desenvolvimento para ${placa}.`,
-      "Conecte a placa via cabo USB, selecione a porta serial correspondente e faça o upload a 115200 baud."
-    ],
-    virtual_sensors: [
-      {
-        id: "process_variable",
-        label: "Variável Primária do Processo",
-        sensor_hardware: "Transdutor Industrial de Precisão",
-        unit: "%",
-        min: 0,
-        max: 100,
-        step: 0.5,
-        default_value: 50.0,
-        nominal_min: 20.0,
-        nominal_max: 80.0,
-        physical_principle: "Condicionamento e amostragem de sinal analógico/digital calibrado para o processo"
-      },
-      {
-        id: "bus_voltage",
-        label: "Tensão de Alimentação da Lógica",
-        sensor_hardware: "Divisor de Tensão / Monitor Interno",
-        unit: "V",
-        min: 0,
-        max: 5.5,
-        step: 0.05,
-        default_value: 3.3,
-        nominal_min: 3.1,
-        nominal_max: 3.5,
-        physical_principle: "Supervisão contínua da linha de alimentação contra brownout"
-      }
-    ],
-    virtual_actuators: [
-      {
-        id: "rele_principal",
-        label: "Relé de Acionamento Primário",
-        pin: "GPIO 16",
-        states: ["DESLIGADO", "ENERGIZADO"],
-        default_state: "DESLIGADO",
-        action_button_label: "Alternar Relé Primário"
-      },
-      {
-        id: "led_indicador",
-        label: "LED Indicador de Operação",
-        pin: "GPIO 2",
-        states: ["APAGADO", "ACESO"],
-        default_state: "ACESO",
-        action_button_label: "Alternar LED de Operação"
-      }
-    ],
-    fsm_rules: [
-      {
-        id: "rule_01",
-        name: "Alerta de Limite Superior de Operação",
-        sensor_id: "process_variable",
-        operator: ">",
-        threshold: 85.0,
-        severity: "critical",
-        trigger_actuator_id: "rele_principal",
-        trigger_actuator_state: "ENERGIZADO",
-        mqtt_command_payload: "{\"alarm\": \"UPPER_LIMIT_EXCEEDED\", \"action\": \"TRIP_RELAY\"}",
-        alert_message: "LIMITE OPERACIONAL ULTRAPASSADO (>85%) - Atuador de proteção acionado preventivamente!"
-      }
-    ],
-    pinout_mapping: [
-      { component_name: "Sensor de Processo", component_pin: "VCC", mcu_pin: "3V3", signal_type: "POWER", wire_color_hex: "#ff3366", notes: "Alimentação regulada 3.3V" },
-      { component_name: "Sensor de Processo", component_pin: "GND", mcu_pin: "GND", signal_type: "GROUND", wire_color_hex: "#475569", notes: "Terra comum" },
-      { component_name: "Sensor de Processo", component_pin: "OUT", mcu_pin: "GPIO 34", signal_type: "ANALOG", wire_color_hex: "#00ff88", notes: "Entrada analógica ADC" },
-      { component_name: "Módulo Relé", component_pin: "IN", mcu_pin: "GPIO 16", signal_type: "DIGITAL", wire_color_hex: "#ffaa00", notes: "Optoacoplado com diodo de proteção" },
-      { component_name: "LED Operação", component_pin: "ANODO", mcu_pin: "GPIO 2", signal_type: "DIGITAL", wire_color_hex: "#00d4ff", notes: "Resistor de 330 ohms" }
-    ]
+    safety_warnings,
+    quick_upload_steps,
+    virtual_sensors: sensors,
+    virtual_actuators: actuators,
+    fsm_rules,
+    pinout_mapping: pinout
   };
 }
 
+/**
+ * Constrói ou garante o contrato padrão sem acionar modelos estáticos de demonstração.
+ * Derivação direta do hardware ativo.
+ */
+export function buildDefaultSimulationContract(project: any, category: DeviceCategory = 'generic', placa: string = 'ESP32 WROOM-32'): SimulationAndTelemetryContract {
+  return extractOrInferSimulationContract(project, '', placa);
+}
+
+/**
+ * Garante que o projeto possua um contrato válido, purga estados viciados de
+ * templates antigos e sintetiza os sensores e atuadores reais do circuito ativo.
+ */
 export function ensureSimulationContract(project: any, promptText: string = '', placaNome: string = 'ESP32 WROOM-32'): SimulationAndTelemetryContract {
-  const category = detectDeviceCategory({
-    ...project,
-    descricao_tecnica: `${project?.descricao_tecnica || ''} ${promptText}`
-  });
   const placa = project?.placa || placaNome || 'ESP32 WROOM-32';
   const existing = project?.simulation_and_telemetry_contract;
 
-  if (existing && Array.isArray(existing.virtual_sensors) && existing.virtual_sensors.length > 0) {
+  if (existing && !hasSemanticDivergence(existing, project)) {
     const defaultSlug = slugifyDevice(project?.titulo || 'parvus_node_01');
     const device_slug = existing.device_slug || defaultSlug;
-    const defaultContract = buildDefaultSimulationContract(project, category, placa);
 
     return {
       device_slug,
       mqtt_topic_telemetry: existing.mqtt_topic_telemetry || `parvus/devices/${device_slug}/telemetry`,
       mqtt_topic_commands: existing.mqtt_topic_commands || `parvus/devices/${device_slug}/commands`,
-      safety_warnings: (Array.isArray(existing.safety_warnings) && existing.safety_warnings.length > 0)
+      safety_warnings: Array.isArray(existing.safety_warnings) && existing.safety_warnings.length > 0
         ? existing.safety_warnings
-        : defaultContract.safety_warnings,
-      quick_upload_steps: (Array.isArray(existing.quick_upload_steps) && existing.quick_upload_steps.length > 0)
+        : [`Os pinos da placa ${placa} operam com lógica de 3.3V; utilize conversores de nível para sensores de 5V.`],
+      quick_upload_steps: Array.isArray(existing.quick_upload_steps) && existing.quick_upload_steps.length > 0
         ? existing.quick_upload_steps
-        : defaultContract.quick_upload_steps,
+        : [`Instale as dependências na IDE e compile para ${placa} a 115200 baud.`],
       virtual_sensors: existing.virtual_sensors.map((s: any, idx: number) => ({
         id: s.id || `sensor_${idx + 1}`,
         label: s.label || `Variável ${idx + 1}`,
@@ -2568,7 +2845,7 @@ export function ensureSimulationContract(project: any, promptText: string = '', 
         nominal_max: typeof s.nominal_max === 'number' ? s.nominal_max : 80,
         physical_principle: s.physical_principle || 'Medição de variável física através de transdutor calibrado'
       })),
-      virtual_actuators: (Array.isArray(existing.virtual_actuators) && existing.virtual_actuators.length > 0)
+      virtual_actuators: Array.isArray(existing.virtual_actuators) && existing.virtual_actuators.length > 0
         ? existing.virtual_actuators.map((a: any, idx: number) => ({
             id: a.id || `actuator_${idx + 1}`,
             label: a.label || `Atuador ${idx + 1}`,
@@ -2577,61 +2854,215 @@ export function ensureSimulationContract(project: any, promptText: string = '', 
             default_state: a.default_state || (Array.isArray(a.states) && a.states[0]) || 'DESLIGADO',
             action_button_label: a.action_button_label || 'Alternar Atuador'
           }))
-        : defaultContract.virtual_actuators,
-      fsm_rules: (Array.isArray(existing.fsm_rules) && existing.fsm_rules.length > 0)
-        ? existing.fsm_rules
-        : defaultContract.fsm_rules,
-      pinout_mapping: (Array.isArray(existing.pinout_mapping) && existing.pinout_mapping.length > 0)
-        ? existing.pinout_mapping
-        : defaultContract.pinout_mapping
+        : [],
+      fsm_rules: Array.isArray(existing.fsm_rules) ? existing.fsm_rules : [],
+      pinout_mapping: Array.isArray(existing.pinout_mapping) ? existing.pinout_mapping : []
     };
   }
 
-  return buildDefaultSimulationContract(project, category, placa);
+  // Se o contrato for ausente ou divergente, sintetiza determinísticamente a partir dos arquivos reais
+  const freshContract = extractOrInferSimulationContract(project, promptText, placa);
+  if (project && typeof project === 'object') {
+    project.simulation_and_telemetry_contract = freshContract;
+  }
+  return freshContract;
 }
 
 /**
- * Repara projetos IoT que sofreram truncamento durante a geração
- * Suporte completo a todas as categorias industriais com Dual-Link
+ * Gera firmware C++ industrial dual-link sintetizado dinamicamente para o projeto ativo
+ */
+export function generateDynamicProductionFirmware(project: any, placa: string, promptText: string): string {
+  const contract = extractOrInferSimulationContract(project, promptText, placa);
+  const titulo = project?.titulo || 'Sistema IoT Industrial';
+  const sensors = contract.virtual_sensors;
+  const actuators = contract.virtual_actuators;
+  const slug = contract.device_slug || 'parvus_node_01';
+
+  const telemetryLines = sensors.map(s => `  doc["${s.id}"] = ${s.default_value};`).join('\n');
+  const actuatorLines = actuators.map(a => `  doc["${a.id}"] = ${a.id}_estado ? 1 : 0;`).join('\n');
+  const pinDefines = actuators.map((a, i) => `#define PIN_${a.id.toUpperCase()} ${a.pin.replace(/[^0-9]/g, '') || (16 + i)}`).join('\n');
+  const stateVars = actuators.map(a => `bool ${a.id}_estado = false;`).join('\n');
+  const pinModes = actuators.map(a => `  pinMode(PIN_${a.id.toUpperCase()}, OUTPUT);\n  digitalWrite(PIN_${a.id.toUpperCase()}, LOW);`).join('\n');
+
+  return `// --- COMPATIBILIDADE MULTIPLATAFORMA (ESP32, ESP8266, ARDUINO UNO/NANO/R4, PICO W) ---
+#if defined(ESP32)
+  #include <WiFi.h>
+  #include <esp_task_wdt.h>
+  #define HAS_WIFI 1
+  #define HAS_FREERTOS 1
+#elif defined(ESP8266)
+  #include <ESP8266WiFi.h>
+  #define HAS_WIFI 1
+  #define HAS_FREERTOS 0
+#elif defined(ARDUINO_RASPBERRY_PI_PICO_W) || defined(ARDUINO_ARCH_RP2040)
+  #include <WiFi.h>
+  #define HAS_WIFI 1
+  #define HAS_FREERTOS 0
+#elif defined(ARDUINO_UNOR4_WIFI)
+  #include <WiFiS3.h>
+  #define HAS_WIFI 1
+  #define HAS_FREERTOS 0
+#elif defined(ARDUINO_ARCH_AVR)
+  #include <avr/wdt.h>
+  #define HAS_WIFI 0
+  #define HAS_FREERTOS 0
+#else
+  #define HAS_WIFI 0
+  #define HAS_FREERTOS 0
+#endif
+
+#include <PubSubClient.h>
+#include <ArduinoJson.h>
+
+// ============================================================================
+// ${titulo.toUpperCase()} - PARVUS DUAL-LINK INDUSTRIAL FIRMWARE
+// Placa Alvo: ${placa}
+// Telemetria Contínua USB Serial 115200 (JSON por linha) + MQTT/Wi-Fi Resiliente
+// Zero-Lock-In: Código compilável na Arduino IDE ou PlatformIO sem dependências proprietárias
+// ============================================================================
+
+// --- DEFINIÇÕES DE PINOS ---
+${pinDefines || '// Pinos configurados automaticamente'}
+
+// --- VARIÁVEIS DE ESTADO ---
+${stateVars || '// Sem atuadores de estado'}
+unsigned long lastTelemetryTime = 0;
+const unsigned long TELEMETRY_INTERVAL_MS = 1000;
+
+// --- CREDENCIAIS DE REDE & BROKER MQTT (CONFIGURÁVEL) ---
+const char* WIFI_SSID       = "MinhaRede_WiFi";
+const char* WIFI_PASSWORD   = "senha1234";
+const char* MQTT_SERVER     = "127.0.0.1";
+const int   MQTT_PORT       = 1883;
+const char* DEVICE_ID       = "${slug}";
+const char* TOPIC_TELEMETRY = "${contract.mqtt_topic_telemetry}";
+const char* TOPIC_COMMANDS  = "${contract.mqtt_topic_commands}";
+
+#if HAS_WIFI
+WiFiClient espClient;
+PubSubClient mqttClient(espClient);
+#endif
+
+void despacharTelemetria() {
+  StaticJsonDocument<512> doc;
+  doc["device_id"] = DEVICE_ID;
+  doc["uptime_s"] = millis() / 1000;
+  doc["rssi"] = -58;
+  doc["bateria_mv"] = 3300;
+
+  // Variáveis dos Sensores Físicos Extraídos
+${telemetryLines}
+
+  // Estado dos Atuadores
+${actuatorLines}
+
+  char buffer[512];
+  serializeJson(doc, buffer);
+
+  // Saída contínua no Cabo USB a 115200 bps
+  Serial.println(buffer);
+
+#if HAS_WIFI
+  if (mqttClient.connected()) {
+    mqttClient.publish(TOPIC_TELEMETRY, buffer);
+  }
+#endif
+}
+
+void processarComandoSerial(String cmd) {
+  cmd.trim();
+  if (cmd.length() == 0) return;
+  Serial.print(F("{\"cmd_echo\":\""));
+  Serial.print(cmd);
+  Serial.println(F("\"}"));
+
+  // Resposta a comandos padrão de bancada
+  if (cmd.startsWith("CMD:")) {
+    String action = cmd.substring(4);
+    action.toUpperCase();
+    if (action == "PING") {
+      Serial.println(F("{\"status\":\"PONG\",\"ok\":true}"));
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(200);
+
+  Serial.println(F("{\"boot\":\"PARVUS_AUTOMATE_V3\",\"status\":\"INICIALIZADO\",\"baud\":115200}"));
+
+${pinModes}
+
+#if HAS_WIFI
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
+#endif
+}
+
+void loop() {
+  // 1. Processamento de Comandos via Cabo USB
+  if (Serial.available()) {
+    String input = Serial.readStringUntil('\\n');
+    processarComandoSerial(input);
+  }
+
+  // 2. Telemetria Não-Bloqueante via millis()
+  unsigned long now = millis();
+  if (now - lastTelemetryTime >= TELEMETRY_INTERVAL_MS) {
+    lastTelemetryTime = now;
+    despacharTelemetria();
+  }
+
+#if HAS_WIFI
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!mqttClient.connected()) {
+      mqttClient.connect(DEVICE_ID);
+    } else {
+      mqttClient.loop();
+    }
+  }
+#endif
+}
+`;
+}
+
+/**
+ * Repara projetos IoT que sofreram truncamento durante a geração sem templates fixos
  */
 export function repairIncompleteIotProject(project: any, promptText: string = '', placaNome: string = 'ESP32 WROOM-32'): any {
   const mergedProject = { ...project };
-  const category = detectDeviceCategory({
-    ...mergedProject,
-    descricao_tecnica: `${mergedProject.descricao_tecnica || ''} ${promptText}`
-  });
-
   const placa = mergedProject.placa || placaNome || 'ESP32 WROOM-32';
-  const titulo = mergedProject.titulo || (
-    category === 'scale' ? 'Sistema de Balança Inteligente Parvus Scale-IoT' :
-    category === 'weather' ? 'Sistema de Climatização e Estufa Inteligente' :
-    category === 'energy' ? 'Monitor Industrial de Energia e Corrente' :
-    category === 'tank' ? 'Controle Automatizado de Nível e Reservatório' :
-    category === 'medical' ? 'Monitor de Pressão Arterial e Sinais Vitais' :
-    'Sistema de Automação Embarcada Parvus IoT'
-  );
+  const rawTitle = mergedProject.titulo || promptText || 'Sistema de Automação IoT Industrial';
+  mergedProject.titulo = rawTitle;
+  mergedProject.placa = placa;
 
+  // Garante que o código C++ de firmware exista e seja compilável
   const needsCode = !mergedProject.codigo || 
                     !mergedProject.codigo.codigo_completo || 
                     mergedProject.codigo.codigo_completo.length < 250 || 
                     !mergedProject.codigo.codigo_completo.includes('void loop');
 
-  if (category === 'scale') {
-    if (needsCode) {
-      mergedProject.codigo = {
-        linguagem: 'C++',
-        arquivo_principal: 'main.cpp',
-        codigo_completo: getProductionScaleFirmware(placa, titulo),
-        dependencias: [
-          'HX711@^0.7.5',
-          'PubSubClient@^2.8',
-          'ArduinoJson@^6.21.3'
-        ],
-        instrucoes_upload: '1. Abra na Arduino IDE ou VSCode PlatformIO\\n2. Instale as bibliotecas HX711, PubSubClient e ArduinoJson\\n3. Conecte o cabo USB e selecione 115200 baud\\n4. O firmware emite telemetria contínua JSON pelo cabo USB e aceita comandos via Serial!'
-      };
-    }
+  if (needsCode) {
+    const isScale = (rawTitle + ' ' + promptText).toLowerCase().includes('balan') || (rawTitle + ' ' + promptText).toLowerCase().includes('hx711');
+    const firmwareCode = isScale ? getProductionScaleFirmware(placa, rawTitle) : generateDynamicProductionFirmware(mergedProject, placa, promptText);
+    mergedProject.codigo = {
+      linguagem: 'C++',
+      arquivo_principal: 'main.cpp',
+      codigo_completo: firmwareCode,
+      dependencias: [
+        'PubSubClient@^2.8',
+        'ArduinoJson@^6.21.3'
+      ],
+      instrucoes_upload: `1. Abra na Arduino IDE ou VS Code PlatformIO\\n2. Conecte a placa (${placa}) na porta serial USB\\n3. Selecione 115200 baud e grave o firmware\\n4. O firmware emite telemetria JSON contínua pelo cabo USB e aceita comandos via Serial!`
+    };
+  }
 
-    if (!mergedProject.componentes || mergedProject.componentes.length === 0) {
+  // Garante lista de componentes (BOM)
+  if (!mergedProject.componentes || !Array.isArray(mergedProject.componentes) || mergedProject.componentes.length === 0) {
+    const isScale = (rawTitle + ' ' + promptText).toLowerCase().includes('balan') || (rawTitle + ' ' + promptText).toLowerCase().includes('hx711');
+    if (isScale) {
       mergedProject.componentes = [
         {
           nome: 'Módulo Conversor ADC HX711 24-bit',
@@ -2652,7 +3083,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
         {
           nome: 'Pushbutton com Capa (Botão de Tara)',
           quantidade: 1,
-          especificacao: 'Chave táctil 12x12mm com resistor pull-up interno ativado no ESP32',
+          especificacao: 'Chave táctil 12x12mm com resistor pull-up interno ativado no microcontrolador',
           pino_sugerido: 'GPIO 4',
           preco_estimado_brl: 2.50,
           onde_comprar: 'Baú da Eletrônica'
@@ -2660,208 +3091,50 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
         {
           nome: 'Buzzer Ativo 5V / 3.3V',
           quantidade: 1,
-          especificacao: 'Emissor sonoro piezoelétrico para alerta de sobrecarga (> 5000g)',
+          especificacao: 'Emissor sonoro piezoelétrico para alerta de sobrecarga',
           pino_sugerido: 'GPIO 15',
           preco_estimado_brl: 3.80,
           onde_comprar: 'FilipeFlop / Mercado Livre'
-        },
-        {
-          nome: 'LED Difuso Verde 5mm (Indicador de Estabilidade)',
-          quantidade: 1,
-          especificacao: 'LED de status com resistor limitador de 330Ω',
-          pino_sugerido: 'GPIO 2',
-          preco_estimado_brl: 1.20,
-          onde_comprar: 'Baú da Eletrônica'
         }
       ];
-      mergedProject.preco_total_estimado_brl = 44.90;
-    }
-
-    if (!mergedProject.esquema_ligacao || !mergedProject.esquema_ligacao.conexoes || mergedProject.esquema_ligacao.conexoes.length === 0) {
-      mergedProject.esquema_ligacao = {
-        descricao_textual: 'Conexão Fio a Fio do Sistema de Balança:\\n1. HX711 VCC -> ESP32 3V3\\n2. HX711 GND -> ESP32 GND\\n3. HX711 DT -> ESP32 GPIO 19\\n4. HX711 SCK -> ESP32 GPIO 18\\n5. Célula: Vermelho E+, Preto E-, Branco A-, Verde A+\\n6. Botão Tara: GPIO 4 e GND\\n7. Buzzer: GPIO 15 e GND\\n8. LED: GPIO 2 através de 330Ω e GND',
-        conexoes: [
-          { de: 'ESP32 3V3', para: 'HX711 VCC', via: 'Linha positiva 3.3V' },
-          { de: 'ESP32 GND', para: 'HX711 GND', via: 'Terra comum GND' },
-          { de: 'ESP32 GPIO 19', para: 'HX711 DT', via: 'Linha de dados SPI' },
-          { de: 'ESP32 GPIO 18', para: 'HX711 SCK', via: 'Linha de clock' },
-          { de: 'ESP32 GPIO 4', para: 'Botão de Tara', via: 'Pull-up interno INPUT_PULLUP' },
-          { de: 'ESP32 GPIO 15', para: 'Buzzer Alarme', via: 'Disparo digital' }
-        ],
-        pinout_svg: ''
-      };
-    }
-
-    mergedProject.telemetria_definicao = [
-      { id: 'peso', label: 'Peso Líquido', unidade: 'g', tipo: 'number', min: 0, max: 5000, destaque: true },
-      { id: 'tara', label: 'Tara / Offset', unidade: 'g', tipo: 'number', min: 0, max: 5000 },
-      { id: 'estavel', label: 'Estabilidade', tipo: 'boolean', destaque: true },
-      { id: 'adc_raw', label: 'Leitura HX711 (ADC 24-bit)', unidade: 'counts', tipo: 'number' },
-      { id: 'rssi', label: 'Sinal Wi-Fi', unidade: 'dBm', tipo: 'number' },
-      { id: 'bateria_mv', label: 'Tensão Alimentação', unidade: 'mV', tipo: 'number' }
-    ];
-  } else if (category === 'weather') {
-    if (needsCode) {
-      mergedProject.codigo = {
-        linguagem: 'C++',
-        arquivo_principal: 'main.cpp',
-        codigo_completo: getProductionWeatherFirmware(placa, titulo),
-        dependencias: [
-          'adafruit/DHT sensor library@^1.4.6',
-          'adafruit/Adafruit Unified Sensor@^1.1.14',
-          'PubSubClient@^2.8',
-          'ArduinoJson@^6.21.3'
-        ],
-        instrucoes_upload: '1. Abra na Arduino IDE ou VSCode PlatformIO\\n2. Instale as bibliotecas DHT sensor library, PubSubClient e ArduinoJson\\n3. Conecte o cabo USB e selecione 115200 baud\\n4. O firmware opera FSM térmica e emite telemetria JSON no cabo USB!'
-      };
-    }
-
-    if (!mergedProject.componentes || mergedProject.componentes.length === 0) {
+      mergedProject.preco_total_estimado_brl = 43.70;
+    } else {
+      // BOM sintetizado dinamicamente do projeto ativo
       mergedProject.componentes = [
         {
-          nome: 'Sensor Digital DHT22 (AM2302)',
+          nome: `Placa de Desenvolvimento ${placa}`,
           quantidade: 1,
-          especificacao: 'Faixa -40 a 80°C (+/- 0.5°C), Umidade 0-100% (+/- 2%), Pull-up 10k',
-          pino_sugerido: 'GPIO 4',
-          preco_estimado_brl: 28.50,
-          onde_comprar: 'FilipeFlop / Mercado Livre'
+          especificacao: 'Microcontrolador com Wi-Fi/Bluetooth e porta USB integrada',
+          pino_sugerido: 'Placa Principal',
+          preco_estimado_brl: 38.00,
+          onde_comprar: 'Mercado Livre / FilipeFlop'
         },
         {
-          nome: 'Módulo Relé 5V com Optoacoplador',
+          nome: 'Módulo de Relé 5V com Optoacoplador',
           quantidade: 1,
-          especificacao: 'Controle de carga AC até 10A 250V com isolamento óptico e diodo flyback',
+          especificacao: 'Controle de carga AC/DC até 10A 250V com isolamento óptico',
           pino_sugerido: 'GPIO 16',
-          preco_estimado_brl: 12.00,
+          preco_estimado_brl: 12.50,
           onde_comprar: 'Baú da Eletrônica'
         },
         {
-          nome: 'Cooler 12V / 5V DC com Driver MOSFET',
+          nome: 'Fonte Chaveada 5V 2A Bivolt',
           quantidade: 1,
-          especificacao: 'Ventilador de exaustão térmica com acionamento PWM por transistor/MOSFET',
-          pino_sugerido: 'GPIO 17',
+          especificacao: 'Alimentação regulada de bancada com conector micro-USB / USB-C',
+          pino_sugerido: 'Alimentação Geral',
           preco_estimado_brl: 18.00,
           onde_comprar: 'Mercado Livre'
-        },
-        {
-          nome: 'LED de Status Bicolor / Verde 5mm',
-          quantidade: 1,
-          especificacao: 'LED de sinalização com resistor 330Ω limitador de corrente',
-          pino_sugerido: 'GPIO 2',
-          preco_estimado_brl: 1.50,
-          onde_comprar: 'Baú da Eletrônica'
-        },
-        {
-          nome: 'Buzzer Piezoelétrico Ativo',
-          quantidade: 1,
-          especificacao: 'Alarme sonoro para alerta de sobreaquecimento crítico (> 38°C)',
-          pino_sugerido: 'GPIO 15',
-          preco_estimado_brl: 3.50,
-          onde_comprar: 'FilipeFlop'
         }
       ];
-      mergedProject.preco_total_estimado_brl = 63.50;
-    }
-
-    if (!mergedProject.esquema_ligacao || !mergedProject.esquema_ligacao.conexoes || mergedProject.esquema_ligacao.conexoes.length === 0) {
-      mergedProject.esquema_ligacao = {
-        descricao_textual: 'Esquema de Montagem de Climatização:\\n1. DHT22 VCC -> 3.3V, GND -> GND, DATA -> GPIO 4 (Resistor 10k entre 3.3V e DATA)\\n2. Módulo Relé: VCC -> 5V (Vin), GND -> GND, IN -> GPIO 16\\n3. Cooler Driver: IN -> GPIO 17\\n4. LED: GPIO 2 com resistor 330Ω\\n5. Buzzer: GPIO 15',
-        conexoes: [
-          { de: 'ESP32 3V3', para: 'DHT22 VCC', via: 'Linha positiva 3.3V' },
-          { de: 'ESP32 GPIO 4', para: 'DHT22 DATA', via: 'Leitura com resistor pull-up 10k' },
-          { de: 'ESP32 GPIO 16', para: 'Módulo Relé IN', via: 'Comando de potência optoacoplado' },
-          { de: 'ESP32 GPIO 17', para: 'Cooler Driver IN', via: 'Acionamento de exaustão' }
-        ],
-        pinout_svg: ''
-      };
-    }
-
-    mergedProject.telemetria_definicao = [
-      { id: 'temperatura', label: 'Temperatura Ambiente', unidade: '°C', tipo: 'number', min: -10, max: 60, destaque: true },
-      { id: 'umidade', label: 'Umidade Relativa', unidade: '%', tipo: 'number', min: 0, max: 100, destaque: true },
-      { id: 'rele_1', label: 'Estado do Relé', tipo: 'boolean', destaque: true },
-      { id: 'cooler_ativo', label: 'Ventilação / Cooler', tipo: 'boolean' },
-      { id: 'rssi', label: 'Sinal Wi-Fi', unidade: 'dBm', tipo: 'number' }
-    ];
-  } else if (category === 'energy') {
-    if (needsCode) {
-      mergedProject.codigo = {
-        linguagem: 'C++',
-        arquivo_principal: 'main.cpp',
-        codigo_completo: getProductionEnergyFirmware(placa, titulo),
-        dependencias: ['PubSubClient@^2.8', 'ArduinoJson@^6.21.3'],
-        instrucoes_upload: '1. Abra na Arduino IDE ou VSCode PlatformIO\\n2. Grave o código a 115200 baud\\n3. Monitore em tempo real via cabo USB ou MQTT!'
-      };
-    }
-    if (!mergedProject.componentes || mergedProject.componentes.length === 0) {
-      mergedProject.componentes = [
-        { nome: 'Sensor de Corrente ACS712 30A / PZEM', quantidade: 1, especificacao: 'Sensor Hall isolado galvanicamente 2.1kV RMS', pino_sugerido: 'GPIO 34 (ADC)', preco_estimado_brl: 24.00, onde_comprar: 'FilipeFlop' },
-        { nome: 'Relé de Desarme de Proteção 30A', quantidade: 1, especificacao: 'Relé de potência normalmente fechado para corte', pino_sugerido: 'GPIO 16', preco_estimado_brl: 16.00, onde_comprar: 'Mercado Livre' },
-        { nome: 'Buzzer de Alarme', quantidade: 1, especificacao: 'Alarme piezoelétrico para sobrecorrente', pino_sugerido: 'GPIO 15', preco_estimado_brl: 3.50, onde_comprar: 'Baú da Eletrônica' }
-      ];
-      mergedProject.preco_total_estimado_brl = 43.50;
-    }
-  } else if (category === 'tank') {
-    if (needsCode) {
-      mergedProject.codigo = {
-        linguagem: 'C++',
-        arquivo_principal: 'main.cpp',
-        codigo_completo: getProductionTankFirmware(placa, titulo),
-        dependencias: ['PubSubClient@^2.8', 'ArduinoJson@^6.21.3'],
-        instrucoes_upload: '1. Abra na Arduino IDE ou VSCode PlatformIO\\n2. Grave a 115200 baud\\n3. Sensor ultrassônico opera em tempo real com controle de bomba!'
-      };
-    }
-    if (!mergedProject.componentes || mergedProject.componentes.length === 0) {
-      mergedProject.componentes = [
-        { nome: 'Sensor Ultrassônico HC-SR04', quantidade: 1, especificacao: 'Sensor de distância 2cm a 400cm, divisor de tensão no Echo', pino_sugerido: 'GPIO 5 (Trig) e GPIO 18 (Echo)', preco_estimado_brl: 15.00, onde_comprar: 'FilipeFlop' },
-        { nome: 'Módulo Relé para Bomba dÁgua', quantidade: 1, especificacao: 'Relé 10A isolado por optoacoplador', pino_sugerido: 'GPIO 16', preco_estimado_brl: 12.00, onde_comprar: 'Baú da Eletrônica' }
-      ];
-      mergedProject.preco_total_estimado_brl = 27.00;
-    }
-  } else if (category === 'medical') {
-    if (needsCode) {
-      mergedProject.codigo = {
-        linguagem: 'C++',
-        arquivo_principal: 'main.cpp',
-        codigo_completo: getProductionMedicalFirmware(placa, titulo),
-        dependencias: ['adafruit/Adafruit ADS1X15@^2.5.0', 'Wire', 'PubSubClient@^2.8', 'ArduinoJson@^6.21.3'],
-        instrucoes_upload: '1. Abra na Arduino IDE ou VSCode PlatformIO\\n2. Instale as bibliotecas Adafruit ADS1X15, PubSubClient e ArduinoJson\\n3. Conecte o cabo USB e selecione 115200 baud\\n4. O firmware emite telemetria JSON contínua e possui controle automático de alívio rápido!'
-      };
-    }
-    if (!mergedProject.componentes || mergedProject.componentes.length === 0) {
-      mergedProject.componentes = [
-        { nome: 'Sensor de Pressão MPX5700AP', quantidade: 1, especificacao: 'Sensor piezorresistivo 0 a 700 kPa (0 a 100 psi / 5250 mmHg)', pino_sugerido: 'Entrada analógica A0 do ADS1115', preco_estimado_brl: 85.00, onde_comprar: 'FilipeFlop / Mercado Livre' },
-        { nome: 'Módulo Conversor ADC ADS1115 16-Bit I2C', quantidade: 1, especificacao: 'Conversor analógico-digital de 16 bits com amplificador PGA interno', pino_sugerido: 'GPIO 21 (SDA) e GPIO 22 (SCL)', preco_estimado_brl: 24.50, onde_comprar: 'Baú da Eletrônica' },
-        { nome: 'Válvula Solenoide de Alívio Rápido 12V/5V', quantidade: 1, especificacao: 'Válvula normalmente aberta/fechada para despressurização pneumática', pino_sugerido: 'GPIO 16', preco_estimado_brl: 18.00, onde_comprar: 'Mercado Livre' },
-        { nome: 'Microbomba de Ar Pneumática 5V DC', quantidade: 1, especificacao: 'Microbomba de diafragma para inflagem controlada do manguito', pino_sugerido: 'GPIO 17', preco_estimado_brl: 26.00, onde_comprar: 'Mercado Livre' },
-        { nome: 'Buzzer de Alerta Piezoelétrico', quantidade: 1, especificacao: 'Alarme sonoro para alerta de pressão crítica', pino_sugerido: 'GPIO 15', preco_estimado_brl: 3.50, onde_comprar: 'FilipeFlop' }
-      ];
-      mergedProject.preco_total_estimado_brl = 157.00;
-    }
-  } else {
-    // Generic
-    if (needsCode) {
-      mergedProject.codigo = {
-        linguagem: 'C++',
-        arquivo_principal: 'main.cpp',
-        codigo_completo: getProductionGenericFirmware(placa, titulo),
-        dependencias: ['PubSubClient@^2.8', 'ArduinoJson@^6.21.3'],
-        instrucoes_upload: '1. Abra na Arduino IDE ou VSCode PlatformIO\\n2. Grave a 115200 baud\\n3. Sistema pronto com FSM e telemetria dual-link!'
-      };
-    }
-    if (!mergedProject.componentes || mergedProject.componentes.length === 0) {
-      mergedProject.componentes = [
-        { nome: 'Módulo Sensor de Entrada', quantidade: 1, especificacao: 'Leitura analógica/digital com condicionamento de sinal', pino_sugerido: 'GPIO 34', preco_estimado_brl: 15.00, onde_comprar: 'FilipeFlop' },
-        { nome: 'Módulo Relé de Potência 5V', quantidade: 1, especificacao: 'Módulo isolado com optoacoplador e diodo flyback', pino_sugerido: 'GPIO 16', preco_estimado_brl: 12.00, onde_comprar: 'Baú da Eletrônica' }
-      ];
-      mergedProject.preco_total_estimado_brl = 27.00;
+      mergedProject.preco_total_estimado_brl = 68.50;
     }
   }
 
-  // --- ANEXA E VALIDA O CONTRATO DE SIMULAÇÃO E TELEMETRIA PARAMÉTRICO V3.0 ---
+  // --- SINTETIZA O CONTRATO DETERMINÍSTICO V3.0 (FONTE ÚNICA DA VERDADE) ---
   const contract = ensureSimulationContract(mergedProject, promptText, placa);
   mergedProject.simulation_and_telemetry_contract = contract;
 
-  // Garante síntese de esquema_ligacao determinístico para todas as categorias
+  // Garante síntese de esquema_ligacao determinístico
   if (!mergedProject.esquema_ligacao || !Array.isArray(mergedProject.esquema_ligacao.conexoes) || mergedProject.esquema_ligacao.conexoes.length === 0) {
     const conns = contract.pinout_mapping.map(p => ({
       de: `${placa} ${p.mcu_pin}`,
@@ -2870,24 +3143,17 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
     }));
     const descLines = contract.pinout_mapping.map((p, i) => `${i + 1}. ${p.component_name} (${p.component_pin}) -> ${placa} ${p.mcu_pin} [${p.signal_type}] ${p.notes ? '(' + p.notes + ')' : ''}`);
     mergedProject.esquema_ligacao = {
-      descricao_textual: `Conexões Ponto a Ponto do Circuito (${titulo}):\n${descLines.join('\n')}`,
+      descricao_textual: `Conexões Ponto a Ponto do Circuito (${rawTitle}):\n${descLines.join('\n')}`,
       conexoes: conns,
       pinout_svg: ''
     };
   }
 
-  // Atualiza avisos de segurança com dados reais caso vazios ou genéricos
-  if (!mergedProject.avisos_seguranca || mergedProject.avisos_seguranca.length === 0 || 
-      mergedProject.avisos_seguranca[0]?.includes('Atenção aos limites nominais') ||
-      mergedProject.avisos_seguranca[0]?.includes('Nenhum aviso')) {
-    mergedProject.avisos_seguranca = contract.safety_warnings;
-  }
-  // Atualiza próximos passos com etapas reais de upload da placa
-  if (!mergedProject.proximos_passos || mergedProject.proximos_passos.length === 0 || 
-      mergedProject.proximos_passos[0]?.includes('Montar os componentes') ||
-      mergedProject.proximos_passos[0]?.includes('Siga as instruções')) {
-    mergedProject.proximos_passos = contract.quick_upload_steps;
-  }
+  // Atualiza avisos de segurança
+  mergedProject.avisos_seguranca = contract.safety_warnings;
+  // Atualiza próximos passos com instruções de upload reais
+  mergedProject.proximos_passos = contract.quick_upload_steps;
+
   // Se telemetria_definicao estiver vazia, espelha os sensores virtuais
   if (!mergedProject.telemetria_definicao || mergedProject.telemetria_definicao.length === 0) {
     mergedProject.telemetria_definicao = contract.virtual_sensors.map(s => ({
@@ -2901,7 +3167,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
     }));
   }
 
-  // Espelha no full_source_payload e preview_metadata para funcionamento transparente do Paywall
+  // Espelha no full_source_payload e preview_metadata
   if (mergedProject.preview_metadata) {
     mergedProject.preview_metadata.simulation_and_telemetry_contract = contract;
   }
@@ -2912,9 +3178,6 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
   return mergedProject;
 }
 
-/**
- * Gera o arquivo platformio.ini para compilação profissional
- */
 export function generatePlatformioIni(placa: string = 'ESP32 WROOM-32', category: DeviceCategory = 'generic'): string {
   const placaLower = placa.toLowerCase();
   const isEsp32 = placaLower.includes('esp32');

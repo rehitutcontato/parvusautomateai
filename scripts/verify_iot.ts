@@ -192,14 +192,31 @@ async function runAllTests() {
   const buffer = Buffer.from(await zipBlob.arrayBuffer());
   const zip = await JSZip.loadAsync(buffer);
 
-  // Verify full folder structure
+  // Verify canonical folder structure (Zero Duplicação)
   assert.ok(zip.file('firmware/src/main.cpp'), 'Must have firmware/src/main.cpp');
+  assert.ok(!zip.file('firmware/main.cpp'), 'Must NOT have duplicate firmware/main.cpp');
+  assert.ok(!zip.file('firmware/firmware.ino'), 'Must NOT have duplicate firmware/firmware.ino');
+  assert.ok(!zip.file('firmware/sketch.ino'), 'Must NOT have duplicate firmware/sketch.ino');
   assert.ok(zip.file('firmware/include/config.h'), 'Must have firmware/include/config.h');
   assert.ok(zip.file('firmware/platformio.ini'), 'Must have firmware/platformio.ini');
-  assert.ok(zip.file('firmware/firmware.ino'), 'Must have firmware/firmware.ino');
+
   assert.ok(zip.file('hardware/esquema.svg'), 'Must have hardware/esquema.svg');
+  assert.ok(!zip.file('esquema.svg'), 'Must NOT have duplicate esquema.svg on root');
   assert.ok(zip.file('hardware/tabela_pinagem.csv'), 'Must have hardware/tabela_pinagem.csv');
   assert.ok(zip.file('hardware/diagram.json'), 'Must have hardware/diagram.json');
+  assert.ok(zip.file('hardware/wokwi.toml'), 'Must have hardware/wokwi.toml');
+  assert.ok(!zip.file('firmware/diagram.json'), 'Must NOT have duplicate diagram.json in firmware/');
+
+  assert.ok(zip.file('dashboard_web/index.html'), 'Must have dashboard_web/index.html');
+  assert.ok(!zip.file('dashboard.html'), 'Must NOT have duplicate dashboard.html on root');
+
+  assert.ok(zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md'), 'Must have MANUAL_DE_ENGENHARIA_E_MONTAGEM.md in root');
+  assert.ok(!zip.file('GUIA_MONTAGEM_REAL.md'), 'Must NOT have redundant GUIA_MONTAGEM_REAL.md');
+  assert.ok(!zip.file('hardware/MANUAL_DE_ENGENHARIA_E_MONTAGEM.md'), 'Must NOT have duplicate manual in hardware/');
+
+  assert.ok(zip.file('MANUAL_INTERATIVO.html'), 'Must have MANUAL_INTERATIVO.html in root');
+  assert.ok(!zip.file('hardware/MANUAL_INTERATIVO.html'), 'Must NOT have duplicate manual in hardware/');
+
   assert.ok(zip.file('server/server.js'), 'Must have server/server.js');
   assert.ok(zip.file('server/package.json'), 'Must have server/package.json');
   assert.ok(zip.file('server/Dockerfile'), 'Must have server/Dockerfile');
@@ -209,7 +226,6 @@ async function runAllTests() {
   assert.ok(zip.file('companion_bridge/companion_bridge.py'), 'Must have companion_bridge/companion_bridge.py');
   assert.ok(zip.file('companion_bridge/companion_bridge.js'), 'Must have companion_bridge/companion_bridge.js');
   assert.ok(zip.file('companion_bridge/INICIAR_COMPANION.bat'), 'Must have companion_bridge/INICIAR_COMPANION.bat');
-  assert.ok(zip.file('GUIA_MONTAGEM_REAL.md'), 'Must have GUIA_MONTAGEM_REAL.md in root');
   assert.ok(zip.file('INICIAR_COMPANION.bat'), 'Must have INICIAR_COMPANION.bat in root');
   assert.ok(zip.file('INICIAR_SERVIDOR.bat'), 'Must have INICIAR_SERVIDOR.bat in root');
   assert.ok(zip.file('README.md'), 'Must have README.md');
@@ -267,7 +283,7 @@ async function runAllTests() {
 
   console.log('\n--- 12. Testing Standalone WebSerial Dashboard & Interactive Manual in ZIP ---');
   assert.ok(zip.file('dashboard_web/index.html'), 'ZIP must contain dashboard_web/index.html');
-  assert.ok(zip.file('dashboard.html'), 'ZIP must contain root dashboard.html shortcut');
+  assert.ok(!zip.file('dashboard.html'), 'ZIP must NOT contain duplicate dashboard.html on root');
   assert.ok(zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md'), 'ZIP must contain MANUAL_DE_ENGENHARIA_E_MONTAGEM.md');
   assert.ok(zip.file('MANUAL_INTERATIVO.html'), 'ZIP must contain MANUAL_INTERATIVO.html');
 
@@ -341,6 +357,76 @@ async function runAllTests() {
     assert.ok(repaired.esquema_ligacao.descricao_textual.length > 20, `${cat} has descriptive wiring instructions`);
   }
   pass('All non-scale projects 100% free of scale artifacts and have synthesized pinout wiring.');
+
+  console.log('\n--- 16. Testing Deterministic Extraction Engine & Semantic Divergence Purging ---');
+  // Custom Aquaculture Project: pH + Turbidity + Peristaltic Pump
+  const aquaProject = {
+    titulo: 'Monitor de Qualidade da Água para Piscicultura e Carcinicultura',
+    descricao_tecnica: 'Monitoramento contínuo de pH da água e turbidez óptica com acionamento de bomba peristáltica para correção de alcalinidade.',
+    placa: 'ESP32 WROOM-32',
+    componentes: [
+      { nome: 'Sensor de pH E-201-C com Módulo Analógico', pino_sugerido: 'GPIO 34 (ADC1_CH6)' },
+      { nome: 'Sensor de Turbidez Óptico TSW-20M', pino_sugerido: 'GPIO 35 (ADC1_CH7)' },
+      { nome: 'Módulo Relé 5V com Optoacoplador para Bomba', pino_sugerido: 'GPIO 25' }
+    ],
+    codigo: {
+      codigo_completo: `
+#include <WiFi.h>
+#define PIN_PH 34
+#define PIN_TURB 35
+#define PIN_PUMP 25
+void setup() {
+  pinMode(PIN_PUMP, OUTPUT);
+  Serial.begin(115200);
+}
+void loop() {
+  doc["ph_value"] = analogRead(PIN_PH);
+  doc["turbidez_ntu"] = analogRead(PIN_TURB);
+  doc["bomba_corretor"] = digitalRead(PIN_PUMP) ? "LIGADA" : "DESLIGADA";
+  Serial.println(buffer);
+  delay(1000);
+}
+`
+    }
+  };
+
+  // Simula um contrato corrompido ou com resquício antigo de balança HX711
+  const corruptedContract = {
+    device_slug: 'esp32_scale_01',
+    mqtt_topic_telemetry: 'parvus/devices/esp32_scale_01/telemetry',
+    virtual_sensors: [
+      { id: 'peso_liquido', label: 'Peso Líquido', sensor_hardware: 'Célula HX711', unit: 'g', min: 0, max: 5000, default_value: 0 }
+    ],
+    virtual_actuators: []
+  };
+
+  const aquaWithCorrupted = {
+    ...aquaProject,
+    simulation_and_telemetry_contract: corruptedContract
+  };
+
+  const cleansedContract = ensureSimulationContract(aquaWithCorrupted);
+  const cleansedStr = JSON.stringify(cleansedContract);
+
+  // Assert purge of scale remnants
+  assert.ok(!cleansedStr.includes('peso_liquido'), 'Cleansed contract must NOT have peso_liquido');
+  assert.ok(!cleansedStr.includes('HX711'), 'Cleansed contract must NOT have HX711');
+  assert.ok(!cleansedStr.includes('esp32_scale_01'), 'Cleansed contract must NOT have esp32_scale_01');
+
+  // Assert deterministic extraction of pH and turbidity
+  const phSensor = cleansedContract.virtual_sensors.find((s: any) => s.id.includes('ph') || s.label.toLowerCase().includes('ph'));
+  assert.ok(phSensor, 'Deterministic engine must extract pH virtual sensor from code/components');
+  assert.strictEqual(phSensor.unit, 'pH', 'pH sensor unit must be pH');
+
+  const turbSensor = cleansedContract.virtual_sensors.find((s: any) => s.id.includes('turb') || s.label.toLowerCase().includes('turbidez'));
+  assert.ok(turbSensor, 'Deterministic engine must extract turbidity virtual sensor');
+  assert.strictEqual(turbSensor.unit, 'NTU', 'Turbidity sensor unit must be NTU');
+
+  const pumpActuator = cleansedContract.virtual_actuators.find((a: any) => a.id.includes('bomba') || a.id.includes('pump') || a.label.toLowerCase().includes('bomba'));
+  assert.ok(pumpActuator, 'Deterministic engine must extract pump actuator');
+  assert.ok(pumpActuator.pin.includes('25') || pumpActuator.pin.includes('GPIO 25'), 'Pump actuator must bind to GPIO 25');
+
+  pass('Deterministic extraction engine and semantic divergence purging 100% verified.');
 
   console.log('\n======================================================');
   console.log('ALL IOT VERIFICATION TESTS PASSED SUCCESSFULLY! (100% OK)');

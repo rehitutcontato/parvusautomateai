@@ -78,24 +78,24 @@ async function runTests() {
   // --- MÓDULO 3: PACOTE ZIP COMPLETO ---
   console.log("\n--- 3. TESTES DE EMPACOTAMENTO ZIP NO BACKEND ---");
 
-  test("buildCompleteProjectZipBuffer gera ZIP com launchers e estrutura completa", async () => {
-    const projectData = {
-      titulo: "Automação Estufa Inteligente",
-      htmlGerado: "<!DOCTYPE html><html><body><h1>Estufa</h1></body></html>",
+  test("buildCompleteProjectZipBuffer gera ZIP de Software Full-Stack com launchers e estrutura completa", async () => {
+    const softwareProjectData = {
+      titulo: "Gestão Financeira OmniMargin",
+      tipo: "SOFTWARE",
+      htmlGerado: "<!DOCTYPE html><html><body><h1>OmniMargin</h1></body></html>",
       nodeGerado: {
         server_js: "const express = require('express'); const app = express(); app.listen(3000);",
-        package_json: '{"name":"estufa","version":"1.0.0"}',
-        codigo_placa: "#include <Arduino.h>\nvoid setup() {}\nvoid loop() {}"
+        package_json: '{"name":"omnimargin","version":"1.0.0"}'
       }
     };
 
-    const zipBuffer = await buildCompleteProjectZipBuffer(projectData);
+    const zipBuffer = await buildCompleteProjectZipBuffer(softwareProjectData);
     assert.ok(zipBuffer.length > 500);
 
     const jszip = new JSZip();
     const unzipped = await jszip.loadAsync(zipBuffer);
     
-    // Verifica arquivos essenciais e novos launchers adicionados
+    // Verifica arquivos essenciais de Software Full-Stack
     assert.ok(unzipped.file("index.html"), "index.html deve existir");
     assert.ok(unzipped.file("server.js"), "server.js deve existir");
     assert.ok(unzipped.file("package.json"), "package.json deve existir");
@@ -108,8 +108,58 @@ async function runTests() {
     assert.ok(unzipped.file("schema.sql"), "schema.sql deve existir");
     assert.ok(unzipped.file("Dockerfile"), "Dockerfile deve existir");
     assert.ok(unzipped.file("docker-compose.yml"), "docker-compose.yml deve existir");
-    assert.ok(unzipped.file("firmware/main.cpp"), "firmware/main.cpp deve existir");
+  });
+
+  test("buildCompleteProjectZipBuffer gera ZIP Canônico de Hardware & IoT Industrial (Zero Duplicação)", async () => {
+    const iotProjectData = {
+      titulo: "Monitor Industrial de pH e Turbidez",
+      tipo: "iot",
+      full_source_payload: {
+        placa: "ESP32 WROOM-32",
+        componentes: [
+          { nome: "Sensor de pH Industrial", pino_sugerido: "GPIO 34 (ADC)" },
+          { nome: "Sensor de Turbidez Óptico", pino_sugerido: "GPIO 35 (ADC)" },
+          { nome: "Bomba Dosadora Peristáltica", pino_sugerido: "GPIO 25" }
+        ],
+        codigo: {
+          codigo_completo: "#include <WiFi.h>\nvoid setup() { Serial.begin(115200); }\nvoid loop() {}"
+        }
+      }
+    };
+
+    const zipBuffer = await buildCompleteProjectZipBuffer(iotProjectData);
+    assert.ok(zipBuffer.length > 500);
+
+    const jszip = new JSZip();
+    const unzipped = await jszip.loadAsync(zipBuffer);
+
+    // Árvore Canônica sem duplicações
+    assert.ok(unzipped.file("firmware/src/main.cpp"), "firmware/src/main.cpp deve existir");
+    assert.ok(!unzipped.file("firmware/main.cpp"), "firmware/main.cpp NÃO deve ser duplicado");
+    assert.ok(!unzipped.file("firmware/firmware.ino"), "firmware/firmware.ino NÃO deve ser duplicado");
+    assert.ok(unzipped.file("firmware/include/config.h"), "firmware/include/config.h deve existir");
     assert.ok(unzipped.file("firmware/platformio.ini"), "firmware/platformio.ini deve existir");
+
+    assert.ok(unzipped.file("hardware/esquema.svg"), "hardware/esquema.svg deve existir");
+    assert.ok(!unzipped.file("esquema.svg"), "esquema.svg na raiz NÃO deve ser duplicado");
+    assert.ok(unzipped.file("hardware/tabela_pinagem.csv"), "hardware/tabela_pinagem.csv deve existir");
+    assert.ok(unzipped.file("hardware/diagram.json"), "hardware/diagram.json deve existir");
+    assert.ok(unzipped.file("hardware/wokwi.toml"), "hardware/wokwi.toml deve existir");
+    assert.ok(!unzipped.file("firmware/diagram.json"), "firmware/diagram.json NÃO deve ser duplicado");
+
+    assert.ok(unzipped.file("dashboard_web/index.html"), "dashboard_web/index.html deve existir");
+    assert.ok(!unzipped.file("dashboard.html"), "dashboard.html na raiz NÃO deve ser duplicado");
+
+    assert.ok(unzipped.file("MANUAL_DE_ENGENHARIA_E_MONTAGEM.md"), "MANUAL_DE_ENGENHARIA_E_MONTAGEM.md na raiz deve existir");
+    assert.ok(!unzipped.file("GUIA_MONTAGEM_REAL.md"), "GUIA_MONTAGEM_REAL.md NÃO deve ser duplicado");
+    assert.ok(!unzipped.file("hardware/MANUAL_DE_ENGENHARIA_E_MONTAGEM.md"), "hardware/MANUAL_DE_ENGENHARIA_E_MONTAGEM.md NÃO deve ser duplicado");
+
+    assert.ok(unzipped.file("MANUAL_INTERATIVO.html"), "MANUAL_INTERATIVO.html na raiz deve existir");
+    assert.ok(!unzipped.file("hardware/MANUAL_INTERATIVO.html"), "hardware/MANUAL_INTERATIVO.html NÃO deve ser duplicado");
+
+    assert.ok(unzipped.file("server/server.js"), "server/server.js deve existir");
+    assert.ok(unzipped.file("server/docker-compose.yml"), "server/docker-compose.yml deve existir");
+    assert.ok(unzipped.file("companion_bridge/companion_bridge.py"), "companion_bridge/companion_bridge.py deve existir");
   });
 
   // --- MÓDULO 4: PLANOS & PERMISSÕES V2.0 ---

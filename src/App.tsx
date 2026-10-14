@@ -60,7 +60,7 @@ import { safeJsonParseWithRepair } from './lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from './components/modals/ErrorRecoveryModal';
 import { IotSoftware } from './components/iot/IotSoftware';
 import { IotTelemetryMonitor, TelemetryPacket } from './components/iot/IotTelemetryMonitor';
-import { formatSafeTimestamp, detectDeviceCategory } from './lib/iotRepairHelper';
+import { formatSafeTimestamp, detectDeviceCategory, repairIncompleteIotProject, ensureSimulationContract } from './lib/iotRepairHelper';
 import { VirtualSandboxRunner } from './components/sandbox/VirtualSandboxRunner';
 import { ArchitectureFlowCanvas } from './components/canvas/ArchitectureFlowCanvas';
 
@@ -476,17 +476,24 @@ export default function App() {
   const [activeIotProject, setActiveIotProject] = useState<any>(() => {
     try {
       const saved = localStorage.getItem('parvus_active_iot_project');
-      return saved ? JSON.parse(saved) : null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          return repairIncompleteIotProject(parsed);
+        }
+      }
+      return null;
     } catch {
       return null;
     }
   });
 
   const updateActiveIotProject = (proj: any) => {
-    setActiveIotProject(proj);
+    const sanitizedProj = proj ? repairIncompleteIotProject(proj) : null;
+    setActiveIotProject(sanitizedProj);
     try {
-      if (proj) {
-        localStorage.setItem('parvus_active_iot_project', JSON.stringify(proj));
+      if (sanitizedProj) {
+        localStorage.setItem('parvus_active_iot_project', JSON.stringify(sanitizedProj));
       } else {
         localStorage.removeItem('parvus_active_iot_project');
       }
@@ -498,12 +505,12 @@ export default function App() {
   const handleDispatchTelemetry = (packetData: any) => {
     const rawTs = packetData.timestamp || packetData.data?.timestamp;
     const formattedTs = formatSafeTimestamp(rawTs);
-    const isScaleDevice = detectDeviceCategory(activeIotProject) === 'scale' || 
-                          packetData.peso !== undefined || 
-                          packetData.data?.peso !== undefined;
 
-    const contract = activeIotProject?.simulation_and_telemetry_contract;
-    const defaultDevId = contract?.device_slug || (isScaleDevice ? 'esp32_scale_01' : 'esp32_device_01');
+    const contract = activeIotProject?.simulation_and_telemetry_contract || (activeIotProject ? ensureSimulationContract(activeIotProject) : null);
+    const dynamicSlug = activeIotProject?.titulo
+      ? activeIotProject.titulo.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').substring(0, 24) + '_node'
+      : 'iot_device_01';
+    const defaultDevId = contract?.device_slug || dynamicSlug;
 
     const norm: TelemetryPacket = {
       id: packetData.id || 'pkt_' + Math.random().toString(36).substring(2, 8),

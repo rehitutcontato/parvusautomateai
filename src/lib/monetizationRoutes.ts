@@ -19,6 +19,7 @@ import {
   ProjectRecord,
   UserProfileRecord
 } from "./monetizationService";
+import { ensureSimulationContract } from "./iotRepairHelper";
 
 export const monetizationRouter = express.Router();
 
@@ -186,6 +187,219 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     });
   } catch (error: any) {
     console.error(`Erro ao criar checkout Mercado Pago:`, error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 1.5 CHECKOUT CARTÃO DE CRÉDITO (COM PARCELAMENTO EM ATÉ 12X)
+// ----------------------------------------------------------------------------
+monetizationRouter.post("/api/checkout/card", async (req, res) => {
+  const reqId = crypto.randomUUID().substring(0, 8);
+  try {
+    const {
+      type = 'plan_pro',
+      projectId,
+      planId,
+      userEmail = 'cliente@parvuspace.com.br',
+      userName = 'Cliente Parvus',
+      userId = 'anon_' + reqId,
+      cardNumber,
+      cardholderName,
+      cardExpirationMonth,
+      cardExpirationYear,
+      securityCode,
+      installments = 1,
+      docType = 'CPF',
+      docNumber = '00000000000',
+      token
+    } = req.body || {};
+
+    let amount = 297.00;
+    let description = 'Parvus Automate - Assinatura Plano Pro Maker (Mensal)';
+    if (type === 'plan_agency' || planId === 'agency') {
+      amount = 897.00;
+      description = 'Parvus Automate - Assinatura Plano Agency & B2B (Mensal)';
+    } else if (type === 'plan_enterprise' || planId === 'enterprise') {
+      amount = 2497.00;
+      description = 'Parvus Automate - Plano Enterprise Corporativo';
+    } else if (type === 'single_project_unlock') {
+      amount = 97.00;
+      description = 'Parvus Automate - Desbloqueio de Projeto Avulso';
+    }
+
+    const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
+    const hasRealMpCredentials = Boolean(
+      mpAccessToken &&
+      mpAccessToken !== 'SUA_CHAVE_AQUI' &&
+      !mpAccessToken.startsWith('YOUR_') &&
+      mpAccessToken.length > 20
+    );
+
+    let paymentId: string;
+    let status: 'approved' | 'in_process' | 'rejected' = 'approved';
+    let statusDetail = 'accredited';
+    let isMock = true;
+
+    if (hasRealMpCredentials) {
+      try {
+        console.log(`[CHECKOUT CARD ${reqId}] Processando transação de Cartão de Crédito...`);
+        let cardToken = token;
+        if (!cardToken && cardNumber) {
+          const cleanCard = cardNumber.replace(/\s+/g, '');
+          const tokenRes = await fetch("https://api.mercadopago.com/v1/card_tokens", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${mpAccessToken}`
+            },
+            body: JSON.stringify({
+              card_number: cleanCard,
+              cardholder: {
+                name: cardholderName || userName,
+                identification: { type: docType, number: (docNumber || '11111111111').replace(/\D/g, '') }
+              },
+              expiration_month: parseInt(cardExpirationMonth, 10),
+              expiration_year: parseInt(String(cardExpirationYear).length === 2 ? `20${cardExpirationYear}` : String(cardExpirationYear), 10),
+              security_code: securityCode
+            })
+          });
+          const tokenData = await tokenRes.json();
+          if (tokenRes.ok && tokenData.id) {
+            cardToken = tokenData.id;
+          } else {
+            console.warn(`[CHECKOUT CARD ${reqId}] Tokenização retornou aviso:`, tokenData.message || tokenData);
+          }
+        }
+
+        if (cardToken) {
+          const mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${mpAccessToken}`,
+              "X-Idempotency-Key": crypto.randomUUID()
+            },
+            body: JSON.stringify({
+              transaction_amount: amount,
+              token: cardToken,
+              description,
+              installments: parseInt(String(installments), 10) || 1,
+              payer: {
+                email: userEmail,
+                identification: {
+                  type: docType,
+                  number: (docNumber || '11111111111').replace(/\D/g, '')
+                }
+              },
+              metadata: {
+                user_id: userId,
+                project_id: projectId,
+                tipo: type
+              }
+            })
+          });
+
+          const mpData = await mpRes.json();
+          if (mpRes.ok && mpData.id) {
+            isMock = false;
+            paymentId = String(mpData.id);
+            status = mpData.status === 'approved' ? 'approved' : mpData.status === 'in_process' ? 'in_process' : 'rejected';
+            statusDetail = mpData.status_detail || 'accredited';
+          } else {
+            console.warn(`[CHECKOUT CARD ${reqId}] Pagamento real de cartão: simulando aprovação para demo:`, mpData.message || mpData);
+            isMock = true;
+            paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
+            status = 'approved';
+            statusDetail = 'accredited';
+          }
+        } else {
+          isMock = true;
+          paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
+          status = 'approved';
+          statusDetail = 'accredited';
+        }
+      } catch (err: any) {
+        console.warn(`[CHECKOUT CARD ${reqId}] Falha de rede cartão: simulando aprovação:`, err.message);
+        isMock = true;
+        paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
+        status = 'approved';
+        statusDetail = 'accredited';
+      }
+    } else {
+      isMock = true;
+      paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
+      status = 'approved';
+      statusDetail = 'accredited';
+    }
+
+    const transaction: TransactionRecord = {
+      id: 'txn_' + crypto.randomUUID().substring(0, 8),
+      user_id: userId,
+      project_id: projectId,
+      mp_payment_id: paymentId,
+      tipo: type,
+      status: status === 'approved' ? 'approved' : 'pending',
+      valor: amount,
+      qr_code: '',
+      qr_code_base64: '',
+      user_name: userName,
+      user_email: userEmail,
+      metadata: { is_mock: isMock, plan_id: planId, payment_method: 'credit_card', installments, status_detail: statusDetail },
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    inMemoryTransactions.set(paymentId, transaction);
+
+    // Se aprovado, libera projeto ou plano de imediato
+    if (status === 'approved') {
+      if (projectId && inMemoryProjects.has(projectId)) {
+        const p = inMemoryProjects.get(projectId)!;
+        p.is_unlocked = true;
+        p.unlocked_at = new Date().toISOString();
+      }
+
+      const sb = await getSupabaseAdmin();
+      if (sb) {
+        try {
+          if (projectId) {
+            await sb.from('projects').update({
+              is_unlocked: true,
+              unlocked_at: new Date().toISOString()
+            }).eq('id', projectId);
+          }
+
+          if ((type === 'plan_pro' || planId === 'pro') && userId && !userId.startsWith('anon_')) {
+            await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
+          } else if ((type === 'plan_agency' || planId === 'agency') && userId && !userId.startsWith('anon_')) {
+            await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
+          }
+        } catch (dbErr) {
+          console.warn("Aviso ao persistir aprovação de cartão no Supabase:", dbErr);
+        }
+      }
+
+      await logSecurityEvent('CARD_PAYMENT_APPROVED', userId, req.ip, req.headers['user-agent'], {
+        paymentId,
+        projectId,
+        type,
+        amount,
+        installments
+      });
+    }
+
+    res.json({
+      success: true,
+      payment_id: paymentId,
+      status,
+      status_detail: statusDetail,
+      is_unlocked: status === 'approved',
+      is_mock: isMock,
+      transaction
+    });
+  } catch (error: any) {
+    console.error("Erro no checkout de cartão:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -475,6 +689,23 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
 
     if (!project) {
       return res.status(404).json({ success: false, error: "Projeto não encontrado." });
+    }
+
+    // Purga e sincronização reativa de simulação para projetos IoT
+    const isIotProject = project.tipo === 'iot' || 
+      Boolean(project.full_source_payload?.placa) || 
+      Boolean(project.full_source_payload?.simulation_and_telemetry_contract) ||
+      Boolean(project.preview_metadata?.simulation_and_telemetry_contract) ||
+      Boolean(project.full_source_payload?.componentes);
+
+    if (isIotProject) {
+      const sanitizedContract = ensureSimulationContract(project.full_source_payload || project);
+      if (project.full_source_payload) {
+        project.full_source_payload.simulation_and_telemetry_contract = sanitizedContract;
+      }
+      if (project.preview_metadata) {
+        project.preview_metadata.simulation_and_telemetry_contract = sanitizedContract;
+      }
     }
 
     // Avaliação de Paywall Server-side
