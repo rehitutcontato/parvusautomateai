@@ -64,10 +64,25 @@ export interface ProjectRecord {
   updated_at: string;
 }
 
+export interface UserProfileRecord {
+  id: string;
+  email: string;
+  nome: string;
+  plano: string;
+  role: string;
+  geracoes_usadas_mes: number;
+  geracoes_limite: number;
+  is_admin: boolean;
+  whatsapp_contato?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export const inMemoryTransactions = new Map<string, TransactionRecord>();
 export const inMemoryAuditLogs: SecurityAuditRecord[] = [];
 export const inMemoryWebhookLogs: WebhookLogRecord[] = [];
 export const inMemoryProjects = new Map<string, ProjectRecord>();
+export const inMemoryProfiles = new Map<string, UserProfileRecord>();
 
 // Popula dados iniciais realistas para o Painel Admin não começar zerado
 function initializeSeedData() {
@@ -81,6 +96,65 @@ function initializeSeedData() {
       payload: { version: '2.0.0', status: 'ready' },
       created_at: new Date(Date.now() - 3600000).toISOString()
     });
+  }
+
+  if (inMemoryProfiles.size === 0) {
+    const profMaster: UserProfileRecord = {
+      id: 'user_master_01',
+      email: 'rehitutcontato@gmail.com',
+      nome: 'Pablo Rehitut (Admin Master)',
+      plano: 'admin',
+      role: 'admin',
+      is_admin: true,
+      geracoes_limite: 999999,
+      geracoes_usadas_mes: 42,
+      whatsapp_contato: '(19) 99465-6845',
+      created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    const prof1: UserProfileRecord = {
+      id: 'user_demo_01',
+      email: 'carlos.mendes@agroind.com.br',
+      nome: 'Carlos Mendes',
+      plano: 'single_project',
+      role: 'user',
+      is_admin: false,
+      geracoes_limite: 1,
+      geracoes_usadas_mes: 1,
+      whatsapp_contato: '(19) 99876-5432',
+      created_at: new Date(Date.now() - 86400000 * 12).toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    const prof2: UserProfileRecord = {
+      id: 'user_demo_02',
+      email: 'mariana.duarte@automacao.com.br',
+      nome: 'Mariana Duarte',
+      plano: 'free',
+      role: 'user',
+      is_admin: false,
+      geracoes_limite: 1,
+      geracoes_usadas_mes: 0,
+      whatsapp_contato: '(19) 99123-4567',
+      created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    const prof3: UserProfileRecord = {
+      id: 'user_demo_03',
+      email: 'felipe.maker@iotlabs.io',
+      nome: 'Felipe Alcantara',
+      plano: 'pro',
+      role: 'user',
+      is_admin: false,
+      geracoes_limite: 25,
+      geracoes_usadas_mes: 14,
+      whatsapp_contato: '(11) 98888-7777',
+      created_at: new Date(Date.now() - 86400000 * 18).toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    inMemoryProfiles.set(profMaster.id, profMaster);
+    inMemoryProfiles.set(prof1.id, prof1);
+    inMemoryProfiles.set(prof2.id, prof2);
+    inMemoryProfiles.set(prof3.id, prof3);
   }
 
   if (inMemoryTransactions.size === 0) {
@@ -315,12 +389,20 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
   zip.file('server.js', serverJs);
   zip.file('package.json', packageJson);
 
-  // 3. Launchers 1-clique
+  // 3. Launchers 1-clique e Scripts de Inicialização
   const launchers = generate1ClickLaunchers(rawTitle);
+  zip.file('start.bat', launchers.startBat || launchers.batLauncher);
+  zip.file('start.sh', launchers.startSh || launchers.shLauncher);
   zip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
   zip.file('iniciar.sh', launchers.shLauncher);
+  zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', launchers.desktopShortcutBat);
   zip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
+  zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
   zip.file('data/database.json', launchers.initialDatabaseJson);
+  zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus Automate Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
+  zip.file('schema.sql', node.schema_sql || `-- Schema SQL gerado para ${rawTitle}\nCREATE TABLE IF NOT EXISTS records (id SERIAL PRIMARY KEY, payload JSONB, created_at TIMESTAMPTZ DEFAULT now());\n`);
+  zip.file('.env', 'PORT=3000\nNODE_ENV=development\n');
+  zip.file('.env.example', 'PORT=3000\nNODE_ENV=production\n');
 
   // 4. Docker & Mosquitto
   const docker = generateDockerFiles({ projectName: safeName, port: 3000, includeMqtt: true });

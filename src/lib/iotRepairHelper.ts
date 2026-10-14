@@ -38,6 +38,11 @@ export function formatSafeTimestamp(ts?: any): string {
   if (!ts) {
     return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
+  if (ts instanceof Date) {
+    if (!isNaN(ts.getTime())) {
+      return ts.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+  }
   if (typeof ts === 'string') {
     const trimmed = ts.trim();
     if (/^\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
@@ -51,6 +56,11 @@ export function formatSafeTimestamp(ts?: any): string {
     const d = new Date(ts);
     if (!isNaN(d.getTime())) {
       return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+  } else if (ts && typeof ts.getTime === 'function') {
+    const time = ts.getTime();
+    if (!isNaN(time)) {
+      return new Date(time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
   }
   return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });

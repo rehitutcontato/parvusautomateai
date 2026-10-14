@@ -225,78 +225,78 @@ export function IotTelemetryMonitor({
       const timer = setInterval(() => {
         const now = new Date();
         const timeStr = formatSafeTimestamp(now);
-        const last = dataPoints[dataPoints.length - 1];
-
-        let newPacket: TelemetryPacket;
-
-        if (isScale) {
-          const lastWeight = last?.peso ?? 0.0;
-          const currentTara = last?.tara ?? 0.0;
-          const isDisturbed = Math.random() < 0.12;
-          let newPeso: number;
-          let newEstavel: boolean;
-
-          if (lastWeight === 0.0) {
-            newEstavel = true;
-            newPeso = Math.random() < 0.06 ? 0.1 : 0.0;
-          } else if (isDisturbed) {
-            newEstavel = false;
-            newPeso = Number((Math.max(0, lastWeight + (Math.random() * 3.5 - 1.7))).toFixed(1));
-          } else {
-            newEstavel = true;
-            newPeso = Number((Math.max(0, lastWeight + (Math.random() * 0.3 - 0.15))).toFixed(1));
-          }
-
-          const rawCounts = Math.round(840000 + (newPeso + currentTara) * 420.5 + (Math.random() * 10 - 5));
-          newPacket = {
-            id: 'pkt_' + Math.random().toString(36).substring(2, 8),
-            device_id: activeProject?.titulo ? 'esp32_scale_01' : 'esp32_iot_node',
-            tenant: 'enterprise-corp',
-            timestamp: timeStr,
-            peso: newPeso,
-            tara: currentTara,
-            unidade: weightUnit,
-            adc_raw: rawCounts,
-            estavel: newEstavel,
-            sobrecarga: newPeso > 5000,
-            rssi: Math.floor(-52 - Math.random() * 8),
-            bateria_mv: Math.floor((last?.bateria_mv ?? 4110) - (Math.random() > 0.8 ? 1 : 0))
-          };
-        } else {
-          const lastTemp = last?.temperatura ?? 25.0;
-          const lastUmid = last?.umidade ?? 60.0;
-          const newTemp = Number((lastTemp + (Math.random() * 0.8 - 0.38)).toFixed(1));
-          const newUmid = Number((lastUmid + (Math.random() * 1.2 - 0.58)).toFixed(1));
-
-          newPacket = {
-            id: 'pkt_' + Math.random().toString(36).substring(2, 8),
-            device_id: activeProject?.titulo ? 'esp32_device_active' : 'esp32_iot_node',
-            tenant: 'enterprise-corp',
-            timestamp: timeStr,
-            temperatura: newTemp,
-            umidade: newUmid,
-            rele_1: newTemp > 28.5,
-            rssi: Math.floor(-52 - Math.random() * 10),
-            bateria_mv: Math.floor((last?.bateria_mv ?? 4100) - (Math.random() > 0.7 ? 1 : 0))
-          };
-        }
 
         setDataPoints(prev => {
+          const last = prev[prev.length - 1];
+          let newPacket: TelemetryPacket;
+
+          if (isScale) {
+            const lastWeight = last?.peso ?? 0.0;
+            const currentTara = last?.tara ?? 0.0;
+            const isDisturbed = Math.random() < 0.12;
+            let newPeso: number;
+            let newEstavel: boolean;
+
+            if (lastWeight === 0.0) {
+              newEstavel = true;
+              newPeso = Math.random() < 0.06 ? 0.1 : 0.0;
+            } else if (isDisturbed) {
+              newEstavel = false;
+              newPeso = Number((Math.max(0, lastWeight + (Math.random() * 3.5 - 1.7))).toFixed(1));
+            } else {
+              newEstavel = true;
+              newPeso = Number((Math.max(0, lastWeight + (Math.random() * 0.3 - 0.15))).toFixed(1));
+            }
+
+            const rawCounts = Math.round(840000 + (newPeso + currentTara) * 420.5 + (Math.random() * 10 - 5));
+            newPacket = {
+              id: 'pkt_' + Math.random().toString(36).substring(2, 8),
+              device_id: activeProject?.titulo ? 'esp32_scale_01' : 'esp32_iot_node',
+              tenant: 'enterprise-corp',
+              timestamp: timeStr,
+              peso: newPeso,
+              tara: currentTara,
+              unidade: weightUnit,
+              adc_raw: rawCounts,
+              estavel: newEstavel,
+              sobrecarga: newPeso > 5000,
+              rssi: Math.floor(-52 - Math.random() * 8),
+              bateria_mv: Math.floor((last?.bateria_mv ?? 4110) - (Math.random() > 0.8 ? 1 : 0))
+            };
+          } else {
+            const lastTemp = last?.temperatura ?? 25.0;
+            const lastUmid = last?.umidade ?? 60.0;
+            const newTemp = Number((lastTemp + (Math.random() * 0.8 - 0.38)).toFixed(1));
+            const newUmid = Number((lastUmid + (Math.random() * 1.2 - 0.58)).toFixed(1));
+
+            newPacket = {
+              id: 'pkt_' + Math.random().toString(36).substring(2, 8),
+              device_id: activeProject?.titulo ? 'esp32_device_active' : 'esp32_iot_node',
+              tenant: 'enterprise-corp',
+              timestamp: timeStr,
+              temperatura: newTemp,
+              umidade: newUmid,
+              rele_1: newTemp > 28.5,
+              rssi: Math.floor(-52 - Math.random() * 10),
+              bateria_mv: Math.floor((last?.bateria_mv ?? 4100) - (Math.random() > 0.7 ? 1 : 0))
+            };
+          }
+
+          // Envia telemetria real para o backend HTTP e listeners
+          fetch('/api/iot/telemetry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newPacket)
+          }).catch(() => null);
+
+          if (onDispatchTestPacket) {
+            onDispatchTestPacket(newPacket);
+          }
+
           const next = [...prev, newPacket];
           if (next.length > 25) return next.slice(next.length - 25);
           return next;
         });
-
-        // Envia telemetria real para o backend HTTP
-        fetch('/api/iot/telemetry', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newPacket)
-        }).catch(() => null);
-
-        if (onDispatchTestPacket) {
-          onDispatchTestPacket(newPacket);
-        }
       }, 3000);
       setSimIntervalId(timer);
     }

@@ -13,22 +13,38 @@ export function UsersTable() {
 
   const fetchUsers = async () => {
     setLoading(true);
-    if (!supabase) return;
-    
-    // Auth users and profile join conceptually, but we can only select profiles directly over API 
-    // unless there's a view. Assuming profile table contains what we need.
-    // If we need email, it usually comes from auth.users which is restricted, 
-    // but the instruction says "Buscar todos os profiles", so we'll just query profiles
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: false });
+    try {
+      // 1. Tenta consultar a rota administrativa do backend
+      const res = await fetch('/api/admin/users');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.users) && data.users.length > 0) {
+          setUsers(data.users);
+          setFilteredUsers(data.users);
+          setLoading(false);
+          return;
+        }
+      }
 
-    if (profiles) {
-      setUsers(profiles);
-      setFilteredUsers(profiles);
+      // 2. Fallback para consulta direta via Supabase
+      if (supabase) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (profiles && profiles.length > 0) {
+          setUsers(profiles);
+          setFilteredUsers(profiles);
+          setLoading(false);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("Aviso ao carregar usuários admin:", e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -39,6 +55,8 @@ export function UsersTable() {
     const q = searchQuery.toLowerCase();
     setFilteredUsers(users.filter(u => 
       String(u.nome || '').toLowerCase().includes(q) || 
+      String(u.email || '').toLowerCase().includes(q) || 
+      String(u.whatsapp_contato || '').toLowerCase().includes(q) || 
       String(u.id || '').toLowerCase().includes(q)
     ));
   }, [searchQuery, users]);
@@ -51,7 +69,7 @@ export function UsersTable() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           <input 
             type="text" 
-            placeholder="Buscar por nome ou ID..." 
+            placeholder="Buscar por nome, email ou ID..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-[#00ff88]"
@@ -80,7 +98,9 @@ export function UsersTable() {
                 <tr key={user.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
                   <td className="p-3">
                     <div className="font-medium text-white">{user.nome || 'Sem nome'}</div>
-                    <div className="text-xs text-gray-500 truncate max-w-[150px]" title={user.id}>{user.id}</div>
+                    <div className="text-xs text-gray-400 truncate max-w-[200px]" title={user.email || user.id}>
+                      {user.email || user.id}
+                    </div>
                   </td>
                   <td className="p-3 text-gray-400">
                     {user.whatsapp_contato || 'Sem contato'}

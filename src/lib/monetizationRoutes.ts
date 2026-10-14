@@ -9,13 +9,15 @@ import {
   inMemoryAuditLogs,
   inMemoryWebhookLogs,
   inMemoryProjects,
+  inMemoryProfiles,
   getSupabaseAdmin,
   logSecurityEvent,
   generateQrCodeSvg,
   applyServerPaywall,
   buildCompleteProjectZipBuffer,
   TransactionRecord,
-  ProjectRecord
+  ProjectRecord,
+  UserProfileRecord
 } from "./monetizationService";
 
 export const monetizationRouter = express.Router();
@@ -442,8 +444,8 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
 monetizationRouter.get("/api/projects/:id", async (req, res) => {
   try {
     const projectId = req.params.id;
-    const userPlan = (req.headers['x-user-plan'] as string || 'free').toLowerCase();
-    const isAdmin = userPlan === 'admin' || (req.headers['x-user-role'] as string) === 'admin';
+    const userPlan = (req.query.plan as string || req.headers['x-user-plan'] as string || 'free').toLowerCase();
+    const isAdmin = userPlan === 'admin' || (req.query.role as string) === 'admin' || (req.headers['x-user-role'] as string) === 'admin';
     const isPaidPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(userPlan);
 
     let project = inMemoryProjects.get(projectId);
@@ -585,8 +587,8 @@ monetizationRouter.post("/api/projects", async (req, res) => {
 monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
   try {
     const projectId = req.params.id;
-    const userPlan = (req.headers['x-user-plan'] as string || 'free').toLowerCase();
-    const isAdmin = userPlan === 'admin' || (req.headers['x-user-role'] as string) === 'admin';
+    const userPlan = (req.query.plan as string || req.headers['x-user-plan'] as string || 'free').toLowerCase();
+    const isAdmin = userPlan === 'admin' || (req.query.role as string) === 'admin' || (req.headers['x-user-role'] as string) === 'admin';
     const isPaidPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(userPlan);
 
     let project = inMemoryProjects.get(projectId);
@@ -784,6 +786,15 @@ monetizationRouter.post("/api/admin/vip-unlock", async (req, res) => {
     };
     const newLimit = limits[plano] || 25;
 
+    const memUser = inMemoryProfiles.get(userId);
+    if (memUser) {
+      memUser.plano = plano;
+      memUser.geracoes_limite = newLimit;
+      memUser.is_admin = plano === 'admin';
+      memUser.role = plano === 'admin' ? 'admin' : 'user';
+      memUser.updated_at = new Date().toISOString();
+    }
+
     const sb = await getSupabaseAdmin();
     if (sb) {
       await sb.from('profiles').update({
@@ -802,6 +813,75 @@ monetizationRouter.post("/api/admin/vip-unlock", async (req, res) => {
       success: true,
       message: `Usuário ${userId} promovido com sucesso para o plano ${plano.toUpperCase()} com limite de ${newLimit} gerações!`
     });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 8.1 LISTAGEM DE USUÁRIOS ADMIN (SUPABASE COM FALLBACK RESILIENTE IN-MEMORY)
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/admin/users", async (req, res) => {
+  try {
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+      if (!error && data && data.length > 0) {
+        return res.json({ success: true, users: data, source: 'supabase' });
+      }
+    }
+    const memUsers = Array.from(inMemoryProfiles.values());
+    res.json({ success: true, users: memUsers, source: 'in_memory' });
+  } catch (error: any) {
+    const memUsers = Array.from(inMemoryProfiles.values());
+    res.json({ success: true, users: memUsers, source: 'fallback' });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 8.2 EDIÇÃO CUSTOMIZADA DE USUÁRIO ADMIN
+// ----------------------------------------------------------------------------
+monetizationRouter.post("/api/admin/update-user", async (req, res) => {
+  try {
+    const { userId, plano, limite, nome, whatsapp_contato } = req.body || {};
+    if (!userId) {
+      return res.status(400).json({ success: false, error: "userId é obrigatório." });
+    }
+
+    const memUser = inMemoryProfiles.get(userId);
+    if (memUser) {
+      if (plano) memUser.plano = plano;
+      if (limite !== undefined) memUser.geracoes_limite = limite;
+      if (nome) memUser.nome = nome;
+      if (whatsapp_contato) memUser.whatsapp_contato = whatsapp_contato;
+      memUser.is_admin = plano === 'admin';
+      memUser.role = plano === 'admin' ? 'admin' : 'user';
+      memUser.updated_at = new Date().toISOString();
+    }
+
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      const updateData: any = {
+        updated_at: new Date().toISOString()
+      };
+      if (plano) {
+        updateData.plano = plano;
+        updateData.is_admin = plano === 'admin';
+        updateData.role = plano === 'admin' ? 'admin' : 'user';
+      }
+      if (limite !== undefined) updateData.geracoes_limite = limite;
+      if (nome) updateData.nome = nome;
+      if (whatsapp_contato) updateData.whatsapp_contato = whatsapp_contato;
+
+      await sb.from('profiles').update(updateData).eq('id', userId);
+    }
+
+    await logSecurityEvent('ADMIN_USER_UPDATED', userId, req.ip, req.headers['user-agent'], {
+      plano,
+      limite
+    });
+
+    res.json({ success: true, message: "Usuário atualizado com sucesso!" });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
   }

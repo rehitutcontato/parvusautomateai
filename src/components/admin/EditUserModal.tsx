@@ -37,26 +37,39 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     setError('');
 
     try {
-      if (!supabase) throw new Error("Supabase não configurado");
-
-      const mesAtual = new Date().toISOString().slice(0, 7);
-
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({
-          plano: plano,
-          geracoes_limite: limite,
-          geracoes_usadas_mes: 0, // Reseta o uso ao mudar de plano
-          mes_referencia: mesAtual,
-          is_admin: plano === 'admin',
-          role: plano === 'admin' ? 'admin' : 'user',
-          updated_at: new Date().toISOString()
+      const res = await fetch('/api/admin/update-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          plano,
+          limite
         })
-        .eq('id', user.id);
+      });
 
-      if (updateError) throw updateError;
+      if (!res.ok) {
+        if (supabase) {
+          const mesAtual = new Date().toISOString().slice(0, 7);
+          const { error: updateError } = await supabase
+            .from('profiles')
+            .update({
+              plano: plano,
+              geracoes_limite: limite,
+              geracoes_usadas_mes: 0,
+              mes_referencia: mesAtual,
+              is_admin: plano === 'admin',
+              role: plano === 'admin' ? 'admin' : 'user',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
 
-      onSave(); // Refreshes list and toasts conceptually
+          if (updateError) throw updateError;
+        } else {
+          throw new Error("Falha ao salvar alterações no servidor.");
+        }
+      }
+
+      onSave();
     } catch (err: any) {
       setError(err.message || "Erro ao atualizar usuário");
       setSaving(false);
