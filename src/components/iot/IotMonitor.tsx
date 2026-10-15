@@ -14,6 +14,7 @@ import { safeJsonParseWithRepair } from '../../lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
 import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContract } from '../../lib/iotRepairHelper';
+import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn } from 'lucide-react';
 
 const PLACAS = [
@@ -28,33 +29,22 @@ const PLACAS = [
 const normalizeProject = (savedData: any, hardware: string, nome: string, descricao_tecnica?: string) => {
   if (!savedData) return null;
   
-  // If it's a legacy saved structure
-  if (savedData.esquema && !savedData.esquema_ligacao) {
-    return {
-      titulo: nome || 'Projeto IoT',
-      descricao_tecnica: descricao_tecnica || 'Projeto gerado com sucesso.',
-      placa: hardware,
-      imagem_placa_url: '',
-      analise_briefing: 'Projeto recuperado do histórico.',
-      decisoes_pinagem: [],
-      alertas_tecnicos: [],
-      componentes: savedData.componentes || [],
-      preco_total_estimado_brl: savedData.preco_total || 0,
-      esquema_ligacao: savedData.esquema || { descricao_textual: '', conexoes: [], pinout_svg: '' },
-      codigo: savedData.codigo || { linguagem: 'C++', arquivo_principal: 'main.cpp', codigo_completo: '', dependencias: [], instrucoes_upload: '' },
-      avisos_seguranca: [],
-      referencias: savedData.referencias || [],
-      proximos_passos: []
-    };
-  }
-  
-  // If it's a newer saved structure, make sure it has title/hardware
-  return {
+  const base = {
     ...savedData,
     titulo: savedData.titulo || nome || 'Projeto IoT',
-    placa: savedData.placa || hardware,
+    placa: savedData.placa || hardware || 'ESP32 WROOM-32',
     descricao_tecnica: savedData.descricao_tecnica || descricao_tecnica || 'Projeto gerado com sucesso.',
+    componentes: savedData.componentes || [],
+    preco_total_estimado_brl: savedData.preco_total_estimado_brl || savedData.preco_total || 0,
+    esquema_ligacao: savedData.esquema_ligacao || savedData.esquema || { descricao_textual: '', conexoes: [], pinout_svg: '' },
+    codigo: savedData.codigo || { linguagem: 'C++', arquivo_principal: 'main.cpp', codigo_completo: '', dependencias: [], instrucoes_upload: '' },
+    simulation_and_telemetry_contract: savedData.simulation_and_telemetry_contract || null,
+    avisos_seguranca: Array.isArray(savedData.avisos_seguranca) && savedData.avisos_seguranca.length > 0 ? savedData.avisos_seguranca : undefined,
+    proximos_passos: Array.isArray(savedData.proximos_passos) && savedData.proximos_passos.length > 0 ? savedData.proximos_passos : undefined,
+    referencias: savedData.referencias || []
   };
+
+  return repairIncompleteIotProject(base, base.descricao_tecnica || base.titulo, base.placa);
 };
 
 function getSavedIotHeaders(): Record<string, string> {
@@ -906,7 +896,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
         window.dispatchEvent(new Event('parvus_plan_updated'));
       }
 
-      // Auto-save
+      // Auto-save: Salva em iot_devices e também empacota com compressão e integridade total na tabela central de projects
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
@@ -916,15 +906,35 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
             tipo: 'PROJETO_GERADO',
             hardware: data.placa || selectedPlaca,
             descricao: data.descricao_tecnica,
-            dados_atuais: {
-              ...data,
-              componentes: data.componentes,
-              codigo: data.codigo,
-              esquema: data.esquema_ligacao,
-              referencias: data.referencias,
-              preco_total: data.preco_total_estimado_brl
-            },
+            dados_atuais: data,
             status: 'offline'
+          });
+
+          const packed = packProjectForStorage({
+            titulo: data.titulo || 'Projeto IoT',
+            problema: data.descricao_tecnica || data.titulo,
+            tipo: 'HARDWARE',
+            complexidade: 'INTERMEDIARIO',
+            tecnologias: [data.placa || selectedPlaca, 'C++', 'FreeRTOS', 'MQTT'],
+            iotProject: data,
+            simulation_and_telemetry_contract: data.simulation_and_telemetry_contract,
+            is_unlocked: true
+          });
+
+          await supabase.from('projects').insert({
+            user_id: user.id,
+            titulo: packed.titulo,
+            problema: packed.problema,
+            tipo: packed.tipo,
+            complexidade: packed.complexidade,
+            tecnologias: packed.tecnologias,
+            html_gerado: packed.html_gerado,
+            node_gerado: packed.node_gerado,
+            arquitetura_ascii: packed.arquitetura_ascii,
+            respostas: packed.respostas,
+            status: packed.status,
+            preview_metadata: packed.preview_metadata,
+            full_source_payload: packed.full_source_payload
           });
         }
       } catch (err) {
@@ -1026,22 +1036,41 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          // just insert a new revision
           await supabase.from('iot_devices').insert({
             user_id: user.id,
             nome: (data.titulo || 'Projeto IoT') + ' (Revisão)',
             tipo: 'PROJETO_GERADO',
             hardware: data.placa || projeto.placa,
             descricao: data.descricao_tecnica,
-            dados_atuais: {
-              ...data,
-              componentes: data.componentes,
-              codigo: data.codigo,
-              esquema: data.esquema_ligacao,
-              referencias: data.referencias,
-              preco_total: data.preco_total_estimado_brl
-            },
+            dados_atuais: data,
             status: 'offline'
+          });
+
+          const packed = packProjectForStorage({
+            titulo: (data.titulo || 'Projeto IoT') + ' (Revisão)',
+            problema: data.descricao_tecnica || data.titulo,
+            tipo: 'HARDWARE',
+            complexidade: 'INTERMEDIARIO',
+            tecnologias: [data.placa || projeto.placa, 'C++', 'FreeRTOS', 'MQTT'],
+            iotProject: data,
+            simulation_and_telemetry_contract: data.simulation_and_telemetry_contract,
+            is_unlocked: true
+          });
+
+          await supabase.from('projects').insert({
+            user_id: user.id,
+            titulo: packed.titulo,
+            problema: packed.problema,
+            tipo: packed.tipo,
+            complexidade: packed.complexidade,
+            tecnologias: packed.tecnologias,
+            html_gerado: packed.html_gerado,
+            node_gerado: packed.node_gerado,
+            arquitetura_ascii: packed.arquitetura_ascii,
+            respostas: packed.respostas,
+            status: packed.status,
+            preview_metadata: packed.preview_metadata,
+            full_source_payload: packed.full_source_payload
           });
         }
       } catch (err) {

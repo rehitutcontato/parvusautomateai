@@ -72,20 +72,19 @@ class SimulationBusManager {
     if (!project) return;
     const contract = project.simulation_and_telemetry_contract || ensureSimulationContract(project);
 
-    // Inicializa valores padrão a partir dos sensores virtuais
-    const sensorValues: Record<string, number> = { ...this.state.sensorValues };
+    // Inicializa valores padrão a partir dos sensores virtuais do projeto ativo (evita vazamento de métricas antigas)
+    const isSameProject = this.state.project?.id && project?.id && this.state.project.id === project.id;
+    const currentValues = isSameProject ? this.state.sensorValues : {};
+    const sensorValues: Record<string, number> = {};
     contract.virtual_sensors.forEach((s) => {
-      if (sensorValues[s.id] === undefined) {
-        sensorValues[s.id] = s.default_value;
-      }
+      sensorValues[s.id] = currentValues[s.id] !== undefined ? currentValues[s.id] : s.default_value;
     });
 
     // Inicializa estados dos atuadores
-    const actuatorStates: Record<string, string> = { ...this.state.actuatorStates };
+    const currentActuators = isSameProject ? this.state.actuatorStates : {};
+    const actuatorStates: Record<string, string> = {};
     contract.virtual_actuators.forEach((a) => {
-      if (actuatorStates[a.id] === undefined) {
-        actuatorStates[a.id] = a.default_state || (a.states && a.states[0]) || 'DESLIGADO';
-      }
+      actuatorStates[a.id] = currentActuators[a.id] !== undefined ? currentActuators[a.id] : (a.default_state || (a.states && a.states[0]) || 'DESLIGADO');
     });
 
     this.state = {

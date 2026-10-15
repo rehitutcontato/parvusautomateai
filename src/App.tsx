@@ -64,6 +64,7 @@ import { IotTelemetryMonitor, TelemetryPacket } from './components/iot/IotTeleme
 import { formatSafeTimestamp, detectDeviceCategory, repairIncompleteIotProject, ensureSimulationContract } from './lib/iotRepairHelper';
 import { VirtualSandboxRunner } from './components/sandbox/VirtualSandboxRunner';
 import { ArchitectureFlowCanvas } from './components/canvas/ArchitectureFlowCanvas';
+import { packProjectForStorage, unpackProjectFromStorage, PackedProjectPayload, UnpackedProject } from './lib/projectPersistenceHelper';
 
 // Types
 type ProjectType = 'SOFTWARE' | 'HARDWARE' | 'HIBRIDO' | 'ENTERPRISE';
@@ -103,12 +104,20 @@ interface GeneratedNode {
 }
 
 interface HistoryItem {
-  id: number;
+  id: number | string;
   titulo: string;
   tipo: string;
   data: string;
+  problema?: string;
+  complexidade?: string;
+  tecnologias?: string[];
   htmlGerado: string;
   nodeGerado: GeneratedNode | null;
+  iotProject?: any;
+  simulation_and_telemetry_contract?: any;
+  preview_metadata?: any;
+  full_source_payload?: any;
+  is_unlocked?: boolean;
 }
 
 type Phase = 'input' | 'classifying' | 'questions' | 'inviavel' | 'generating' | 'done';
@@ -362,21 +371,41 @@ export default function App() {
     tipo?: string;
     htmlGerado?: string;
     nodeGerado?: any;
+    iotProject?: any;
+    simulation_and_telemetry_contract?: any;
+    preview_metadata?: any;
+    full_source_payload?: any;
     isUnlocked?: boolean;
+    is_unlocked?: boolean;
   }) => {
     try {
       const apiEndpoint = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/+$/, '');
+      const packed = packProjectForStorage({
+        id: proj.id,
+        titulo: proj.titulo,
+        problema: proj.titulo,
+        tipo: proj.tipo || 'SOFTWARE',
+        htmlGerado: proj.htmlGerado,
+        nodeGerado: proj.nodeGerado,
+        iotProject: proj.iotProject || activeIotProject,
+        simulation_and_telemetry_contract: proj.simulation_and_telemetry_contract || activeIotProject?.simulation_and_telemetry_contract,
+        is_unlocked: proj.isUnlocked ?? proj.is_unlocked ?? isProjectUnlocked
+      });
+
       fetch(`${apiEndpoint}/api/projects`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: String(proj.id),
-          titulo: proj.titulo,
-          tipo: proj.tipo || 'SOFTWARE',
-          htmlGerado: proj.htmlGerado,
-          nodeGerado: proj.nodeGerado,
+          titulo: packed.titulo,
+          tipo: packed.tipo,
+          complexidade: packed.complexidade,
+          htmlGerado: packed.html_gerado,
+          nodeGerado: packed.node_gerado,
+          preview_metadata: packed.preview_metadata,
+          full_source_payload: packed.full_source_payload,
           userId: session?.user?.id || 'anon_guest',
-          isUnlocked: proj.isUnlocked ?? isProjectUnlocked
+          isUnlocked: proj.isUnlocked ?? proj.is_unlocked ?? isProjectUnlocked
         })
       }).catch(() => null);
     } catch (e) {
@@ -810,15 +839,26 @@ export default function App() {
       .order('created_at', { ascending: false });
       
     if (data && !error) {
-      const formatted = data.map(dbItem => ({
-        id: dbItem.id, // using uuid as id now
-        titulo: dbItem.titulo,
-        tipo: dbItem.tipo,
-        data: new Date(dbItem.created_at).toLocaleString('pt-BR'),
-        htmlGerado: dbItem.html_gerado,
-        nodeGerado: dbItem.node_gerado
-      }));
-      setHistory(formatted as any);
+      const formatted: HistoryItem[] = data.map(dbItem => {
+        const unpacked = unpackProjectFromStorage(dbItem);
+        return {
+          id: unpacked.id,
+          titulo: unpacked.titulo,
+          tipo: unpacked.tipo,
+          data: unpacked.data,
+          problema: unpacked.problema,
+          complexidade: unpacked.complexidade,
+          tecnologias: unpacked.tecnologias,
+          htmlGerado: unpacked.htmlGerado,
+          nodeGerado: unpacked.nodeGerado,
+          iotProject: unpacked.iotProject,
+          simulation_and_telemetry_contract: unpacked.simulation_and_telemetry_contract,
+          preview_metadata: unpacked.preview_metadata,
+          full_source_payload: unpacked.full_source_payload,
+          is_unlocked: unpacked.is_unlocked
+        };
+      });
+      setHistory(formatted);
     }
   };
 
@@ -1337,29 +1377,53 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       updateLog('> Configurando integrações...', 'done');
       addLog('> Sistema pronto.', 'done');
 
-      // Save to history and Database
+      // Empacota e comprime 100% de todos os artefatos gerados (Software, Hardware, Gêmeo Digital, FSM, JSONs)
+      const packed = packProjectForStorage({
+        titulo: classification?.resumo || problemDescription.substring(0, 50) + '...',
+        problema: problemDescription,
+        tipo: classData.tipo,
+        complexidade: classData.complexidade,
+        tecnologias: classData.tecnologias,
+        htmlGerado: currentHtml,
+        nodeGerado: currentNode,
+        iotProject: activeIotProject,
+        simulation_and_telemetry_contract: activeIotProject?.simulation_and_telemetry_contract,
+        respostas: answers,
+        is_unlocked: isProjectUnlocked
+      });
+
       const newHistoryItem: any = {
         id: Date.now(), // Fallback if offline
-        titulo: problemDescription.substring(0, 50) + '...',
-        tipo: classData.tipo,
+        titulo: packed.titulo,
+        tipo: packed.tipo,
         data: new Date().toLocaleString('pt-BR'),
-        htmlGerado: currentHtml,
-        nodeGerado: currentNode
+        problema: packed.problema,
+        complexidade: packed.complexidade,
+        tecnologias: packed.tecnologias,
+        htmlGerado: packed.html_gerado,
+        nodeGerado: packed.node_gerado,
+        iotProject: packed.full_source_payload.iotProject,
+        simulation_and_telemetry_contract: packed.full_source_payload.simulation_and_telemetry_contract,
+        preview_metadata: packed.preview_metadata,
+        full_source_payload: packed.full_source_payload,
+        is_unlocked: isProjectUnlocked
       };
 
       if (supabase && session) {
         const { data, error } = await supabase.from('projects').insert({
           user_id: session.user.id,
-          titulo: problemDescription.substring(0, 50) + '...',
-          problema: problemDescription,
-          tipo: classData.tipo,
-          complexidade: classData.complexidade,
-          tecnologias: classData.tecnologias,
-          html_gerado: currentHtml,
-          node_gerado: currentNode,
-          arquitetura_ascii: currentNode?.arquitetura_ascii || '',
-          respostas: answers,
-          status: 'gerado'
+          titulo: packed.titulo,
+          problema: packed.problema,
+          tipo: packed.tipo,
+          complexidade: packed.complexidade,
+          tecnologias: packed.tecnologias,
+          html_gerado: packed.html_gerado,
+          node_gerado: packed.node_gerado,
+          arquitetura_ascii: packed.arquitetura_ascii,
+          respostas: packed.respostas,
+          status: packed.status,
+          preview_metadata: packed.preview_metadata,
+          full_source_payload: packed.full_source_payload
         }).select().single();
 
         if (error) {
@@ -1374,6 +1438,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
            setCurrentProjectId(data.id);
         }
       } else {
+         let localHistory = JSON.parse(localStorage.getItem('parvus_history') || '[]');
+         localHistory = [newHistoryItem, ...localHistory];
+         localStorage.setItem('parvus_history', JSON.stringify(localHistory));
          setCurrentProjectId(String(newHistoryItem.id));
       }
 
@@ -1413,21 +1480,49 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   };
 
   const loadHistoryProject = (item: HistoryItem) => {
+    const unpacked = unpackProjectFromStorage(item);
     setEntryFlow('ai');
-    setGeneratedHtml(item.htmlGerado);
-    setGeneratedNode(item.nodeGerado);
-    setCurrentProjectId(String(item.id));
-    syncProjectToBackend(item);
+    setGeneratedHtml(unpacked.htmlGerado);
+    setGeneratedNode(unpacked.nodeGerado);
+    setCurrentProjectId(String(unpacked.id));
+    if (unpacked.is_unlocked) {
+      setUnlockedProjectIds(prev => new Set(prev).add(String(unpacked.id)));
+      setIsCurrentProjectUnlocked(true);
+    }
+    syncProjectToBackend(unpacked);
+
+    // Hidrata e ativa o Gêmeo Digital e hardware do projeto
+    if (unpacked.iotProject) {
+      updateActiveIotProject(unpacked.iotProject);
+    } else if (unpacked.tipo === 'HARDWARE' || unpacked.tipo === 'HIBRIDO' || unpacked.nodeGerado?.codigo_placa) {
+      const reconstructedIot = repairIncompleteIotProject({
+        titulo: unpacked.titulo,
+        placa: 'ESP32 WROOM-32',
+        descricao_tecnica: unpacked.problema || unpacked.titulo,
+        codigo: {
+          linguagem: 'C++',
+          codigo_completo: unpacked.nodeGerado?.codigo_placa || '',
+          dependencias: ['WiFi', 'PubSubClient', 'ArduinoJson']
+        },
+        pdf_pecas: unpacked.nodeGerado?.pdf_pecas,
+        pdf_montagem: unpacked.nodeGerado?.pdf_montagem,
+        pdf_documentacao: unpacked.nodeGerado?.pdf_documentacao,
+        pdf_setup: unpacked.nodeGerado?.pdf_setup
+      }, unpacked.problema || unpacked.titulo, 'ESP32 WROOM-32');
+      updateActiveIotProject(reconstructedIot);
+    }
+
     setClassification({
-      tipo: item.tipo as ProjectType,
-      complexidade: 'BASICO', // Fallback, could be persisted
-      tecnologias: [],
+      tipo: unpacked.tipo as ProjectType,
+      complexidade: (unpacked.complexidade as ProjectComplexity) || 'INTERMEDIARIO',
+      tecnologias: unpacked.tecnologias || [],
       perguntas_necessarias: [],
       estimativa_minutos: 5,
-      resumo: item.titulo
+      resumo: unpacked.titulo
     });
     setPhase('done');
-    setActiveTab('preview');
+    setActiveTab(unpacked.tipo === 'HARDWARE' ? 'hardware' : 'preview');
+    showToast(`Projeto "${unpacked.titulo}" restaurado com sucesso!`, 'success');
   };
 
   const downloadPurchasedProject = async (projectId: string, nome: string) => {
@@ -2146,29 +2241,53 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       setGeneratingProgress(100);
       addLog('> Automação gerada e compilada com sucesso!', 'done');
 
-      // Save to history and Database
+      // Empacota e comprime 100% de todos os artefatos gerados
+      const packed = packProjectForStorage({
+        titulo: template.nome,
+        problema: `Template: ${template.nome}`,
+        tipo: normalizedTipo,
+        complexidade: template.complexidade === 'BÁSICO' ? 'BASICO' : (template.complexidade === 'MÉDIO' ? 'INTERMEDIARIO' : 'AVANCADO'),
+        tecnologias: template.tecnologias,
+        htmlGerado: currentHtml,
+        nodeGerado: currentNode,
+        iotProject: activeIotProject,
+        simulation_and_telemetry_contract: activeIotProject?.simulation_and_telemetry_contract,
+        respostas: answers,
+        is_unlocked: isProjectUnlocked
+      });
+
       const newHistoryItem: any = {
         id: Date.now(),
-        titulo: template.nome,
-        tipo: normalizedTipo,
+        titulo: packed.titulo,
+        tipo: packed.tipo,
         data: new Date().toLocaleString('pt-BR'),
-        htmlGerado: currentHtml,
-        nodeGerado: currentNode
+        problema: packed.problema,
+        complexidade: packed.complexidade,
+        tecnologias: packed.tecnologias,
+        htmlGerado: packed.html_gerado,
+        nodeGerado: packed.node_gerado,
+        iotProject: packed.full_source_payload.iotProject,
+        simulation_and_telemetry_contract: packed.full_source_payload.simulation_and_telemetry_contract,
+        preview_metadata: packed.preview_metadata,
+        full_source_payload: packed.full_source_payload,
+        is_unlocked: isProjectUnlocked
       };
 
       if (supabase && session) {
         const { data, error } = await supabase.from('projects').insert({
           user_id: session.user.id,
-          titulo: template.nome,
-          problema: `Template: ${template.nome}`,
-          tipo: normalizedTipo,
-          complexidade: template.complexidade === 'BÁSICO' ? 'BASICO' : (template.complexidade === 'MÉDIO' ? 'INTERMEDIARIO' : 'AVANCADO'),
-          tecnologias: template.tecnologias,
-          html_gerado: currentHtml,
-          node_gerado: currentNode,
-          arquitetura_ascii: currentNode?.arquitetura_ascii || '',
-          respostas: answers,
-          status: 'gerado'
+          titulo: packed.titulo,
+          problema: packed.problema,
+          tipo: packed.tipo,
+          complexidade: packed.complexidade,
+          tecnologias: packed.tecnologias,
+          html_gerado: packed.html_gerado,
+          node_gerado: packed.node_gerado,
+          arquitetura_ascii: packed.arquitetura_ascii,
+          respostas: packed.respostas,
+          status: packed.status,
+          preview_metadata: packed.preview_metadata,
+          full_source_payload: packed.full_source_payload
         }).select().single();
 
         if (error) {
@@ -2182,6 +2301,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
           setCurrentProjectId(data.id);
         }
       } else {
+        let localHistory = JSON.parse(localStorage.getItem('parvus_history') || '[]');
+        localHistory = [newHistoryItem, ...localHistory];
+        localStorage.setItem('parvus_history', JSON.stringify(localHistory));
         setCurrentProjectId(String(newHistoryItem.id));
       }
 
@@ -4581,16 +4703,76 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               }));
             }}
             onGenerationComplete={(proj) => {
-              updateActiveIotProject(proj);
+              const sanitized = repairIncompleteIotProject(proj);
+              updateActiveIotProject(sanitized);
+
+              const packed = packProjectForStorage({
+                titulo: sanitized.titulo || 'Projeto IoT',
+                problema: sanitized.descricao_tecnica || sanitized.titulo,
+                tipo: 'HARDWARE',
+                complexidade: 'INTERMEDIARIO',
+                tecnologias: [sanitized.placa || 'ESP32 WROOM-32', 'C++', 'FreeRTOS', 'MQTT'],
+                iotProject: sanitized,
+                simulation_and_telemetry_contract: sanitized.simulation_and_telemetry_contract,
+                is_unlocked: true
+              });
+
+              const newHistItem: any = {
+                id: Date.now(),
+                titulo: packed.titulo,
+                tipo: packed.tipo,
+                data: new Date().toLocaleString('pt-BR'),
+                problema: packed.problema,
+                complexidade: packed.complexidade,
+                tecnologias: packed.tecnologias,
+                htmlGerado: packed.html_gerado,
+                nodeGerado: packed.node_gerado,
+                iotProject: packed.full_source_payload.iotProject,
+                simulation_and_telemetry_contract: packed.full_source_payload.simulation_and_telemetry_contract,
+                preview_metadata: packed.preview_metadata,
+                full_source_payload: packed.full_source_payload,
+                is_unlocked: true
+              };
+
+              setHistory(prev => [newHistItem, ...prev]);
+
+              if (supabase && session) {
+                (async () => {
+                  try {
+                    const { data } = await supabase.from('projects').insert({
+                      user_id: session.user.id,
+                      titulo: packed.titulo,
+                      problema: packed.problema,
+                      tipo: packed.tipo,
+                      complexidade: packed.complexidade,
+                      tecnologias: packed.tecnologias,
+                      html_gerado: packed.html_gerado,
+                      node_gerado: packed.node_gerado,
+                      arquitetura_ascii: packed.arquitetura_ascii,
+                      respostas: packed.respostas,
+                      status: packed.status,
+                      preview_metadata: packed.preview_metadata,
+                      full_source_payload: packed.full_source_payload
+                    }).select();
+                    if (data && (data as any)[0]?.id) {
+                      newHistItem.id = (data as any)[0].id;
+                      setCurrentProjectId(String((data as any)[0].id));
+                    }
+                  } catch (e) {
+                    console.error("Erro ao salvar projeto IoT:", e);
+                  }
+                })();
+              }
+
               setBackgroundGen({
                 active: false,
                 progress: 100,
                 message: 'Hardware sintetizado com sucesso!',
                 model: 'Gemini 3.8 Flash / Nemotron Hardware Eng',
                 type: 'iot',
-                title: proj?.titulo || 'Projeto IoT'
+                title: sanitized?.titulo || 'Projeto IoT'
               });
-              showToast(`Firmware e esquemático de "${proj?.titulo || 'Projeto IoT'}" gerados com sucesso!`, 'success');
+              showToast(`Firmware e esquemático de "${sanitized?.titulo || 'Projeto IoT'}" gerados com sucesso!`, 'success');
             }}
             onGenerationError={(err) => {
               setBackgroundGen(prev => ({ ...prev, active: false }));

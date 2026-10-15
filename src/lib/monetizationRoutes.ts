@@ -841,12 +841,14 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       complexidade = 'INTERMEDIARIO',
       htmlGerado,
       nodeGerado,
+      preview_metadata,
+      full_source_payload,
       userId = 'anon_user',
       isUnlocked = false
     } = req.body || {};
 
-    const fullSource = { htmlGerado, nodeGerado };
-    const previewMeta = {
+    const fullSource = full_source_payload || { htmlGerado, nodeGerado };
+    const previewMeta = preview_metadata || {
       titulo,
       tipo,
       resumo: nodeGerado?.readme_md?.substring(0, 200) || titulo,

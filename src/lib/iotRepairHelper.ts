@@ -1917,6 +1917,8 @@ export function hasSemanticDivergence(contract: any, project: any): boolean {
   if (!Array.isArray(contract.virtual_sensors) || contract.virtual_sensors.length === 0) return true;
   if (!Array.isArray(contract.virtual_actuators)) return true;
 
+  const projText = ((project?.titulo || '') + ' ' + (project?.descricao_tecnica || '') + ' ' + (project?.problema || '') + ' ' + JSON.stringify(project?.componentes || [])).toLowerCase();
+
   // 1. Detecção de placeholders genéricos deixados por LLMs
   const hasPlaceholders = contract.virtual_sensors.some((s: any) =>
     s.id === 'chave_metrica' ||
@@ -1933,9 +1935,7 @@ export function hasSemanticDivergence(contract: any, project: any): boolean {
     return true;
   }
 
-  // 2. Detecção de resquício de template de balança quando o projeto não é balança
-  const projText = `${project?.titulo || ''} ${project?.descricao_tecnica || ''} ${project?.codigo?.codigo_completo || ''} ${JSON.stringify(project?.componentes || [])}`.toLowerCase();
-  const isScaleProject = projText.includes('balan') || projText.includes('hx711') || projText.includes('célula de carga') || projText.includes('celula de carga') || projText.includes('load cell') || projText.includes('strain gauge') || projText.includes('peso') || projText.includes('tara');
+  const isScaleProject = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(projText);
 
   const contractHasScale = contract.virtual_sensors.some((s: any) =>
     s.id === 'peso_liquido' || 
@@ -2012,7 +2012,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   const actuators: VirtualActuator[] = [];
   const pinout: PinoutMapping[] = [];
 
-  const isScale = fullText.includes('balan') || fullText.includes('hx711') || fullText.includes('célula de carga') || fullText.includes('celula de carga') || fullText.includes('load cell') || fullText.includes('strain gauge') || fullText.includes('peso') || fullText.includes('tara');
+  const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(fullText);
 
   // --- TABELA DE TRANSDUTORES FÍSICOS REAIS ---
 
@@ -3045,7 +3045,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
                     !mergedProject.codigo.codigo_completo.includes('void loop');
 
   if (needsCode) {
-    const isScale = (rawTitle + ' ' + promptText).toLowerCase().includes('balan') || (rawTitle + ' ' + promptText).toLowerCase().includes('hx711');
+    const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(rawTitle + ' ' + promptText);
     const firmwareCode = isScale ? getProductionScaleFirmware(placa, rawTitle) : generateDynamicProductionFirmware(mergedProject, placa, promptText);
     mergedProject.codigo = {
       linguagem: 'C++',
@@ -3061,7 +3061,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
 
   // Garante lista de componentes (BOM)
   if (!mergedProject.componentes || !Array.isArray(mergedProject.componentes) || mergedProject.componentes.length === 0) {
-    const isScale = (rawTitle + ' ' + promptText).toLowerCase().includes('balan') || (rawTitle + ' ' + promptText).toLowerCase().includes('hx711');
+    const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(rawTitle + ' ' + promptText);
     if (isScale) {
       mergedProject.componentes = [
         {
