@@ -7,3 +7,5 @@ coverage/
 .env*
 !.env.example
 parvusautomateai-main/
+*.zip
+parvus_intelligence_inpi_source.zip
