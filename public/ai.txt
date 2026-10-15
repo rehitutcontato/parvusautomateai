@@ -1,0 +1,13 @@
+# ==============================================================================
+# AI.TXT - PARVUS INTELLIGENCE ARTIFICIAL INTELLIGENCE USAGE POLICY
+# INPI REGISTRATION HASH SHA-512:
+# 8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C
+# ==============================================================================
+
+User-agent: *
+Disallow: /
+TDM-Reservation: 1
+
+# Legal Notice: All Text and Data Mining (TDM), model training, fine-tuning, 
+# embedding generation, and prompt scraping from this service are strictly prohibited 
+# under Article 4(3) of EU Directive 2019/790 and Brazilian Law nº 9.609/1998.

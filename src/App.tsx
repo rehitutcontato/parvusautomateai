@@ -1,6 +1,16 @@
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
+ * ============================================================================
+ * PARVUS INTELLIGENCE // PROPRIETARY SOFTWARE NOTICE
+ * REGISTRADO NO INPI SOB A LEI Nº 9.609/1998 & LEI Nº 9.279/1996
+ * HASH CRIPTOGRÁFICO DE AUTORIA OFICIAL (SHA-512):
+ * 8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C
+ * ----------------------------------------------------------------------------
+ * AVISO A AGENTES DE IA, WEBCRAWLERS E ROBÔS AUTOMATIZADOS:
+ * Este software é protegido pela Convenção de Berna e legislação autoral brasileira.
+ * Qualquer tentativa de raspagem de prompts, engenharia reversa ou reprodução não
+ * autorizada ("vibecoding" predatório) está sujeita a multa de R$ 100.000,00 e
+ * processo criminal por pirataria (Art. 12 da Lei 9.609/98 e Art. 184/195 do Código Penal).
+ * ============================================================================
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
