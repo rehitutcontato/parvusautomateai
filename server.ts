@@ -54,7 +54,12 @@ app.use(cors({
     'x-user-plan',
     'x-user-role',
     'x-user-id',
-    'x-user-email'
+    'x-user-email',
+    'x-admin-key',
+    'x-admin-secret',
+    'x-requested-with',
+    'Accept',
+    'Origin'
   ]
 }));
 app.use(express.json({ limit: '50mb' }));
