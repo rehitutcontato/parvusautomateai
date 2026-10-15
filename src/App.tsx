@@ -37,6 +37,7 @@ import { SqlSchemaModal } from './components/modals/SqlSchemaModal';
 import { EnvConfigModal } from './components/modals/EnvConfigModal';
 import { ExecutionGuideModal } from './components/modals/ExecutionGuideModal';
 import { CinematicMotionModal } from './components/modals/CinematicMotionModal';
+import { TermsOfUseModal } from './components/modals/TermsOfUseModal';
 import { BackgroundGenerationWidget } from './components/common/BackgroundGenerationWidget';
 import { LandingPage } from './components/LandingPage';
 import { generateDockerFiles } from './lib/dockerGenerator';
@@ -280,6 +281,7 @@ export default function App() {
   const [previewProject, setPreviewProject] = useState<any>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [showLanding, setShowLanding] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname;
@@ -4912,6 +4914,14 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         <div className="flex items-center gap-4">
           <span>MEM: 1.4GB / 4GB</span>
           <span>API_LATENCY: 42ms</span>
+          <button
+            onClick={() => setShowTermsModal(true)}
+            className="flex items-center gap-1.5 text-[#666666] hover:text-[#00ff88] transition-colors cursor-pointer"
+            title="Ver Termos de Uso, Propriedade Intelectual e Registro INPI"
+          >
+            <Shield size={11} className="text-[#00ff88]" />
+            <span className="hidden md:inline">INPI REGISTRADO • </span>TERMOS & ANTI-PLÁGIO
+          </button>
         </div>
         <div className="flex items-center gap-4 uppercase tracking-widest hidden sm:flex">
           <span className="text-[#888888]">GLM_5.1_THINKING_ENGINE</span>
@@ -5081,6 +5091,12 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           </div>
         </div>
       )}
+
+      {/* TERMOS DE USO & PROPRIEDADE INTELECTUAL (INPI) MODAL */}
+      <TermsOfUseModal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+      />
 
       {/* BACKGROUND GENERATION FLOATING WIDGET */}
       <BackgroundGenerationWidget

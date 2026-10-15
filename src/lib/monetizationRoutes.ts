@@ -1236,3 +1236,89 @@ monetizationRouter.post("/api/admin/unlock-project", async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
+// ----------------------------------------------------------------------------
+// 10. AUDITORIA JURÍDICA: REGISTRO DE CONSENTIMENTO DOS TERMOS DE USO & INPI
+// ----------------------------------------------------------------------------
+monetizationRouter.post("/api/legal/consent", async (req, res) => {
+  try {
+    const {
+      userId,
+      userEmail,
+      userName,
+      termsVersion = "v1.0-inpi-2026",
+      termsAccepted
+    } = req.body || {};
+
+    if (!termsAccepted) {
+      return res.status(400).json({
+        success: false,
+        error: "O consentimento expresso dos Termos de Uso e Proteção de IP é obrigatório."
+      });
+    }
+
+    const ipAddress = (req.headers["x-forwarded-for"]?.toString().split(",")[0] || req.socket.remoteAddress || req.ip || "127.0.0.1").trim();
+    const userAgent = req.headers["user-agent"] || "ParvusClient/Web";
+    const timestamp = new Date().toISOString();
+
+    const consentProof = {
+      user_id: userId || "anon",
+      user_email: userEmail,
+      user_name: userName,
+      terms_version: termsVersion,
+      inpi_sha512_hash: "8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C",
+      legal_acts: [
+        "Lei nº 9.609/1998 (Software)",
+        "Lei nº 9.279/1996 (Propriedade Industrial)",
+        "Art. 184 e 195 do Código Penal (Violação Autoral & Concorrência Desleal)",
+        "Art. 422 do Código Civil (Boa-fé Objetiva)"
+      ],
+      anti_reverse_engineering_accepted: true,
+      anti_vibecoding_agreed: true,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+      timestamp
+    };
+
+    const proofHash = crypto
+      .createHash("sha256")
+      .update(JSON.stringify(consentProof))
+      .digest("hex");
+
+    await logSecurityEvent(
+      "LEGAL_TERMS_ACCEPTED",
+      userId,
+      ipAddress,
+      userAgent,
+      { ...consentProof, proof_hash: proofHash }
+    );
+
+    // Se houver Supabase configurado, atualiza o perfil do usuário
+    const sb = await getSupabaseAdmin();
+    if (sb && userId && !String(userId).startsWith("anon_")) {
+      try {
+        await sb.from("profiles").update({
+          terms_accepted: true,
+          terms_accepted_at: timestamp,
+          terms_version: termsVersion
+        }).eq("id", userId);
+      } catch (sbErr) {
+        // Ignora silenciosamente se coluna não existir no Supabase
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: "Consentimento jurídico e anti-engenharia reversa registrado com sucesso.",
+      data: {
+        proof_hash: proofHash,
+        timestamp,
+        terms_version: termsVersion
+      }
+    });
+  } catch (error: any) {
+    console.error("[LEGAL_CONSENT] Erro ao registrar consentimento:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+

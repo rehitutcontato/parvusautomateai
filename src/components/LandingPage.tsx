@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { 
   Bot, Code2, Network, ChevronRight, Zap, Shield, Sparkles, Terminal, 
   CheckCircle2, ArrowRight, Star, Cpu, Layers, DollarSign, HelpCircle, 
-  ChevronDown, MessageCircle, ExternalLink, Activity, Play, Download, Server, Box
+  ChevronDown, MessageCircle, ExternalLink, Activity, Play, Download, Server, Box,
+  Scale, ShieldCheck, Lock
 } from 'lucide-react';
 import { PLANS } from '../lib/plans.config';
 import { supabase } from '../lib/supabase';
 import { buildWhatsAppCheckoutUrl } from '../lib/whatsappCheckout';
 import { PixCheckoutModal } from './modals/PixCheckoutModal';
+import { TermsOfUseModal } from './modals/TermsOfUseModal';
 
 interface LandingPageProps {
   onEnter: () => void;
@@ -16,6 +18,7 @@ interface LandingPageProps {
 export function LandingPage({ onEnter }: LandingPageProps) {
   const [matrixText, setMatrixText] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [pixModal, setPixModal] = useState<{
     isOpen: boolean;
     type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
@@ -23,6 +26,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   }>({
     isOpen: false,
     type: 'plan_pro',
+
     title: ''
   });
   const [userProfile, setUserProfile] = useState<{ name: string; email: string; id: string }>({
@@ -912,33 +916,87 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Footer Parvus Space */}
-      <footer className="relative z-10 border-t border-white/10 bg-[#040406] py-12 px-4 sm:px-8 text-xs text-gray-500 font-mono">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-          <div>
-            <div className="font-bold text-white text-sm font-display tracking-wider mb-1">
-              PARVUS INTELLIGENCE
+      {/* Footer Parvus Space com Selo de Proteção Jurídica & INPI */}
+      <footer className="relative z-10 border-t border-white/10 bg-[#040406] py-14 px-4 sm:px-8 text-xs text-gray-500 font-mono">
+        <div className="max-w-7xl mx-auto space-y-8">
+          
+          {/* Banner de Blindagem Jurídica e Anti-Vibecoder */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#090b12] border border-[#00ff88]/20 flex flex-col md:flex-row items-center justify-between gap-4 shadow-[0_0_30px_rgba(0,255,136,0.06)]">
+            <div className="flex items-center gap-3 text-center md:text-left">
+              <div className="w-10 h-10 rounded-xl bg-[#00ff88]/10 border border-[#00ff88]/30 flex items-center justify-center text-[#00ff88] shrink-0">
+                <ShieldCheck size={20} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 justify-center md:justify-start">
+                  <span className="font-bold text-white text-xs uppercase tracking-wider font-display">
+                    SISTEMA PROTEGIDO POR REGISTRO NO INPI
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold">
+                    LEI Nº 9.609/98
+                  </span>
+                </div>
+                <p className="text-gray-400 text-[11px] mt-0.5 leading-snug">
+                  Código-fonte autenticado por Hash SHA-512. Vedada qualquer engenharia reversa ou cópia ("vibecoding" não-autorizado) sob pena de multa de R$ 100.000,00 e sanções criminais (Art. 184 e 195 do Código Penal).
+                </p>
+              </div>
             </div>
-            <p className="text-gray-400 text-[11px]">
-              Desenvolvido pelo ecossistema <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="text-[#00ff88] hover:underline font-bold">Parvus Space (parvuspace.com.br)</a>.
-            </p>
-            <p className="text-gray-500 text-[10px] mt-1">
-              Todos os direitos reservados. CNPJ e atendimento oficial via WhatsApp: <strong>(19) 99465-6845</strong>
-            </p>
-          </div>
-          <div className="flex items-center gap-6 text-gray-400 text-xs">
-            <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors flex items-center gap-1">
-              parvuspace.com.br <ExternalLink size={12} />
-            </a>
-            <a href="https://wa.me/5519994656845" target="_blank" rel="noopener noreferrer" className="hover:text-[#25D366] transition-colors">
-              Suporte WhatsApp
-            </a>
-            <button onClick={onEnter} className="hover:text-white transition-colors">
-              Terminal
+
+            <button
+              onClick={() => setShowTermsModal(true)}
+              className="text-xs font-bold text-black bg-[#00ff88] hover:bg-[#00ff88]/90 px-4 py-2 rounded-xl transition-all shadow-[0_0_15px_rgba(0,255,136,0.3)] shrink-0 flex items-center gap-1.5 cursor-pointer uppercase tracking-wider"
+            >
+              <Scale size={14} />
+              Ver Termos & Certidão INPI
             </button>
           </div>
+
+          {/* Links e Créditos */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left border-t border-white/5 pt-8">
+            <div>
+              <div className="font-bold text-white text-sm font-display tracking-wider mb-1">
+                PARVUS INTELLIGENCE
+              </div>
+              <p className="text-gray-400 text-[11px]">
+                Desenvolvido pelo ecossistema <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="text-[#00ff88] hover:underline font-bold">Parvus Space (parvuspace.com.br)</a>.
+              </p>
+              <p className="text-gray-500 text-[10px] mt-1">
+                Todos os direitos reservados. Suporte oficial e atendimento executivo: <strong>(19) 99465-6845</strong>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-6 text-gray-400 text-xs font-mono">
+              <button 
+                onClick={() => setShowTermsModal(true)}
+                className="hover:text-[#00ff88] transition-colors underline decoration-white/20 underline-offset-4 cursor-pointer"
+              >
+                Termos de Uso & Propriedade Intelectual
+              </button>
+              <button 
+                onClick={() => setShowTermsModal(true)}
+                className="hover:text-red-400 transition-colors underline decoration-white/20 underline-offset-4 cursor-pointer"
+              >
+                Penalidades & Anti-Plágio
+              </button>
+              <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors flex items-center gap-1">
+                parvuspace.com.br <ExternalLink size={12} />
+              </a>
+              <a href="https://wa.me/5519994656845" target="_blank" rel="noopener noreferrer" className="hover:text-[#25D366] transition-colors">
+                Suporte WhatsApp
+              </a>
+              <button onClick={onEnter} className="hover:text-white transition-colors cursor-pointer">
+                Terminal
+              </button>
+            </div>
+          </div>
+
         </div>
       </footer>
+
+      {/* Modal de Termos de Uso & Propriedade Intelectual */}
+      <TermsOfUseModal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+      />
 
       {/* Modal de Checkout PIX Transparente */}
       <PixCheckoutModal
