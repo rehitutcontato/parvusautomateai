@@ -16,7 +16,7 @@ import {
   Maximize, Minimize, TrendingUp, Users, DollarSign, History,
   Database, Sliders, Bookmark, GitFork, Shield, Sparkles, Send, Box,
   Copy, Check, FileCode, Layers, Cloud, Menu, ChevronDown, ChevronUp,
-  MoreHorizontal, Wrench, Laptop, Rocket
+  MoreHorizontal, Wrench, Laptop, Rocket, Video
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -36,6 +36,7 @@ import { WebhookSimulatorModal } from './components/modals/WebhookSimulatorModal
 import { SqlSchemaModal } from './components/modals/SqlSchemaModal';
 import { EnvConfigModal } from './components/modals/EnvConfigModal';
 import { ExecutionGuideModal } from './components/modals/ExecutionGuideModal';
+import { CinematicMotionModal } from './components/modals/CinematicMotionModal';
 import { BackgroundGenerationWidget } from './components/common/BackgroundGenerationWidget';
 import { LandingPage } from './components/LandingPage';
 import { generateDockerFiles } from './lib/dockerGenerator';
@@ -387,6 +388,7 @@ export default function App() {
   const [showWebhookModal, setShowWebhookModal] = useState(false);
   const [showSqlSchemaModal, setShowSqlSchemaModal] = useState(false);
   const [showEnvConfigModal, setShowEnvConfigModal] = useState(false);
+  const [showCinematicMotion, setShowCinematicMotion] = useState(false);
 
   // Dual Mode e Visualização do Canvas Studio
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('express');
@@ -2620,6 +2622,16 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
           {/* Direita: Ações Rápidas & Menu Mobile */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* BOTÃO TEASER CINEMÁTICO 4K */}
+            <button 
+              onClick={() => setShowCinematicMotion(true)}
+              className="bg-white/5 hover:bg-white/10 border border-[#00d4ff]/30 text-[#00d4ff] font-extrabold px-2.5 sm:px-3 py-1.5 rounded-lg text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-[0_0_12px_rgba(0,212,255,0.2)] hover:scale-105"
+              title="Assistir & Gravar Teaser Oficial 4K"
+            >
+              <Video size={13} className="text-[#00ff88]" />
+              <span className="font-mono text-[10px] hidden sm:inline">TEASER 4K</span>
+            </button>
+
             {/* BOTÃO PLANOS */}
             <button 
               onClick={() => setShowUpgradeModal(true)} 
@@ -2855,6 +2867,17 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold text-xs flex items-center justify-center gap-2 uppercase tracking-wider"
                   >
                     <Sparkles size={14} fill="black" /> Ver Planos & Upgrades
+                  </button>
+
+                  <button
+                    onClick={() => { setShowCinematicMotion(true); setMobileMenuOpen(false); }}
+                    className="w-full p-2.5 rounded-xl bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] text-xs flex items-center justify-between font-bold"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Video size={15} className="text-[#00ff88]" />
+                      <span>Assistir Teaser Oficial 4K</span>
+                    </div>
+                    <span className="text-[9px] bg-[#00d4ff] text-black px-1.5 py-0.5 rounded font-black font-mono">VÍDEO</span>
                   </button>
 
                   <button
@@ -4841,6 +4864,14 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           setPixCheckoutConfig(prev => ({ ...prev, isOpen: false }));
         }}
       />
+
+      {/* CINEMATIC MOTION COMMERCIAL MODAL */}
+      {showCinematicMotion && (
+        <CinematicMotionModal
+          isOpen={showCinematicMotion}
+          onClose={() => setShowCinematicMotion(false)}
+        />
+      )}
 
       {/* LOGIN / SIGNUP MODAL */}
       {showLoginModal && !session && (
