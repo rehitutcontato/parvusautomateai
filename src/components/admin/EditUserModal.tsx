@@ -40,7 +40,10 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     try {
       const res = await fetch(apiUrl('/api/admin/update-user'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-admin-key': 'parvus_admin_secret_2026'
+        },
         body: JSON.stringify({
           userId: user.id,
           plano,

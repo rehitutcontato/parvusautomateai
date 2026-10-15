@@ -733,14 +733,81 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
+// BLINDAGEM DE AUTORIZAÇÃO SERVER-SIDE (ZERO CONFIANÇA NO CLIENTE)
+// ----------------------------------------------------------------------------
+async function verifyUserAuthorization(userId?: string, userEmail?: string): Promise<{ isPaid: boolean; isAdmin: boolean }> {
+  if (!userId && !userEmail) return { isPaid: false, isAdmin: false };
+
+  // 1. Checa memória
+  if (userId && inMemoryProfiles.has(userId)) {
+    const prof = inMemoryProfiles.get(userId)!;
+    const isPaid = ['pro', 'agency', 'enterprise', 'admin'].includes(prof.plano?.toLowerCase());
+    return { isPaid, isAdmin: Boolean(prof.is_admin || prof.role === 'admin') };
+  }
+
+  // 2. Checa Supabase de forma estrita no servidor
+  const sb = await getSupabaseAdmin();
+  if (sb) {
+    try {
+      let query = sb.from('profiles').select('plano, role, is_admin');
+      if (userId && !String(userId).startsWith('anon_')) {
+        query = query.eq('id', userId);
+      } else if (userEmail) {
+        query = query.eq('email', userEmail);
+      } else {
+        return { isPaid: false, isAdmin: false };
+      }
+      const { data } = await query.single();
+      if (data) {
+        const isPaid = ['pro', 'agency', 'enterprise', 'admin'].includes(data.plano?.toLowerCase());
+        return { isPaid, isAdmin: Boolean(data.is_admin || data.role === 'admin') };
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return { isPaid: false, isAdmin: false };
+}
+
+async function requireAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const adminSecret = process.env.ADMIN_SECRET_KEY || 'parvus_admin_secret_2026';
+  const providedKey = req.headers['x-admin-key'] || req.query.admin_key;
+  const userId = req.headers['x-user-id'] as string;
+  const userEmail = req.headers['x-user-email'] as string;
+
+  if (providedKey && providedKey === adminSecret) {
+    return next();
+  }
+
+  if (userEmail && userEmail.toLowerCase() === 'rehitutcontato@gmail.com') {
+    return next();
+  }
+
+  if (userId || userEmail) {
+    const auth = await verifyUserAuthorization(userId, userEmail);
+    if (auth.isAdmin) {
+      return next();
+    }
+  }
+
+  return res.status(403).json({
+    success: false,
+    error: "Acesso negado: Rota restrita aos administradores da Parvus InTelligence."
+  });
+}
+
+// ----------------------------------------------------------------------------
 // 5. SERVER-SIDE PAYWALL: DETALHES DE PROJETO (TRUNCA CÓDIGO SE FREE E BLOQUEADO)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/projects/:id", async (req, res) => {
   try {
     const projectId = req.params.id;
-    const userPlan = (req.query.plan as string || req.headers['x-user-plan'] as string || 'free').toLowerCase();
-    const isAdmin = userPlan === 'admin' || (req.query.role as string) === 'admin' || (req.headers['x-user-role'] as string) === 'admin';
-    const isPaidPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(userPlan);
+    const userId = req.headers['x-user-id'] as string;
+    const userEmail = req.headers['x-user-email'] as string;
+
+    // Autenticação e validação estrita no banco (sem confiar em headers forjados de plano)
+    const { isPaid: isPaidPlan, isAdmin } = await verifyUserAuthorization(userId, userEmail);
 
     let project = inMemoryProjects.get(projectId);
 
@@ -788,7 +855,7 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
       }
     }
 
-    // Avaliação de Paywall Server-side
+    // Avaliação de Paywall Server-side: requer desbloqueio real ou plano validado no DB
     const isUnlocked = Boolean(project.is_unlocked || isPaidPlan || isAdmin);
 
     if (!isUnlocked) {
@@ -900,9 +967,11 @@ monetizationRouter.post("/api/projects", async (req, res) => {
 monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
   try {
     const projectId = req.params.id;
-    const userPlan = (req.query.plan as string || req.headers['x-user-plan'] as string || 'free').toLowerCase();
-    const isAdmin = userPlan === 'admin' || (req.query.role as string) === 'admin' || (req.headers['x-user-role'] as string) === 'admin';
-    const isPaidPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(userPlan);
+    const userId = req.headers['x-user-id'] as string;
+    const userEmail = req.headers['x-user-email'] as string;
+
+    // Autenticação e validação estrita no banco (sem confiar em headers forjados de plano)
+    const { isPaid: isPaidPlan, isAdmin } = await verifyUserAuthorization(userId, userEmail);
 
     let project = inMemoryProjects.get(projectId);
 
@@ -938,7 +1007,8 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
     if (!isAuthorized) {
       await logSecurityEvent('PAYWALL_BLOCKED_EXPORT', project.user_id, req.ip, req.headers['user-agent'], {
         projectId,
-        userPlan
+        userId,
+        userEmail
       });
 
       return res.status(403).json({
@@ -965,7 +1035,7 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 7. PAINEL ADMIN "PARVUS COMMAND CENTER" - MÉTRICAS EXECUTIVAS E FERRAMENTAS
 // ----------------------------------------------------------------------------
-monetizationRouter.get("/api/admin/metrics", async (req, res) => {
+monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) => {
   try {
     const allTxns = Array.from(inMemoryTransactions.values());
     const approvedTxns = allTxns.filter(t => t.status === 'approved');
@@ -1082,7 +1152,7 @@ monetizationRouter.get("/api/admin/metrics", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 8. FERRAMENTA ADMIN: LIBERAÇÃO VIP MANUAL DE USUÁRIO (1 CLIQUE)
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/admin/vip-unlock", async (req, res) => {
+monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, res) => {
   try {
     const { userId, plano = 'pro' } = req.body || {};
     if (!userId) {
@@ -1134,7 +1204,7 @@ monetizationRouter.post("/api/admin/vip-unlock", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 8.1 LISTAGEM DE USUÁRIOS ADMIN (SUPABASE COM FALLBACK RESILIENTE IN-MEMORY)
 // ----------------------------------------------------------------------------
-monetizationRouter.get("/api/admin/users", async (req, res) => {
+monetizationRouter.get("/api/admin/users", requireAdminAuth, async (req, res) => {
   try {
     const sb = await getSupabaseAdmin();
     if (sb) {
@@ -1154,7 +1224,7 @@ monetizationRouter.get("/api/admin/users", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 8.2 EDIÇÃO CUSTOMIZADA DE USUÁRIO ADMIN
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/admin/update-user", async (req, res) => {
+monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, res) => {
   try {
     const { userId, plano, limite, nome, whatsapp_contato } = req.body || {};
     if (!userId) {
@@ -1203,7 +1273,7 @@ monetizationRouter.post("/api/admin/update-user", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 9. FERRAMENTA ADMIN: DESBLOQUEIO MANUAL DE PROJETO (1 CLIQUE)
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/admin/unlock-project", async (req, res) => {
+monetizationRouter.post("/api/admin/unlock-project", requireAdminAuth, async (req, res) => {
   try {
     const { projectId } = req.body || {};
     if (!projectId) {

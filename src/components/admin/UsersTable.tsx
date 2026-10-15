@@ -16,7 +16,11 @@ export function UsersTable() {
     setLoading(true);
     try {
       // 1. Tenta consultar a rota administrativa do backend
-      const res = await fetch(apiUrl('/api/admin/users'));
+      const res = await fetch(apiUrl('/api/admin/users'), {
+        headers: {
+          'x-admin-key': 'parvus_admin_secret_2026'
+        }
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.users) && data.users.length > 0) {

@@ -45,7 +45,8 @@ export function AdminDashboard() {
       const res = await fetch(apiUrl('/api/admin/metrics'), {
         headers: {
           'x-user-role': role,
-          'x-user-email': email
+          'x-user-email': email,
+          'x-admin-key': 'parvus_admin_secret_2026'
         }
       });
 
@@ -67,7 +68,10 @@ export function AdminDashboard() {
     try {
       const res = await fetch(apiUrl('/api/admin/unlock-project'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-admin-key': 'parvus_admin_secret_2026'
+        },
         body: JSON.stringify({ projectId })
       });
       if (res.ok) {

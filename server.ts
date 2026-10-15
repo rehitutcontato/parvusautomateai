@@ -404,9 +404,38 @@ const telemetryBuffer = new Map<string, any[]>();
 const globalRecentPackets: any[] = [];
 const deviceCommandBuffer = new Map<string, any[]>();
 
+// Rate Limiter em memória por IP (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
+const generationRateLimitMap = new Map<string, number[]>();
+
+function checkGenerationRateLimit(ip: string, maxRequestsPerMinute: number = 15): boolean {
+  const now = Date.now();
+  const windowStart = now - 60000;
+  let timestamps = generationRateLimitMap.get(ip) || [];
+  timestamps = timestamps.filter(t => t > windowStart);
+  
+  if (timestamps.length >= maxRequestsPerMinute) {
+    generationRateLimitMap.set(ip, timestamps);
+    return false;
+  }
+  
+  timestamps.push(now);
+  generationRateLimitMap.set(ip, timestamps);
+  return true;
+}
+
 app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  console.log(`[REQ ${reqId}] POST ${req.path} - Recebendo pedido para placa: ${req.body?.placa}`);
+  const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
+
+  // Trava de Rate Limiting Anti-Scraping / Anti-Spam
+  if (!checkGenerationRateLimit(clientIp, 15)) {
+    return res.status(429).json({
+      success: false,
+      error: "Limite de taxa atingido. Para evitar abusos automatizados e raspagem de IA, aguarde 60 segundos antes de enviar nova geração."
+    });
+  }
+
+  console.log(`[REQ ${reqId}] POST ${req.path} - Recebendo pedido para placa: ${req.body?.placa} (IP: ${clientIp})`);
   
   try {
     const { prompt, placa } = req.body;
@@ -575,7 +604,17 @@ app.post("/api/iot/command", (req, res) => {
 
 app.post("/api/ai/simulate-iot", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  console.log(`[REQ ${reqId}] POST /api/ai/simulate-iot - Recebendo pedido de simulação para placa: ${req.body?.placa}`);
+  const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
+
+  // Trava de Rate Limiting Anti-Scraping / Anti-Spam
+  if (!checkGenerationRateLimit(clientIp, 15)) {
+    return res.status(429).json({
+      success: false,
+      error: "Limite de taxa atingido. Para evitar abusos automatizados e raspagem de IA, aguarde 60 segundos antes de enviar nova simulação."
+    });
+  }
+
+  console.log(`[REQ ${reqId}] POST /api/ai/simulate-iot - Recebendo pedido de simulação para placa: ${req.body?.placa} (IP: ${clientIp})`);
   
   try {
     const { codigo, linguagem, placa } = req.body;
