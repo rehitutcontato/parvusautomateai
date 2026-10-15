@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE - IOT COMPLETE PRODUCTION STARTER KIT EXPORTER
+// PARVUS INTELLIGENCE - IOT COMPLETE PRODUCTION STARTER KIT EXPORTER
 // Exporta a infraestrutura completa desacoplada, firmware dual-link,
 // manual de campo GUIA_MONTAGEM_REAL.md, diagramas de hardware e companion bridge.
 // ============================================================================
@@ -156,7 +156,7 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   // 7. INFORMAÇÕES DO PROJETO & README.md
   zip.file('projeto.json', JSON.stringify(project, null, 2));
   zip.file('README.md', `# ${titulo}
-> **Starter Kit de Produção de Hardware & IoT Industrial — Parvus Automate V3.0**
+> **Starter Kit de Produção de Hardware & IoT Industrial — Parvus InTelligence V3.0**
 
 Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compiláveis, infraestrutura de servidor, dashboard WebSerial e pontes locais pertencem a você.
 
@@ -229,7 +229,7 @@ export async function buildIotPackageZip(rawProject: any): Promise<IotPackageExp
 function generateIndependentServerJs(project: any): string {
   const titulo = project?.titulo || 'Servidor IoT Parvus';
   return `// ============================================================================
-// PARVUS AUTOMATE - SERVIDOR DE INGESTÃO E TELEMETRIA IOT INDEPENDENTE
+// PARVUS INTELLIGENCE - SERVIDOR DE INGESTÃO E TELEMETRIA IOT INDEPENDENTE
 // Projeto: ${titulo}
 // Zero-Lock-In: Roda na sua máquina local, Raspberry Pi ou VPS
 // ============================================================================
@@ -329,7 +329,7 @@ try {
 
 app.listen(PORT, () => {
   console.log('=======================================================');
-  console.log(' PARVUS AUTOMATE - SERVIDOR DE TELEMETRIA LOCAL');
+  console.log(' PARVUS INTELLIGENCE - SERVIDOR DE TELEMETRIA LOCAL');
   console.log(' Ouvindo em: http://localhost:' + PORT);
   console.log(' Endpoint Ingestão: POST http://localhost:' + PORT + '/api/v1/telemetry');
   console.log('=======================================================');
@@ -358,7 +358,7 @@ function generateIndependentServerPackageJson(project: any): string {
 
 function generateIndependentServerDockerfile(): string {
   return `# ============================================================================
-# PARVUS AUTOMATE - DOCKERFILE DO SERVIDOR DE TELEMETRIA LOCAL
+# PARVUS INTELLIGENCE - DOCKERFILE DO SERVIDOR DE TELEMETRIA LOCAL
 # ============================================================================
 FROM node:18-alpine
 WORKDIR /app
@@ -407,7 +407,7 @@ volumes:
 
 function generateIndependentMosquittoConf(): string {
   return `# ============================================================================
-# PARVUS AUTOMATE - CONFIGURAÇÃO DO BROKER MOSQUITTO (ZERO LOCK-IN)
+# PARVUS INTELLIGENCE - CONFIGURAÇÃO DO BROKER MOSQUITTO (ZERO LOCK-IN)
 # ============================================================================
 listener 1883 0.0.0.0
 allow_anonymous true
@@ -423,7 +423,7 @@ log_dest stdout
 
 function generateIndependentEnvExample(project: any): string {
   return `# ============================================================================
-# PARVUS AUTOMATE - VARIÁVEIS DE AMBIENTE DA SUA INFRAESTRUTURA
+# PARVUS INTELLIGENCE - VARIÁVEIS DE AMBIENTE DA SUA INFRAESTRUTURA
 # ============================================================================
 PORT=3000
 MQTT_BROKER_IP=127.0.0.1
@@ -437,7 +437,7 @@ DEVICE_AUTH_TOKEN=token_seguro_da_sua_escolha
 function generateCompanionPy(project: any): string {
   const placa = project?.placa || 'ESP32/Arduino';
   return `"""
-PARVUS AUTOMATE - LOCAL COMPANION BRIDGE
+PARVUS INTELLIGENCE - LOCAL COMPANION BRIDGE
 Conecta ao microcontrolador (${placa}) via cabo USB Serial (115200 baud),
 lê pacotes estruturados em JSON por linha, grava histórico em CSV e permite enviar comandos de bancada.
 """
@@ -475,7 +475,7 @@ def command_input_thread(ser):
 
 def main():
     print("=" * 60)
-    print(" PARVUS AUTOMATE - LOCAL HARDWARE COMPANION BRIDGE")
+    print(" PARVUS INTELLIGENCE - LOCAL HARDWARE COMPANION BRIDGE")
     print(" Dual-Link: Monitoramento via Cabo USB Serial (115200 baud)")
     print("=" * 60)
 
@@ -552,7 +552,7 @@ if __name__ == "__main__":
 function generateCompanionJs(project: any): string {
   const placa = project?.placa || 'ESP32/Arduino';
   return `// ============================================================================
-// PARVUS AUTOMATE - LOCAL COMPANION BRIDGE (NODE.JS)
+// PARVUS INTELLIGENCE - LOCAL COMPANION BRIDGE (NODE.JS)
 // Conecta ao microcontrolador (${placa}) via cabo USB Serial (115200 baud),
 // grava pacotes em telemetria_bancada.csv e permite enviar comandos pelo terminal.
 // ============================================================================
@@ -564,7 +564,7 @@ const CSV_FILE = 'telemetria_bancada.csv';
 const BAUD_RATE = 115200;
 
 console.log('========================================================');
-console.log(' PARVUS AUTOMATE - LOCAL HARDWARE COMPANION BRIDGE (NODE)');
+console.log(' PARVUS INTELLIGENCE - LOCAL HARDWARE COMPANION BRIDGE (NODE)');
 console.log(' Monitoramento Cabeado USB Serial (115200 baud)');
 console.log('========================================================');
 
@@ -672,7 +672,7 @@ function generateCompanionBat(): string {
   return `@echo off
 title Parvus Hardware Companion Bridge
 echo ========================================================
-echo  PARVUS AUTOMATE - INICIANDO COMPANION BRIDGE DE BANCADA
+echo  PARVUS INTELLIGENCE - INICIANDO COMPANION BRIDGE DE BANCADA
 echo  Conecte a placa no cabo USB antes de iniciar...
 echo ========================================================
 python -c "import serial" 2>nul
@@ -695,7 +695,7 @@ pause
 function generateCompanionSh(): string {
   return `#!/bin/bash
 echo "========================================================"
-echo " PARVUS AUTOMATE - INICIANDO COMPANION BRIDGE DE BANCADA"
+echo " PARVUS INTELLIGENCE - INICIANDO COMPANION BRIDGE DE BANCADA"
 echo "========================================================"
 if command -v python3 &>/dev/null; then
   python3 -c "import serial" 2>/dev/null || pip install pyserial 2>/dev/null
@@ -716,7 +716,7 @@ function generateServerBat(): string {
   return `@echo off
 title Parvus IoT Local Server & Mosquitto
 echo ========================================================
-echo  PARVUS AUTOMATE - INICIANDO SERVIDOR LOCAL E MOSQUITTO
+echo  PARVUS INTELLIGENCE - INICIANDO SERVIDOR LOCAL E MOSQUITTO
 echo ========================================================
 if exist server (cd server)
 docker info >nul 2>&1
@@ -738,7 +738,7 @@ pause
 function generateServerSh(): string {
   return `#!/bin/bash
 echo "========================================================"
-echo " PARVUS AUTOMATE - INICIANDO SERVIDOR LOCAL E MOSQUITTO"
+echo " PARVUS INTELLIGENCE - INICIANDO SERVIDOR LOCAL E MOSQUITTO"
 echo "========================================================"
 if [ -d "server" ]; then
   cd server
@@ -1320,7 +1320,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.7rem;" onclick="clearLog()">Limpar</button>
     </div>
     <div class="terminal-body" id="logBody">
-      <div class="log-line">PARVUS AUTOMATE V3.0 // STANDALONE WEBSERIAL INTERFACE INICIALIZADA</div>
+      <div class="log-line">PARVUS INTELLIGENCE V3.0 // STANDALONE WEBSERIAL INTERFACE INICIALIZADA</div>
       <div class="log-line">Selecione o modo no topo: [USB WebSerial], [Rede Wi-Fi MQTT/HTTP] ou [Loopback].</div>
     </div>
     <div class="terminal-footer">

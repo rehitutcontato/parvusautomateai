@@ -42,7 +42,7 @@ export function EnvConfigModal({
   };
 
   const envContent = `# ==============================================================================
-# PARVUS AUTOMATE - VARIÁVEIS DE AMBIENTE (.env)
+# PARVUS INTELLIGENCE - VARIÁVEIS DE AMBIENTE (.env)
 # Projeto: ${projectName}
 # Gerado em: ${new Date().toLocaleString('pt-BR')}
 # ==============================================================================

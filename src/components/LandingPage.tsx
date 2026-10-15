@@ -46,7 +46,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   }, []);
 
   useEffect(() => {
-    const text = "PARVUS_AUTOMATE_CORE // POWERED BY PARVUS SPACE (parvuspace.com.br) // GLM-5.1 COGNITIVE ENGINE ACTIVE // READY";
+    const text = "PARVUS_INTELLIGENCE_CORE // POWERED BY PARVUS SPACE (parvuspace.com.br) // NEURAL & IOT HARDWARE ENGINE ACTIVE // READY";
     let i = 0;
     const interval = setInterval(() => {
       if (i < text.length) {
@@ -89,7 +89,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
     },
     {
       q: 'O que é o Ecossistema Parvus Space?',
-      a: 'A Parvus Space (parvuspace.com.br) é uma empresa de ponta dedicada ao desenvolvimento de softwares de hiperautomação, plataformas corporativas e soluções avançadas de Internet das Coisas (IoT). O Parvus Automate é sua principal plataforma de engenharia de software autônoma.'
+      a: 'A Parvus Space (parvuspace.com.br) é uma empresa de ponta dedicada ao desenvolvimento de softwares de hiperautomação, plataformas corporativas e soluções avançadas de Internet das Coisas (IoT). A Parvus InTelligence é sua principal plataforma de engenharia de software autônoma e síntese de hardware.'
     }
   ];
 
@@ -115,7 +115,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             </div>
             <div>
               <div className="font-extrabold text-lg tracking-tight font-display text-white flex items-center gap-1.5 leading-none">
-                PARVUS<span className="text-[#00ff88]">AUTOMATE</span>
+                PARVUS<span className="text-[#00ff88]">INTELLIGENCE</span>
               </div>
               <div className="text-[10px] text-gray-400 font-mono tracking-wider uppercase">
                 by Parvus Space • <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="hover:text-[#00ff88] transition-colors">parvuspace.com.br</a>
@@ -138,7 +138,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           {/* Action Buttons */}
           <div className="flex items-center gap-3">
             <a 
-              href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Gostaria%20de%20tirar%20d%C3%BAvidas%20sobre%20o%20Parvus%20Automate."
+              href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Gostaria%20de%20tirar%20d%C3%BAvidas%20sobre%20a%20Parvus%20InTelligence."
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-2 border border-white/10 hover:border-[#25D366]/50 bg-white/5 hover:bg-[#25D366]/10 text-gray-200 hover:text-[#25D366] px-4 py-2 rounded-xl text-xs font-bold transition-all"
@@ -198,7 +198,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           </a>
 
           <a 
-            href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Tenho%20interesse%20em%20uma%20apresenta%C3%A7%C3%A3o%20do%20Parvus%20Automate."
+            href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Tenho%20interesse%20em%20uma%20apresenta%C3%A7%C3%A3o%20da%20Parvus%20InTelligence."
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-gray-400 hover:text-white flex items-center gap-1.5 ml-2 py-2"
@@ -216,7 +216,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               <span className="w-3 h-3 rounded-full bg-red-500/80"></span>
               <span className="w-3 h-3 rounded-full bg-yellow-500/80"></span>
               <span className="w-3 h-3 rounded-full bg-green-500/80"></span>
-              <span className="ml-3 text-xs font-mono text-gray-400">parvus-automate-core ~ live_workspace</span>
+              <span className="ml-3 text-xs font-mono text-gray-400">parvus-intelligence-core ~ live_workspace</span>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-mono text-gray-400">
               <span className="flex items-center gap-1 text-[#00ff88]">
@@ -351,7 +351,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             Capacidades Industriais de Ponta a Ponta
           </h2>
           <p className="text-sm sm:text-base text-gray-400">
-            Muito além de snippets de código. O Parvus Automate entrega a arquitetura completa para lançar novos produtos digitais ou conectar instalações físicas.
+            Muito além de snippets de código. A Parvus InTelligence entrega a arquitetura completa para lançar novos produtos digitais ou conectar instalações físicas.
           </p>
         </div>
 
@@ -444,7 +444,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               Arquitetura Homologada para Hardware Real & Nuvem
             </h2>
             <p className="text-sm sm:text-base text-gray-400">
-              Não entregamos apenas código solto. O Parvus Automate compila a infraestrutura completa para você testar no navegador e subir em campo no mesmo dia.
+              Não entregamos apenas código solto. A Parvus InTelligence compila a infraestrutura completa para você testar no navegador e subir em campo no mesmo dia.
             </p>
           </div>
 
@@ -570,7 +570,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-display mb-4">
-              Desenvolvimento Tradicional vs Parvus Automate
+              Desenvolvimento Tradicional vs Parvus InTelligence
             </h2>
             <p className="text-sm text-gray-400">
               Veja por que empresas e consultores estão substituindo meses de espera pela compilação autônoma.
@@ -603,13 +603,13 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               </ul>
             </div>
 
-            {/* Parvus Automate Way */}
+            {/* Parvus InTelligence Way */}
             <div className="bg-[#0b1418]/90 border-2 border-[#00ff88]/60 p-6 sm:p-8 rounded-2xl space-y-4 shadow-[0_0_30px_rgba(0,255,136,0.15)] relative">
               <div className="absolute -top-3 right-6 bg-[#00ff88] text-black font-extrabold text-[10px] uppercase tracking-wider px-3 py-0.5 rounded-full">
                 Alta Eficiência
               </div>
               <div className="text-xs font-mono font-bold text-[#00ff88] uppercase tracking-widest flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></span> Parvus Automate
+                <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></span> Parvus InTelligence
               </div>
               <ul className="space-y-4 text-xs sm:text-sm text-gray-200">
                 <li className="flex items-start gap-3">
@@ -899,7 +899,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             Pronto para Construir o Futuro?
           </h2>
           <p className="text-sm sm:text-base text-gray-400 max-w-xl mx-auto">
-            Acesse o terminal do Parvus Automate agora ou solicite a liberação do seu plano com nossa equipe.
+            Acesse o terminal da Parvus InTelligence agora ou solicite a liberação do seu plano com nossa equipe.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
             <button 
@@ -917,7 +917,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div>
             <div className="font-bold text-white text-sm font-display tracking-wider mb-1">
-              PARVUS AUTOMATE
+              PARVUS INTELLIGENCE
             </div>
             <p className="text-gray-400 text-[11px]">
               Desenvolvido pelo ecossistema <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="text-[#00ff88] hover:underline font-bold">Parvus Space (parvuspace.com.br)</a>.

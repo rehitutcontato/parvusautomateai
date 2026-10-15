@@ -1,5 +1,5 @@
 -- ============================================================================
--- PARVUS AUTOMATE V2.0 - MONETIZATION, PROJECTS & RLS SECURITY MIGRATION
+-- PARVUS INTELLIGENCE V2.0 - MONETIZATION, PROJECTS & RLS SECURITY MIGRATION
 -- Arquivo: SUPABASE_MONETIZATION_RLS.sql
 -- ============================================================================
 

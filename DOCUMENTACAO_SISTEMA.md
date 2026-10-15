@@ -1,12 +1,12 @@
-# DOCUMENTAÇÃO DO SISTEMA: PARVUS AUTOMATE
+# DOCUMENTAÇÃO DO SISTEMA: PARVUS INTELLIGENCE
 
-Esta documentação fornece uma visão técnica e funcional abrangente do **Parvus Automate**, uma plataforma inteligente e disruptiva para design, geração e simulação de automações, workflows visuais e sistemas baseados em Internet das Coisas (IoT) integrados à inteligência artificial de última geração.
+Esta documentação fornece uma visão técnica e funcional abrangente do **Parvus InTelligence**, uma plataforma inteligente e disruptiva para design, geração e simulação de automações, workflows visuais e sistemas baseados em Internet das Coisas (IoT) integrados à inteligência artificial de última geração.
 
 ---
 
 ## 1. Visão Geral & Proposta de Valor
 
-O **Parvus Automate** é um ecossistema desenvolvido para acelerar a idealização e a engenharia de automações. Ele atua como uma ponte entre engenheiros, agências, desenvolvedores de hardware/software e os modelos cognitivos de IA de última geração (arquitetura híbrida com **Google Gemini 3.8 / 3.6 Flash** de alta capacidade e contingência resiliente via **NVIDIA NIM** — Llama 3.3 / Nemotron 70B / DeepSeek R1).
+O **Parvus InTelligence** é um ecossistema desenvolvido para acelerar a idealização e a engenharia de automações. Ele atua como uma ponte entre engenheiros, agências, desenvolvedores de hardware/software e os modelos cognitivos de IA de última geração (arquitetura híbrida com **Google Gemini 3.8 / 3.6 Flash** de alta capacidade e contingência resiliente via **NVIDIA NIM** — Llama 3.3 / Nemotron 70B / DeepSeek R1).
 
 ### Os Três Pilares Funcionais:
 1. **Engine de Classificação e Viabilidade**: Processa descrições livres de negócios ou dores industriais, qualificando o problema entre **Software**, **Hardware**, **Sistema Híbrido** ou **Enterprise**, analisando a viabilidade técnica e sugerindo as melhores soluções de forma imediata.
@@ -42,7 +42,7 @@ O sistema segue as melhores práticas de engenharia de software full-stack moder
 
 ## 3. Fluxos de Entrada de Projeto (Onboarding & Geração)
 
-Ao iniciar uma sessão no Parvus Automate, o usuário tem a flexibilidade de escolher entre três caminhos de modelagem inteligente, cada um desenhado para otimizar o nível de clareza do projeto:
+Ao iniciar uma sessão no Parvus InTelligence, o usuário tem a flexibilidade de escolher entre três caminhos de modelagem inteligente, cada um desenhado para otimizar o nível de clareza do projeto:
 
 ### A. Gerar com IA (IA Pura)
 Ideal para especificações vagas, inovadoras ou casos exclusivos.
@@ -78,7 +78,7 @@ Soluções pré-modeladas que cobrem os cenários comerciais mais recorrentes do
 
 ## 4. O Sistema Revolucionário de IoT (IoT Monitor & Creator)
 
-O subsistema de Internet das Coisas do Parvus Automate é um dos módulos mais sofisticados do ecossistema, disponível para os planos **Creator**, **Agency** e **Enterprise**:
+O subsistema de Internet das Coisas do Parvus InTelligence é um dos módulos mais sofisticados do ecossistema, disponível para os planos **Creator**, **Agency** e **Enterprise**:
 
 ### Plataformas de Hardware Suportadas:
 * **ESP32 WROOM-32** (Módulo Wi-Fi/Bluetooth SoC industrial)
@@ -94,7 +94,7 @@ O subsistema de Internet das Coisas do Parvus Automate é um dos módulos mais s
 * **Manual de Peças**: Lista de componentes necessários contendo valores comerciais estimados e referências técnicas.
 
 ### Simulador Emulador IoT Integrado:
-O Parvus Automate possui um **emulador de console serial autoritativo** hospedado em backend. Através de prompts altamente estruturados enviados à API `/api/ai/simulate-iot`:
+O Parvus InTelligence possui um **emulador de console serial autoritativo** hospedado em backend. Através de prompts altamente estruturados enviados à API `/api/ai/simulate-iot`:
 1. O servidor recebe o código-fonte da placa e a plataforma selecionada.
 2. O modelo cognitivo processa e executa uma simulação precisa de 10 loops de execução do interpretador de comandos.
 3. Retorna leituras variáveis coerentes com o contexto técnico (como ruído de sensor analógico real, timestamps e feedback estrito de atuadores digitais ligando/desligando).
@@ -153,6 +153,6 @@ A tabela `iot_devices` é governada por políticas rigorosas baseadas na funçã
 
 ## 7. Pipeline de Execução & Conclusão Técnica
 
-O **Parvus Automate** constitui o ápice do design inteligente de engenharia de sistemas modernos. Ao orquestrar a flexibilidade semântica de grandes modelos de linguagem natural com a precisão mecânica do interpretador de hardware e do simulador virtual, o ecossistema reduz o tempo médio de ideação e desenvolvimento industrial de semanas para breves segundos. 
+O **Parvus InTelligence** constitui o ápice do design inteligente de engenharia de sistemas modernos. Ao orquestrar a flexibilidade semântica de grandes modelos de linguagem natural com a precisão mecânica do interpretador de hardware e do simulador virtual, o ecossistema reduz o tempo médio de ideação e desenvolvimento industrial de semanas para breves segundos. 
 
 Seu ecossistema modular possui alto grau de reusabilidade de código e conformidade com regras estritas de segurança de rede, proporcionando escalabilidade e confiabilidade em qualquer nível de plano corporativo.

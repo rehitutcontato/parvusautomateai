@@ -1,5 +1,5 @@
 // ============================================================================
-// VERIFICAÇÃO AUTOMATIZADA: PARVUS AUTOMATE V2.0 MONETIZATION & PAYWALL
+// VERIFICAÇÃO AUTOMATIZADA: PARVUS INTELLIGENCE V2.0 MONETIZATION & PAYWALL
 // ============================================================================
 
 import assert from "assert";
@@ -20,7 +20,7 @@ import JSZip from "jszip";
 
 async function runTests() {
   console.log("================================================================");
-  console.log("🧪 INICIANDO BATERIA DE TESTES: PARVUS AUTOMATE V2.0 MONETIZATION");
+  console.log("🧪 INICIANDO BATERIA DE TESTES: PARVUS INTELLIGENCE V2.0 MONETIZATION");
   console.log("================================================================\n");
 
   let passed = 0;
@@ -57,7 +57,7 @@ async function runTests() {
     const lines = truncated.split("\n");
     // As primeiras 15 linhas devem ser idênticas ao código original
     assert.strictEqual(lines.slice(0, 15).join("\n"), longCode.split("\n").slice(0, 15).join("\n"));
-    assert.ok(truncated.includes("[CONTEÚDO TRUNCADO PELO PAYWALL PARVUS AUTOMATE V2.0]"));
+    assert.ok(truncated.includes("[CONTEÚDO TRUNCADO PELO PAYWALL PARVUS INTELLIGENCE V2.0]"));
     assert.ok(truncated.includes("50 linhas de código-fonte profissional"));
     assert.ok(truncated.includes("R$ 97,00"));
   });

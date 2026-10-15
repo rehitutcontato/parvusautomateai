@@ -68,7 +68,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   const handleWhatsAppSupport = (planName: string) => {
     const nomeUsuario = profile?.nome || 'Usuário Parvus';
     const emailUsuario = userEmail || 'Sem email cadastrado';
-    const message = `Olá! Meu nome é ${nomeUsuario} (${emailUsuario}) e gostaria de tirar dúvidas sobre o plano ${planName} do Parvus Automate.`;
+    const message = `Olá! Meu nome é ${nomeUsuario} (${emailUsuario}) e gostaria de tirar dúvidas sobre o plano ${planName} do Parvus InTelligence.`;
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/5519994656845?text=${encodedMessage}`;
     window.open(whatsappUrl, '_blank');
@@ -305,7 +305,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
           <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 shadow-2xl">
             <div className="flex items-center gap-2 text-white font-bold text-sm uppercase mb-4 tracking-wider">
               <Sparkles size={16} className="text-[#00d4ff]" />
-              Parvus Automate AI
+              Parvus InTelligence AI
             </div>
             <p className="text-xs text-gray-400 leading-relaxed mb-4">
               Suas chaves de acesso pessoais e dados coletados são salvos localmente e criptografados nos servidores do Google Cloud & Supabase com o máximo rigor de privacidade de dados.

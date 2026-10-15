@@ -1,6 +1,6 @@
 /**
  * @file CustomNode.tsx
- * @description Componente de Nó Customizado para o ReactFlow no Canvas Studio do Parvus Automate.
+ * @description Componente de Nó Customizado para o ReactFlow no Canvas Studio do Parvus InTelligence.
  * Apresenta acabamento visual dark cyberpunk / glassmorphic de alta fidelidade com handles tipados.
  */
 

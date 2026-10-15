@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE V3.0 - UNIFIED REACTIVE SIMULATION BUS (ParvusSimulationBus)
+// PARVUS INTELLIGENCE V3.0 - UNIFIED REACTIVE SIMULATION BUS (ParvusSimulationBus)
 // Barramento de Telemetria e Gêmeo Digital em Tempo Real
 // Zero-Lock-In: BroadcastChannel + In-Memory Reactive State + Web Audio Synth
 // ============================================================================

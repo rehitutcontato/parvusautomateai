@@ -169,7 +169,7 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
 
   // 4. Guia de Inicialização Completo no README.md
   const readmeContent = `# ${rawName}
-> Sistema Full-Stack Gerado pelo **Parvus Automate Enterprise** com Launchers 1-Clique e Persistência Local.
+> Sistema Full-Stack Gerado pelo **Parvus InTelligence Enterprise** com Launchers 1-Clique e Persistência Local.
 
 ---
 
@@ -258,7 +258,7 @@ docker compose up --build
   const envSecretWebhook = options.envConfig?.WEBHOOK_SECRET || 'whsec_' + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
   const port = options.envConfig?.PORT || '3000';
 
-  const envContent = `# Parvus Automate Enterprise Environment Configuration
+  const envContent = `# Parvus InTelligence Enterprise Environment Configuration
 NODE_ENV=production
 PORT=${port}
 DATABASE_URL=${options.envConfig?.DATABASE_URL || 'postgresql://postgres:sua_senha@db.exemplo.supabase.co:5432/postgres'}

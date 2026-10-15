@@ -1,6 +1,6 @@
 /**
  * @file ArchitectureFlowCanvas.tsx
- * @description Visualizador Topológico da Arquitetura do Sistema Parvus Automate com ReactFlow.
+ * @description Visualizador Topológico da Arquitetura do Sistema Parvus InTelligence com ReactFlow.
  * Sincronizado dinamicamente com o FlowAST real do projeto gerado (sem mockups ou nós estáticos dissociados).
  * Inclui gaveta lateral com endpoints expostos, arquivo fonte, variáveis de ambiente e compilador bidirecional.
  */

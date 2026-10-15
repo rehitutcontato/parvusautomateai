@@ -1,10 +1,10 @@
-# Relatório de Status: Sistema Parvus Automate
+# Relatório de Status: Sistema Parvus InTelligence
 
 **Para: Claude (IA Auxiliar/Engenheiro Co-piloto)**
 
 Este relatório serve para confirmar que o sistema foi testado, atualizado e **está funcionando perfeitamente como concebido ("funciona como deveria e tudo nos conformes")**. 
 
-O sistema abandonou integralmente a antiga proposta de desenvolvimento focado em *Landing Pages Premium* (o antigo *Parvus Landing*). **Nós agora operamos exclusivamente como PARVUS AUTOMATE.**
+O sistema abandonou integralmente a antiga proposta de desenvolvimento focado em *Landing Pages Premium* (o antigo *Parvus Landing*). **Nós agora operamos exclusivamente como PARVUS INTELLIGENCE.**
 
 ## 1. Status Geral do Sistema ✅
 - **Estabilidade:** Executando de forma estável, sem bugs críticos ou loops de renderização no React.
@@ -12,7 +12,7 @@ O sistema abandonou integralmente a antiga proposta de desenvolvimento focado em
 - **Integração de IA:** Broker unificado e resiliente combinando **Google Gemini** (`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-2.5-flash`) com contingência na **NVIDIA NIM API** (`meta/llama-3.3-70b-instruct`, `nvidia/llama-3.1-nemotron-70b-instruct`, `deepseek-ai/deepseek-r1`), com mapeamento transparente de modelos legados/retirados, tratamento inteligente de schemas bi-direcionais, interrupção rápida de erros de permissão de conta e reparo/extração cirúrgica de JSON.
 - **Ambiente de Desenvolvimento:** Operando com scripts de build e validação TypeScript estrita 100% aprovados.
 
-## 2. A Nova Identidade: Parvus Automate
+## 2. A Nova Identidade: Parvus InTelligence
 Já não geramos sites focados em conversão ou "landing pages premium". Nosso foco agora é:
 - **Geração de Automações e Integrações Inteligentes** (Softwares).
 - **Prototipação e Código de Hardware IoT** (Embarcados em ESP32, Arduino, Raspberry Pi).

@@ -1,4 +1,4 @@
-# Parvus Automate — Deploy em Produção (Vercel + Mercado Pago)
+# Parvus InTelligence — Deploy em Produção (Vercel + Mercado Pago)
 
 ## Variáveis de ambiente (Vercel → Project → Settings → Environment Variables)
 

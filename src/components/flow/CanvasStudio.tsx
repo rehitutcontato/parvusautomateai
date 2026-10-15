@@ -74,7 +74,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
   onCompileAndSync,
   onASTChange,
   onRequestAiRegeneration,
-  projectName = 'Parvus Automate Studio'
+  projectName = 'Parvus InTelligence Studio'
 }) => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);

@@ -703,7 +703,7 @@ export function PixCheckoutModal({
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
             <ShieldCheck size={13} />
-            Checkout Seguro Mercado Pago • Parvus Automate
+            Checkout Seguro Mercado Pago • Parvus InTelligence
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">
             {paymentStatus === 'approved' 
@@ -1172,7 +1172,7 @@ export function PixCheckoutModal({
                 <span>Criptografia de ponta a ponta</span>
               </div>
               <a
-                href={`https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Estou%20na%20tela%20de%20pagamento%20do%20Parvus%20Automate.%20Ref:%20${checkoutData?.payment_id || 'checkout'}`}
+                href={`https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Estou%20na%20tela%20de%20pagamento%20da%20Parvus%20InTelligence.%20Ref:%20${checkoutData?.payment_id || 'checkout'}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#25D366] hover:underline flex items-center gap-1 font-bold"

@@ -99,4 +99,4 @@ export const PLANS: Record<string, PlanDefinition> = {
   }
 };
 
-export const UPGRADE_WHATSAPP_URL = 'https://wa.me/5519994656845?text=Ol%C3%A1!%20Quero%20fazer%20upgrade%20do%20meu%20plano%20no%20Parvus%20Automate';
+export const UPGRADE_WHATSAPP_URL = 'https://wa.me/5519994656845?text=Ol%C3%A1!%20Quero%20fazer%20upgrade%20do%20meu%20plano%20na%20Parvus%20InTelligence';

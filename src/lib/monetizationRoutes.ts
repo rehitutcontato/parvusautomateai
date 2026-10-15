@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE V2.0 - MONETIZATION, CHECKOUT & PAYWALL ROUTES
+// PARVUS INTELLIGENCE V2.0 - MONETIZATION, CHECKOUT & PAYWALL ROUTES
 // ============================================================================
 
 import express from "express";
@@ -151,20 +151,20 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     } = req.body || {};
 
     let amount = 97.00;
-    let description = 'Parvus Automate - Desbloqueio de Projeto Avulso';
+    let description = 'Parvus InTelligence - Desbloqueio de Projeto Avulso';
 
     if (type === 'plan_pro' || planId === 'pro') {
       amount = 297.00;
-      description = 'Parvus Automate - Assinatura Plano Pro Maker (Mensal)';
+      description = 'Parvus InTelligence - Assinatura Plano Pro Maker (Mensal)';
     } else if (type === 'plan_agency' || planId === 'agency') {
       amount = 897.00;
-      description = 'Parvus Automate - Assinatura Plano Agency & B2B (Mensal)';
+      description = 'Parvus InTelligence - Assinatura Plano Agency & B2B (Mensal)';
     } else if (type === 'plan_enterprise' || planId === 'enterprise') {
       amount = 2497.00;
-      description = 'Parvus Automate - Plano Enterprise Corporativo';
+      description = 'Parvus InTelligence - Plano Enterprise Corporativo';
     } else {
       amount = 97.00;
-      description = 'Parvus Automate - Passe Projeto Avulso (Desbloqueio Vitalício)';
+      description = 'Parvus InTelligence - Passe Projeto Avulso (Desbloqueio Vitalício)';
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -325,16 +325,16 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
     } = req.body || {};
 
     let amount = 297.00;
-    let description = 'Parvus Automate - Assinatura Plano Pro Maker (Mensal)';
+    let description = 'Parvus InTelligence - Assinatura Plano Pro Maker (Mensal)';
     if (type === 'plan_agency' || planId === 'agency') {
       amount = 897.00;
-      description = 'Parvus Automate - Assinatura Plano Agency & B2B (Mensal)';
+      description = 'Parvus InTelligence - Assinatura Plano Agency & B2B (Mensal)';
     } else if (type === 'plan_enterprise' || planId === 'enterprise') {
       amount = 2497.00;
-      description = 'Parvus Automate - Plano Enterprise Corporativo';
+      description = 'Parvus InTelligence - Plano Enterprise Corporativo';
     } else if (type === 'single_project_unlock') {
       amount = 97.00;
-      description = 'Parvus Automate - Desbloqueio de Projeto Avulso';
+      description = 'Parvus InTelligence - Desbloqueio de Projeto Avulso';
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -375,7 +375,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
             installments: finalInstallments,
             payment_method_id: paymentMethodId,
             ...(issuerId ? { issuer_id: Number(issuerId) } : {}),
-            statement_descriptor: 'PARVUS AUTOMATE',
+            statement_descriptor: 'PARVUS INTELLIGENCE',
             payer: {
               email: userEmail,
               identification: { type: docType, number: cleanDoc }
@@ -1034,7 +1034,7 @@ monetizationRouter.get("/api/admin/metrics", async (req, res) => {
     // Recuperação de Carrinho Abandonado PIX (com links de WhatsApp inteligentes)
     const abandonedCarts = pendingTxns.map(t => {
       const phoneClean = (t.user_phone || '5519994656845').replace(/\D/g, '');
-      const greeting = `Olá ${t.user_name || 'Amigo(a)'}! Notamos que você iniciou o desbloqueio do projeto "${t.tipo === 'single_project_unlock' ? 'Passe Avulso R$ 97' : 'Plano Pro'}" no Parvus Automate mas o PIX ainda não foi confirmado. Posso te ajudar a concluir a liberação ou tirar alguma dúvida técnica?`;
+      const greeting = `Olá ${t.user_name || 'Amigo(a)'}! Notamos que você iniciou o desbloqueio do projeto "${t.tipo === 'single_project_unlock' ? 'Passe Avulso R$ 97' : 'Plano Pro'}" no Parvus InTelligence mas o PIX ainda não foi confirmado. Posso te ajudar a concluir a liberação ou tirar alguma dúvida técnica?`;
       const waUrl = `https://wa.me/${phoneClean.startsWith('55') ? phoneClean : '55' + phoneClean}?text=${encodeURIComponent(greeting)}`;
 
       return {

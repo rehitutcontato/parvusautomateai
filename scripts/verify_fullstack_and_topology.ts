@@ -1,7 +1,7 @@
 /**
  * @file verify_fullstack_and_topology.ts
  * Teste de Verificação Automatizado e E2E para o Sprint Full-Stack Real,
- * Auto-Runner e Topologia Dinâmica Bidirecional do Parvus Automate.
+ * Auto-Runner e Topologia Dinâmica Bidirecional do Parvus InTelligence.
  */
 
 import { generate1ClickLaunchers, generateRobustDefaultServer, initialDatabaseJson } from '../src/lib/serverSanitizer';
@@ -11,7 +11,7 @@ import { FlowAST } from '../src/lib/flow/types';
 
 function runAssertions() {
   console.log('================================================================');
-  console.log('🧪 INICIANDO BATERIA DE TESTES: PARVUS AUTOMATE MASTER SPRINT');
+  console.log('🧪 INICIANDO BATERIA DE TESTES: PARVUS INTELLIGENCE MASTER SPRINT');
   console.log('================================================================\n');
 
   let passed = 0;

@@ -61,7 +61,7 @@ export function VirtualSandboxRunner({
     {
       name: 'README.md',
       path: 'README.md',
-      content: nodeContent?.readme_md || '# ' + projectName + '\n\nGerado com Parvus Automate Enterprise.',
+      content: nodeContent?.readme_md || '# ' + projectName + '\n\nGerado com Parvus InTelligence Enterprise.',
       language: 'markdown'
     }
   ];

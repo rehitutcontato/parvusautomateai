@@ -286,7 +286,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 <FolderPlus size={40} className="mx-auto text-gray-500 mb-4" />
                 <h3 className="text-lg font-bold text-white mb-2">Nenhum template salvo ainda</h3>
                 <p className="text-xs text-gray-400 max-w-md mx-auto mb-6">
-                  Ao gerar qualquer sistema via Parvus Automate, clique em <strong>"⭐ SALVAR COMO TEMPLATE"</strong> para armazenar seu projeto como um modelo corporativo reutilizável aqui.
+                  Ao gerar qualquer sistema via Parvus InTelligence, clique em <strong>"⭐ SALVAR COMO TEMPLATE"</strong> para armazenar seu projeto como um modelo corporativo reutilizável aqui.
                 </p>
                 <button
                   onClick={onGoToAI}

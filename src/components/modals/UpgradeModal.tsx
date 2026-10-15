@@ -87,7 +87,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
           <div className="text-center mb-6 shrink-0 relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-[11px] font-bold uppercase tracking-wider mb-3">
               <Sparkles size={13} />
-              Parvus Automate V2.0 • Reestruturação Comercial Oficial
+              Parvus InTelligence V2.0 • Reestruturação Comercial Oficial
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 tracking-tight font-display">
               Desbloqueie o Poder Máximo da Engenharia de Automação

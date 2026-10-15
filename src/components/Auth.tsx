@@ -119,7 +119,7 @@ export function Auth({ onSession }: AuthProps) {
             <Cpu size={32} className="text-[#00ff88]" />
           </div>
           <h1 className="text-2xl font-bold tracking-tighter text-[#00ff88] uppercase" style={{ fontFamily: "'Arial Black', sans-serif" }}>
-            PARVUS_AUTOMATE
+            PARVUS_INTELLIGENCE
           </h1>
           <p className="text-xs text-[#888888] mt-2 tracking-widest uppercase">
             {isLogin ? 'Autenticação' : 'Criar Nova Conta'}

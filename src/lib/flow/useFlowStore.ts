@@ -54,14 +54,14 @@ export function useFlowStore(initialAST?: FlowAST, onASTChange?: (ast: FlowAST) 
       onASTChange({
         version: initialAST?.version || '2.0.0',
         id: initialAST?.id || 'ast-' + Date.now(),
-        name: initialAST?.name || 'Projeto Parvus Automate',
+        name: initialAST?.name || 'Projeto Parvus InTelligence',
         description: initialAST?.description || 'Topologia de Arquitetura Reativa',
         nodes,
         edges,
         metadata: {
           version: initialAST?.metadata?.version || initialAST?.version || '2.0.0',
           id: initialAST?.metadata?.id || initialAST?.id || 'ast-' + Date.now(),
-          name: initialAST?.metadata?.name || initialAST?.name || 'Projeto Parvus Automate',
+          name: initialAST?.metadata?.name || initialAST?.name || 'Projeto Parvus InTelligence',
           description: initialAST?.metadata?.description || initialAST?.description || 'Topologia de Arquitetura Reativa',
           createdAt: initialAST?.metadata?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -240,14 +240,14 @@ export function useFlowStore(initialAST?: FlowAST, onASTChange?: (ast: FlowAST) 
     return {
       version: '2.0.0',
       id: `flow_export_${Date.now()}`,
-      name: 'Arquitetura Parvus Automate',
+      name: 'Arquitetura Parvus InTelligence',
       description: 'Exportado via Studio Canvas',
       nodes,
       edges,
       metadata: {
         version: '2.0.0',
         id: `meta_${Date.now()}`,
-        name: 'Arquitetura Parvus Automate',
+        name: 'Arquitetura Parvus InTelligence',
         description: 'Exportado via Studio Canvas',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

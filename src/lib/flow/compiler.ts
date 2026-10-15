@@ -1,6 +1,6 @@
 /**
  * @file compiler.ts
- * @description Compilador, Gerador de Especificação e Algoritmo de Auto-Layout para a Engine de Grafo do Parvus Automate.
+ * @description Compilador, Gerador de Especificação e Algoritmo de Auto-Layout para a Engine de Grafo do Parvus InTelligence.
  */
 
 import { 
@@ -85,7 +85,7 @@ export function generateAsciiFromGraph(nodes: FlowNode[], edges: FlowEdge[]): st
 
   const lines: string[] = [
     '========================================================================',
-    '       PARVUS AUTOMATE - TOPOLOGIA DO SISTEMA GERADA NO CANVAS',
+    '       PARVUS INTELLIGENCE - TOPOLOGIA DO SISTEMA GERADA NO CANVAS',
     '========================================================================',
     ''
   ];
@@ -300,7 +300,7 @@ app.${method}('${routePath}', async (req, res) => {
 
   const expressCode = `/**
  * @file server.js
- * Servidor Express gerado a partir do Canvas Studio da Parvus Automate
+ * Servidor Express gerado a partir do Canvas Studio da Parvus InTelligence
  * Topologia: ${nodes.length} nós funcionais compilados.
  */
 
@@ -345,7 +345,7 @@ ${routeImplementations}
 
 // Inicia servidor
 app.listen(PORT, () => {
-  console.log(\`🚀 Servidor Parvus Automate rodando com sucesso em http://localhost:\${PORT}\`);
+  console.log(\`🚀 Servidor Parvus InTelligence rodando com sucesso em http://localhost:\${PORT}\`);
 });
 
 export default app;
@@ -406,7 +406,7 @@ CREATE POLICY "Logs acessíveis ao proprietário" ON public.automation_logs FOR 
     const pinSetups = pins.map(p => `  pinMode(${p.label || `PIN_${p.pin}`}, ${p.mode === 'OUTPUT' ? 'OUTPUT' : 'INPUT'});`).join('\n');
 
     codigoPlaca = `/**
- * Firmware gerado automaticamente pelo Parvus Automate Canvas Studio
+ * Firmware gerado automaticamente pelo Parvus InTelligence Canvas Studio
  * Placa Alvo: ${board.toUpperCase()}
  * Módulo: ${firstIot.data.label}
  */
@@ -430,7 +430,7 @@ const unsigned long TELEMETRY_INTERVAL = ${firstIot.data.config.telemetryInterva
 
 void setup() {
   Serial.begin(${firstIot.data.config.baudRate || 115200});
-  Serial.println("\n[BOOT] Iniciando sistema embarcado Parvus Automate...");
+  Serial.println("\n[BOOT] Iniciando sistema embarcado Parvus InTelligence...");
   
 ${pinSetups}
 
@@ -729,14 +729,14 @@ float valor = analogRead(ADC_SENSOR);`,
   return {
     version: '2.0.0',
     id: `flow_${Date.now()}`,
-    name: 'Arquitetura Parvus Automate',
+    name: 'Arquitetura Parvus InTelligence',
     description: prompt ? prompt.substring(0, 100) : 'Sistema automatizado inteligente',
     nodes: defaultNodes,
     edges: defaultEdges,
     metadata: {
       version: '2.0.0',
       id: `meta_${Date.now()}`,
-      name: 'Arquitetura Parvus Automate',
+      name: 'Arquitetura Parvus InTelligence',
       description: prompt ? prompt.substring(0, 100) : 'Sistema automatizado inteligente',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

@@ -539,7 +539,7 @@ AMBIENTE DE OPERAÇÃO: ${iotBriefing.ambiente || 'Industrial/Comum padrão'}
 5. WATCHDOG TIMER: Configure esp_task_wdt ou watchdog de hardware para reiniciar o microcontrolador caso trave.
 6. SERIAL DE ALTA PERFORMANCE: Use Serial.begin(115200) com logs ricos formatados com tags ([BOOT], [WIFI], [MQTT], [SENSOR], [ALERT]).
 
-${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova referências à Parvus Automate, crie documentação white-label pronta para entrega ao cliente final corporativo.\n' : ''}
+${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova referências à Parvus InTelligence, crie documentação white-label pronta para entrega ao cliente final corporativo.\n' : ''}
 
 Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
 {
@@ -687,7 +687,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
   ]
 }`;
       } else {
-        prompt = `Você é um Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus Automate.
+        prompt = `Você é um Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus InTelligence.
 O usuário descreve um projeto físico e você gera TUDO necessário para construí-lo com nível de engenharia industrial.
 
 PLACA SELECIONADA: ${selectedPlaca}
@@ -698,7 +698,7 @@ DESCRIÇÃO DO PROJETO: ${descricao}
 - Código NÃO-BLOQUEANTE: NUNCA use delay() no loop principal; utilize controle temporal com millis() e máquinas de estado.
 - Resiliência: Reconexão de rede automática, tratamento de falhas e watchdog timer.
 - Mapeamento Wokwi: Em 'componentes', forneça SEMPRE o campo 'pino_sugerido' com o pino exato (ex: 'GPIO 4', 'GPIO 21 (SDA)', 'D2', 'A0') para integração perfeita com o simulador virtual.
-${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova qualquer menção à marca Parvus Automate, gere documentação white-label pronta para revenda corporativa.\n' : ''}
+${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova qualquer menção à marca Parvus InTelligence, gere documentação white-label pronta para revenda corporativa.\n' : ''}
 
 Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
 {
@@ -1658,7 +1658,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-[11px] flex flex-col gap-1 mt-2">
                 <span>Disponível no plano Creator — </span> 
                 <a 
-                  href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20plano%20Creator%20do%20Parvus%20Automate" 
+                  href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20plano%20Creator%20da%20Parvus%20InTelligence" 
                   target="_blank" 
                   rel="noreferrer"
                   className="text-[#9b59b6] font-bold underline hover:text-[#b07cc6]"

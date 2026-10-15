@@ -148,7 +148,7 @@ export function IotSoftware({
 
   // Dynamic Firmware Snippet generated for user
   const firmwareSnippet = `// ========================================================
-// PARVUS AUTOMATE - CREDENCIAIS E CONFIGURAÇÃO CLOUD IOT
+// PARVUS INTELLIGENCE - CREDENCIAIS E CONFIGURAÇÃO CLOUD IOT
 // Cole estas linhas no início do seu código C++ / Arduino
 // ========================================================
 

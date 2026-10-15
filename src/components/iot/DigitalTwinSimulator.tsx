@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE V3.0 - PARAMETRIC DIGITAL TWIN SIMULATOR
+// PARVUS INTELLIGENCE V3.0 - PARAMETRIC DIGITAL TWIN SIMULATOR
 // Simulador Paramétrico e Reativo Orientado a Contrato (SimulationAndTelemetryContract)
 // Zero-Lock-In: 100% orientado aos arrays virtuais de sensores, atuadores e FSM
 // ============================================================================

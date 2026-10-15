@@ -36,7 +36,7 @@ export function extractOrGenerateSqlSchema(project: {
 
   return `-- ==============================================================================
 -- SCHEMA SUPABASE & POSTGRESQL PARA PRODUÇÃO
--- Gerado por: Parvus Automate Enterprise Engine
+-- Gerado por: Parvus InTelligence Enterprise Engine
 -- Projeto: ${project.titulo || 'Sistema Automatizado'}
 -- ==============================================================================
 
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS public.${tableName} (
     descricao TEXT,
     status VARCHAR(50) DEFAULT 'ativo' CHECK (status IN ('ativo', 'pendente', 'processando', 'concluido', 'erro', 'cancelado')),
     dados JSONB DEFAULT '{}'::jsonb,
-    metadata JSONB DEFAULT '{"source": "parvus_automate", "version": "1.0"}'::jsonb,
+    metadata JSONB DEFAULT '{"source": "parvus_intelligence", "version": "1.0"}'::jsonb,
     tags TEXT[] DEFAULT ARRAY[]::TEXT[],
     valor_monetario NUMERIC(15, 2) DEFAULT 0.00,
     created_at TIMESTAMPTZ DEFAULT now() NOT NULL,
@@ -144,7 +144,7 @@ CREATE POLICY "Usuários podem visualizar eventos de seus registros"
     );
 
 -- 7. COMENTÁRIOS DE DOCUMENTAÇÃO
-COMMENT ON TABLE public.${tableName} IS 'Tabela core do microsserviço gerado pela Parvus Automate.';
+COMMENT ON TABLE public.${tableName} IS 'Tabela core do microsserviço gerado pela Parvus InTelligence.';
 COMMENT ON TABLE public.${tableName}_events IS 'Log histórico e audit trail de transações e webhooks.';
 `;
 }

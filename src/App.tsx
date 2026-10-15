@@ -601,7 +601,7 @@ export default function App() {
       return currentCodeFileContent;
     }
     const truncated = lines.slice(0, 15).join('\n');
-    return `${truncated}\n\n// --------------------------------------------------------------------\n// 🔒 [CÓDIGO TRUNCADO - PARVUS AUTOMATE V2.0 PAYWALL]\n// Visualização limitada a 15 linhas no plano gratuito.\n// Total de linhas deste arquivo: ${lines.length} linhas.\n// Adquira o Passe de Desbloqueio Avulso (R$ 97,00) via PIX ou assine o Pro Maker para acesso total.\n// --------------------------------------------------------------------`;
+    return `${truncated}\n\n// --------------------------------------------------------------------\n// 🔒 [CÓDIGO TRUNCADO - PARVUS INTELLIGENCE PAYWALL]\n// Visualização limitada a 15 linhas no plano gratuito.\n// Total de linhas deste arquivo: ${lines.length} linhas.\n// Adquira o Passe de Desbloqueio Avulso (R$ 97,00) via PIX ou assine o Pro Maker para acesso total.\n// --------------------------------------------------------------------`;
   }, [isProjectUnlocked, currentCodeFileContent]);
   
   // Generation state
@@ -773,7 +773,7 @@ export default function App() {
     if (!supabase || !session) return;
     setCheckoutListing(null);
     try {
-      const ref = 'AUTOMATE-' + Math.floor(100000 + Math.random() * 900000);
+      const ref = 'INTEL-' + Math.floor(100000 + Math.random() * 900000);
       const expiresAt = new Date();
       expiresAt.setHours(expiresAt.getHours() + 24);
       
@@ -862,7 +862,7 @@ export default function App() {
     addLog('> Analisando problema...', 'active');
     
     try {
-      const prompt = `Você é o Arquiteto Chefe de Software e Classificador de Sistemas da Parvus Automate.
+      const prompt = `Você é o Arquiteto Chefe de Software e Classificador de Sistemas da Parvus InTelligence.
 Sua missão é realizar uma auditoria de engenharia profunda no problema descrito pelo usuário para categorizar o sistema e formular de 2 a 3 perguntas críticas de arquitetura que definirão as variáveis-chave da solução.
 
 DIRETRIZES DE AUDITORIA & FORMULAÇÃO DE PERGUNTAS DE ALTO IMPACTO:
@@ -1031,7 +1031,7 @@ Problema: ${descToUse}`;
       setBackgroundGen(prev => ({ ...prev, progress: 30, message: 'Arquitetando Frontend SPA interativo...' }));
       addLog('> Arquitetando solução frontend...', 'active');
       
-      const frontendPrompt = `Você é o Arquiteto Frontend de Elite da Parvus Automate. Sua missão é gerar uma aplicação web completa (Single Page Application), magnífica, visualmente deslumbrante e 100% INTERATIVA para resolver com maestria o seguinte problema.
+      const frontendPrompt = `Você é o Arquiteto Frontend de Elite da Parvus InTelligence. Sua missão é gerar uma aplicação web completa (Single Page Application), magnífica, visualmente deslumbrante e 100% INTERATIVA para resolver com maestria o seguinte problema.
 
 PROBLEMA: ${problemDescription}
 TIPO: ${classData.tipo}
@@ -1092,7 +1092,7 @@ REGRAS TÉCNICAS ABSOLUTAS:
 - Retorne APENAS o código HTML/JS/CSS limpo. NÃO inclua delimitadores markdown de bloco HTML (como as três crases com a palavra html). Comece diretamente com <!DOCTYPE html>.
 - O CSS deve usar Tailwind via CDN (<script src="https://unpkg.com/@tailwindcss/browser@4"></script>). Garanta que a tag <body> preencha 100% da tela (w-full h-full min-h-screen).
 - Zero placeholders como "// adicione código aqui". Todo o código Javascript deve estar 100% implementado, sem erros de console.
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Construa o código 100% white-label, sem menção à Parvus Automate.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Construa o código 100% white-label, sem menção à Parvus InTelligence.\n' : ''}`;
 
       const responseHtml = await callGeminiApi('meta/llama-3.3-70b-instruct', frontendPrompt, {
         temperature: 0.2
@@ -1110,7 +1110,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Construa o código 100% white-label, se
       setBackgroundGen(prev => ({ ...prev, progress: 70, message: 'Projetando microsserviço Node.js, Express & SQL...' }));
       addLog('> Arquitetando solução backend...', 'active');
       
-      const backendPrompt = `Você é o Arquiteto Chefe de Backend e Infraestrutura da Parvus Automate.
+      const backendPrompt = `Você é o Arquiteto Chefe de Backend e Infraestrutura da Parvus InTelligence.
 Sua missão é projetar e gerar um projeto de microsserviço Node.js/Express COMPLETO, MODULAR, ROBUSTO e pronto para produção para atender o seguinte escopo.
 
 PROBLEMA: ${problemDescription}
@@ -1176,7 +1176,7 @@ RESPOSTAS: \n${answersText}
    - 'env_example': Todas as variáveis documentadas com comentários explicativos (PORT, DATABASE_URL, JWT_SECRET, WEBHOOK_SECRET, ENVIRONMENT).
    - 'arquitetura_ascii': Diagrama ASCII refinado e limpo.
 
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer menção à "Parvus Automate" e gere arquitetura 100% white-label corporativa.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer menção à "Parvus InTelligence" e gere arquitetura 100% white-label corporativa.\n' : ''}`;
 
       const responseNode = await callGeminiApi('meta/llama-3.3-70b-instruct', backendPrompt, {
         temperature: 0.2,
@@ -1225,7 +1225,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer menção à "Parvus Aut
         setBackgroundGen(prev => ({ ...prev, progress: 85, message: 'Compilando firmware C++ ESP32 & Manuais...' }));
         addLog('> Gerando artefatos de hardware e PDFs...', 'active');
         
-        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus Automate.
+        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus InTelligence.
 Sua missão é projetar e documentar a solução física completa, industrial e impecável para:
 
 PROBLEMA: ${problemDescription}
@@ -1251,7 +1251,7 @@ RESPOSTAS: \n${answersText}
 5. 'pdf_setup':
    - Passo a passo infalível em português: instalação de drivers USB (CH340/CP2102), configuração da placa na IDE Arduino, instalação das bibliotecas requeridas e procedimento de gravação do firmware.
 
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus Automate ou a marcas específicas, use white-label corporativo.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus InTelligence ou a marcas específicas, use white-label corporativo.\n' : ''}`;
 
         const responseIoT = await callGeminiApi('meta/llama-3.3-70b-instruct', iotPrompt, {
           temperature: 0.2,
@@ -1616,7 +1616,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     const templateTitle = classification?.resumo?.substring(0, 40) || problemDescription.substring(0, 40) || 'Template Customizado';
     saveProjectAsTemplate({
       nome: templateTitle,
-      descricao: problemDescription || 'Template salvo a partir do Parvus Automate.',
+      descricao: problemDescription || 'Template salvo a partir do Parvus InTelligence.',
       tipo: classification?.tipo || 'SOFTWARE',
       complexidade: classification?.complexidade || 'INTERMEDIARIO',
       tecnologias: classification?.tecnologias || [],
@@ -1701,7 +1701,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.text('PARVUS AUTOMATE', 14, 10);
+    doc.text('PARVUS INTELLIGENCE', 14, 10);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.text(nomeArquivo.toUpperCase(), 14, 16);
@@ -1750,7 +1750,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         doc.rect(0, 285, 210, 12, 'F');
         doc.setFontSize(8);
         doc.setTextColor(cores.cinza[0], cores.cinza[1], cores.cinza[2]);
-        doc.text('Parvus Automate — parvus.space', 14, 292);
+        doc.text('Parvus InTelligence — parvus.space', 14, 292);
         doc.text(`Página ${i} de ${totalPaginas}`, 196, 292, { align: 'right' });
     }
 
@@ -1874,7 +1874,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       let currentHtml = '';
       let currentNode: GeneratedNode | null = null;
 
-      const frontendPrompt = `Você é o Arquiteto Frontend de Elite da Parvus Automate. Sua missão é gerar uma aplicação web completa (Single Page Application), magnífica, visualmente deslumbrante e 100% INTERATIVA a partir do modelo "${template.nome}" (${template.descricao}).
+      const frontendPrompt = `Você é o Arquiteto Frontend de Elite da Parvus InTelligence. Sua missão é gerar uma aplicação web completa (Single Page Application), magnífica, visualmente deslumbrante e 100% INTERATIVA a partir do modelo "${template.nome}" (${template.descricao}).
 
 PARÂMETROS DE CUSTOMIZAÇÃO DO USUÁRIO:
 ${answersText}
@@ -1923,7 +1923,7 @@ REGRAS TÉCNICAS ABSOLUTAS:
 - Retorne APENAS o código HTML/JS/CSS limpo. NÃO inclua delimitadores markdown de bloco HTML (como as três crases com a palavra html). Comece diretamente com <!DOCTYPE html>.
 - O CSS deve usar Tailwind via CDN (<script src="https://unpkg.com/@tailwindcss/browser@4"></script>). Garanta que a tag <body> preencha 100% da tela (w-full h-full min-h-screen).
 - Zero placeholders como "// adicione código aqui". Todo o código Javascript deve estar 100% implementado, sem erros de console.
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Construa o código 100% white-label, sem menção à Parvus Automate.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Construa o código 100% white-label, sem menção à Parvus InTelligence.\n' : ''}`;
 
       const responseHtml = await callGeminiApi('meta/llama-3.3-70b-instruct', frontendPrompt, {
         temperature: 0.2
@@ -1941,7 +1941,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Construa o código 100% white-label, se
       setBackgroundGen(prev => ({ ...prev, progress: 75, message: `Projetando microsserviço Node.js & SQL de ${template.nome}...` }));
       addLog('> Projetando microsserviço de backend customizado...', 'active');
       
-      const backendPrompt = `Você é o Arquiteto Chefe de Backend e Infraestrutura da Parvus Automate.
+      const backendPrompt = `Você é o Arquiteto Chefe de Backend e Infraestrutura da Parvus InTelligence.
 Sua missão é projetar e gerar um projeto de microsserviço Node.js/Express COMPLETO, MODULAR, ROBUSTO e pronto para produção para apoiar o modelo customizado "${template.nome}" (${template.descricao}).
 
 PARÂMETROS DE CUSTOMIZAÇÃO DO USUÁRIO:
@@ -2000,7 +2000,7 @@ TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
    - 'env_example': Todas as variáveis documentadas com comentários explicativos (PORT, DATABASE_URL, JWT_SECRET, WEBHOOK_SECRET, ENVIRONMENT).
    - 'arquitetura_ascii': Diagrama ASCII refinado e limpo.
 
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus Automate para manter white-label absoluto.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus InTelligence para manter white-label absoluto.\n' : ''}`;
 
       const responseNode = await callGeminiApi('meta/llama-3.3-70b-instruct', backendPrompt, {
         temperature: 0.2,
@@ -2048,7 +2048,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         setBackgroundGen(prev => ({ ...prev, progress: 90, message: 'Compilando circuito eletrônico e firmware IoT...' }));
         addLog('> Gerando circuito eletrônico e documentação física...', 'active');
         
-        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus Automate.
+        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus InTelligence.
 Sua missão é projetar e documentar a solução física completa, industrial e impecável para o hardware do modelo "${template.nome}".
 
 Customização do Usuário: ${answersText}
@@ -2073,7 +2073,7 @@ Customização do Usuário: ${answersText}
    - Passo a passo infalível em português: instalação de drivers USB (CH340/CP2102), configuração da placa na IDE Arduino, instalação das bibliotecas requeridas e procedimento de gravação do firmware.
    - Se houver manuseio de corrente alternada (110V/220V), adicione avisos de segurança rigorosos com destaque ("⚠️ ALERTA DE SEGURANÇA 110V/220V").
 
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus Automate ou a marcas específicas, use white-label e torne tudo vendível.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus InTelligence ou a marcas específicas, use white-label e torne tudo vendível.\n' : ''}`;
 
         const responseIoT = await callGeminiApi('meta/llama-3.3-70b-instruct', iotPrompt, {
           temperature: 0.2,
@@ -2406,7 +2406,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               </div>
               <div>
                 <div className="text-white text-base md:text-lg font-black tracking-tight font-display flex items-center gap-1 leading-none">
-                  PARVUS<span className="text-[#00ff88]">AUTOMATE</span>
+                  PARVUS<span className="text-[#00ff88]">INTELLIGENCE</span>
                 </div>
                 <div className="text-[9px] text-gray-500 font-mono tracking-wider uppercase">
                   by Parvus Space
@@ -2720,7 +2720,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       P
                     </div>
                     <div>
-                      <div className="text-white text-sm font-black font-display">PARVUS AUTOMATE</div>
+                      <div className="text-white text-sm font-black font-display">PARVUS INTELLIGENCE</div>
                       <div className="text-[9px] text-gray-500 font-mono">NAVEGAÇÃO POR TÓPICOS</div>
                     </div>
                   </div>
@@ -3112,7 +3112,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {phase === 'inviavel' && classification && (
           <div className="flex-1 flex flex-col gap-4 border border-red-500/30 rounded-xl p-6 bg-red-500/5 mt-4">
             <h3 className="text-red-500 font-bold uppercase tracking-widest flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500"></div> SOLUÇÃO INVIÁVEL</h3>
-            <p className="text-sm text-[#f0f0f0] mt-2 block leading-relaxed font-light">{classification.motivo_inviabilidade || 'Não é possível construir essa solução via Parvus Automate.'}</p>
+            <p className="text-sm text-[#f0f0f0] mt-2 block leading-relaxed font-light">{classification.motivo_inviabilidade || 'Não é possível construir essa solução via Parvus InTelligence.'}</p>
             <button 
               onClick={resetAll}
               className="mt-6 w-full py-3 rounded-lg bg-[#1a1a1a] border border-white/10 hover:border-red-500/50 hover:bg-red-500/10 text-white font-bold text-xs uppercase tracking-widest transition-colors"
@@ -3836,7 +3836,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             onASTChange={(ast) => {
                               setGeneratedNode(prev => prev ? ({ ...prev, flow_ast: ast }) : null);
                             }}
-                            projectName={classification?.resumo || 'Projeto Parvus Automate'}
+                            projectName={classification?.resumo || 'Projeto Parvus InTelligence'}
                           />
                         </div>
                       ) : (
@@ -4271,7 +4271,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <p className="text-[#888888] text-xs mt-4">Após o pagamento, envie o comprovante (print) no WhatsApp:</p>
                     <button 
                       onClick={() => {
-                        const msg = `PARVUS AUTOMATE COMPRA\n\nUsuário: ${session?.user?.email}\nAutomação: ${listing.nome}\nReferência: ${p.chave_pix_ref}\nValor: R$ ${Number(p.preco_pago).toFixed(2).replace('.', ',')}\n\n[Anexe o print do comprovante aqui]`;
+                        const msg = `PARVUS INTELLIGENCE COMPRA\n\nUsuário: ${session?.user?.email}\nAutomação: ${listing.nome}\nReferência: ${p.chave_pix_ref}\nValor: R$ ${Number(p.preco_pago).toFixed(2).replace('.', ',')}\n\n[Anexe o print do comprovante aqui]`;
                         window.open(`https://wa.me/5519994656845?text=${encodeURIComponent(msg)}`, '_blank');
                       }}
                       className="bg-[#25D366] text-white px-6 py-2 font-bold text-sm hover:brightness-110 flex items-center gap-2 mt-2"
@@ -4665,7 +4665,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               </div>
               <h3 className="text-xl font-bold text-white mb-2 uppercase tracking-wider">Acesso Restrito ao Painel Executivo</h3>
               <p className="text-xs text-gray-400 max-w-md mb-6 leading-relaxed">
-                Esta área é exclusiva para administradores da plataforma Parvus Automate. Faça login com uma conta administrativa para gerenciar o Command Center, finanças e usuários.
+                Esta área é exclusiva para administradores da plataforma Parvus InTelligence. Faça login com uma conta administrativa para gerenciar o Command Center, finanças e usuários.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button 

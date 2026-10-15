@@ -1,6 +1,6 @@
 {
-  "name": "Parvus Automate",
-  "description": "Plataforma de automações e workflows visuais inteligentes com construtor de fluxo visual (React Flow) e integrador IoT.",
+  "name": "Parvus InTelligence",
+  "description": "Plataforma de inteligência autônoma, engenharia de software full-stack e síntese de hardware IoT industrial.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

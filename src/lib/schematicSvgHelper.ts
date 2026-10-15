@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE V3.0 - DETERMINISTIC ORTHOGONAL SCHEMATIC SVG ENGINE
+// PARVUS INTELLIGENCE V3.0 - DETERMINISTIC ORTHOGONAL SCHEMATIC SVG ENGINE
 // Gera diagramas esquemáticos eletrônicos determinísticos com roteamento ortogonal (90 graus)
 // Baseado no array pinout_mapping do contrato de simulação e telemetria
 // ============================================================================
@@ -267,7 +267,7 @@ export function renderCyberSchematicSvg(project: any): string {
   <!-- Cabeçalho Técnico Superior -->
   <g transform="translate(40, 48)">
     <rect x="0" y="0" width="380" height="42" rx="6" fill="#0d111a" stroke="#00d4ff" stroke-width="1.2" />
-    <text x="14" y="18" fill="#00d4ff" font-size="11" font-weight="bold">PARVUS AUTOMATE V3.0 // HARDWARE SCHEMATIC</text>
+    <text x="14" y="18" fill="#00d4ff" font-size="11" font-weight="bold">PARVUS INTELLIGENCE V3.0 // HARDWARE SCHEMATIC</text>
     <text x="14" y="32" fill="#94a3b8" font-size="10">${titulo.substring(0, 45)}</text>
   </g>
 
@@ -315,7 +315,7 @@ export function renderCyberSchematicSvg(project: any): string {
 
   <!-- Rodapé Técnico do Blueprint -->
   <g transform="translate(40, ${height - 52})">
-    <text x="0" y="14" fill="#64748b" font-size="10">PARVUS AUTOMATE // DETERMINISTIC ELECTRICAL CAD ENGINE // ZERO LOCK-IN</text>
+    <text x="0" y="14" fill="#64748b" font-size="10">PARVUS INTELLIGENCE // DETERMINISTIC ELECTRICAL CAD ENGINE // ZERO LOCK-IN</text>
     <text x="0" y="28" fill="#475569" font-size="9">CONEXÕES FIO A FIO GERADAS CONTRATUALMENTE A PARTIR DO ARRAY PINOUT_MAPPING</text>
   </g>
 

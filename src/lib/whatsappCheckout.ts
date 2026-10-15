@@ -1,6 +1,6 @@
 /**
  * Utilitário para geração de links de checkout e upgrade direto no WhatsApp
- * Oficial Parvus Automate / Parvus Space (parvuspace.com.br)
+ * Oficial Parvus InTelligence / Parvus Space (parvuspace.com.br)
  * Destinatário: Pablo Nunes Pereira (+55 19 99465-6845)
  */
 
@@ -32,8 +32,8 @@ export function buildWhatsAppCheckoutUrl({
   const idStr = userId ? userId : 'Pendente de Ativação';
 
   const message = 
-`🚀 *SOLICITAÇÃO DE ASSINATURA - PARVUS AUTOMATE* 🚀
-Olá Pablo! Gostaria de assinar / atualizar meu plano no *Parvus Automate* (Ecossistema Parvus Space).
+`🚀 *SOLICITAÇÃO DE ASSINATURA - PARVUS INTELLIGENCE* 🚀
+Olá Pablo! Gostaria de assinar / atualizar meu plano no *Parvus InTelligence* (Ecossistema Parvus Space).
 
 📋 *DADOS DA CONTA:*
 • *Nome:* ${nameStr}

@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE V2.0 - MONETIZATION & CHECKOUT SERVICE
+// PARVUS INTELLIGENCE V2.0 - MONETIZATION & CHECKOUT SERVICE
 // Suporte nativo a Mercado Pago PIX Real + Simulação/Mock Offline
 // Paywall Server-side, Webhooks, e Métricas Executivas para Admin
 // ============================================================================
@@ -94,7 +94,7 @@ function initializeSeedData() {
       user_id: 'user_master_01',
       event_type: 'SYSTEM_BOOT',
       ip_address: '127.0.0.1',
-      user_agent: 'Parvus Automate Core V2.0',
+      user_agent: 'Parvus InTelligence Core V2.0',
       payload: { version: '2.0.0', status: 'ready' },
       created_at: new Date(Date.now() - 3600000).toISOString()
     });
@@ -356,7 +356,7 @@ export function applyServerPaywall(code?: string, maxLines = 15): string {
   const visible = lines.slice(0, maxLines).join('\n');
   const paywallNotice = `
 // ============================================================================
-// [CONTEÚDO TRUNCADO PELO PAYWALL PARVUS AUTOMATE V2.0]
+// [CONTEÚDO TRUNCADO PELO PAYWALL PARVUS INTELLIGENCE V2.0]
 // ============================================================================
 // Este arquivo possui ${lines.length} linhas de código-fonte profissional.
 // Apenas as primeiras ${maxLines} linhas estão visíveis no modo Free Trial.
@@ -420,7 +420,7 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
     zip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
     zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
     zip.file('data/database.json', launchers.initialDatabaseJson);
-    zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus Automate Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
+    zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus InTelligence Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
     zip.file('schema.sql', node.schema_sql || `-- Schema SQL gerado para ${rawTitle}\nCREATE TABLE IF NOT EXISTS records (id SERIAL PRIMARY KEY, payload JSONB, created_at TIMESTAMPTZ DEFAULT now());\n`);
     zip.file('.env', 'PORT=3000\nNODE_ENV=development\n');
     zip.file('.env.example', 'PORT=3000\nNODE_ENV=production\n');

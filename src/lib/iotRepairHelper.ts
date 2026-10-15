@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE - IOT INDUSTRIAL REPAIR & SYNTHESIS HELPER
+// PARVUS INTELLIGENCE - IOT INDUSTRIAL REPAIR & SYNTHESIS HELPER
 // Garante completude técnica, conformidade industrial e ausência de truncamentos
 // Dual-link (USB Serial 115200 JSON por linha + Wi-Fi/MQTT resiliente)
 // ============================================================================
@@ -398,7 +398,7 @@ void setup() {
   delay(100);
 
   Serial.println(F("\\n========================================================"));
-  Serial.println(F(" PARVUS AUTOMATE - SISTEMA INDUSTRIAL DE BALANÇA IOT   "));
+  Serial.println(F(" PARVUS INTELLIGENCE - SISTEMA INDUSTRIAL DE BALANÇA IOT   "));
   Serial.println(F(" Dual-Link: USB Serial 115200 JSON + Wi-Fi / MQTT        "));
   Serial.println(F("========================================================"));
 
@@ -2990,7 +2990,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
 
-  Serial.println(F("{\"boot\":\"PARVUS_AUTOMATE_V3\",\"status\":\"INICIALIZADO\",\"baud\":115200}"));
+  Serial.println(F("{\"boot\":\"PARVUS_INTELLIGENCE_V3\",\"status\":\"INICIALIZADO\",\"baud\":115200}"));
 
 ${pinModes}
 
@@ -3229,7 +3229,7 @@ export function generatePlatformioIni(placa: string = 'ESP32 WROOM-32', category
   }
 
   return `; ============================================================================
-; PARVUS AUTOMATE - PLATFORMIO CONFIGURATION
+; PARVUS INTELLIGENCE - PLATFORMIO CONFIGURATION
 ; Projeto: Firmware Embarcado Industrial Deployable
 ; Placa Alvo: ${placa}
 ; ============================================================================
@@ -3265,7 +3265,7 @@ export function generateHardwareConfigH(project: any): string {
   const devSlug = contract?.device_slug || "parvus_node_01";
 
   return `// ============================================================================
-// PARVUS AUTOMATE - CONFIGURAÇÕES DE HARDWARE E INFRAESTRUTURA
+// PARVUS INTELLIGENCE - CONFIGURAÇÕES DE HARDWARE E INFRAESTRUTURA
 // ${titulo.toUpperCase()} (${placa})
 // ZERO LOCK-IN: Preencha com as credenciais da sua rede local e broker próprio
 // ============================================================================

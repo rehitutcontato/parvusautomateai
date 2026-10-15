@@ -11,7 +11,7 @@ export function generateDockerFiles(config: DockerConfig = {}) {
   const port = config.port || 3000;
   const nodeVersion = config.nodeVersion || '20-alpine';
 
-  const dockerfile = `# Multi-stage Build Dockerfile for Parvus Automate Application
+  const dockerfile = `# Multi-stage Build Dockerfile for Parvus InTelligence Application
 FROM node:${nodeVersion} AS base
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
@@ -131,7 +131,7 @@ ${config.includeMqtt ? `volumes:
 
   const readmeDeploy = `# Instruções de Deploy com Docker
 
-Este projeto foi gerado automaticamente pelo **Parvus Automate AI** com suporte completo a containerização.
+Este projeto foi gerado automaticamente pelo **Parvus InTelligence AI** com suporte completo a containerização.
 
 ## 🚀 Como rodar com Docker Compose
 

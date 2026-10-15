@@ -28,7 +28,7 @@ export function generateWokwiDiagram(projeto: any): WokwiBundle {
   if (projeto?.wokwi_diagram && typeof projeto.wokwi_diagram === 'object' && Array.isArray(projeto.wokwi_diagram.parts)) {
     const customDiagram: WokwiDiagram = {
       version: 1,
-      author: 'Parvus Automate AI',
+      author: 'Parvus InTelligence AI',
       editor: 'wokwi',
       parts: projeto.wokwi_diagram.parts,
       connections: Array.isArray(projeto.wokwi_diagram.connections) ? projeto.wokwi_diagram.connections : []
@@ -178,7 +178,7 @@ export function generateWokwiDiagram(projeto: any): WokwiBundle {
 
   const diagram: WokwiDiagram = {
     version: 1,
-    author: 'Parvus Automate AI',
+    author: 'Parvus InTelligence AI',
     editor: 'wokwi',
     parts,
     connections

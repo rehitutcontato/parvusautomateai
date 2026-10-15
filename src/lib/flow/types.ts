@@ -1,7 +1,7 @@
 /**
  * @file types.ts
  * @description Schema estrito de tipos e interfaces do FlowAST (Engine de Nós Funcionais Interativos)
- * para a plataforma Parvus Automate.
+ * para a plataforma Parvus InTelligence.
  */
 
 import { Node, Edge } from 'reactflow';

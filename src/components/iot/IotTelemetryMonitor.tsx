@@ -1,5 +1,5 @@
 // ============================================================================
-// PARVUS AUTOMATE V3.0 - UNIFIED IOT TELEMETRY MONITOR
+// PARVUS INTELLIGENCE V3.0 - UNIFIED IOT TELEMETRY MONITOR
 // Monitor Reativo Multimétrica desacoplado de templates estáticos
 // Alimentado por SimulationAndTelemetryContract + ParvusSimulationBus
 // ============================================================================

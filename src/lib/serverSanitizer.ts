@@ -1,6 +1,6 @@
 /**
  * serverSanitizer.ts
- * Utilitário de blindagem e autocura para servidores Node.js exportados pelo Parvus Automate.
+ * Utilitário de blindagem e autocura para servidores Node.js exportados pelo Parvus InTelligence.
  * Garante que qualquer código gerado por IA seja 100% sintaticamente válido,
  * sirva o frontend na porta 3000 e possua persistência local em arquivo JSON (data/database.json).
  */
@@ -403,7 +403,7 @@ app.get('*', (req, res, next) => {
   const rootIndex = path.join(__dirname, 'index.html');
   if (fs.existsSync(publicIndex)) return res.sendFile(publicIndex);
   if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
-  res.send('<h1>Parvus Automate</h1><p>Sistema online na porta ' + PORT + '.</p>');
+  res.send('<h1>Parvus InTelligence</h1><p>Sistema online na porta ' + PORT + '.</p>');
 });
 
 // 7. Inicialização do Servidor
@@ -816,7 +816,7 @@ export function sanitizeAndRepairPackageJson(
 
   pkg.name = pkg.name || safeName;
   pkg.version = pkg.version || '1.0.0';
-  pkg.description = pkg.description || 'Sistema Parvus Automate Enterprise com Launcher 1-Clique';
+  pkg.description = pkg.description || 'Sistema Parvus InTelligence Enterprise com Launcher 1-Clique';
   pkg.main = 'server.js';
 
   pkg.scripts = {
@@ -854,11 +854,11 @@ export function generate1ClickLaunchers(projectName: string = 'parvus-app'): Lau
   const batLauncher = `@echo off
 chcp 65001 >nul
 setlocal enabledelayedexpansion
-title PARVUS AUTOMATE - Servidor de Desenvolvimento Local
+title PARVUS INTELLIGENCE - Servidor de Desenvolvimento Local
 color 0A
 
 echo ===================================================
-echo    PARVUS AUTOMATE - INICIALIZADOR DE SISTEMA REAL
+echo    PARVUS INTELLIGENCE - INICIALIZADOR DE SISTEMA REAL
 echo    Aplicacao: ${safeName}
 echo ===================================================
 
@@ -921,7 +921,7 @@ pause
   const startBat = batLauncher;
 
   const shLauncher = `#!/usr/bin/env bash
-# PARVUS AUTOMATE - INICIALIZANDO SISTEMA REAL
+# PARVUS INTELLIGENCE - INICIALIZANDO SISTEMA REAL
 # Aplicação: ${safeName}
 
 cd "$(dirname "$0")"
@@ -929,7 +929,7 @@ cd "$(dirname "$0")"
 trap 'echo ""; echo "==================================================="; echo "O processo foi encerrado. Pressione Enter para sair."; echo "==================================================="; read -p ""' EXIT
 
 echo "==================================================="
-echo "   PARVUS AUTOMATE - INICIALIZANDO SISTEMA REAL"
+echo "   PARVUS INTELLIGENCE - INICIALIZANDO SISTEMA REAL"
 echo "   Aplicação: ${safeName}"
 echo "==================================================="
 
@@ -1040,7 +1040,7 @@ pause
 `;
 
   const readmeTxt = `====================================================================
-  PARVUS AUTOMATE - GUIA RÁPIDO: COMO EXECUTAR SEU SISTEMA LOCALMENTE
+  PARVUS INTELLIGENCE - GUIA RÁPIDO: COMO EXECUTAR SEU SISTEMA LOCALMENTE
 ====================================================================
 Aplicação: ${safeName}
 
@@ -1137,7 +1137,7 @@ Método Manual:
 export function initialDatabaseJson(projectName: string = 'parvus-app'): any {
   const safeName = projectName.replace(/[^a-zA-Z0-9_\-]/g, ' ').trim() || 'Sistema Parvus';
   return {
-    system: "Parvus Automate",
+    system: "Parvus InTelligence",
     projectName: safeName,
     createdAt: new Date().toISOString(),
     __localStorage__: {},
