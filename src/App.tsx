@@ -26,8 +26,11 @@ import {
   Maximize, Minimize, TrendingUp, Users, DollarSign, History,
   Database, Sliders, Bookmark, GitFork, Shield, Sparkles, Send, Box,
   Copy, Check, FileCode, Layers, Cloud, Menu, ChevronDown, ChevronUp,
-  MoreHorizontal, Wrench, Laptop, Rocket, Video
+  MoreHorizontal, Wrench, Laptop, Rocket, Video, Search, Palette, Sun, Moon
 } from 'lucide-react';
+import { GenerationArcadeScreen } from './components/common/GenerationArcadeScreen';
+import { CommandPalette, CommandItem } from './components/common/CommandPalette';
+import { applyTheme, getInitialThemeMode, getInitialSeedHue } from './lib/themeEngine';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
@@ -264,6 +267,20 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showToolsDropdown, setShowToolsDropdown] = useState(false);
   const [mobileWorkspaceTab, setMobileWorkspaceTab] = useState<'prompt' | 'view'>('view');
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  // Inicialização do tema algorítmico e atalho global Cmd+K / Ctrl+K
+  useEffect(() => {
+    applyTheme(getInitialThemeMode(), getInitialSeedHue());
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   // Fechar dropdowns ao clicar fora
   useEffect(() => {
@@ -1959,6 +1976,126 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     setCurrentProjectId(null);
   };
 
+  const commandPaletteItems: CommandItem[] = useMemo(() => [
+    {
+      id: 'cmd-app',
+      title: 'Gerador de Sistemas Web',
+      subtitle: 'SPAs completas, APIs Node.js e esquemas SQL',
+      category: 'Navegação',
+      icon: Code2,
+      shortcut: 'G S',
+      action: () => { setCurrentView('app'); setActiveTopicDropdown(null); }
+    },
+    {
+      id: 'cmd-iot-gen',
+      title: '1. Gerador IoT (Hardware)',
+      subtitle: 'Firmware C++ ESP32, pinagem e simulador Wokwi',
+      category: 'Navegação',
+      icon: Cpu,
+      shortcut: 'G H',
+      action: () => { setCurrentView('iot-generator'); setActiveTopicDropdown(null); }
+    },
+    {
+      id: 'cmd-iot-twin',
+      title: '2. Gêmeo Digital (Digital Twin)',
+      subtitle: 'Espelho virtual, FSM e bancada paramétrica',
+      category: 'Navegação',
+      icon: Cpu,
+      shortcut: 'G D',
+      action: () => { setCurrentView('iot-software'); setActiveTopicDropdown(null); }
+    },
+    {
+      id: 'cmd-iot-mon',
+      title: '3. IoT Monitor (Telemetria)',
+      subtitle: 'Gráficos de telemetria em tempo real e pacotes',
+      category: 'Navegação',
+      icon: Network,
+      shortcut: 'G T',
+      action: () => { setCurrentView('iot-monitor'); setActiveTopicDropdown(null); }
+    },
+    {
+      id: 'cmd-market',
+      title: 'Marketplace de Automações',
+      subtitle: 'Explorar soluções e compras',
+      category: 'Navegação',
+      icon: Globe,
+      action: () => { setCurrentView('marketplace'); setActiveTopicDropdown(null); }
+    },
+    {
+      id: 'cmd-settings',
+      title: 'Configurações & Temas',
+      subtitle: 'Personalizar paleta, chaves e perfil',
+      category: 'Navegação',
+      icon: Settings,
+      shortcut: 'G C',
+      action: () => { setCurrentView('settings'); setActiveTopicDropdown(null); }
+    },
+    {
+      id: 'cmd-new',
+      title: 'Novo Projeto (Reiniciar Workspace)',
+      subtitle: 'Limpa o estado para iniciar um novo fluxo',
+      category: 'Ações',
+      icon: RefreshCw,
+      action: () => resetAll()
+    },
+    {
+      id: 'cmd-export-zip',
+      title: 'Exportar Projeto Completo (ZIP)',
+      subtitle: 'Baixar frontend, backend e firmwares',
+      category: 'Ações',
+      icon: Download,
+      action: () => handleExportAllZip()
+    },
+    {
+      id: 'cmd-sandbox',
+      title: 'Executar no Navegador (Virtual Sandbox)',
+      subtitle: 'IDE e simulador integrado no browser',
+      category: 'Ações',
+      icon: Play,
+      action: () => setShowSandboxRunner(true)
+    },
+    {
+      id: 'cmd-theme-oled',
+      title: 'Tema: Modo Escuro Profundo (OLED)',
+      subtitle: 'Fundos neutros e alto contraste',
+      category: 'Temas',
+      icon: Moon,
+      action: () => applyTheme('dark-oled', getInitialSeedHue())
+    },
+    {
+      id: 'cmd-theme-light',
+      title: 'Tema: Modo Claro Mineral',
+      subtitle: 'Tons de papel off-white acetinado',
+      category: 'Temas',
+      icon: Sun,
+      action: () => applyTheme('mineral-light', getInitialSeedHue())
+    },
+    {
+      id: 'cmd-theme-balanced',
+      title: 'Tema: Modo Balanceado',
+      subtitle: 'Cinza grafite de engenharia',
+      category: 'Temas',
+      icon: Laptop,
+      action: () => applyTheme('balanced', getInitialSeedHue())
+    },
+    {
+      id: 'cmd-plans',
+      title: 'Ver Planos & Assinaturas',
+      subtitle: 'Upgrade de cotas e acesso irrestrito',
+      category: 'Sistema',
+      icon: Sparkles,
+      action: () => setShowUpgradeModal(true)
+    },
+    {
+      id: 'cmd-landing',
+      title: 'Apresentação Institucional (Landing Page)',
+      subtitle: 'Página oficial Parvus Space',
+      category: 'Sistema',
+      icon: Target,
+      action: () => setShowLanding(true)
+    }
+  ], [resetAll, handleExportAllZip]);
+
   const handleTemplateGenerate = async (template: any, answers: Record<string, string>) => {
     if (!generationLimit.loading && !generationLimit.allowed) {
       if (!session) {
@@ -2567,29 +2704,46 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
     return (
       <>
-        <header className="h-16 border-b border-white/10 flex items-center justify-between px-3 sm:px-6 bg-[#07080c]/95 backdrop-blur-xl relative z-40 shrink-0">
-          {/* Esquerda: Logo + AI Status */}
+        <header className="h-14 border-b border-white/10 flex items-center justify-between px-3 sm:px-6 liquid-glass relative z-40 shrink-0">
+          {/* Esquerda: Logo + Breadcrumbs + Status */}
           <div className="flex items-center gap-3 shrink-0">
             <button 
               onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }} 
               className="group flex items-center gap-2.5 text-left cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00ff88] to-[#00d4ff] flex items-center justify-center font-black text-black text-base shadow-[0_0_15px_rgba(0,255,136,0.3)] group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00ff88] to-[#00d4ff] flex items-center justify-center font-black text-black text-sm shadow-[0_0_15px_rgba(0,255,136,0.25)] group-hover:scale-105 transition-transform">
                 P
               </div>
               <div>
-                <div className="text-white text-base md:text-lg font-black tracking-tight font-display flex items-center gap-1 leading-none">
-                  PARVUS<span className="text-[#00ff88]">INTELLIGENCE</span>
+                <div className="text-white text-sm md:text-base font-black tracking-tight font-display flex items-center gap-1 leading-none">
+                  PARVUS<span className="text-[#00ff88]">4.0</span>
                 </div>
-                <div className="text-[9px] text-gray-500 font-mono tracking-wider uppercase">
-                  by Parvus Space
+                <div className="text-[9px] text-zinc-500 font-mono tracking-wider uppercase">
+                  Studio & Architecture
                 </div>
               </div>
             </button>
-            <div className="h-5 w-[1px] bg-white/10 hidden xl:block"></div>
-            <div className="hidden xl:flex items-center gap-2 text-[11px] text-gray-400 font-mono">
-              <div className="w-2 h-2 rounded-full bg-[#00ff88] shadow-[0_0_8px_#00ff88] animate-pulse"></div>
-              AI CORE ONLINE
+            <div className="h-4 w-[1px] bg-white/10 hidden xl:block"></div>
+            
+            {/* Dynamic Breadcrumbs */}
+            <div className="hidden xl:flex items-center gap-1.5 text-xs font-mono text-zinc-400">
+              <span className="text-zinc-600">/</span>
+              <span className="text-zinc-300 font-medium">
+                {currentView === 'app' ? 'Gerador' : currentView === 'marketplace' ? 'Marketplace' : currentView === 'purchases' ? 'Compras' : currentView.startsWith('iot') ? 'IoT Lab' : currentView === 'settings' ? 'Ajustes' : 'Painel'}
+              </span>
+              {(classification?.resumo || (generatedNode as any)?.title) && (
+                <>
+                  <span className="text-zinc-600">/</span>
+                  <span className="text-[#00ff88] truncate max-w-[150px] font-semibold">
+                    {classification?.resumo || (generatedNode as any)?.title}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="hidden 2xl:flex items-center gap-2 text-[10px] text-zinc-400 font-mono ml-1 px-2 py-0.5 rounded-full bg-white/[0.03] border border-white/5">
+              <div className="w-1.5 h-1.5 rounded-full bg-[#00ff88] shadow-[0_0_8px_#00ff88] animate-pulse"></div>
+              <span>ENGINE ONLINE</span>
             </div>
           </div>
 
@@ -2795,6 +2949,17 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
           {/* Direita: Ações Rápidas & Menu Mobile */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* COMMAND PALETTE (⌘K) */}
+            <button
+              onClick={() => setIsCommandPaletteOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg liquid-glass-subtle border border-white/10 text-xs text-zinc-300 hover:text-white hover:border-white/25 transition-all font-mono cursor-pointer"
+              title="Abrir Command Palette (⌘K / Ctrl+K)"
+            >
+              <Search size={13} className="text-[#00ff88]" />
+              <span className="hidden md:inline text-[11px] font-medium">Comandos</span>
+              <kbd className="hidden sm:inline px-1.5 py-0.2 rounded bg-white/10 text-[9px] text-zinc-300 font-mono">⌘K</kbd>
+            </button>
+
             {/* BOTÃO TEASER CINEMÁTICO 4K */}
             <button 
               onClick={() => setShowCinematicMotion(true)}
@@ -3403,142 +3568,113 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       <main className="flex-1 flex flex-col bg-[#0a0a0a] overflow-hidden relative z-0">
         {/* Classification Bar */}
         {classification && phase !== 'generating' && (
-          <div className="h-16 shrink-0 border-b border-white/10 bg-[#111111]/80 backdrop-blur-sm flex items-center px-8 gap-8 shadow-sm">
-            <div>
-              <span className="text-[9px] uppercase text-[#888888] font-bold block mb-1 tracking-widest">Tipo Detectado</span>
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${classification.tipo === 'HARDWARE' ? 'bg-[#ff6600]' : classification.tipo === 'HIBRIDO' ? 'bg-[#0066ff]' : 'bg-[#00ff88]'}`}></div>
-                <span className="font-mono text-xs tracking-wider font-semibold text-white">{classification.tipo}</span>
+          <div className="h-12 shrink-0 border-b border-white/10 liquid-glass-subtle flex items-center px-4 sm:px-6 gap-6 shadow-sm overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider">Tipo:</span>
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10">
+                <div className={`w-1.5 h-1.5 rounded-full ${classification.tipo === 'HARDWARE' ? 'bg-[#ff6600]' : classification.tipo === 'HIBRIDO' ? 'bg-[#00d4ff]' : 'bg-[#00ff88]'}`}></div>
+                <span className="font-mono text-[11px] font-semibold text-white">{classification.tipo}</span>
               </div>
             </div>
             
-            <div className="w-px h-6 bg-white/10"></div>
+            <div className="w-px h-4 bg-white/10"></div>
             
-            <div>
-              <span className="text-[9px] uppercase text-[#888888] font-bold block mb-1 tracking-widest">Complexidade</span>
-              <div className="flex items-center gap-2 text-xs font-mono text-[#888888]">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider">Complexidade:</span>
+              <div className="flex items-center gap-1.5 text-xs font-mono">
                 <span className="flex">
                   {Array(4).fill(0).map((_, i) => (
                     <span key={i} className={`mr-[2px] ${
                       classification.complexidade === 'BASICO' && i === 0 ? 'text-[#00ff88]' :
                       classification.complexidade === 'INTERMEDIARIO' && i <= 1 ? 'text-[#00ff88]' :
                       classification.complexidade === 'AVANCADO' && i <= 2 ? 'text-[#00ff88]' :
-                      classification.complexidade === 'ENTERPRISE' ? 'text-[#ff6600]' : 'text-[#444444] opacity-50'
+                      classification.complexidade === 'ENTERPRISE' ? 'text-[#ff6600]' : 'text-zinc-600 opacity-40'
                     }`}>█</span>
                   ))}
                 </span>
-                <span className="text-white">{classification.complexidade}</span>
+                <span className="text-white text-[11px] font-semibold">{classification.complexidade}</span>
               </div>
             </div>
 
-            <div className="w-px h-6 bg-white/10"></div>
+            <div className="w-px h-4 bg-white/10 hidden md:block"></div>
 
-            <div className="flex-1 min-w-0">
-              <span className="text-[9px] uppercase text-[#888888] font-bold block mb-1 tracking-widest">Tecnologias</span>
-              <div className="text-xs font-mono text-white truncate" title={classification.tecnologias?.join(' · ')}>
+            <div className="flex-1 min-w-0 hidden md:flex items-center gap-2">
+              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider shrink-0">Stack:</span>
+              <div className="text-[11px] font-mono text-zinc-300 truncate" title={classification.tecnologias?.join(' · ')}>
                 {classification.tecnologias?.join(' · ')}
               </div>
             </div>
 
-            <div className="w-px h-6 bg-white/10"></div>
+            <div className="w-px h-4 bg-white/10"></div>
 
-            <div>
-              <span className="text-[9px] uppercase text-[#888888] font-bold block mb-1 tracking-widest">Tempo Estimado</span>
-              <div className="text-xs font-mono text-white flex items-center gap-1">
-                <Clock size={12} className="text-[#00ff88]" /> ~{classification.estimativa_minutos}m
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider">Tempo:</span>
+              <div className="text-[11px] font-mono text-zinc-200 flex items-center gap-1">
+                <Clock size={11} className="text-[#00ff88]" /> ~{classification.estimativa_minutos}m
               </div>
             </div>
           </div>
         )}
 
-        {/* Generation / Execution Status */}
+        {/* Generation / Execution Status with Parvus Arcade Loader (4.0) */}
         {phase === 'generating' && (
-          <div className="flex-1 flex flex-col p-8 bg-[#0a0a0a] relative z-10 w-full overflow-hidden">
-            <div className="flex-1 flex flex-col gap-6 overflow-hidden max-w-5xl mx-auto w-full">
-              <div className="flex items-center gap-4 border-b border-white/10 pb-6">
-                <div className="flex-1 h-6 bg-[#111111] border border-white/10 flex items-center p-1 gap-1">
-                  {Array(8).fill(0).map((_, i) => (
-                    <div key={i} className={`h-full flex-1 ${i < generatingProgress / 12.5 ? 'bg-[#00ff88]/80' : i === Math.floor(generatingProgress / 12.5) ? 'bg-[#00ff88]/40 animate-pulse' : 'bg-transparent'}`}></div>
-                  ))}
-                </div>
-                <div className="text-xs text-[#00ff88] font-bold">{generatingProgress}% COMPLETO</div>
-              </div>
-
-              <div className="flex-1 flex gap-6 overflow-hidden">
-                <div className="flex-1 bg-white/[0.02] border border-white/10 rounded-sm p-4 relative overflow-hidden hidden md:block">
-                  <div className="absolute top-4 left-4 right-4 h-8 bg-[#222] rounded flex items-center px-4 gap-2">
-                    <div className="flex gap-1">
-                      <div className="w-2 h-2 rounded-full bg-red-500/50"></div>
-                      <div className="w-2 h-2 rounded-full bg-yellow-500/50"></div>
-                      <div className="w-2 h-2 rounded-full bg-green-500/50"></div>
-                    </div>
-                    <div className="text-[9px] text-white/30 truncate">Sintetizando {classification?.tipo}...</div>
-                  </div>
-                  <div className="mt-12 flex flex-col items-center justify-center h-full gap-4 text-center">
-                    <div className="w-48 h-48 rounded-full border-[10px] border-[#111] flex items-center justify-center relative">
-                      <div className="absolute inset-0 rounded-full border-t-[10px] border-[#00ff88] animate-spin" style={{ animationDuration: '2s' }}></div>
-                      <div className="text-3xl font-bold flex items-center justify-center"><Loader2 className="animate-spin text-white" size={48} /></div>
-                    </div>
-                    <div className="text-xs tracking-widest text-[#888888] uppercase">Compilando Solução Web</div>
-                    <div className="bg-[#00ff88]/10 text-[#00ff88] text-[10px] px-3 py-1 rounded-full border border-[#00ff88]/30 inline-block font-mono">STATUS: EM PROGRESSO</div>
-                  </div>
-                </div>
-
-                <div 
-                  ref={consoleRef}
-                  className="w-full md:w-[400px] bg-[#050505] border border-white/10 p-4 font-mono text-[10px] text-green-500/80 overflow-y-auto"
-                >
-                  <div className="mb-2 text-[#888888]">[SYSTEM_INITIALIZATION]</div>
-                  {logs.map((log, i) => (
-                    <div key={i} className="flex justify-between items-start gap-2 mb-1">
-                      <span className={log.status === 'error' ? "text-red-400 flex-1" : "text-white flex-1"}>{log.message}</span>
-                      {log.status === 'done' && <span className="text-[#00ff88] font-bold shrink-0">DONE</span>}
-                      {log.status === 'active' && <span className="text-[#0066ff] font-bold shrink-0 animate-pulse">WAIT</span>}
-                      {log.status === 'pending' && <span className="text-[#888888] font-bold shrink-0">...</span>}
-                      {log.status === 'error' && <span className="text-red-500 font-bold shrink-0">FAIL</span>}
-                    </div>
-                  ))}
-                  {generatingProgress < 100 && (
-                    <>
-                      <div className="mt-4 text-[#888888] border-t border-white/5 pt-2">CODE_GEN_STATUS:</div>
-                      <div className="mt-auto text-[#00ff88] animate-pulse">_ Writing project structure...</div>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <GenerationArcadeScreen
+            progress={generatingProgress}
+            logs={logs}
+            currentPhaseText={backgroundGen.message || (generatingProgress > 80 ? 'Compilando pacotes, firmwares e esquemas...' : 'Sintetizando arquitetura de software e hardware...')}
+            projectType={classification?.tipo || 'SOFTWARE'}
+          />
         )}
 
         {/* Result Area */}
         {phase === 'done' && (
           <div className={isFullscreen ? "fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col overflow-hidden" : "flex-1 flex flex-col bg-[#0a0a0a] overflow-hidden"}>
-            <nav className="flex flex-wrap lg:flex-nowrap border-b border-white/10 shrink-0 bg-[#090b10] items-center justify-between px-2 sm:px-4 py-2 gap-2 overflow-x-auto no-scrollbar">
-              <div className="flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
+            <nav className="flex flex-wrap lg:flex-nowrap border-b border-white/10 shrink-0 liquid-glass items-center justify-between px-2 sm:px-4 py-2 gap-2 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-1 shrink-0 p-0.5 rounded-xl bg-white/[0.03] border border-white/10 overflow-x-auto no-scrollbar">
                 <button 
                   onClick={() => setActiveTab('preview')}
-                  className={`px-3 sm:px-5 py-2 text-[10px] sm:text-xs font-bold transition-colors whitespace-nowrap rounded-lg ${activeTab === 'preview' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30' : 'text-[#888888] hover:text-white'}`}
+                  className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'preview' 
+                      ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border border-[#00ff88]/40 shadow-[0_0_12px_rgba(0,255,136,0.15)]' 
+                      : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
                 >
-                  PREVIEW AO VIVO
+                  <LayoutIcon size={13} className={activeTab === 'preview' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                  <span>PREVIEW AO VIVO</span>
                 </button>
                 <button 
                   onClick={() => setActiveTab('code')}
-                  className={`px-3 sm:px-5 py-2 text-[10px] sm:text-xs font-bold transition-colors whitespace-nowrap rounded-lg ${activeTab === 'code' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30' : 'text-[#888888] hover:text-white'}`}
+                  className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'code' 
+                      ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border border-[#00ff88]/40 shadow-[0_0_12px_rgba(0,255,136,0.15)]' 
+                      : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
                 >
-                  CÓDIGO FONTE
+                  <Code2 size={13} className={activeTab === 'code' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                  <span>CÓDIGO FONTE</span>
                 </button>
                 <button 
                   onClick={() => setActiveTab('architecture')}
-                  className={`px-3 sm:px-5 py-2 text-[10px] sm:text-xs font-bold transition-colors whitespace-nowrap rounded-lg ${activeTab === 'architecture' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30' : 'text-[#888888] hover:text-white'}`}
+                  className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'architecture' 
+                      ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border border-[#00ff88]/40 shadow-[0_0_12px_rgba(0,255,136,0.15)]' 
+                      : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
                 >
-                  ARQUITETURA
+                  <Layers size={13} className={activeTab === 'architecture' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                  <span>ARQUITETURA</span>
                 </button>
                 {(classification?.tipo === 'HARDWARE' || classification?.tipo === 'HIBRIDO') && (
                   <button 
                     onClick={() => setActiveTab('hardware')}
-                    className={`px-3 sm:px-5 py-2 text-[10px] sm:text-xs font-bold transition-colors whitespace-nowrap rounded-lg ${activeTab === 'hardware' ? 'bg-[#ff6600]/15 text-[#ff6600] border border-[#ff6600]/30' : 'text-[#888888] hover:text-white'}`}
+                    className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'hardware' 
+                        ? 'bg-[#ff6600]/20 text-white border border-[#ff6600]/40 shadow-[0_0_12px_rgba(255,102,0,0.15)]' 
+                        : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
+                    }`}
                   >
-                    HARDWARE & PDFS
+                    <Cpu size={13} className={activeTab === 'hardware' ? 'text-[#ff6600]' : 'text-zinc-500'} />
+                    <span>HARDWARE & BOM</span>
                   </button>
                 )}
               </div>
@@ -4948,30 +5084,54 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         ) : null}
       </main>
       
-      {/* FOOTER STATUS BAR */}
-      <footer className="h-8 border-t border-white/10 bg-[#111111] px-4 flex items-center justify-between text-[9px] text-[#444444] z-10 shrink-0">
-        <div className="flex items-center gap-4">
-          <span>MEM: 1.4GB / 4GB</span>
-          <span>API_LATENCY: 42ms</span>
+      {/* FOOTER STATUS BAR - LIQUID GLASS DOCK */}
+      <footer className="h-8 border-t border-white/10 liquid-glass-subtle px-4 flex items-center justify-between text-[10px] text-zinc-400 z-20 shrink-0 font-mono">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.03] border border-white/5">
+            <span className="text-zinc-500">MEM:</span>
+            <span className="text-zinc-300 font-semibold">1.4 / 4.0 GB</span>
+          </div>
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.03] border border-white/5">
+            <span className="text-zinc-500">PING:</span>
+            <span className="text-[#00ff88] font-semibold">38ms</span>
+          </div>
           <button
             onClick={() => setShowTermsModal(true)}
-            className="flex items-center gap-1.5 text-[#666666] hover:text-[#00ff88] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-zinc-400 hover:text-[#00ff88] transition-colors cursor-pointer ml-1"
             title="Ver Termos de Uso, Propriedade Intelectual e Registro INPI"
           >
             <Shield size={11} className="text-[#00ff88]" />
-            <span className="hidden md:inline">INPI REGISTRADO • </span>TERMOS & ANTI-PLÁGIO
+            <span className="hidden md:inline text-[9px] uppercase tracking-wider">INPI REGISTRADO • TERMOS & ANTI-PLÁGIO</span>
+            <span className="md:hidden text-[9px] uppercase">INPI</span>
           </button>
         </div>
-        <div className="flex items-center gap-4 uppercase tracking-widest hidden sm:flex">
-          <span className="text-[#888888]">GLM_5.1_THINKING_ENGINE</span>
-          <span className="text-[#00ff88]">● READY</span>
+        <div className="flex items-center gap-3 uppercase tracking-wider hidden sm:flex">
+          <span className="text-zinc-400 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#00ff88] animate-pulse"></span>
+            GLM-5.1 ENGINE
+          </span>
+          <span className="text-zinc-600">|</span>
+          <span className="text-[#00ff88] font-bold">PARVUS 4.0 READY</span>
         </div>
       </footer>
 
-      {/* TOAST SYSTEM */}
+      {/* TOAST SYSTEM - LIQUID GLASS PILL */}
       {toast && (
-        <div className={`fixed bottom-12 left-1/2 -translate-x-1/2 z-50 px-6 py-3 border whitespace-nowrap shadow-2xl transition-all ${toast.type === 'error' ? 'bg-red-500/10 border-red-500/50 text-red-500' : toast.type === 'success' ? 'bg-[#00ff88]/10 border-[#00ff88]/50 text-[#00ff88]' : 'bg-[#111111] border-white/10 text-white'}`}>
-          <span className="font-bold uppercase tracking-widest text-xs">{toast.message}</span>
+        <div className={`fixed bottom-14 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl border backdrop-blur-2xl shadow-2xl transition-all flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 ${
+          toast.type === 'error' 
+            ? 'bg-red-950/80 border-red-500/40 text-red-200 shadow-[0_0_25px_rgba(239,68,68,0.25)]' 
+            : toast.type === 'success' 
+            ? 'bg-[#071a12]/80 border-[#00ff88]/40 text-[#00ff88] shadow-[0_0_25px_rgba(0,255,136,0.25)]' 
+            : 'liquid-glass-elevated border-white/20 text-white shadow-2xl'
+        }`}>
+          {toast.type === 'error' ? (
+            <X size={15} className="text-red-400 shrink-0" />
+          ) : toast.type === 'success' ? (
+            <CheckCircle2 size={15} className="text-[#00ff88] shrink-0" />
+          ) : (
+            <Sparkles size={15} className="text-[#00d4ff] shrink-0" />
+          )}
+          <span className="font-mono font-medium text-xs tracking-tight">{toast.message}</span>
         </div>
       )}
 
@@ -5212,16 +5372,23 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         />
       )}
 
+      {/* UNIVERSAL COMMAND PALETTE (CMD+K / CTRL+K) */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        commands={commandPaletteItems}
+      />
+
       {/* MOBILE BOTTOM NAVIGATION BAR (FIXO PARA SMARTPHONES) */}
       {!isFullscreen && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[#08090d]/95 backdrop-blur-xl border-t border-white/10 z-40 flex items-center justify-around px-2 font-mono shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 liquid-glass border-t border-white/15 z-40 flex items-center justify-around px-2 font-mono shadow-[0_-8px_30px_rgba(0,0,0,0.7)]">
           <button
             onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }}
-            className={`flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-colors cursor-pointer ${
-              currentView === 'app' ? 'text-[#00ff88]' : 'text-gray-400 hover:text-white'
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
+              currentView === 'app' ? 'text-[#00ff88]' : 'text-zinc-400 hover:text-white'
             }`}
           >
-            <Code2 size={18} />
+            <Code2 size={17} />
             <span className="text-[9px] uppercase font-bold mt-0.5">Gerador</span>
           </button>
 
@@ -5232,32 +5399,40 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               else setCurrentView('iot-generator');
               setMobileMenuOpen(false);
             }}
-            className={`flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
               currentView === 'iot-generator' || currentView === 'iot-software' || currentView === 'iot-monitor' || currentView === 'iot'
                 ? 'text-[#ff6600]'
-                : 'text-gray-400 hover:text-white'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
-            <Cpu size={18} />
+            <Cpu size={17} />
             <span className="text-[9px] uppercase font-bold mt-0.5">IoT Hub</span>
           </button>
 
           <button
-            onClick={() => setShowUpgradeModal(true)}
-            className="flex flex-col items-center justify-center py-1 px-3 rounded-lg text-[#00ff88] hover:scale-105 transition-transform cursor-pointer"
+            onClick={() => setIsCommandPaletteOpen(true)}
+            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
           >
-            <Sparkles size={18} fill="#00ff88" />
+            <Search size={17} className="text-[#00d4ff]" />
+            <span className="text-[9px] uppercase font-bold mt-0.5">⌘K</span>
+          </button>
+
+          <button
+            onClick={() => setShowUpgradeModal(true)}
+            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-[#00ff88] hover:scale-105 transition-transform cursor-pointer"
+          >
+            <Sparkles size={17} fill="#00ff88" />
             <span className="text-[9px] uppercase font-bold mt-0.5">Planos</span>
           </button>
 
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className={`flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-colors cursor-pointer ${
-              mobileMenuOpen ? 'text-white' : 'text-gray-400 hover:text-white'
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
+              mobileMenuOpen ? 'text-white' : 'text-zinc-400 hover:text-white'
             }`}
           >
-            <Menu size={18} />
-            <span className="text-[9px] uppercase font-bold mt-0.5">Tópicos</span>
+            <Menu size={17} />
+            <span className="text-[9px] uppercase font-bold mt-0.5">Menu</span>
           </button>
         </nav>
       )}
