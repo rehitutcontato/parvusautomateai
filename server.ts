@@ -23,6 +23,7 @@ import { GoogleGenAI } from "@google/genai";
 import { jsonrepair } from "jsonrepair";
 import { safeJsonParseWithRepair, extractJsonString } from "./src/lib/jsonRepairHelper";
 import { repairIncompleteIotProject, sanitizeFirmwareCode } from "./src/lib/iotRepairHelper";
+import { auditIotProjectConsistency, harmonizeProjectPins } from "./src/lib/iotAuditorHelper";
 import {
   normalizeGeminiModelChain,
   normalizeNvidiaModelChain,
@@ -661,9 +662,104 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
         }
       }
 
-      // Garante integridade do firmware e sintetiza o contrato de simulação e telemetria paramétrico V3.0
+      // Garante integridade do contrato básico de hardware
       parsedJson = repairIncompleteIotProject(parsedJson, prompt, placa);
-      
+
+      // --- MÓDULO AUDITOR PRÉ-ENTREGA (GATEKEEPER & ZERO-MOCK ENFORCER) ---
+      let audit = auditIotProjectConsistency(parsedJson, prompt);
+      console.log(`[REQ ${reqId}] Auditoria inicial IoT: Aprovado=${audit.aprovado}, Score=${audit.score}, ZeroMock=${audit.zero_mock_aprovado}, Pinos=${audit.conformidade_pinagem}`);
+
+      // Se o código foi considerado mock estático, incompleto ou truncado, dispara o Estágio 2 de síntese especializada
+      const codeStr = parsedJson.codigo?.codigo_completo || '';
+      const isMockOrIncomplete = !audit.zero_mock_aprovado || !audit.conformidade_pinagem || codeStr.length < 350 || !codeStr.includes('void loop');
+
+      if (isMockOrIncomplete) {
+        console.log(`[REQ ${reqId}] Acionando síntese especializada de firmware C++ real de produção (Estágio 2)...`);
+        try {
+          const contract = parsedJson.simulation_and_telemetry_contract || {};
+          const targetPlaca = parsedJson.placa || placa || 'Microcontrolador Selecionado';
+
+          const pinoutList = (contract.pinout_mapping || []).map((p: any) =>
+            `- Componente: ${p.component_name} (${p.component_pin}) -> Pino no Microcontrolador: ${p.mcu_pin} [Sinal: ${p.signal_type}] ${p.notes ? '— ' + p.notes : ''}`
+          ).join('\n');
+
+          const fsmList = (contract.fsm_rules || []).map((r: any) =>
+            `- Regra ${r.name || r.id}: se ${r.sensor_id} ${r.operator} ${r.threshold} -> ${r.alert_message || ''}`
+          ).join('\n');
+
+          const telemList = (contract.virtual_sensors || []).map((s: any) =>
+            `- Métrica ${s.id} (${s.label}): unidade [${s.unit}], princípio [${s.physical_principle || ''}]`
+          ).join('\n');
+
+          const firmwarePrompt = `Você é um Engenheiro Especialista em Firmware e Sistemas Embarcados para Produção Industrial.
+Escreva o CÓDIGO C++ COMPLETO, FUNCIONAL E REAL DE PRODUÇÃO para o seguinte projeto:
+
+PROJETO: ${parsedJson.titulo}
+PLACA-ALVO: ${targetPlaca}
+DESCRIÇÃO: ${parsedJson.descricao_tecnica || prompt.slice(0, 600)}
+
+== MAPEAMENTO OFICIAL DE PINOS E PERIFÉRICOS (DEVE SER SEGUIDO ESTRITAMENTE) ==
+${pinoutList || 'Configure os pinos ideais sem restrições de strapping.'}
+
+== REGRAS CLÍNICAS / OPERACIONAIS E FSM ==
+${fsmList || 'Implemente proteção contra falhas e estados operacionais.'}
+
+== TELEMETRIA E VARIÁVEIS FÍSICAS REAIS ==
+${telemList}
+
+⚡ DIRETRIZES DE ENGENHARIA DE FIRMWARE (RIGOROSAMENTE OBRIGATÓRIAS):
+1. PESQUISA DE BIBLIOTECAS: Pesquise e inclua (#include) as bibliotecas C++/PlatformIO/Arduino consolidadas, ativas e compatíveis com a arquitetura de ${targetPlaca} e com os componentes listados.
+2. BARRAMENTOS E DRIVERS: Inicialize os barramentos utilizados (I2C, SPI, UART, ADC) e configure cada pino mapeado com seu pinMode() e modo elétrico correto.
+3. ZERO MOCKS: É ESTRITAMENTE PROIBIDO atribuir números fixos ou estáticos nas variáveis de telemetria (ex: doc["x"] = 120;). As variáveis transmitidas DEVEM vir de rotinas reais de leitura física, amostragem e conversão matemática a partir dos pinos ou barramentos.
+4. ATUADORES REAIS: Implemente o acionamento físico dos atuadores (PWM, relés, válvulas, motores, buzzers) nos pinos mapeados.
+5. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal. Implemente a máquina de estados completa tratando limiares de segurança, alertas e failsafes.
+6. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial (115200 baud) e via Wi-Fi/MQTT resiliente.
+
+Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos fora do código).`;
+
+          const fwConfig = {
+            maxOutputTokens: 8192,
+            max_tokens: 4096,
+            temperature: 0.1,
+            model: config.model
+          };
+
+          const rawFirmware = await executeGenerativeTask(firmwarePrompt, fwConfig, keyContext, reqId);
+          if (rawFirmware && rawFirmware.length > 300) {
+            const cleanFirmware = sanitizeFirmwareCode(rawFirmware);
+            if (cleanFirmware.includes('void loop') || cleanFirmware.includes('setup')) {
+              parsedJson.codigo = parsedJson.codigo || {};
+              parsedJson.codigo.codigo_completo = cleanFirmware;
+              parsedJson.codigo.linguagem = 'C++';
+              parsedJson.codigo.arquivo_principal = 'main.cpp';
+
+              // Identifica bibliotecas incluídas no código
+              const includesRegex = /#include\s+[<"]([^>"]+)[>"]/g;
+              const foundLibs: string[] = [];
+              let incMatch: RegExpExecArray | null;
+              while ((incMatch = includesRegex.exec(cleanFirmware)) !== null) {
+                const lib = incMatch[1].replace(/\.h$/i, '');
+                if (!['Arduino', 'WiFi', 'Wire', 'SPI', 'EEPROM', 'Preferences'].includes(lib) && !foundLibs.includes(lib)) {
+                  foundLibs.push(lib);
+                }
+              }
+              if (foundLibs.length > 0) {
+                parsedJson.codigo.dependencias = foundLibs;
+              }
+              console.log(`[REQ ${reqId}] Firmware C++ especializado de produção gerado com sucesso (${cleanFirmware.length} bytes).`);
+            }
+          }
+        } catch (fwErr: any) {
+          console.warn(`[REQ ${reqId}] Aviso no Estágio 2 de firmware: ${fwErr.message}`);
+        }
+      }
+
+      // Harmoniza pinagem para garantir SSOT em todo o pacote e executa auditoria final
+      parsedJson = harmonizeProjectPins(parsedJson);
+      audit = auditIotProjectConsistency(parsedJson, prompt);
+      parsedJson.auditoria = audit;
+      console.log(`[REQ ${reqId}] Conclusão da auditoria pré-entrega: Score=${audit.score}, Aprovado=${audit.aprovado}`);
+
       res.write(JSON.stringify(parsedJson));
       res.end();
     } catch (error: any) {

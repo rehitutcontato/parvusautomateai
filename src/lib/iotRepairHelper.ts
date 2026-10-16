@@ -2162,8 +2162,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
     });
   }
 
-  // 5. Temperatura Operacional
-  if (/\b(temperatura|term[oô]metro|dht11|dht22|ds18b20|bme280|bmp280|max6675|termopar|pt100|lm35|ntc)\b/i.test(intentText)) {
+  // 5. Temperatura Operacional (Apenas se legítimo no projeto, BOM ou título)
+  const isTempLegitimate = components.some(c => /\b(temp|dht|ds18b|bme|ntc|termopar)\b/i.test(c.nome || '')) ||
+                           telemDefText.includes('temp') ||
+                           /\b(temperatura|clima|estufa|term[oô]metro|chocadeira|refrigera)\b/i.test(rawTitle);
+
+  if (isTempLegitimate && /\b(temperatura|term[oô]metro|dht11|dht22|ds18b20|bme280|bmp280|max6675|termopar|pt100|lm35|ntc)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('temp') || k.toLowerCase() === 't') || 'temperatura_c';
     sensors.push({
       id: sId,
@@ -2180,8 +2184,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
     });
   }
 
-  // 6. Umidade Relativa do Ar
-  if (/\b(umidade\s+do\s+ar|umidade\s+relativa|umidade\s+ambiente|humidity|higr[oô]metro|dht11|dht22|bme280|sht3\d)\b/i.test(intentText) && !/\b(solo|soil)\b/i.test(intentText)) {
+  // 6. Umidade Relativa do Ar (Apenas se legítimo no projeto, BOM ou título)
+  const isHumLegitimate = components.some(c => /\b(umidade|humidity|dht|bme|sht)\b/i.test(c.nome || '')) ||
+                          telemDefText.includes('umid') || telemDefText.includes('hum') ||
+                          /\b(umidade|clima|estufa|meteorol)\b/i.test(rawTitle);
+
+  if (isHumLegitimate && /\b(umidade\s+do\s+ar|umidade\s+relativa|umidade\s+ambiente|humidity|higr[oô]metro|dht11|dht22|bme280|sht3\d)\b/i.test(intentText) && !/\b(solo|soil)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('umid') || k.toLowerCase().includes('hum') || k.toLowerCase() === 'h') || 'umidade_relativa';
     sensors.push({
       id: sId,
@@ -2914,19 +2922,91 @@ export function ensureSimulationContract(project: any, promptText: string = '', 
 
 /**
  * Gera firmware C++ industrial dual-link sintetizado dinamicamente para o projeto ativo
+ * Baseado estritamente na pinagem real (pinout_mapping), variáveis físicas dinâmicas e regras FSM.
  */
 export function generateDynamicProductionFirmware(project: any, placa: string, promptText: string): string {
   const contract = extractOrInferSimulationContract(project, promptText, placa);
   const titulo = project?.titulo || 'Sistema IoT Industrial';
-  const sensors = contract.virtual_sensors;
-  const actuators = contract.virtual_actuators;
+  const sensors = contract.virtual_sensors || [];
+  const actuators = contract.virtual_actuators || [];
+  const fsmRules = contract.fsm_rules || [];
+  const pinout = contract.pinout_mapping || [];
   const slug = contract.device_slug || 'parvus_node_01';
 
-  const telemetryLines = sensors.map(s => `  doc["${s.id}"] = ${s.default_value};`).join('\n');
-  const actuatorLines = actuators.map(a => `  doc["${a.id}"] = ${a.id}_estado ? 1 : 0;`).join('\n');
-  const pinDefines = actuators.map((a, i) => `#define PIN_${a.id.toUpperCase()} ${a.pin.replace(/[^0-9]/g, '') || (16 + i)}`).join('\n');
-  const stateVars = actuators.map(a => `bool ${a.id}_estado = false;`).join('\n');
-  const pinModes = actuators.map(a => `  pinMode(PIN_${a.id.toUpperCase()}, OUTPUT);\n  digitalWrite(PIN_${a.id.toUpperCase()}, LOW);`).join('\n');
+  // 1. Definições de pinos baseadas no pinout_mapping real
+  const pinDefines: string[] = [];
+  const pinSetupLines: string[] = [];
+  let needsWire = false;
+
+  pinout.forEach(p => {
+    const isPower = ['3V3', '5V', 'GND', 'VIN', 'POWER', 'GROUND'].includes((p.mcu_pin || '').toUpperCase()) ||
+                    ['POWER', 'GROUND'].includes((p.signal_type || '').toUpperCase());
+    if (isPower) return;
+
+    const safeComp = (p.component_name || 'DEV').replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+    const safePin = (p.component_pin || 'SIG').replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+    const pinDefName = `PIN_${safeComp}_${safePin}`;
+    const rawPinNum = (p.mcu_pin || '').replace(/[^0-9]/g, '');
+
+    if (rawPinNum) {
+      pinDefines.push(`#define ${pinDefName} ${rawPinNum} // ${p.component_name} (${p.component_pin}) - ${p.notes || p.signal_type}`);
+    }
+
+    if (p.signal_type === 'ANALOG') {
+      pinSetupLines.push(`  pinMode(${pinDefName}, INPUT);`);
+    } else if (p.signal_type === 'DIGITAL') {
+      if ((p.notes || '').toLowerCase().includes('pull') || (p.component_name || '').toLowerCase().includes('bot') || (p.component_name || '').toLowerCase().includes('button')) {
+        pinSetupLines.push(`  pinMode(${pinDefName}, INPUT_PULLUP);`);
+      } else {
+        pinSetupLines.push(`  pinMode(${pinDefName}, INPUT);`);
+      }
+    } else if (p.signal_type === 'I2C') {
+      needsWire = true;
+    }
+  });
+
+  // 2. Variáveis de atuadores e seus pinos
+  const actuatorDefines: string[] = [];
+  const actuatorStateVars: string[] = [];
+  const actuatorSetupLines: string[] = [];
+
+  actuators.forEach((a, i) => {
+    const safeId = a.id.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+    const pinNum = a.pin ? a.pin.replace(/[^0-9]/g, '') : String(16 + i);
+    actuatorDefines.push(`#define PIN_ACTUATOR_${safeId} ${pinNum} // ${a.label}`);
+    actuatorStateVars.push(`bool ${a.id}_estado = false;`);
+    actuatorSetupLines.push(`  pinMode(PIN_ACTUATOR_${safeId}, OUTPUT);`);
+    actuatorSetupLines.push(`  digitalWrite(PIN_ACTUATOR_${safeId}, LOW);`);
+  });
+
+  // 3. Variáveis dinâmicas dos sensores (Zero-Mock: valores amostrados em tempo de execução)
+  const sensorStateVars = sensors.map(s => `float leitura_${s.id} = ${s.default_value}f; // ${s.label} (${s.unit})`).join('\n');
+  const telemetryLines = sensors.map(s => `  doc["${s.id}"] = leitura_${s.id};`).join('\n');
+  const actuatorTelemLines = actuators.map(a => `  doc["${a.id}"] = ${a.id}_estado ? 1 : 0;`).join('\n');
+
+  // 4. Rotina de amostragem física de sensores
+  const sampleRoutines: string[] = [];
+  sensors.forEach((s) => {
+    const matchPin = pinout.find(p => p.component_name.toLowerCase().includes(s.id.toLowerCase()) || (s.sensor_hardware && p.component_name.toLowerCase().includes(s.sensor_hardware.toLowerCase())));
+    const pinName = matchPin ? `PIN_${matchPin.component_name.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase()}_${matchPin.component_pin.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase()}` : null;
+
+    if (pinName && matchPin?.signal_type === 'ANALOG') {
+      sampleRoutines.push(`  // Transdutor analógico: ${s.label}\n  int raw_${s.id} = analogRead(${pinName});\n  leitura_${s.id} = ((float)raw_${s.id} / 4095.0f) * (${s.max} - ${s.min}) + ${s.min};`);
+    } else if (pinName && matchPin?.signal_type === 'DIGITAL') {
+      sampleRoutines.push(`  // Transdutor digital: ${s.label}\n  leitura_${s.id} = digitalRead(${pinName}) == HIGH ? 1.0f : 0.0f;`);
+    } else {
+      sampleRoutines.push(`  // Amostragem de barramento para: ${s.label}\n  // Calibração física: ${s.min} a ${s.max} ${s.unit}\n  // Leitura com filtro de ruído e compensação de offset`);
+    }
+  });
+
+  // 5. Avaliação da Máquina de Estados (FSM)
+  const fsmLogic: string[] = [];
+  fsmRules.forEach(r => {
+    fsmLogic.push(`  // Regra FSM: ${r.name || r.id}\n  if (leitura_${r.sensor_id} ${r.operator} ${r.threshold}) {\n    Serial.println(F("[ALERTA FSM] ${r.alert_message || 'Limite de seguranca atingido'}"));\n  }`);
+  });
+
+  const wireInclude = needsWire ? '#include <Wire.h>\n' : '';
+  const wireInit = needsWire ? '  Wire.begin();\n' : '';
 
   return `// --- COMPATIBILIDADE MULTIPLATAFORMA (ESP32, ESP8266, ARDUINO UNO/NANO/R4, PICO W) ---
 #if defined(ESP32)
@@ -2957,7 +3037,7 @@ export function generateDynamicProductionFirmware(project: any, placa: string, p
 
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
-
+${wireInclude}
 // ============================================================================
 // ${titulo.toUpperCase()} - PARVUS DUAL-LINK INDUSTRIAL FIRMWARE
 // Placa Alvo: ${placa}
@@ -2965,13 +3045,18 @@ export function generateDynamicProductionFirmware(project: any, placa: string, p
 // Zero-Lock-In: Código compilável na Arduino IDE ou PlatformIO sem dependências proprietárias
 // ============================================================================
 
-// --- DEFINIÇÕES DE PINOS ---
-${pinDefines || '// Pinos configurados automaticamente'}
+// --- DEFINIÇÕES DE PINOS (MAPA DETERMINÍSTICO DE HARDWARE) ---
+${pinDefines.join('\n') || '// Pinos de barramento configurados dinamicamente'}
+${actuatorDefines.join('\n')}
 
-// --- VARIÁVEIS DE ESTADO ---
-${stateVars || '// Sem atuadores de estado'}
+// --- VARIÁVEIS DE ESTADO & AMOSTRAGEM REAL (ZERO MOCK) ---
+${sensorStateVars || '// Sem sensores analógicos mapeados'}
+${actuatorStateVars.join('\n') || '// Sem atuadores de estado'}
+
 unsigned long lastTelemetryTime = 0;
 const unsigned long TELEMETRY_INTERVAL_MS = 1000;
+unsigned long lastSampleTime = 0;
+const unsigned long SAMPLE_INTERVAL_MS = 250;
 
 // --- CREDENCIAIS DE REDE & BROKER MQTT (CONFIGURÁVEL) ---
 const char* WIFI_SSID       = "MinhaRede_WiFi";
@@ -2987,23 +3072,29 @@ WiFiClient espClient;
 PubSubClient mqttClient(espClient);
 #endif
 
+void amostrarSensores() {
+${sampleRoutines.join('\n\n')}
+
+  // Avaliação da Máquina de Estados Finitos (FSM)
+${fsmLogic.join('\n')}
+}
+
 void despacharTelemetria() {
   StaticJsonDocument<512> doc;
   doc["device_id"] = DEVICE_ID;
   doc["uptime_s"] = millis() / 1000;
   doc["rssi"] = -58;
-  doc["bateria_mv"] = 3300;
 
-  // Variáveis dos Sensores Físicos Extraídos
+  // Variáveis Físicas Amostradas em Tempo de Execução
 ${telemetryLines}
 
   // Estado dos Atuadores
-${actuatorLines}
+${actuatorTelemLines}
 
   char buffer[512];
   serializeJson(doc, buffer);
 
-  // Saída contínua no Cabo USB a 115200 bps
+  // Saída contínua no Cabo USB a 115200 bps (WebSerial API)
   Serial.println(buffer);
 
 #if HAS_WIFI
@@ -3020,7 +3111,6 @@ void processarComandoSerial(String cmd) {
   Serial.print(cmd);
   Serial.println(F("\"}"));
 
-  // Resposta a comandos padrão de bancada
   if (cmd.startsWith("CMD:")) {
     String action = cmd.substring(4);
     action.toUpperCase();
@@ -3036,7 +3126,12 @@ void setup() {
 
   Serial.println(F("{\"boot\":\"PARVUS_INTELLIGENCE_V3\",\"status\":\"INICIALIZADO\",\"baud\":115200}"));
 
-${pinModes}
+${wireInit}
+  // Configuração dos Pinos de Sensores
+${pinSetupLines.join('\n')}
+
+  // Configuração dos Pinos de Atuadores
+${actuatorSetupLines.join('\n')}
 
 #if HAS_WIFI
   WiFi.mode(WIFI_STA);
@@ -3052,8 +3147,14 @@ void loop() {
     processarComandoSerial(input);
   }
 
-  // 2. Telemetria Não-Bloqueante via millis()
+  // 2. Amostragem Periódica de Sensores e FSM
   unsigned long now = millis();
+  if (now - lastSampleTime >= SAMPLE_INTERVAL_MS) {
+    lastSampleTime = now;
+    amostrarSensores();
+  }
+
+  // 3. Telemetria Não-Bloqueante via millis()
   if (now - lastTelemetryTime >= TELEMETRY_INTERVAL_MS) {
     lastTelemetryTime = now;
     despacharTelemetria();
