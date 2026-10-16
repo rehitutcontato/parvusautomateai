@@ -26,7 +26,8 @@ import {
   Maximize, Minimize, TrendingUp, Users, DollarSign, History,
   Database, Sliders, Bookmark, GitFork, Shield, Sparkles, Send, Box,
   Copy, Check, FileCode, Layers, Cloud, Menu, ChevronDown, ChevronUp,
-  MoreHorizontal, Wrench, Laptop, Rocket, Video, Search, Palette, Sun, Moon
+  MoreHorizontal, Wrench, Laptop, Rocket, Video, Search, Palette, Sun, Moon,
+  Lock, Crown, Eye
 } from 'lucide-react';
 import { GenerationArcadeScreen } from './components/common/GenerationArcadeScreen';
 import { CommandPalette, CommandItem } from './components/common/CommandPalette';

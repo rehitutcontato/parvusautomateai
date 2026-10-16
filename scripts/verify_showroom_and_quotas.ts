@@ -37,7 +37,11 @@ async function runShowroomAndQuotaTests() {
     titulo: 'Controlador de Estufa IoT Showroom',
     tipo: 'HARDWARE',
     is_showroom: true,
-    created_at: new Date().toISOString()
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    preview_metadata: {},
+    full_source_payload: {},
+    is_unlocked: true
   };
 
   inMemoryProjects.set('test_showroom_proj_01', testShowroomProject);
