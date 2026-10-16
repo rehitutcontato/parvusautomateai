@@ -3,13 +3,19 @@
  * Normalizes model catalogs, routes deprecated/EOL slugs, handles fast-abort
  * on account permission errors and structures schemas for Google GenAI & NVIDIA NIM.
  * 
- * FOCUS: NVIDIA NIM is the primary enterprise provider by default,
- * with Google Gemini functioning as defensive contingency fallback.
+ * FOCUS: Google Gemini is the primary engine by default (gemini-3.8-flash:
+ * 1.048.576 tokens de entrada / 65.536 de saída),
+ * with NVIDIA NIM functioning as optional contingency fallback.
  */
 
-export const DEFAULT_PRIMARY_PROVIDER: 'nvidia' | 'gemini' = 'nvidia';
+export const DEFAULT_PRIMARY_PROVIDER: 'nvidia' | 'gemini' = 'gemini';
 export const DEFAULT_NVIDIA_MODEL = 'meta/llama-3.3-70b-instruct';
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+
+/** Limite máximo de tokens de saída do Gemini 3.8 Flash (documentação Google AI Studio). */
+export const GEMINI_MAX_OUTPUT_TOKENS = 65536;
+/** Limite conservador para NVIDIA NIM (apenas caminho de fallback). */
+export const NVIDIA_MAX_OUTPUT_TOKENS = 4096;
 
 export const NVIDIA_RETIRED_MODELS_MAP: Record<string, string> = {
   'meta/llama-3.1-70b-instruct': 'meta/llama-3.3-70b-instruct',
@@ -33,48 +39,47 @@ export const ACTIVE_NVIDIA_MODELS: string[] = [
 export const ACTIVE_GEMINI_MODELS: string[] = [
   'gemini-3.8-flash',
   'gemini-3.6-flash',
+  'gemini-3.1-pro-preview',
+  'gemini-3.5-flash-lite',
   'gemini-2.5-flash',
 ];
 
+/** Modelos removidos/legados que devem ser redirecionados para o padrão. */
+const LEGACY_GEMINI_MODELS = new Set([
+  'gemini-pro',
+  'gemini-1.0',
+  'gemini-1.5-pro',
+  'gemini-1.5-flash',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+]);
+
 /**
- * Checks if a Gemini model string is deprecated or obsolete (e.g. 2.0 or 1.x series)
+ * Checks if a Gemini model string is deprecated or obsolete
  */
 export function isDeprecatedGeminiModel(model?: string): boolean {
   if (!model) return false;
   const clean = model.replace(/^models\//, '').trim();
-  return (
-    clean.startsWith('gemini-2.0') ||
-    clean.startsWith('gemini-1.') ||
-    clean === 'gemini-pro' ||
-    clean === 'gemini-1.0'
-  );
+  return LEGACY_GEMINI_MODELS.has(clean);
 }
 
 /**
- * Normalizes the fallback chain for Google Gemini.
- * Maps deprecated models (gemini-2.0-flash, gemini-1.5, etc.) to gemini-3.8-flash.
- * Also handles cases where an NVIDIA model slug was requested but Gemini fallback is triggered.
- * Avoids starting with gemini-2.5-flash to prevent 50s timeouts during dense generation.
+ * Normalizes the fallback chain for Google Gemini using active production models.
+ * O modelo solicitado (se válido) vem primeiro; 2.5 Flash fica por último.
  */
 export function normalizeGeminiModelChain(requestedModel?: string): string[] {
   let cleanRequested = requestedModel ? requestedModel.replace(/^models\//, '').trim() : undefined;
 
-  // Se o modelo requisitado for obsoleto, o legado 2.5, ou não for slug do Gemini, promove para 3.8 Flash
   if (
     !cleanRequested ||
     isDeprecatedGeminiModel(cleanRequested) ||
-    cleanRequested === 'gemini-2.5-flash' ||
-    !cleanRequested.startsWith('gemini-')
+    !cleanRequested.startsWith('gemini-') ||
+    cleanRequested === 'gemini-2.5-flash' // legado: mantido apenas como último recurso da cadeia
   ) {
-    cleanRequested = 'gemini-3.8-flash';
+    cleanRequested = DEFAULT_GEMINI_MODEL;
   }
 
-  const rawList = [
-    cleanRequested,
-    'gemini-3.8-flash',
-    'gemini-3.6-flash',
-    'gemini-2.5-flash'
-  ];
+  const rawList = [cleanRequested, ...ACTIVE_GEMINI_MODELS];
 
   const filtered = rawList.filter((m): m is string => Boolean(m) && !isDeprecatedGeminiModel(m) && m.startsWith('gemini-'));
   return Array.from(new Set(filtered));
@@ -123,9 +128,9 @@ export function shouldFastAbortNvidia(errMsg: string): boolean {
 }
 
 /**
- * Resolves priority between NVIDIA NIM and Google Gemini.
- * NVIDIA NIM is the PRIMARY provider by default across all generations and IoT synthesis,
- * with Google Gemini functioning as secondary fallback contingency.
+ * Resolves priority between Google Gemini and NVIDIA NIM.
+ * Google Gemini is the PRIMARY provider by default across all generations and IoT synthesis,
+ * with NVIDIA NIM functioning as secondary fallback contingency.
  */
 export function resolveAiProviderPriority(params: {
   isUserNvidiaKey: boolean;
@@ -142,23 +147,23 @@ export function resolveAiProviderPriority(params: {
     return 'nvidia';
   }
 
-  // 2. Chave explícita NVIDIA do usuário sempre prioriza NVIDIA
-  if (params.isUserNvidiaKey) {
+  // 2. Chave explícita NVIDIA do usuário (e nenhuma Gemini do usuário) prioriza NVIDIA
+  if (params.isUserNvidiaKey && !params.isUserGeminiKey) {
     return 'nvidia';
   }
 
-  // 3. Usuário forneceu explicitamente chave Gemini e nenhuma chave NVIDIA existe (nem de usuário nem no servidor)
-  if (params.isUserGeminiKey && !params.nvidiaKey && !params.isUserNvidiaKey) {
+  // 3. Existe chave Gemini (servidor ou usuário): Gemini é o motor principal
+  if (params.geminiKey || params.isUserGeminiKey) {
     return 'gemini';
   }
 
-  // 4. Se a chave NVIDIA estiver ausente mas a chave Gemini existir, cai no Gemini
-  if (!params.nvidiaKey && !params.isUserNvidiaKey && (params.geminiKey || params.isUserGeminiKey)) {
-    return 'gemini';
+  // 4. Sem chave Gemini mas com NVIDIA: usa NVIDIA
+  if (params.nvidiaKey || params.isUserNvidiaKey) {
+    return 'nvidia';
   }
 
-  // 5. PADRÃO DO SISTEMA: NVIDIA NIM é o provedor PRIMÁRIO
-  return 'nvidia';
+  // 5. PADRÃO DO SISTEMA
+  return DEFAULT_PRIMARY_PROVIDER;
 }
 
 /**
@@ -219,13 +224,14 @@ export function resolveServerApiKeys(
   let isUserGeminiKey = Boolean(headerGemini);
 
   if (authBearerKey) {
-    if (authBearerKey.startsWith('nvapi-') || authBearerKey.startsWith('nv-') || !authBearerKey.startsWith('AIzaSy')) {
+    if (authBearerKey.startsWith('nvapi-') || authBearerKey.startsWith('nv-')) {
       resolvedNvidiaKey = authBearerKey;
       isUserNvidiaKey = true;
-    } else {
+    } else if (authBearerKey.startsWith('AIzaSy')) {
       resolvedGeminiKey = authBearerKey;
       isUserGeminiKey = true;
     }
+    // Qualquer outro Bearer (ex.: JWT do Supabase "eyJ...") é token de sessão, não chave de IA.
   }
 
   return {

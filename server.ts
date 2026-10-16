@@ -33,10 +33,15 @@ import {
   normalizeSchemaForGemini,
   normalizeSchemaForOpenAi,
   DEFAULT_NVIDIA_MODEL,
-  DEFAULT_GEMINI_MODEL
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_MAX_OUTPUT_TOKENS,
+  NVIDIA_MAX_OUTPUT_TOKENS
 } from "./src/lib/aiBrokerHelper";
 import { monetizationRouter } from "./src/lib/monetizationRoutes";
 import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationService";
+
+// Timeout por chamada ao Gemini (saídas longas de até 65k tokens levam mais tempo)
+const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '110000', 10);
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
@@ -240,7 +245,8 @@ async function executeGenerativeTask(
         
         const genConfig: any = {
           temperature: config?.temperature !== undefined ? config.temperature : 0.2,
-          maxOutputTokens: config?.maxOutputTokens || config?.max_tokens || 8192,
+          // Sem teto artificial: usa o limite de saída do modelo (65.536 no Gemini 3.8 Flash)
+          maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
           systemInstruction: "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.",
         };
         
@@ -258,7 +264,7 @@ async function executeGenerativeTask(
             contents: prompt,
             config: genConfig
           });
-          response = await withTimeout(callPromise, 70000, `Gemini (${geminiModel})`);
+          response = await withTimeout(callPromise, GEMINI_TIMEOUT_MS, `Gemini (${geminiModel})`);
         } catch (callErr: any) {
           const callErrMsg = callErr.message || String(callErr);
           // Se falhou com erro de validação ou restrição de schema, retenta sem strict responseSchema mantendo application/json
@@ -271,7 +277,7 @@ async function executeGenerativeTask(
               contents: prompt,
               config: fallbackConfig
             });
-            response = await withTimeout(retryPromise, 70000, `Gemini (${geminiModel}-fallback)`);
+            response = await withTimeout(retryPromise, GEMINI_TIMEOUT_MS, `Gemini (${geminiModel}-fallback)`);
           } else {
             throw callErr;
           }
@@ -322,9 +328,9 @@ async function executeGenerativeTask(
         ];
       }
 
-      // Clamping defensivo de tokens: endpoints NVIDIA NIM suportam até 4096 tokens de saída com garantia
-      const requestedTokens = config?.max_tokens || config?.maxOutputTokens || 4096;
-      const safeMaxTokens = Math.min(requestedTokens, 4096);
+      // Clamping defensivo apenas no fallback NVIDIA NIM (garantia de 4096 tokens de saída)
+      const requestedTokens = config?.max_tokens || config?.maxOutputTokens || NVIDIA_MAX_OUTPUT_TOKENS;
+      const safeMaxTokens = Math.min(requestedTokens, NVIDIA_MAX_OUTPUT_TOKENS);
 
       const attempts = isJson ? [true, false] : [false];
 
@@ -396,8 +402,8 @@ async function executeGenerativeTask(
   };
 
   // ORDEM DE EXECUÇÃO:
-  // NVIDIA NIM é o provedor PRIMÁRIO por padrão em todas as requisições.
-  // Google Gemini atua como contingência secundária caso NVIDIA oscile ou não tenha créditos.
+  // Google Gemini é o provedor PRIMÁRIO por padrão em todas as requisições.
+  // NVIDIA NIM atua como contingência secundária (opcional, se houver NVIDIA_API_KEY).
   const preferNvidia = resolveAiProviderPriority({
     isUserNvidiaKey: Boolean(isUserNvidiaKey),
     isUserGeminiKey: Boolean(isUserGeminiKey),
@@ -628,12 +634,10 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
 
     console.log(`[REQ ${reqId}] POST ${req.path} - Placa: ${ String(placa || 'ESP32').slice(0, 40) } (IP: ${clientIp})`);
     
-    // Limites seguros para NVIDIA NIM (primário) e fallback dinâmico Google Gemini
+    // Gemini é o motor principal (limite de saída do modelo); NVIDIA NIM é fallback e clampa internamente
     const config = {
       responseMimeType: 'application/json',
-      maxOutputTokens: 8192,
-      max_tokens: 4096,
-      model: req.body?.model || DEFAULT_NVIDIA_MODEL
+      model: req.body?.model || DEFAULT_GEMINI_MODEL
     };
 
     res.setHeader('Content-Type', 'application/json');
@@ -718,8 +722,6 @@ ${telemList}
 Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos fora do código).`;
 
           const fwConfig = {
-            maxOutputTokens: 8192,
-            max_tokens: 4096,
             temperature: 0.1,
             model: config.model
           };
@@ -972,7 +974,7 @@ Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não incl
     try {
       const aiText = await executeGenerativeTask(
         prompt,
-        { temperature: 0.4, model: req.body?.model || DEFAULT_NVIDIA_MODEL },
+        { temperature: 0.4, model: req.body?.model || DEFAULT_GEMINI_MODEL },
         keyContext,
         reqId
       );
@@ -1047,7 +1049,7 @@ app.post("/api/ai/generate", async (req, res) => {
     try {
       const effectiveConfig = {
         ...config,
-        model: model || config?.model || DEFAULT_NVIDIA_MODEL
+        model: model || config?.model || DEFAULT_GEMINI_MODEL
       };
       const aiText = await executeGenerativeTask(contents, effectiveConfig, keyContext, reqId);
       clearInterval(heartbeat);

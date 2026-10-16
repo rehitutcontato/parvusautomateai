@@ -12,7 +12,9 @@ import {
   ACTIVE_NVIDIA_MODELS,
   ACTIVE_GEMINI_MODELS,
   DEFAULT_PRIMARY_PROVIDER,
-  DEFAULT_NVIDIA_MODEL
+  DEFAULT_NVIDIA_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_MAX_OUTPUT_TOKENS
 } from '../src/lib/aiBrokerHelper';
 
 console.log('=== TEST SUITE: AI BROKER & MULTI-PROVIDER CONTINGENCY ===\n');
@@ -108,7 +110,7 @@ console.log('[PASS] Fast abort triggers correctly on permission/auth errors.');
 // --- 4. TEST PROVIDER PRIORITY RESOLUTION ---
 console.log('\n--- 4. Testing Provider Priority Resolution ---');
 
-// Standard case: Both Gemini key and NVIDIA key present -> NVIDIA NIM is PRIMARY by default
+// Standard case: Both Gemini key and NVIDIA key present -> Gemini is PRIMARY by default
 assert.strictEqual(
   resolveAiProviderPriority({
     isUserNvidiaKey: false,
@@ -116,8 +118,8 @@ assert.strictEqual(
     geminiKey: 'AIzaSy123',
     nvidiaKey: 'nvapi-456'
   }),
-  'nvidia',
-  'NVIDIA NIM must be prioritized by default when both keys are present'
+  'gemini',
+  'Gemini must be prioritized by default when both keys are present'
 );
 
 // User provided explicit NVIDIA key -> NVIDIA preferred
@@ -182,7 +184,7 @@ assert.strictEqual(
   'AI_PROVIDER=gemini must prioritize Gemini'
 );
 
-console.log('[PASS] Provider priority resolved correctly with NVIDIA NIM as primary.');
+console.log('[PASS] Provider priority resolved correctly with Gemini as primary.');
 
 // --- 5. TEST SCHEMA NORMALIZATION ---
 console.log('\n--- 5. Testing Schema Normalization ---');
@@ -211,8 +213,20 @@ console.log('[PASS] Schema normalization works bi-directionally.');
 // --- 6. TEST RESOLVE SERVER API KEYS & DEFAULTS ---
 console.log('\n--- 6. Testing resolveServerApiKeys & System Defaults ---');
 
-assert.strictEqual(DEFAULT_PRIMARY_PROVIDER, 'nvidia', 'Default primary provider must be nvidia');
+assert.strictEqual(DEFAULT_PRIMARY_PROVIDER, 'gemini', 'Default primary provider must be gemini');
+assert.strictEqual(DEFAULT_GEMINI_MODEL, 'gemini-3.8-flash', 'Default Gemini model must be gemini-3.8-flash');
 assert.strictEqual(DEFAULT_NVIDIA_MODEL, 'meta/llama-3.3-70b-instruct', 'Default NVIDIA model must be meta/llama-3.3-70b-instruct');
+assert.strictEqual(GEMINI_MAX_OUTPUT_TOKENS, 65536, 'Gemini output limit must be 65536 (no 4096 clamp)');
+
+// Supabase JWT em Authorization NÃO pode virar chave NVIDIA do usuário
+const jwtHeaders = resolveServerApiKeys({ authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig' }, {}, { GEMINI_API_KEY: 'AIzaSy-env' });
+assert.strictEqual(jwtHeaders.isUserNvidiaKey, false, 'JWT must not be treated as user NVIDIA key');
+assert.strictEqual(jwtHeaders.isUserGeminiKey, false, 'JWT must not be treated as user Gemini key');
+assert.strictEqual(
+  resolveAiProviderPriority({ ...jwtHeaders, envProvider: undefined }),
+  'gemini',
+  'Requests authenticated with a JWT must still use Gemini as primary'
+);
 
 // Test extraction from headers (x-nvidia-key)
 const headersWithNvidia = resolveServerApiKeys({ 'x-nvidia-key': 'nvapi-test-123' }, {}, {});
