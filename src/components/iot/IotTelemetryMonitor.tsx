@@ -214,7 +214,7 @@ export function IotTelemetryMonitor({
   const chartLabel = selectedSensorMeta?.label || (selectedSensorId === 'rssi' ? 'Sinal Wi-Fi (RSSI)' : 'Tensão de Alimentação');
 
   return (
-    <div className="flex-1 flex flex-col bg-[#07080c] text-gray-200 overflow-y-auto font-sans">
+    <div className="flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-y-auto font-sans transition-colors duration-300">
       
       {/* Toast de Sincronização */}
       {syncToast && (
@@ -223,21 +223,21 @@ export function IotTelemetryMonitor({
             <CheckCircle2 size={16} />
             <span className="font-bold">{syncToast}</span>
           </div>
-          <button onClick={() => setSyncToast(null)} className="text-gray-400 hover:text-white font-bold cursor-pointer">✕</button>
+          <button onClick={() => setSyncToast(null)} className="text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] font-bold cursor-pointer">✕</button>
         </div>
       )}
 
       {/* Top Banner & Telemetry Header */}
-      <div className="bg-[#0b0c10] border-b border-white/10 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0">
+      <div className="bg-[var(--pv-bg-surface)] border-b border-[var(--pv-border-subtle)] px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-emerald-500 p-0.5 flex items-center justify-center shadow-[0_0_20px_rgba(0,212,255,0.25)]">
-            <div className="w-full h-full bg-[#07080c] rounded-[10px] flex items-center justify-center text-cyan-400">
+            <div className="w-full h-full bg-[var(--pv-bg-app)] rounded-[10px] flex items-center justify-center text-cyan-400">
               <Activity size={20} className="animate-pulse" />
             </div>
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-extrabold text-white text-base sm:text-lg tracking-tight font-display">
+              <h1 className="font-extrabold text-[var(--pv-text-main)] text-base sm:text-lg tracking-tight font-display">
                 IoT Monitor <span className="text-cyan-400">// Telemetria Industrial Unificada</span>
               </h1>
               {isSimulatedSource ? (

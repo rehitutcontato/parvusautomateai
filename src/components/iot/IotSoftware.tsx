@@ -249,47 +249,47 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-[#07080c] text-gray-200 overflow-hidden font-sans">
+    <div className="flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden font-sans transition-colors duration-300">
       {/* Top Banner & Header */}
-      <div className="bg-[#0b0c10] border-b border-white/10 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0">
+      <div className="bg-[var(--pv-bg-surface)] border-b border-[var(--pv-border-subtle)] px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#00d4ff] to-[#00ff88] p-0.5 flex items-center justify-center shadow-[0_0_20px_rgba(0,212,255,0.25)]">
-            <div className="w-full h-full bg-[#07080c] rounded-[10px] flex items-center justify-center text-[#00d4ff]">
+            <div className="w-full h-full bg-[var(--pv-bg-app)] rounded-[10px] flex items-center justify-center text-[#00d4ff]">
               <Cloud size={20} />
             </div>
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-extrabold text-white text-base sm:text-lg tracking-tight font-display">
+              <h1 className="font-extrabold text-[var(--pv-text-main)] text-base sm:text-lg tracking-tight font-display">
                 Gêmeo Digital & <span className="text-[#00d4ff]">Simulador Comportamental</span>
               </h1>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30">
                 ZERO LOCK-IN
               </span>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-[var(--pv-text-muted)]">
               Espelho virtual do hardware para validar lógica, histerese e atuadores antes da montagem física na bancada.
             </p>
           </div>
         </div>
 
         {/* Quick Stats Pill */}
-        <div className="flex items-center gap-3 bg-white/[0.03] border border-white/10 px-3 py-1.5 rounded-xl font-mono text-xs">
+        <div className="flex items-center gap-3 bg-white/[0.03] dark:bg-white/[0.03] bg-black/[0.03] border border-[var(--pv-border-subtle)] px-3 py-1.5 rounded-xl font-mono text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></div>
-            <span className="text-gray-400 text-[11px]">Broker Mosquitto:</span>
-            <span className="text-white font-bold">127.0.0.1:1883</span>
+            <span className="text-[var(--pv-text-muted)] text-[11px]">Broker Mosquitto:</span>
+            <span className="text-[var(--pv-text-main)] font-bold">127.0.0.1:1883</span>
           </div>
-          <div className="w-px h-4 bg-white/10"></div>
+          <div className="w-px h-4 bg-[var(--pv-border-subtle)]"></div>
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-400 text-[11px]">Infraestrutura:</span>
+            <span className="text-[var(--pv-text-muted)] text-[11px]">Infraestrutura:</span>
             <span className="text-[#00d4ff] font-bold">100% PRÓPRIA</span>
           </div>
         </div>
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex items-center border-b border-white/10 bg-[#090a0f] px-4 sm:px-6 shrink-0 overflow-x-auto no-scrollbar">
+      <div className="flex items-center border-b border-[var(--pv-border-subtle)] bg-[var(--pv-bg-app)] px-4 sm:px-6 shrink-0 overflow-x-auto no-scrollbar">
         {[
           { id: 'digital-twin', label: 'Gêmeo Digital & Simulador Físico', icon: Cpu },
           { id: 'rules', label: 'Motor de Regras de Automação & FSM', icon: Sliders },

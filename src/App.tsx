@@ -54,6 +54,8 @@ import { CinematicMotionModal } from './components/modals/CinematicMotionModal';
 import { TermsOfUseModal } from './components/modals/TermsOfUseModal';
 import { BackgroundGenerationWidget } from './components/common/BackgroundGenerationWidget';
 import { LandingPage } from './components/LandingPage';
+import { ShowroomBentoGrid } from './components/ShowroomBentoGrid';
+import { CURATED_SHOWROOM_PROJECTS } from './lib/showroomData';
 import { generateDockerFiles } from './lib/dockerGenerator';
 import { exportCompleteProjectZip, downloadBlob } from './lib/projectExporter';
 import {
@@ -244,12 +246,16 @@ export default function App() {
   
   const [phase, setPhase] = useState<Phase>('input');
   const [entryFlow, setEntryFlow] = useState<'selection' | 'ai' | 'templates' | 'briefing'>('selection');
-  const [currentView, setCurrentView] = useState<'app' | 'marketplace' | 'purchases' | 'admin' | 'iot' | 'iot-generator' | 'iot-software' | 'iot-monitor' | 'settings'>(() => {
+  const [isShowroomProject, setIsShowroomProject] = useState(false);
+  const [currentView, setCurrentView] = useState<'app' | 'marketplace' | 'purchases' | 'admin' | 'iot' | 'iot-generator' | 'iot-software' | 'iot-monitor' | 'settings' | 'showroom'>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname;
       const search = window.location.search;
       if (path === '/admin' || search.includes('admin')) {
         return 'admin';
+      }
+      if (path === '/showroom' || search.includes('showroom')) {
+        return 'showroom';
       }
     }
     return 'app';
@@ -383,6 +389,12 @@ export default function App() {
     return false;
   }, [isAdmin, generationLimit.plan, isCurrentProjectUnlocked, currentProjectId, unlockedProjectIds]);
 
+  const isFreePlan = useMemo(() => {
+    if (isAdmin) return false;
+    const plan = (generationLimit.plan || '').toLowerCase();
+    return !plan || plan === 'free';
+  }, [isAdmin, generationLimit.plan]);
+
   // Listener para rotas SPA (/admin)
   useEffect(() => {
     const handleLocationChange = () => {
@@ -465,6 +477,12 @@ export default function App() {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('express');
 
   const handleCanvasCompileAndSync = (compiled: FlowCompilationResult) => {
+    if (isShowroomProject) {
+      showToast('🔒 Projetos do Showroom estão protegidos em modo somente leitura. Para personalizar topologias, assine um plano ou gere seu projeto!', 'info');
+      setShowUpgradeModal(true);
+      return;
+    }
+
     setGeneratedNode(prev => {
       if (!prev) return prev;
 
@@ -667,9 +685,9 @@ export default function App() {
     }
   }, [codeActiveFile, generatedHtml, generatedNode, classification, problemDescription]);
 
-  // Paywall: Trunca código em 15 linhas se o projeto estiver bloqueado no plano free
+  // Paywall: Trunca código em 15 linhas se o projeto estiver bloqueado no plano free. No Showroom, permite leitura integral
   const displayedCodeContent = useMemo(() => {
-    if (isProjectUnlocked) {
+    if (isProjectUnlocked || isShowroomProject) {
       return currentCodeFileContent;
     }
     const lines = currentCodeFileContent.split('\n');
@@ -678,7 +696,7 @@ export default function App() {
     }
     const truncated = lines.slice(0, 15).join('\n');
     return `${truncated}\n\n// --------------------------------------------------------------------\n// 🔒 [CÓDIGO TRUNCADO - PARVUS INTELLIGENCE PAYWALL]\n// Visualização limitada a 15 linhas no plano gratuito.\n// Total de linhas deste arquivo: ${lines.length} linhas.\n// Adquira o Passe de Desbloqueio Avulso (R$ 97,00) via PIX ou assine o Pro Maker para acesso total.\n// --------------------------------------------------------------------`;
-  }, [isProjectUnlocked, currentCodeFileContent]);
+  }, [isProjectUnlocked, isShowroomProject, currentCodeFileContent]);
   
   // Generation state
   const [logs, setLogs] = useState<{message: string, status: 'pending' | 'done' | 'active' | 'error'}[]>([]);
@@ -953,6 +971,12 @@ export default function App() {
       } else {
         setShowUpgradeModal(true);
       }
+      return;
+    }
+
+    if (isFreePlan && generationLimit.usedThisMonth >= 1) {
+      showToast("Sua cota gratuita única de software já foi utilizada. Adquira uma cota avulsa ou assine um plano para continuar gerando!", "error");
+      setShowUpgradeModal(true);
       return;
     }
 
@@ -1537,15 +1561,19 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     }
   };
 
-  const loadHistoryProject = (item: HistoryItem) => {
+  const loadHistoryProject = (item: any, isShowroom: boolean = false) => {
+    const isShowroomFlag = isShowroom || !!item.is_showroom || !!(item as any).isShowroom;
+    setIsShowroomProject(isShowroomFlag);
     const unpacked = unpackProjectFromStorage(item);
     setEntryFlow('ai');
     setGeneratedHtml(unpacked.htmlGerado);
     setGeneratedNode(unpacked.nodeGerado);
     setCurrentProjectId(String(unpacked.id));
-    if (unpacked.is_unlocked) {
+    if (unpacked.is_unlocked && !isShowroomFlag) {
       setUnlockedProjectIds(prev => new Set(prev).add(String(unpacked.id)));
       setIsCurrentProjectUnlocked(true);
+    } else {
+      setIsCurrentProjectUnlocked(false);
     }
     syncProjectToBackend(unpacked);
 
@@ -1579,11 +1607,21 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       resumo: unpacked.titulo
     });
     setPhase('done');
+    setCurrentView('app');
     setActiveTab(unpacked.tipo === 'HARDWARE' ? 'hardware' : 'preview');
-    showToast(`Projeto "${unpacked.titulo}" restaurado com sucesso!`, 'success');
+    if (isShowroomFlag) {
+      showToast(`Inspecionando "${unpacked.titulo}" (Showroom Oficial • Somente Leitura)`, 'info');
+    } else {
+      showToast(`Projeto "${unpacked.titulo}" restaurado com sucesso!`, 'success');
+    }
   };
 
   const downloadPurchasedProject = async (projectId: string, nome: string) => {
+    if (isShowroomProject) {
+      showToast('🔒 Projetos do Showroom estão em modo de degustação e inspeção. Ative uma cota ou assine um plano para exportar o pacote!', 'info');
+      setShowUpgradeModal(true);
+      return;
+    }
     if (!supabase) return;
     try {
       const { data: proj, error } = await supabase.from('projects').select('*').eq('id', projectId).single();
@@ -1632,6 +1670,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   };
 
   const downloadHtml = () => {
+    if (isShowroomProject) {
+      showToast('🔒 Projetos do Showroom estão em modo de degustação e inspeção. Ative uma cota ou assine um plano para exportar!', 'info');
+      setShowUpgradeModal(true);
+      return;
+    }
     const blob = new Blob([generatedHtml], {type: 'text/html'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1641,6 +1684,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const downloadNode = async () => {
     if (!generatedNode) return;
+    if (isShowroomProject) {
+      showToast('🔒 Projetos do Showroom estão em modo de degustação e inspeção. Ative uma cota ou assine um plano para exportar!', 'info');
+      setShowUpgradeModal(true);
+      return;
+    }
     if (!isProjectUnlocked) {
       showToast('O download do backend requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
       setPixCheckoutConfig({
@@ -2685,11 +2733,6 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     );
   }
 
-  // Remove forced Auth wall:
-  // if (!session && supabase) {
-  //   return <Auth onSession={setSession} />;
-  // }
-
   if (showLanding) {
     return (
       <LandingPage onEnter={() => {
@@ -2699,335 +2742,463 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     );
   }
 
+  // BARREIRA DE AUTENTICAÇÃO OBRIGATÓRIA
+  // Ao sair da apresentação pública e acessar a aplicação, exige obrigatoriamente login ou criação de conta.
+  // Nenhum recurso interno pode ser renderizado para visitantes anônimos.
+  if (!session) {
+    return (
+      <Auth 
+        onSession={(sess) => {
+          setSession(sess);
+          if (sess?.user?.id) {
+            checkAdmin(sess.user.id);
+          }
+        }} 
+        onBackToLanding={() => setShowLanding(true)}
+      />
+    );
+  }
+
   const renderTopbar = () => {
     const isSoftwareTopicActive = currentView === 'app' || currentView === 'marketplace' || currentView === 'purchases';
     const isIotTopicActive = currentView === 'iot-generator' || currentView === 'iot-software' || currentView === 'iot-monitor' || currentView === 'iot';
 
     return (
       <>
-        <header className="h-14 border-b border-white/10 flex items-center justify-between px-3 sm:px-6 liquid-glass relative z-40 shrink-0">
+        <header className="h-14 border-b border-[var(--pv-border-subtle)] flex items-center justify-between px-3 sm:px-6 liquid-glass relative z-40 shrink-0 transition-colors duration-300">
           {/* Esquerda: Logo + Breadcrumbs + Status */}
           <div className="flex items-center gap-3 shrink-0">
             <button 
               onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }} 
               className="group flex items-center gap-2.5 text-left cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-xl liquid-glass border border-white/20 flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.12)] group-hover:scale-105 transition-all p-1">
+              <div className="w-8 h-8 rounded-xl liquid-glass border border-white/20 dark:border-white/20 border-black/10 flex items-center justify-center shadow-sm group-hover:scale-105 transition-all p-1">
                 <ParvusLogo size={20} glow={true} />
               </div>
               <div>
-                <div className="text-white text-sm md:text-base font-black tracking-tight font-display flex items-center gap-1.5 leading-none">
-                  PARVUS <span className="text-zinc-400 font-medium text-xs">4.0</span>
+                <div className="text-[var(--pv-text-main)] text-sm md:text-base font-black tracking-tight font-display flex items-center gap-1.5 leading-none">
+                  PARVUS <span className="text-[var(--pv-text-muted)] font-medium text-xs">4.0</span>
                 </div>
-                <div className="text-[9px] text-zinc-500 font-mono tracking-wider uppercase">
+                <div className="text-[9px] text-[var(--pv-text-subtle)] font-mono tracking-wider uppercase">
                   Autonomous Studio
                 </div>
               </div>
             </button>
-            <div className="h-4 w-[1px] bg-white/10 hidden xl:block"></div>
+            <div className="h-4 w-[1px] bg-[var(--pv-border-subtle)] hidden xl:block"></div>
             
             {/* Dynamic Breadcrumbs */}
-            <div className="hidden xl:flex items-center gap-1.5 text-xs font-mono text-zinc-400">
-              <span className="text-zinc-600">/</span>
-              <span className="text-zinc-300 font-medium">
+            <div className="hidden xl:flex items-center gap-1.5 text-xs font-mono text-[var(--pv-text-muted)]">
+              <span className="opacity-40">/</span>
+              <span className="text-[var(--pv-text-main)] font-medium">
                 {currentView === 'app' ? 'Gerador' : currentView === 'marketplace' ? 'Marketplace' : currentView === 'purchases' ? 'Compras' : currentView.startsWith('iot') ? 'IoT Lab' : currentView === 'settings' ? 'Ajustes' : 'Painel'}
               </span>
               {(classification?.resumo || (generatedNode as any)?.title) && (
                 <>
-                  <span className="text-zinc-600">/</span>
-                  <span className="text-[#00ff88] truncate max-w-[150px] font-semibold">
+                  <span className="opacity-40">/</span>
+                  <span className="text-emerald-500 truncate max-w-[150px] font-semibold">
                     {classification?.resumo || (generatedNode as any)?.title}
                   </span>
                 </>
               )}
             </div>
 
-            <div className="hidden 2xl:flex items-center gap-2 text-[10px] text-zinc-400 font-mono ml-1 px-2 py-0.5 rounded-full bg-white/[0.03] border border-white/5">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#00ff88] shadow-[0_0_8px_#00ff88] animate-pulse"></div>
-              <span>ENGINE ONLINE</span>
+            <div className="hidden 2xl:flex items-center gap-1.5 text-[10px] text-[var(--pv-text-muted)] font-mono ml-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--pv-border-subtle)]">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)] animate-pulse"></div>
+              <span>ONLINE</span>
             </div>
           </div>
 
-          {/* Centro: Navegação Segmentada por Tópicos (Desktop / Tablet) */}
-          <div className="hidden md:flex items-center gap-2 text-xs">
-            {/* TÓPICO 1: SISTEMAS & WEB */}
-            <div className="relative" data-topic-dropdown>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveTopicDropdown(prev => prev === 'software' ? null : 'software');
-                }}
-                className={`px-3 py-1.5 rounded-xl flex items-center gap-2 transition-all text-xs cursor-pointer ${
-                  isSoftwareTopicActive
-                    ? 'bg-white/10 text-white border border-white/20 font-semibold shadow-sm'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
-                }`}
-              >
-                <Code2 size={14} className={isSoftwareTopicActive ? 'text-white' : 'text-zinc-400'} />
-                <span>Sistemas & Web</span>
-                <ChevronDown size={12} className={`transition-transform duration-200 ${activeTopicDropdown === 'software' ? 'rotate-180' : ''}`} />
-              </button>
+          {/* Centro: Navegação Minimalista Icon-First com Expansão Sutil no Hover */}
+          <div className="hidden md:flex items-center gap-1 text-xs">
+            {isFreePlan ? (
+              <>
+                {/* 1. SHOWROOM */}
+                <button
+                  onClick={() => { setCurrentView('showroom'); setMobileMenuOpen(false); }}
+                  className={`group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
+                    currentView === 'showroom'
+                      ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 font-bold shadow-sm'
+                      : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
+                  }`}
+                  title="Showroom de Projetos"
+                >
+                  <Sparkles size={16} className={`shrink-0 ${currentView === 'showroom' ? 'text-emerald-500' : 'text-[var(--pv-text-muted)] group-hover:text-emerald-500'} transition-colors`} />
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[100px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
+                    Showroom
+                  </span>
+                </button>
 
-              {/* DROPDOWN SOFTWARE */}
-              {activeTopicDropdown === 'software' && (
-                <div className="absolute top-full left-0 mt-2 w-72 liquid-glass-elevated border border-white/15 rounded-2xl shadow-2xl p-2 z-50">
-                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500 border-b border-white/5 mb-1 font-mono">
-                    Automação & Aplicações
-                  </div>
+                {/* 2. GERADOR SOFTWARE */}
+                <button
+                  onClick={() => { 
+                    setCurrentView('app'); 
+                    setEntryFlow('ai'); 
+                    setPhase('input'); 
+                    setMobileMenuOpen(false); 
+                  }}
+                  className={`group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
+                    currentView === 'app'
+                      ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20 font-semibold shadow-sm'
+                      : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
+                  }`}
+                  title="Gerador de Software"
+                >
+                  <Code2 size={16} className={`shrink-0 ${currentView === 'app' ? 'text-[var(--pv-text-main)]' : 'text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)]'} transition-colors`} />
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
+                    Gerador Software
+                  </span>
+                </button>
+
+                {/* 3. MEUS PROJETOS */}
+                <button
+                  onClick={() => {
+                    if (history.length > 0) {
+                      loadHistoryProject(history[0], false);
+                    } else {
+                      setCurrentView('showroom');
+                      showToast('Você ainda não gerou nenhum projeto. Conheça o Showroom ou gere seu primeiro sistema!', 'info');
+                    }
+                  }}
+                  className="group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border border-transparent hover:border-[var(--pv-border-subtle)]"
+                  title={`Meus Projetos (${history.length})`}
+                >
+                  <Layers size={16} className="shrink-0 text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)] transition-colors" />
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
+                    Meus Projetos
+                  </span>
+                </button>
+
+                {/* 4. HARDWARE/IOT (BLOQUEADO FREE) */}
+                <button
+                  onClick={() => {
+                    showToast('O gerador de Hardware e IoT é exclusivo para planos Pro/Agency. Escolha um plano para liberar!', 'info');
+                    setShowUpgradeModal(true);
+                  }}
+                  className="group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer text-[var(--pv-text-subtle)] hover:text-[var(--pv-text-muted)] hover:bg-white/5 border border-transparent hover:border-[var(--pv-border-subtle)]"
+                  title="Hardware & Firmware IoT (Plano Pro)"
+                >
+                  <Cpu size={16} className="shrink-0 text-amber-500/70 group-hover:text-amber-500 transition-colors" />
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs flex items-center gap-1">
+                    Hardware IoT <Lock size={10} className="text-amber-500" />
+                  </span>
+                </button>
+              </>
+            ) : (
+              <>
+                {/* 1. SISTEMAS & WEB (ICON-FIRST COM HOVER-REVEAL) */}
+                <div className="relative group" data-topic-dropdown>
                   <button
-                    onClick={() => { setCurrentView('app'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'app' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveTopicDropdown(prev => prev === 'software' ? null : 'software');
+                    }}
+                    className={`h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
+                      isSoftwareTopicActive
+                        ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20 font-semibold shadow-sm'
+                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
                     }`}
+                    title="Sistemas & Web (Aplicações, Marketplace, Compras)"
                   >
-                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
-                      <Code2 size={15} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        Gerador de Sistemas
-                        {currentView === 'app' && <span className="text-[8px] bg-white text-black px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
-                      </div>
-                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">SPAs completas, APIs Node.js e esquemas SQL</div>
-                    </div>
+                    <Code2 size={16} className={`shrink-0 ${isSoftwareTopicActive ? 'text-[var(--pv-text-main)]' : 'text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)]'} transition-colors`} />
+                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[110px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
+                      Sistemas & Web
+                    </span>
+                    <ChevronDown size={12} className={`shrink-0 max-w-0 overflow-hidden opacity-0 group-hover:max-w-[14px] group-hover:opacity-100 group-hover:ml-1 transition-all duration-300 ease-out ${activeTopicDropdown === 'software' ? 'rotate-180' : ''}`} />
                   </button>
 
-                  <button
-                    onClick={() => { setCurrentView('marketplace'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'marketplace' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
-                    }`}
-                  >
-                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
-                      <Globe size={15} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        Marketplace de Automações
-                        {currentView === 'marketplace' && <span className="text-[8px] bg-white text-black px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
+                  {/* DROPDOWN SOFTWARE */}
+                  {activeTopicDropdown === 'software' && (
+                    <div className="absolute top-full left-0 mt-2 w-72 liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-200">
+                      <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[var(--pv-text-subtle)] border-b border-[var(--pv-border-subtle)] mb-1 font-mono">
+                        Automação & Aplicações
                       </div>
-                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Explorar, comprar e publicar soluções</div>
+                      <button
+                        onClick={() => { setCurrentView('app'); setActiveTopicDropdown(null); }}
+                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                          currentView === 'app' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                        }`}
+                      >
+                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
+                          <Code2 size={15} />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
+                            Gerador de Sistemas
+                            {currentView === 'app' && <span className="text-[8px] bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
+                          </div>
+                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">SPAs completas, APIs Node.js e esquemas SQL</div>
+                        </div>
+                      </button>
+
+                      <button
+                        onClick={() => { setCurrentView('marketplace'); setActiveTopicDropdown(null); }}
+                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                          currentView === 'marketplace' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                        }`}
+                      >
+                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
+                          <Globe size={15} />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
+                            Marketplace de Automações
+                            {currentView === 'marketplace' && <span className="text-[8px] bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
+                          </div>
+                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Explorar, comprar e publicar soluções</div>
+                        </div>
+                      </button>
+
+                      <button
+                        onClick={() => { setCurrentView('purchases'); setActiveTopicDropdown(null); }}
+                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                          currentView === 'purchases' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                        }`}
+                      >
+                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
+                          <Box size={15} />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
+                            Minhas Compras
+                            {currentView === 'purchases' && <span className="text-[8px] bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
+                          </div>
+                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Projetos adquiridos e downloads autorizados</div>
+                        </div>
+                      </button>
                     </div>
+                  )}
+                </div>
+
+                {/* 2. ECOSSISTEMA IOT (ICON-FIRST COM HOVER-REVEAL) */}
+                <div className="relative group" data-topic-dropdown>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveTopicDropdown(prev => prev === 'iot' ? null : 'iot');
+                    }}
+                    className={`h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
+                      isIotTopicActive
+                        ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20 font-semibold shadow-sm'
+                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
+                    }`}
+                    title="Ecossistema IoT (3 Fases: Hardware, Gêmeo Digital, Telemetria)"
+                  >
+                    <Cpu size={16} className={`shrink-0 ${isIotTopicActive ? 'text-[var(--pv-text-main)]' : 'text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)]'} transition-colors`} />
+                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
+                      Ecossistema IoT
+                    </span>
+                    <ChevronDown size={12} className={`shrink-0 max-w-0 overflow-hidden opacity-0 group-hover:max-w-[14px] group-hover:opacity-100 group-hover:ml-1 transition-all duration-300 ease-out ${activeTopicDropdown === 'iot' ? 'rotate-180' : ''}`} />
                   </button>
 
-                  <button
-                    onClick={() => { setCurrentView('purchases'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'purchases' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
-                    }`}
-                  >
-                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
-                      <Box size={15} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        Minhas Compras
-                        {currentView === 'purchases' && <span className="text-[8px] bg-white text-black px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
+                  {/* DROPDOWN IOT */}
+                  {activeTopicDropdown === 'iot' && (
+                    <div className="absolute top-full left-0 mt-2 w-80 liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-200">
+                      <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[var(--pv-text-subtle)] border-b border-[var(--pv-border-subtle)] mb-1 font-mono">
+                        Conectividade Ciber-Física Completa
                       </div>
-                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Projetos adquiridos e downloads autorizados</div>
+
+                      {/* FASE 1: HARDWARE */}
+                      <button
+                        onClick={() => { setCurrentView('iot-generator'); setActiveTopicDropdown(null); }}
+                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                          currentView === 'iot-generator' || currentView === 'iot' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                        }`}
+                      >
+                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
+                          <Cpu size={15} />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
+                            1. Gerador IoT (Hardware)
+                            <span className="text-[8px] bg-white/10 text-[var(--pv-text-muted)] border border-[var(--pv-border-subtle)] px-1.5 py-0.2 rounded-full font-mono">WOKWI</span>
+                          </div>
+                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">ESP32, esquemas de pinagem, firmware C++ e simulador</div>
+                        </div>
+                      </button>
+
+                      {/* FASE 2: GÊMEO DIGITAL (DIGITAL TWIN) */}
+                      <button
+                        onClick={() => { setCurrentView('iot-software'); setActiveTopicDropdown(null); }}
+                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                          currentView === 'iot-software' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                        }`}
+                      >
+                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
+                          <Cpu size={15} />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
+                            2. Gêmeo Digital (Digital Twin)
+                            <span className="text-[8px] bg-white/10 text-[var(--pv-text-muted)] border border-[var(--pv-border-subtle)] px-1.5 py-0.2 rounded-full font-mono">SIMULADOR</span>
+                          </div>
+                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Espelho virtual do hardware, FSM, simulação física e zero lock-in</div>
+                        </div>
+                      </button>
+
+                      {/* FASE 3: IOT MONITOR */}
+                      <button
+                        onClick={() => { setCurrentView('iot-monitor'); setActiveTopicDropdown(null); }}
+                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                          currentView === 'iot-monitor' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                        }`}
+                      >
+                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
+                          <Network size={15} />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
+                            3. IoT Monitor (Telemetria)
+                            <span className="text-[8px] bg-white/10 text-[var(--pv-text-muted)] border border-[var(--pv-border-subtle)] px-1.5 py-0.2 rounded-full font-mono">AO VIVO</span>
+                          </div>
+                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Gráficos de telemetria, medidores e sinais vitais</div>
+                        </div>
+                      </button>
                     </div>
+                  )}
+                </div>
+
+                {/* 3. WORKSPACE TOGGLE (EXPRESS VS STUDIO - ICON-FIRST HOVER REVEAL) */}
+                <div className="flex items-center p-0.5 rounded-xl bg-white/[0.04] border border-[var(--pv-border-subtle)] shrink-0 ml-1">
+                  <button 
+                    onClick={() => setWorkspaceMode('express')}
+                    className={`group h-8 px-2.5 rounded-lg transition-all duration-300 ease-out flex items-center cursor-pointer ${
+                      workspaceMode === 'express' 
+                        ? 'bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] shadow-sm font-semibold' 
+                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                    }`}
+                    title="Modo Express (Geração Direta de Código)"
+                  >
+                    <Zap size={14} className="shrink-0" />
+                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-[11px] font-medium">
+                      Express
+                    </span>
+                  </button>
+                  <button 
+                    onClick={() => {
+                      setWorkspaceMode('studio');
+                      if (generatedNode) {
+                        setActiveTab('architecture');
+                        setArchitectureViewMode('canvas');
+                      }
+                    }}
+                    className={`group h-8 px-2.5 rounded-lg transition-all duration-300 ease-out flex items-center cursor-pointer ${
+                      workspaceMode === 'studio' 
+                        ? 'bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] shadow-sm font-semibold' 
+                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
+                    }`}
+                    title="Modo Studio (Canvas de Nós ReactFlow)"
+                  >
+                    <Layers size={14} className="shrink-0" />
+                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-[11px] font-medium">
+                      Studio
+                    </span>
                   </button>
                 </div>
-              )}
-            </div>
-
-            {/* TÓPICO 2: ECOSSISTEMA IOT */}
-            <div className="relative" data-topic-dropdown>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveTopicDropdown(prev => prev === 'iot' ? null : 'iot');
-                }}
-                className={`px-3 py-1.5 rounded-xl flex items-center gap-2 transition-all text-xs cursor-pointer ${
-                  isIotTopicActive
-                    ? 'bg-white/10 text-white border border-white/20 font-semibold shadow-sm'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
-                }`}
-              >
-                <Cpu size={14} className={isIotTopicActive ? 'text-white' : 'text-zinc-400'} />
-                <span>Ecossistema IoT</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-white/10 text-zinc-300 font-mono">3 FASES</span>
-                <ChevronDown size={12} className={`transition-transform duration-200 ${activeTopicDropdown === 'iot' ? 'rotate-180' : ''}`} />
-              </button>
-
-              {/* DROPDOWN IOT */}
-              {activeTopicDropdown === 'iot' && (
-                <div className="absolute top-full left-0 mt-2 w-80 liquid-glass-elevated border border-white/15 rounded-2xl shadow-2xl p-2 z-50">
-                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500 border-b border-white/5 mb-1 font-mono">
-                    Conectividade Ciber-Física Completa
-                  </div>
-
-                  {/* FASE 1: HARDWARE */}
-                  <button
-                    onClick={() => { setCurrentView('iot-generator'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'iot-generator' || currentView === 'iot' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
-                    }`}
-                  >
-                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
-                      <Cpu size={15} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        1. Gerador IoT (Hardware)
-                        <span className="text-[8px] bg-white/10 text-zinc-300 border border-white/20 px-1.5 py-0.2 rounded-full font-mono">WOKWI / BOM</span>
-                      </div>
-                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">ESP32, esquemas de pinagem, firmware C++ e simulador</div>
-                    </div>
-                  </button>
-
-                  {/* FASE 2: GÊMEO DIGITAL (DIGITAL TWIN) */}
-                  <button
-                    onClick={() => { setCurrentView('iot-software'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'iot-software' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
-                    }`}
-                  >
-                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
-                      <Cpu size={15} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        2. Gêmeo Digital (Digital Twin)
-                        <span className="text-[8px] bg-white/10 text-zinc-300 border border-white/20 px-1.5 py-0.2 rounded-full font-mono">SIMULADOR</span>
-                      </div>
-                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Espelho virtual do hardware, FSM, simulação física e zero lock-in</div>
-                    </div>
-                  </button>
-
-                  {/* FASE 3: IOT MONITOR */}
-                  <button
-                    onClick={() => { setCurrentView('iot-monitor'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'iot-monitor' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
-                    }`}
-                  >
-                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
-                      <Network size={15} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        3. IoT Monitor (Telemetria)
-                        <span className="text-[8px] bg-white/10 text-zinc-300 border border-white/20 px-1.5 py-0.2 rounded-full font-mono">AO VIVO</span>
-                      </div>
-                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Gráficos de telemetria, medidores e sinais vitais</div>
-                    </div>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* TÓPICO 3: WORKSPACE MODE (EXPRESS VS STUDIO) */}
-            <div className="flex items-center p-0.5 rounded-xl bg-white/[0.04] border border-white/10 shrink-0 ml-1">
-              <button 
-                onClick={() => setWorkspaceMode('express')}
-                className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-                  workspaceMode === 'express' ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'
-                }`}
-                title="Modo Express (Geração Direta de Código)"
-              >
-                <Zap size={13} className={workspaceMode === 'express' ? 'text-black' : 'text-zinc-400'} />
-                <span>Express</span>
-              </button>
-              <button 
-                onClick={() => {
-                  setWorkspaceMode('studio');
-                  if (generatedNode) {
-                    setActiveTab('architecture');
-                    setArchitectureViewMode('canvas');
-                  }
-                }}
-                className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-                  workspaceMode === 'studio' ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'
-                }`}
-                title="Modo Studio (Canvas de Nós ReactFlow)"
-              >
-                <Layers size={13} className={workspaceMode === 'studio' ? 'text-black' : 'text-zinc-400'} />
-                <span>Studio</span>
-              </button>
-            </div>
+              </>
+            )}
           </div>
 
-          {/* Direita: Ações Rápidas & Menu Mobile */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Direita: Ações Rápidas Ultra-Minimalistas (Icon-First com Hover Reveal) */}
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* COMMAND PALETTE (⌘K) */}
             <button
               onClick={() => setIsCommandPaletteOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg liquid-glass-subtle border border-white/10 text-xs text-zinc-300 hover:text-white hover:border-white/25 transition-all font-mono cursor-pointer"
+              className="group h-9 px-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:border-[var(--pv-border-prominent)] transition-all duration-300 ease-out flex items-center cursor-pointer"
               title="Abrir Command Palette (⌘K / Ctrl+K)"
             >
-              <Search size={13} className="text-[#00ff88]" />
-              <span className="hidden md:inline text-[11px] font-medium">Comandos</span>
-              <kbd className="hidden sm:inline px-1.5 py-0.2 rounded bg-white/10 text-[9px] text-zinc-300 font-mono">⌘K</kbd>
+              <Search size={15} className="shrink-0 text-emerald-500" />
+              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[90px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
+                Comandos
+              </span>
+              <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded bg-white/10 dark:bg-white/10 bg-black/5 text-[9px] text-[var(--pv-text-subtle)] font-mono">⌘K</kbd>
             </button>
 
-            {/* BOTÃO TEASER CINEMÁTICO 4K */}
+            {/* BOTÃO TEASER 4K */}
             <button 
               onClick={() => setShowCinematicMotion(true)}
-              className="bg-white/5 hover:bg-white/10 border border-[#00d4ff]/30 text-[#00d4ff] font-extrabold px-2.5 sm:px-3 py-1.5 rounded-lg text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-[0_0_12px_rgba(0,212,255,0.2)] hover:scale-105"
+              className="group h-9 px-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] hover:border-cyan-500/40 text-[var(--pv-text-muted)] hover:text-cyan-400 transition-all duration-300 ease-out flex items-center cursor-pointer"
               title="Assistir & Gravar Teaser Oficial 4K"
             >
-              <Video size={13} className="text-[#00ff88]" />
-              <span className="font-mono text-[10px] hidden sm:inline">TEASER 4K</span>
+              <Video size={15} className="shrink-0 text-cyan-400" />
+              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-mono font-bold">
+                Teaser 4K
+              </span>
             </button>
 
             {/* BOTÃO PLANOS */}
             <button 
               onClick={() => setShowUpgradeModal(true)} 
-              className="bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold px-3 py-1.5 rounded-lg text-xs uppercase flex items-center gap-1.5 shadow-[0_0_14px_rgba(0,255,136,0.35)] hover:scale-105 transition-all cursor-pointer shrink-0"
+              className="group h-9 px-2.5 rounded-xl liquid-glass border border-emerald-500/30 hover:border-emerald-500/60 text-[var(--pv-text-main)] hover:shadow-[0_0_15px_rgba(52,211,153,0.2)] transition-all duration-300 ease-out flex items-center cursor-pointer"
               title="Planos e Assinaturas"
             >
-              <Sparkles size={14} fill="black" />
-              <span className="font-mono text-[11px]">PLANOS</span>
+              <Crown size={15} className="shrink-0 text-emerald-400" />
+              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-mono font-bold">
+                Planos
+              </span>
             </button>
 
             {/* ADMIN (Se permitido) */}
             {isAdmin && (
               <button 
                 onClick={() => setCurrentView('admin')} 
-                className={`cursor-pointer transition-colors p-2 rounded-lg text-[#00ff88] hidden sm:flex items-center gap-1 ${
-                  currentView === 'admin' ? 'bg-[#00ff88]/20 border border-[#00ff88]/40 font-bold' : 'hover:bg-[#00ff88]/10'
+                className={`group h-9 px-2.5 rounded-xl transition-all duration-300 ease-out flex items-center cursor-pointer border ${
+                  currentView === 'admin' 
+                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-400 font-bold' 
+                    : 'liquid-glass border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-rose-400'
                 }`}
                 title="Painel Admin"
               >
-                <Shield size={15} />
-                <span className="text-[10px] font-mono hidden lg:inline">ADMIN</span>
+                <Shield size={15} className="shrink-0 text-rose-400" />
+                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[60px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-mono">
+                  Admin
+                </span>
               </button>
             )}
 
             {/* CONFIGURAÇÕES E CONTA (Desktop) */}
-            <div className="hidden sm:flex items-center gap-1 border-l border-white/10 pl-2">
+            <div className="hidden sm:flex items-center gap-1 border-l border-[var(--pv-border-subtle)] pl-2">
               <button 
                 onClick={() => setShowLanding(true)} 
-                className="p-2 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-colors cursor-pointer" 
-                title="Apresentação Institucional"
+                className="group h-9 px-2.5 rounded-xl liquid-glass border border-transparent hover:border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] transition-all duration-300 ease-out flex items-center cursor-pointer" 
+                title="Início / Apresentação Institucional"
               >
-                <Target size={16} />
+                <Target size={16} className="shrink-0" />
+                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[60px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
+                  Início
+                </span>
               </button>
 
               <button 
                 onClick={() => setCurrentView('settings')} 
-                className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                  currentView === 'settings' ? 'text-white bg-white/15' : 'text-gray-400 hover:text-white hover:bg-white/5'
+                className={`group h-9 px-2.5 rounded-xl transition-all duration-300 ease-out flex items-center cursor-pointer border ${
+                  currentView === 'settings' 
+                    ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20' 
+                    : 'liquid-glass border-transparent hover:border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
                 }`}
-                title="Configurações do Perfil"
+                title="Configurações & Temas"
               >
-                <Settings size={16} />
+                <Settings size={16} className="shrink-0" />
+                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[65px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
+                  Ajustes
+                </span>
               </button>
 
               {session && supabase ? (
                 <button 
                   onClick={handleLogout} 
-                  className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                  className="group h-9 px-2.5 rounded-xl liquid-glass border border-transparent hover:border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition-all duration-300 ease-out flex items-center cursor-pointer"
                   title="Sair da Conta"
                 >
-                  <X size={16} />
+                  <X size={16} className="shrink-0" />
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[50px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
+                    Sair
+                  </span>
                 </button>
               ) : (
                 supabase && (
                   <button 
                     onClick={() => setShowLoginModal(true)} 
-                    className="px-2.5 py-1 text-[11px] rounded-lg text-[#00ff88] border border-[#00ff88]/30 bg-[#00ff88]/10 hover:bg-[#00ff88]/20 transition-colors uppercase font-bold shrink-0 font-mono cursor-pointer"
+                    className="h-8 px-3 rounded-lg text-emerald-500 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors uppercase font-bold text-xs shrink-0 font-mono cursor-pointer"
                     title="Entrar ou Cadastrar"
                   >
                     ENTRAR
@@ -3071,6 +3242,98 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   </button>
                 </div>
 
+                {isFreePlan ? (
+                  <div className="space-y-2">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00ff88] flex items-center gap-1.5">
+                      <Sparkles size={13} />
+                      Navegação da Conta Gratuita
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {/* 1. SHOWROOM DE EXEMPLOS */}
+                      <button
+                        onClick={() => { setCurrentView('showroom'); setMobileMenuOpen(false); }}
+                        className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors cursor-pointer ${
+                          currentView === 'showroom' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Sparkles size={16} className="text-[#00ff88]" />
+                          <span className="text-xs">Showroom de Exemplos</span>
+                        </div>
+                        <span className="text-[9px] bg-[#00ff88]/20 text-[#00ff88] px-1.5 py-0.2 rounded font-bold">VITRINE</span>
+                      </button>
+
+                      {/* 2. GERADOR DE SOFTWARE */}
+                      <button
+                        onClick={() => { setCurrentView('app'); setEntryFlow('ai'); setPhase('input'); setMobileMenuOpen(false); }}
+                        className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors cursor-pointer ${
+                          currentView === 'app' ? 'bg-white/10 text-white border border-white/20 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Code2 size={16} className="text-[#00ff88]" />
+                          <span className="text-xs">Gerador de Software</span>
+                        </div>
+                        {generationLimit.usedThisMonth === 0 ? (
+                          <span className="text-[9px] bg-[#00ff88] text-black px-1.5 py-0.2 rounded font-bold">1 COTA GRÁTIS</span>
+                        ) : (
+                          <span className="text-[9px] bg-white/10 text-zinc-400 border border-white/20 px-1.5 py-0.2 rounded font-mono">0 COTAS</span>
+                        )}
+                      </button>
+
+                      {/* 3. MEUS PROJETOS */}
+                      <button
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          if (history.length > 0) {
+                            loadHistoryProject(history[0], false);
+                          } else {
+                            setCurrentView('showroom');
+                            showToast('Você ainda não gerou nenhum projeto. Experimente o Showroom!', 'info');
+                          }
+                        }}
+                        className="w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors bg-white/[0.03] text-gray-300 border border-white/5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Layers size={16} className="text-zinc-400" />
+                          <span className="text-xs">Meus Projetos ({history.length})</span>
+                        </div>
+                      </button>
+
+                      {/* 4. HARDWARE/IOT BLOQUEADO */}
+                      <button
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          showToast('O gerador de Hardware e IoT é exclusivo para planos pagos. Assine para desbloquear!', 'info');
+                          setShowUpgradeModal(true);
+                        }}
+                        className="w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors bg-white/[0.02] text-zinc-500 border border-white/5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Cpu size={16} className="text-zinc-500" />
+                          <span className="text-xs">Hardware & IoT</span>
+                        </div>
+                        <span className="text-[8px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.2 rounded font-mono flex items-center gap-0.5">
+                          <Lock size={8} /> PLANO
+                        </span>
+                      </button>
+
+                      {/* 5. AJUSTES DA CONTA */}
+                      <button
+                        onClick={() => { setCurrentView('settings'); setMobileMenuOpen(false); }}
+                        className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors cursor-pointer ${
+                          currentView === 'settings' ? 'bg-white/10 text-white border border-white/20 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Settings size={16} className="text-zinc-400" />
+                          <span className="text-xs">Configurações de Conta</span>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 {/* Tópico: Sistemas & Web */}
                 <div className="space-y-2">
                   <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00ff88] flex items-center gap-1.5">
@@ -3166,6 +3429,8 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     </button>
                   </div>
                 </div>
+                </>
+              )}
 
                 {/* Modo de Trabalho */}
                 <div className="space-y-2">
@@ -3295,74 +3560,114 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const renderLeftPanel = () => {
     return (
-      <aside className="w-[320px] lg:w-[400px] border-r border-white/10 p-4 sm:p-6 flex flex-col gap-5 liquid-glass shrink-0 relative overflow-y-auto shadow-2xl z-20">
+      <aside className="w-[320px] lg:w-[400px] border-r border-[var(--pv-border-subtle)] p-4 sm:p-6 flex flex-col gap-5 liquid-glass shrink-0 relative overflow-y-auto shadow-2xl z-20 transition-colors duration-300">
         
         {entryFlow !== 'selection' && (
           <button 
             onClick={resetAll} 
-            className="w-full py-2.5 rounded-xl liquid-glass border border-white/15 text-white font-bold text-xs uppercase tracking-wider hover:bg-white/10 hover:border-white/25 transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            className="w-full py-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-main)] font-bold text-xs uppercase tracking-wider hover:bg-white/10 dark:hover:bg-white/10 hover:bg-black/5 hover:border-[var(--pv-border-prominent)] transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
-            <span className="text-base leading-none text-zinc-400">+</span> NOVA AUTOMAÇÃO
+            <span className="text-base leading-none text-[var(--pv-text-muted)]">+</span> NOVA AUTOMAÇÃO
           </button>
         )}
 
         {phase === 'input' && entryFlow === 'ai' && (
           <div className="space-y-5">
-            
-            {!generationLimit.loading && (generationLimit.plan === 'free' || !session) && (
-              <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 text-xs leading-relaxed text-amber-200">
-                ⚠️ <strong>Teste Grátis Ativo:</strong> Você possui <strong>1 geração grátis</strong> ({generationLimit.usedThisMonth}/1 utilizada). Faça login e assine um plano para salvar projetos e ter uso ilimitado!
-              </div>
-            )}
-
-            <div className="space-y-2.5">
-              <label className="text-[11px] text-zinc-400 font-semibold uppercase tracking-wider flex items-center gap-2 ml-1">
-                <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-                Descreva sua Necessidade
-              </label>
-              <div className="relative group">
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-white/10 to-white/5 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
-                <textarea 
-                  className="w-full relative h-[180px] bg-black/40 border border-white/15 rounded-xl p-4 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none resize-none focus:border-white/40 focus:ring-1 focus:ring-white/20 transition-all font-sans leading-relaxed custom-scrollbar"
-                  placeholder="Escreva como você falaria. Exemplo: 'Preciso de um sistema que leia os emails dos clientes, cadastre num banco e me avise no WhatsApp...'"
-                  value={problemDescription}
-                  onChange={e => setProblemDescription(e.target.value)}
-                />
-                <div className="absolute bottom-3 right-4 text-[10px] text-zinc-500 font-mono select-none">{problemDescription.length} chars</div>
-              </div>
-            </div>
-            
-            {temAcesso(generationLimit.plan, 'agency_mode') && (
-              <div className="flex items-center justify-between p-3 rounded-xl border border-white/15 bg-white/[0.03] mb-4">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Modo Agência</span>
-                  <span className="text-[10px] text-zinc-500">Gera código white-label sem marca Parvus</span>
+            {isFreePlan && generationLimit.usedThisMonth >= 1 ? (
+              <div className="space-y-4">
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-xs leading-relaxed text-amber-200">
+                  <div className="flex items-center gap-2 font-mono font-bold text-amber-400 mb-1.5 uppercase">
+                    <Lock size={14} /> Cota Única Gratuita Utilizada (1/1)
+                  </div>
+                  <p className="text-zinc-300 font-light leading-relaxed">
+                    Você utilizou sua cota de teste exclusiva para software. O projeto gerado permanece salvo e disponível para consulta. Para gerar novos sistemas ou desbloquear o laboratório de hardware IoT, adquira uma cota avulsa ou assine um plano.
+                  </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" className="sr-only peer" checked={agencyMode} onChange={() => setAgencyMode(!agencyMode)} />
-                  <div className="w-9 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white"></div>
-                </label>
-              </div>
-            )}
 
-            <button 
-              onClick={() => handleAnalyze()}
-              disabled={!problemDescription.trim()}
-              className="w-full py-3.5 rounded-xl bg-white text-black font-extrabold text-xs tracking-wider uppercase shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-zinc-200 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
-            >
-              <span>Analisar Escopo</span>
-              <Zap size={14} fill="currentColor" />
-            </button>
-            
-            <div className="pt-5 border-t border-white/10 space-y-3">
-               <h3 className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 ml-1">Capacidades da IA</h3>
-               <div className="grid grid-cols-2 gap-2 text-xs text-zinc-300">
-                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-white"></div> Web Frontend</div>
-                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-zinc-400"></div> Backend APIs</div>
-                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-zinc-300"></div> Hardwares IoT</div>
-                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-white/80"></div> Enterprise Core</div>
-               </div>
-            </div>
+                <button
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold text-xs tracking-wider uppercase shadow-[0_0_20px_rgba(0,255,136,0.3)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer font-mono"
+                >
+                  <Sparkles size={14} fill="black" />
+                  <span>Liberar Novas Gerações</span>
+                </button>
+
+                {history.length > 0 && (
+                  <button
+                    onClick={() => loadHistoryProject(history[0], false)}
+                    className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer font-mono"
+                  >
+                    <Layers size={13} />
+                    <span>Ver Meu Projeto Gerado</span>
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setCurrentView('showroom')}
+                  className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#00ff88] border border-[#00ff88]/30 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer font-mono"
+                >
+                  <Eye size={13} />
+                  <span>Explorar Showroom de Exemplos</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {!generationLimit.loading && (generationLimit.plan === 'free' || !session) && (
+                  <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 text-xs leading-relaxed text-amber-200">
+                    ⚠️ <strong>Degustação Gratuita:</strong> Você possui <strong>1 cota exclusiva de software</strong> liberada. Digite seu prompt abaixo e gere sua solução!
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <label className="text-[11px] text-[var(--pv-text-muted)] font-semibold uppercase tracking-wider flex items-center gap-2 ml-1">
+                    <div className="w-1.5 h-1.5 bg-[var(--pv-text-main)] rounded-full"></div>
+                    Descreva sua Necessidade
+                  </label>
+                  <div className="relative group">
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-white/10 to-white/5 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
+                    <textarea 
+                      className="w-full relative h-[180px] bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] text-[var(--pv-input-text)] placeholder:text-[var(--pv-text-subtle)] rounded-xl p-4 text-sm outline-none resize-none focus:border-[var(--pv-border-prominent)] focus:ring-1 focus:ring-[var(--pv-accent)] transition-all font-sans leading-relaxed custom-scrollbar"
+                      placeholder="Escreva como você falaria. Exemplo: 'Preciso de um sistema que leia os emails dos clientes, cadastre num banco e me avise no WhatsApp...'"
+                      value={problemDescription}
+                      onChange={e => setProblemDescription(e.target.value)}
+                    />
+                    <div className="absolute bottom-3 right-4 text-[10px] text-[var(--pv-text-subtle)] font-mono select-none">{problemDescription.length} chars</div>
+                  </div>
+                </div>
+                
+                {temAcesso(generationLimit.plan, 'agency_mode') && (
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-[var(--pv-border-subtle)] bg-white/[0.03] dark:bg-white/[0.03] bg-black/[0.02] mb-4">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--pv-text-main)]">Modo Agência</span>
+                      <span className="text-[10px] text-[var(--pv-text-muted)]">Gera código white-label sem marca Parvus</span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" className="sr-only peer" checked={agencyMode} onChange={() => setAgencyMode(!agencyMode)} />
+                      <div className="w-9 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--pv-text-main)]"></div>
+                    </label>
+                  </div>
+                )}
+
+                <button 
+                  onClick={() => handleAnalyze()}
+                  disabled={!problemDescription.trim()}
+                  className="w-full py-3.5 rounded-xl bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] font-extrabold text-xs tracking-wider uppercase shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                >
+                  <span>Analisar Escopo</span>
+                  <Zap size={14} fill="currentColor" />
+                </button>
+                
+                <div className="pt-5 border-t border-[var(--pv-border-subtle)] space-y-3">
+                   <h3 className="text-[10px] font-bold uppercase tracking-wider text-[var(--pv-text-muted)] ml-1">Capacidades da IA</h3>
+                   <div className="grid grid-cols-2 gap-2 text-xs text-[var(--pv-text-muted)]">
+                     <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-[var(--pv-border-subtle)] font-sans"><div className="w-1.5 h-1.5 rounded-full bg-[var(--pv-text-main)]"></div> Web Frontend</div>
+                     <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-[var(--pv-border-subtle)] font-sans"><div className="w-1.5 h-1.5 rounded-full bg-[var(--pv-text-muted)]"></div> Backend APIs</div>
+                     <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-[var(--pv-border-subtle)] font-sans"><div className="w-1.5 h-1.5 rounded-full bg-[var(--pv-text-muted)]"></div> Hardwares IoT</div>
+                     <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-[var(--pv-border-subtle)] font-sans"><div className="w-1.5 h-1.5 rounded-full bg-[var(--pv-text-main)]/80"></div> Enterprise Core</div>
+                   </div>
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -3544,99 +3849,109 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   const renderBuildArea = () => {
     if (phase === 'input' || phase === 'classifying' || phase === 'questions' || phase === 'inviavel') {
       return (
-        <main className="flex-1 flex flex-col items-center justify-center relative bg-[#08090d] z-10 overflow-y-auto custom-scrollbar p-6">
+        <main className="flex-1 flex flex-col items-center justify-center relative bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] z-10 overflow-y-auto custom-scrollbar p-6 transition-colors duration-300">
           {/* Atmospheric ambient lighting & subtle rings */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.08),transparent_55%)] pointer-events-none" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_55%)] pointer-events-none" />
           <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-white/[0.04] rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] border border-white/[0.04] rounded-full pointer-events-none animate-[spin_120s_linear_infinite]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] border border-white/[0.06] rounded-full pointer-events-none" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] border border-[var(--pv-border-subtle)] rounded-full pointer-events-none animate-[spin_120s_linear_infinite]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] border border-[var(--pv-border-subtle)] rounded-full pointer-events-none" />
           
           <div className="text-center max-w-2xl relative z-10 flex flex-col items-center my-auto py-8">
             {/* Tag Pill */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass-subtle border border-white/15 text-[11px] font-mono text-zinc-300 mb-6 shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[var(--pv-border-subtle)] text-[11px] font-mono text-[var(--pv-text-muted)] mb-6 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               PARVUS INTELLIGENCE 4.0
             </div>
 
             {/* Official Logo */}
             <div className="relative mb-5 group">
-              <div className="absolute inset-0 bg-white/15 rounded-full blur-xl animate-pulse" />
-              <div className="w-20 h-20 rounded-2xl liquid-glass border border-white/20 flex items-center justify-center shadow-2xl relative p-3">
+              <div className="absolute inset-0 bg-white/15 dark:bg-white/10 rounded-full blur-xl animate-pulse" />
+              <div className="w-20 h-20 rounded-2xl liquid-glass border border-[var(--pv-border-subtle)] flex items-center justify-center shadow-2xl relative p-3">
                 <ParvusLogo size={46} glow={true} />
               </div>
             </div>
 
             {/* Headline & Subtitle */}
-            <h2 className="text-3xl md:text-4xl font-black mb-3 tracking-tight text-white font-display">
-              Do <span className="bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">seu briefing</span> ao <span className="text-white">seu sistema</span>.
+            <h2 className="text-3xl md:text-4xl font-black mb-3 tracking-tight text-[var(--pv-text-main)] font-display">
+              Do <span className="text-emerald-500">seu briefing</span> ao <span className="text-[var(--pv-text-main)]">seu sistema</span>.
             </h2>
-            <p className="text-zinc-400 text-sm md:text-base leading-relaxed font-normal max-w-lg mb-7">
+            <p className="text-[var(--pv-text-muted)] text-sm md:text-base leading-relaxed font-normal max-w-lg mb-7">
               Plataforma de engenharia e automação com IA para criar, simular e implantar soluções completas com precisão cirúrgica.
             </p>
 
             {/* Quick Actions Glass Card (Image 3 inspired) */}
-            <div className="w-full max-w-md liquid-glass-elevated border border-white/15 rounded-2xl p-4 text-left shadow-2xl mb-7">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-2.5">
-                <span className="text-xs font-mono text-zinc-300 flex items-center gap-2">
-                  <Terminal size={13} className="text-white" />
+            <div className="w-full max-w-md liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-2xl p-4 text-left shadow-2xl mb-7">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--pv-border-subtle)] mb-2.5">
+                <span className="text-xs font-mono text-[var(--pv-text-muted)] flex items-center gap-2">
+                  <Terminal size={13} className="text-emerald-500" />
                   Sistema pronto. O que vamos construir hoje?
                 </span>
-                <span className="text-[9px] px-2 py-0.5 rounded-full bg-white/10 text-white font-mono font-bold">4.0</span>
+                <span className="text-[9px] px-2 py-0.5 rounded-full bg-white/10 text-[var(--pv-text-main)] font-mono font-bold">4.0</span>
               </div>
               <div className="space-y-1">
                 <button 
                   onClick={() => { const el = document.querySelector('textarea'); el?.focus(); }} 
-                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-[var(--pv-text-main)] flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5"><Sparkles size={14} className="text-white" /> Criar novo projeto</span>
-                  <ChevronRight size={14} className="text-zinc-500" />
+                  <span className="flex items-center gap-2.5"><Sparkles size={14} className="text-emerald-500" /> Criar novo projeto</span>
+                  <ChevronRight size={14} className="text-[var(--pv-text-subtle)]" />
                 </button>
                 <button 
                   onClick={() => setEntryFlow('templates')} 
-                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-[var(--pv-text-main)] flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5"><LayoutIcon size={14} className="text-zinc-400" /> Usar template pronto</span>
-                  <ChevronRight size={14} className="text-zinc-500" />
+                  <span className="flex items-center gap-2.5"><LayoutIcon size={14} className="text-[var(--pv-text-subtle)]" /> Usar template pronto</span>
+                  <ChevronRight size={14} className="text-[var(--pv-text-subtle)]" />
                 </button>
                 <button 
                   onClick={() => setCurrentView('iot-generator')} 
-                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-[var(--pv-text-main)] flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5"><Cpu size={14} className="text-zinc-400" /> Laboratório IoT (Hardware & Firmware)</span>
-                  <ChevronRight size={14} className="text-zinc-500" />
+                  <span className="flex items-center gap-2.5"><Cpu size={14} className="text-[var(--pv-text-subtle)]" /> Laboratório IoT (Hardware & Firmware)</span>
+                  <ChevronRight size={14} className="text-[var(--pv-text-subtle)]" />
                 </button>
                 <button 
                   onClick={() => setIsCommandPaletteOpen(true)} 
-                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-[var(--pv-text-main)] flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5"><Search size={14} className="text-zinc-400" /> Abrir Paleta de Comandos</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-zinc-300 font-mono">⌘K</kbd>
+                  <span className="flex items-center gap-2.5"><Search size={14} className="text-[var(--pv-text-subtle)]" /> Abrir Paleta de Comandos</span>
+                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-[var(--pv-text-muted)] font-mono">⌘K</kbd>
                 </button>
               </div>
             </div>
 
             {/* Bento Grid Highlights */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 w-full max-w-2xl text-left">
-              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
-                <Code2 size={16} className="text-white mb-1.5" />
-                <div className="text-xs font-bold text-white">Geração Fullstack</div>
-                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">SPA + Node.js + SQL</div>
+              <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
+                <Code2 size={16} className="text-[var(--pv-text-main)] mb-1.5" />
+                <div className="text-xs font-bold text-[var(--pv-text-main)]">Geração Fullstack</div>
+                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">SPA + Node.js + SQL</div>
               </div>
-              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
-                <Cpu size={16} className="text-zinc-300 mb-1.5" />
-                <div className="text-xs font-bold text-white">Gêmeo Digital</div>
-                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">FSM & Simulação Física</div>
+              <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
+                <Cpu size={16} className="text-[var(--pv-text-muted)] mb-1.5" />
+                <div className="text-xs font-bold text-[var(--pv-text-main)]">Gêmeo Digital</div>
+                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">FSM & Simulação Física</div>
               </div>
-              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
-                <Network size={16} className="text-zinc-200 mb-1.5" />
-                <div className="text-xs font-bold text-white">Hardware IoT</div>
-                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">ESP32 & Pinagem C++</div>
+              <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
+                <Network size={16} className="text-[var(--pv-text-muted)] mb-1.5" />
+                <div className="text-xs font-bold text-[var(--pv-text-main)]">Hardware IoT</div>
+                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">ESP32 & Pinagem C++</div>
               </div>
-              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
-                <Archive size={16} className="text-zinc-400 mb-1.5" />
-                <div className="text-xs font-bold text-white">Deploy 1-Click</div>
-                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Exportação ZIP Completa</div>
+              <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
+                <Archive size={16} className="text-[var(--pv-text-muted)] mb-1.5" />
+                <div className="text-xs font-bold text-[var(--pv-text-main)]">Deploy 1-Click</div>
+                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Exportação ZIP Completa</div>
               </div>
+            </div>
+
+            {/* SHOWROOM BENTO GRID & CONVERSION BANNER */}
+            <div className="w-full mt-10">
+              <ShowroomBentoGrid 
+                userProjects={history}
+                onSelectProject={(project, isShowroom) => loadHistoryProject(project, isShowroom)}
+                onUpgradeClick={() => setShowUpgradeModal(true)}
+                isFreePlan={isFreePlan}
+              />
             </div>
           </div>
         </main>
@@ -3644,7 +3959,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     }
 
     return (
-      <main className="flex-1 flex flex-col bg-[#0a0a0a] overflow-hidden relative z-0">
+      <main className="flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden relative z-0 transition-colors duration-300">
         {/* Classification Bar */}
         {classification && phase !== 'generating' && (
           <div className="h-12 shrink-0 border-b border-white/10 liquid-glass-subtle flex items-center px-4 sm:px-6 gap-6 shadow-sm overflow-x-auto no-scrollbar">
@@ -3707,7 +4022,24 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
         {/* Result Area */}
         {phase === 'done' && (
-          <div className={isFullscreen ? "fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col overflow-hidden" : "flex-1 flex flex-col bg-[#0a0a0a] overflow-hidden"}>
+          <div className={isFullscreen ? "fixed inset-0 z-[100] bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] flex flex-col overflow-hidden" : "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden"}>
+            {isShowroomProject && (
+              <div className="bg-gradient-to-r from-amber-500/15 via-cyan-500/10 to-amber-500/15 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+                <div className="flex items-center gap-2 text-amber-300 font-mono">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="font-bold">MODO DE INSPEÇÃO SHOWROOM:</span>
+                  <span className="text-zinc-300 font-sans hidden sm:inline">
+                    Topologia em nós, código integral, simulação física e telemetria liberados para estudo. Exportação e modificações desabilitadas.
+                  </span>
+                </div>
+                <button
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="px-3 py-1 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold rounded-lg text-[11px] font-mono hover:scale-105 transition-all shadow-[0_0_10px_rgba(0,255,136,0.3)] cursor-pointer"
+                >
+                  DESBLOQUEAR EXPORTAÇÃO & PLANOS →
+                </button>
+              </div>
+            )}
             <nav className="flex flex-wrap lg:flex-nowrap border-b border-white/10 shrink-0 liquid-glass items-center justify-between px-2 sm:px-4 py-2 gap-2 overflow-x-auto no-scrollbar">
               <div className="flex items-center gap-1 shrink-0 p-0.5 rounded-xl bg-white/[0.03] border border-white/10 overflow-x-auto no-scrollbar">
                 <button 
@@ -3929,7 +4261,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               </div>
             </nav>
 
-            <div className={`flex-1 bg-[#0a0a0a] relative overflow-hidden ${isFullscreen ? '' : 'sm:p-6'}`}>
+            <div className={`flex-1 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] relative overflow-hidden transition-colors duration-300 ${isFullscreen ? '' : 'sm:p-6'}`}>
               {activeTab === 'preview' && (
                 <div className={`w-full h-full flex flex-col relative overflow-hidden ${isFullscreen ? '' : 'sm:bg-white/[0.02] sm:border border-white/10 sm:rounded-sm p-0'}`}>
                   {/* Banner de Orientação para Executar Localmente em 1 Clique */}
@@ -4395,7 +4727,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     }
 
     return (
-    <div className="flex-1 p-0 sm:p-8 overflow-y-auto bg-[#0a0a0a]">
+    <div className="flex-1 p-0 sm:p-8 overflow-y-auto bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
       <div className="max-w-6xl mx-auto">
         {!selectedListing && <h2 className="text-2xl pt-8 sm:pt-0 px-4 sm:px-0 font-bold mb-8 text-white uppercase tracking-widest">MARKETPLACE DE AUTOMAÇÕES</h2>}
         {selectedListing ? (
@@ -4614,7 +4946,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
 
   const renderPurchases = () => (
-    <div className="flex-1 p-8 overflow-y-auto bg-[#0a0a0a]">
+    <div className="flex-1 p-8 overflow-y-auto bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
       <div className="max-w-4xl mx-auto">
         <h2 className="text-2xl font-bold mb-8 text-white uppercase tracking-widest">MINHAS COMPRAS</h2>
         <div className="space-y-4">
@@ -4861,7 +5193,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
     }
 
     return (
-      <div className="flex-1 p-4 sm:p-8 overflow-y-auto bg-[#0a0a0a]">
+      <div className="flex-1 p-4 sm:p-8 overflow-y-auto bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
         <div className="max-w-7xl mx-auto space-y-8">
           <AdminDashboard />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 border-t border-white/10 pt-8">
@@ -4931,19 +5263,46 @@ Sem markdown no retorno. Apenas o JSON válido.`;
   };
 
   return (
-    <div className="h-screen w-full flex flex-col font-mono bg-[#0a0a0a] text-[#f0f0f0] overflow-hidden relative">
+    <div className="h-screen w-full flex flex-col font-sans bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden relative transition-colors duration-300">
       {/* Backgrounds */}
-      <div className="absolute inset-0 pointer-events-none z-50 opacity-5" style={{ background: 'repeating-linear-gradient(0deg, #000, #000 2px, transparent 2px, transparent 4px)' }}></div>
-      <div className="absolute inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '40px 40px' }}></div>
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03] dark:opacity-[0.05] bg-[radial-gradient(currentColor_1px,transparent_1px)] [background-size:24px_24px]"></div>
 
       {!isFullscreen && renderTopbar()}
       <main className="flex flex-col md:flex-row flex-1 overflow-hidden relative z-10 w-full pb-14 md:pb-0">
         {/* Persistent IoT Monitor container so switching tabs doesn't destroy state */}
         <div className={currentView === 'iot-generator' || currentView === 'iot' ? "flex-1 flex flex-col overflow-hidden w-full h-full" : "hidden"}>
-          <IotMonitor 
-            onBack={() => setCurrentView('app')} 
-            initialProject={activeIotProject}
-            userSession={session}
+          {isFreePlan ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] text-center min-h-[400px]">
+              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+                <Cpu size={32} />
+              </div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs mb-3">
+                <Lock size={12} /> RECURSO EXCLUSIVO PARA PLANOS PAGOS
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-2 font-display">Geração de Hardware & Firmware IoT</h3>
+              <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mb-6 leading-relaxed font-light">
+                O gerador completo de esquemáticos ESP32, pinout Wokwi, firmware C++ e telemetria industrial está disponível nos planos pagos ou cota avulsa. Assine para criar seus hardwares!
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black text-xs font-mono font-black uppercase tracking-wider hover:scale-105 transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)] cursor-pointer"
+                >
+                  Ver Planos & Assinar →
+                </button>
+                <button
+                  onClick={() => setCurrentView('showroom')}
+                  className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold transition-all cursor-pointer"
+                >
+                  Explorar Projetos no Showroom
+                </button>
+              </div>
+            </div>
+          ) : (
+            <IotMonitor 
+              onBack={() => setCurrentView('app')} 
+              initialProject={activeIotProject}
+              userSession={session}
             onOpenCheckout={(type, title) => {
               handleInitiateCheckout(type, undefined, title);
             }}
@@ -5045,6 +5404,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               showToast(`Falha na síntese IoT: ${err}`, 'error');
             }}
           />
+          )}
         </div>
 
         {currentView === 'app' ? (
@@ -5095,7 +5455,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                 )}
 
                 {/* Build Area Container */}
-                <section className={phase === 'done' && mobileWorkspaceTab === 'prompt' ? "hidden md:flex flex-1 flex-col bg-[#0a0a0a] min-w-0 overflow-hidden h-full" : "flex-1 flex flex-col bg-[#0a0a0a] min-w-0 overflow-hidden h-full"}>
+                <section className={phase === 'done' && mobileWorkspaceTab === 'prompt' ? "hidden md:flex flex-1 flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300" : "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300"}>
                   {renderBuildArea()}
                 </section>
               </div>
@@ -5107,7 +5467,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           renderPurchases()
         ) : currentView === 'admin' ? (
           isAdmin ? renderAdmin() : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0a0a0a] text-center min-h-[400px]">
+            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] text-center min-h-[400px]">
               <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mb-4 shadow-[0_0_30px_rgba(239,68,68,0.2)]">
                 <Shield size={32} />
               </div>
@@ -5134,11 +5494,20 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             </div>
           )
         ) : currentView === 'settings' ? (
-          <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[#07080c]">
+          <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
             <SettingsPage onLogout={handleLogout} />
           </div>
+        ) : currentView === 'showroom' ? (
+          <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
+            <ShowroomBentoGrid 
+              userProjects={history}
+              onSelectProject={(project, isShowroom) => loadHistoryProject(project, isShowroom)}
+              onUpgradeClick={() => setShowUpgradeModal(true)}
+              isFreePlan={isFreePlan}
+            />
+          </div>
         ) : currentView === 'iot-software' ? (
-          <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[#07080c]">
+          <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
             <IotSoftware 
               currentHardwareProject={activeIotProject || {
                 titulo: classification?.resumo || 'Dispositivo IoT Autônomo',
@@ -5150,7 +5519,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             />
           </div>
         ) : currentView === 'iot-monitor' ? (
-          <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[#07080c]">
+          <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
             <IotTelemetryMonitor 
               activeProject={activeIotProject}
               latestPacket={latestTelemetryPacket}

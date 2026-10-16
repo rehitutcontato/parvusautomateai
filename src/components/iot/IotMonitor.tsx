@@ -1168,12 +1168,12 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
   };
 
   if (checkingAccess) {
-    return <div className="h-full bg-[#0a0a0a] flex items-center justify-center text-[#00d4ff]"><Loader2 className="animate-spin" /></div>;
+    return <div className="h-full bg-[var(--pv-bg-app)] flex items-center justify-center text-[#00d4ff]"><Loader2 className="animate-spin" /></div>;
   }
 
   if (!hasAccess) {
     return (
-      <div className="flex-1 w-full h-full min-h-0 bg-[#0a0a0a] overflow-y-auto p-4 sm:p-8 flex items-center justify-center relative" 
+      <div className="flex-1 w-full h-full min-h-0 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-y-auto p-4 sm:p-8 flex items-center justify-center relative transition-colors duration-300" 
            style={{ backgroundImage: 'linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px)', backgroundSize: '30px 30px' }}>
         <div className="absolute inset-0 bg-black/40 pointer-events-none z-0"></div>
         <div className="max-w-5xl w-full mx-auto my-auto text-center z-10 p-6 sm:p-8 border border-[rgba(0,212,255,0.15)] rounded-3xl bg-[#0f0f0f]/90 backdrop-blur-xl shadow-[0_0_60px_rgba(0,212,255,0.08)]">
@@ -1417,7 +1417,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
   }
 
   return (
-    <div className="flex-1 w-full h-full min-h-0 bg-[#08090d] text-zinc-100 font-sans flex flex-col overflow-hidden relative">
+    <div className="flex-1 w-full h-full min-h-0 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] font-sans flex flex-col overflow-hidden relative transition-colors duration-300">
       {/* Ambient Atmospheric Lighting */}
       <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-gradient-to-b from-white/[0.04] via-transparent to-transparent blur-[140px] pointer-events-none -z-10" />
       <div className="absolute bottom-0 left-10 w-[500px] h-[350px] bg-gradient-to-t from-white/[0.02] via-transparent to-transparent blur-[120px] pointer-events-none -z-10" />
@@ -1917,7 +1917,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       </div>
 
       {/* RIGHT PANEL - OUTPUT */}
-      <div className="flex-1 min-w-0 h-full flex flex-col bg-[#08090d]/80 backdrop-blur-xl overflow-hidden relative">
+      <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--pv-bg-app)]/80 backdrop-blur-xl overflow-hidden relative transition-colors duration-300">
           {!projeto && !isGenerating ? (
             <div className="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-10 flex flex-col items-center justify-center text-center relative">
               {/* Central Ambient Glow */}

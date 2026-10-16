@@ -19,13 +19,19 @@
   --pv-secondary-h: 195;
   --pv-secondary: hsl(var(--pv-secondary-h), 95%, 50%);
 
-  /* Surface Hierarchy (Dark OLED Default) */
+/* Surface Hierarchy Tokens (Dark OLED Default) */
   --pv-bg-app: #08090d;
-  --pv-bg-surface: #0e1117;
+  --pv-bg-surface: #0f1117;
   --pv-bg-elevated: #151822;
-  --pv-bg-glass: rgba(14, 17, 24, 0.75);
-  --pv-border-subtle: rgba(255, 255, 255, 0.07);
-  --pv-border-prominent: rgba(255, 255, 255, 0.13);
+  --pv-bg-glass: rgba(15, 17, 23, 0.82);
+  --pv-border-subtle: rgba(255, 255, 255, 0.08);
+  --pv-border-prominent: rgba(255, 255, 255, 0.15);
+  --pv-text-main: #ffffff;
+  --pv-text-muted: #94a3b8;
+  --pv-text-subtle: #64748b;
+  --pv-input-bg: rgba(0, 0, 0, 0.5);
+  --pv-input-border: rgba(255, 255, 255, 0.12);
+  --pv-input-text: #ffffff;
 
   /* IoT Legacy Tokens (Bridged smoothly) */
   --iot-accent: #00d4ff;
@@ -38,27 +44,142 @@
 
 /* Light / Mineral Mode Override (When .theme-mineral is applied) */
 body.theme-mineral {
-  --pv-bg-app: #f7f8fa;
+  --pv-bg-app: #f8f9fa;
   --pv-bg-surface: #ffffff;
-  --pv-bg-elevated: #f0f2f5;
-  --pv-bg-glass: rgba(255, 255, 255, 0.85);
+  --pv-bg-elevated: #f1f3f5;
+  --pv-bg-glass: rgba(255, 255, 255, 0.94);
   --pv-border-subtle: rgba(0, 0, 0, 0.08);
-  --pv-border-prominent: rgba(0, 0, 0, 0.15);
-  background-color: #f7f8fa;
-  color: #0f172a;
+  --pv-border-prominent: rgba(0, 0, 0, 0.16);
+  --pv-text-main: #0f172a;
+  --pv-text-muted: #475569;
+  --pv-text-subtle: #64748b;
+  --pv-input-bg: #ffffff;
+  --pv-input-border: rgba(0, 0, 0, 0.14);
+  --pv-input-text: #0f172a;
+  background-color: #f8f9fa !important;
+  color: #0f172a !important;
+}
+
+body.theme-mineral .liquid-glass {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(0, 0, 0, 0.09) !important;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.06), inset 0 1px 0 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+body.theme-mineral .liquid-glass-elevated {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(0, 0, 0, 0.14) !important;
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.1), inset 0 1px 0 0 rgba(255, 255, 255, 1) !important;
+}
+
+body.theme-mineral input,
+body.theme-mineral textarea,
+body.theme-mineral select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+}
+
+body.theme-mineral input::placeholder,
+body.theme-mineral textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+body.theme-mineral .glass-btn-secondary {
+  background: rgba(0, 0, 0, 0.04) !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+  color: #0f172a !important;
+}
+
+body.theme-mineral .glass-btn-secondary:hover {
+  background: rgba(0, 0, 0, 0.08) !important;
+  border-color: rgba(0, 0, 0, 0.2) !important;
+  color: #000000 !important;
+}
+
+/* Comprehensive Mineral Light Overrides for hardcoded dark utilities */
+body.theme-mineral .bg-\[\#0a0a0a\],
+body.theme-mineral .bg-\[\#08090d\],
+body.theme-mineral .bg-\[\#07080c\],
+body.theme-mineral .bg-\[\#090b12\],
+body.theme-mineral .bg-\[\#080a11\],
+body.theme-mineral .bg-\[\#0c0e17\],
+body.theme-mineral .bg-\[\#111111\],
+body.theme-mineral .bg-\[\#0a120c\],
+body.theme-mineral .bg-\[\#0e0a02\],
+body.theme-mineral .bg-\[\#160e00\],
+body.theme-mineral .bg-\[\#151822\],
+body.theme-mineral .bg-\[\#0f1117\] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+body.theme-mineral .text-white {
+  color: #0f172a !important;
+}
+
+body.theme-mineral .text-zinc-100,
+body.theme-mineral .text-zinc-200,
+body.theme-mineral .text-gray-100,
+body.theme-mineral .text-gray-200,
+body.theme-mineral .text-slate-100,
+body.theme-mineral .text-slate-200 {
+  color: #1e293b !important;
+}
+
+body.theme-mineral .text-zinc-300,
+body.theme-mineral .text-gray-300,
+body.theme-mineral .text-slate-300 {
+  color: #334155 !important;
+}
+
+body.theme-mineral .text-zinc-400,
+body.theme-mineral .text-gray-400,
+body.theme-mineral .text-slate-400,
+body.theme-mineral .text-\[\#888888\] {
+  color: #64748b !important;
+}
+
+body.theme-mineral .text-zinc-500,
+body.theme-mineral .text-gray-500,
+body.theme-mineral .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+body.theme-mineral .border-white\/5,
+body.theme-mineral .border-white\/10,
+body.theme-mineral .border-white\/15,
+body.theme-mineral .border-white\/20,
+body.theme-mineral .border-white\/25,
+body.theme-mineral .border-white\/30 {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+body.theme-mineral .bg-white\/\[0\.02\],
+body.theme-mineral .bg-white\/\[0\.03\],
+body.theme-mineral .bg-white\/\[0\.04\],
+body.theme-mineral .bg-white\/5,
+body.theme-mineral .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+
+body.theme-mineral .bg-black\/40,
+body.theme-mineral .bg-black\/50,
+body.theme-mineral .bg-black\/60 {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    color-scheme: dark;
   }
   body {
     margin: 0;
     min-height: 100vh;
     overflow-x: hidden;
     background-color: var(--pv-bg-app);
-    color: #f1f5f9;
+    color: var(--pv-text-main);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

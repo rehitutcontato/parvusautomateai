@@ -249,16 +249,16 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
       <div className="max-w-6xl mx-auto p-4 sm:p-6 md:p-8 pb-24 animate-in fade-in duration-300 space-y-8">
       
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--pv-border-subtle)]">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl liquid-glass flex items-center justify-center text-emerald-400">
               <Settings size={22} />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-white uppercase tracking-tight font-display">
+              <h1 className="text-xl font-extrabold text-[var(--pv-text-main)] uppercase tracking-tight font-display">
                 Configurações & Design System
               </h1>
-              <p className="text-xs text-gray-400 font-sans mt-0.5">
+              <p className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">
                 Personalização de interface, preferências de usuário e limites de geração.
               </p>
             </div>
@@ -275,16 +275,16 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             SISTEMA DINÂMICO DE TEMAS E PALETAS HARMÔNICAS 4.0
            ========================================================================= */}
         <div className="liquid-glass-elevated rounded-3xl p-6 sm:p-7 shadow-xl space-y-6">
-          <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+          <div className="flex items-center justify-between border-b border-[var(--pv-border-subtle)] pb-4">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 <Palette size={20} />
               </div>
               <div>
-                <h2 className="text-base font-bold text-white tracking-tight font-display">
+                <h2 className="text-base font-bold text-[var(--pv-text-main)] tracking-tight font-display">
                   Engine Algorítmica de Temas & Liquid Glass
                 </h2>
-                <p className="text-xs text-gray-400 font-sans mt-0.5">
+                <p className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">
                   Geração matemática de superfícies e cores de destaque em estrita conformidade WCAG.
                 </p>
               </div>
@@ -296,7 +296,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
           {/* Seleção dos 3 Modos Primários */}
           <div>
-            <label className="text-xs font-mono font-bold text-gray-300 uppercase tracking-wider block mb-3">
+            <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider block mb-3">
               Modo de Superfície (Contraste Base)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -307,7 +307,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 onClick={() => handleThemeModeChange('dark-oled')}
                 className={`p-4 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between h-28 border ${
                   themeMode === 'dark-oled'
-                    ? 'bg-black/80 border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.15)] ring-1 ring-emerald-400'
+                    ? 'bg-black/90 border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.15)] ring-1 ring-emerald-400'
                     : 'bg-[#08090d] border-white/10 hover:border-white/20'
                 }`}
               >
@@ -328,8 +328,8 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 onClick={() => handleThemeModeChange('mineral-light')}
                 className={`p-4 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between h-28 border ${
                   themeMode === 'mineral-light'
-                    ? 'bg-white border-emerald-500 shadow-md ring-1 ring-emerald-500 text-slate-900'
-                    : 'bg-slate-200/90 border-white/20 hover:border-white/40 text-slate-800'
+                    ? 'bg-white border-emerald-600 shadow-md ring-1 ring-emerald-600 text-slate-900'
+                    : 'bg-slate-100 border-slate-300 hover:border-slate-400 text-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
@@ -339,7 +339,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   {themeMode === 'mineral-light' && <Check size={14} className="text-emerald-600" />}
                 </div>
                 <p className="text-[10px] text-slate-600 font-sans leading-snug">
-                  Tons de papel off-white acetinado (#f7f8fa) sem o clarão agressivo comum.
+                  Tons de papel off-white acetinado (#f8f9fa) sem o clarão agressivo comum.
                 </p>
               </button>
 
@@ -360,7 +360,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   {themeMode === 'balanced' && <Check size={14} className="text-cyan-400" />}
                 </div>
                 <p className="text-[10px] text-gray-400 font-sans leading-snug">
-                  Cinza grafite refinado (#0d1117) inspirado nas IDEs de desenvolvimento moderno.
+                  Cinza grafite refinado (#0e1217) inspirado nas IDEs de desenvolvimento moderno.
                 </p>
               </button>
 
@@ -370,7 +370,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
           {/* Seleção da Cor Semente Harmônica */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-mono font-bold text-gray-300 uppercase tracking-wider block">
+              <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider block">
                 Cor Semente Algorítmica (Accent Tonal)
               </label>
               <span className="text-xs font-mono text-emerald-400 font-bold">
@@ -388,8 +388,8 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                     onClick={() => handleSeedHueChange(pal.hue)}
                     className={`p-3 rounded-2xl text-left transition-all cursor-pointer border flex flex-col justify-between h-24 ${
                       isSelected
-                        ? 'border-white shadow-lg ring-2 ring-white/30 bg-white/10'
-                        : 'border-white/10 hover:border-white/20 bg-black/40'
+                        ? 'border-[var(--pv-text-main)] shadow-lg ring-2 ring-emerald-500/30 bg-[var(--pv-input-bg)]'
+                        : 'border-[var(--pv-border-subtle)] hover:border-[var(--pv-border-prominent)] bg-[var(--pv-input-bg)]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -397,13 +397,13 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                         className="w-4 h-4 rounded-full shadow-md"
                         style={{ backgroundColor: pal.hex }}
                       />
-                      {isSelected && <Check size={12} className="text-white" />}
+                      {isSelected && <Check size={12} className="text-[var(--pv-text-main)]" />}
                     </div>
                     <div>
-                      <div className="text-[11px] font-bold text-white truncate font-display">
+                      <div className="text-[11px] font-bold text-[var(--pv-text-main)] truncate font-display">
                         {pal.name}
                       </div>
-                      <div className="text-[9px] text-gray-400 font-mono">
+                      <div className="text-[9px] text-[var(--pv-text-muted)] font-mono">
                         {pal.hue}° Matiz
                       </div>
                     </div>
@@ -413,10 +413,10 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             </div>
 
             {/* Slider de Matiz Contínuo */}
-            <div className="bg-black/40 p-4 rounded-2xl border border-white/5 space-y-2">
-              <div className="flex justify-between text-[11px] font-mono text-gray-400">
+            <div className="bg-[var(--pv-input-bg)] p-4 rounded-2xl border border-[var(--pv-border-subtle)] space-y-2">
+              <div className="flex justify-between text-[11px] font-mono text-[var(--pv-text-muted)]">
                 <span>Ajuste Micrométrico de Matiz (HSL)</span>
-                <span className="text-white font-bold">{seedHue}°</span>
+                <span className="text-[var(--pv-text-main)] font-bold">{seedHue}°</span>
               </div>
               <input
                 type="range"
@@ -438,47 +438,47 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             
             {/* Plan stats card */}
             <div className="liquid-glass rounded-3xl p-6 shadow-xl relative overflow-hidden group">
-              <div className="flex items-center gap-2 text-white font-bold text-sm uppercase mb-4 tracking-wider font-mono">
+              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-sm uppercase mb-4 tracking-wider font-mono">
                 <Crown size={16} className="text-emerald-400" />
                 Status de Uso do Plano
               </div>
 
               <div className="mb-4">
-                <div className="flex justify-between text-xs text-gray-400 mb-2 font-mono">
+                <div className="flex justify-between text-xs text-[var(--pv-text-muted)] mb-2 font-mono">
                   <span>Gerações no Mês</span>
-                  <span className="font-bold text-emerald-400">{numUsed} / {isUnlimited ? '∞' : numLimit}</span>
+                  <span className="font-bold text-emerald-500">{numUsed} / {isUnlimited ? '∞' : numLimit}</span>
                 </div>
-                <div className="w-full h-2.5 bg-black/40 rounded-full overflow-hidden border border-white/10 p-0.5">
+                <div className="w-full h-2.5 bg-[var(--pv-input-bg)] rounded-full overflow-hidden border border-[var(--pv-border-subtle)] p-0.5">
                   <div 
                     className="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-500"
                     style={{ width: `${isUnlimited ? 0 : usagePercentage}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-gray-400 mt-2 font-sans">
+                <p className="text-[10px] text-[var(--pv-text-muted)] mt-2 font-sans">
                   {isUnlimited ? 'Uso irrestrito habilitado para Administradores.' : `Consumido ${usagePercentage}% das gerações do seu plano.`}
                 </p>
               </div>
 
-              <div className="bg-black/40 border border-white/5 rounded-2xl p-4 space-y-3 font-mono">
+              <div className="bg-[var(--pv-input-bg)] border border-[var(--pv-border-subtle)] rounded-2xl p-4 space-y-3 font-mono">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Tipo de Conta:</span>
-                  <span className="font-bold text-white capitalize">{plan === 'single_project' ? 'Cota de Projeto Avulso' : plan}</span>
+                  <span className="text-[var(--pv-text-muted)]">Tipo de Conta:</span>
+                  <span className="font-bold text-[var(--pv-text-main)] capitalize">{plan === 'single_project' ? 'Cota de Projeto Avulso' : plan}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Suporte Dedicado:</span>
-                  <span className="text-emerald-400 font-bold">
+                  <span className="text-[var(--pv-text-muted)]">Suporte Dedicado:</span>
+                  <span className="text-emerald-500 font-bold">
                     {['enterprise', 'admin', 'agency'].includes(plan?.toLowerCase()) ? 'Habilitado (WhatsApp)' : 'Comunidade'}
                   </span>
                 </div>
                 {plan === 'single_project' && (
-                  <div className="pt-2 border-t border-white/5">
+                  <div className="pt-2 border-t border-[var(--pv-border-subtle)]">
                     <div className="flex justify-between items-center text-xs mb-2">
-                      <span className="text-gray-400">Cotas Restantes:</span>
+                      <span className="text-[var(--pv-text-muted)]">Cotas Restantes:</span>
                       <span className="font-bold text-cyan-400">{Math.max(0, numLimit - numUsed)} cota(s)</span>
                     </div>
                     <button
                       onClick={() => handleCheckout('single_project_unlock', '1 Cota de Projeto IoT / Software Avulso')}
-                      className="w-full glass-btn-secondary py-2 text-cyan-300 rounded-xl text-[11px] font-bold uppercase tracking-wider"
+                      className="w-full glass-btn-secondary py-2 text-cyan-400 rounded-xl text-[11px] font-bold uppercase tracking-wider"
                     >
                       + Comprar Mais Cotas (R$ 97)
                     </button>
@@ -489,14 +489,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
             {/* Quick Info card */}
             <div className="liquid-glass rounded-3xl p-6 shadow-xl space-y-3 font-mono">
-              <div className="flex items-center gap-2 text-white font-bold text-xs uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-xs uppercase tracking-wider">
                 <Sparkles size={14} className="text-cyan-400" />
                 Parvus Engine v4.0
               </div>
-              <p className="text-xs text-gray-400 font-sans leading-relaxed">
+              <p className="text-xs text-[var(--pv-text-muted)] font-sans leading-relaxed">
                 Suas chaves de acesso pessoais e dados coletados são processados localmente e criptografados nos servidores do Google Cloud & Supabase com rigor absoluto de privacidade.
               </p>
-              <div className="text-[10px] text-gray-500 pt-2 border-t border-white/5">
+              <div className="text-[10px] text-[var(--pv-text-subtle)] pt-2 border-t border-[var(--pv-border-subtle)]">
                 Design System: Liquid Glass 4.0<br/>
                 Framework: React 19 + Vite + Tailwind CSS 4
               </div>
@@ -510,7 +510,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             <div className="liquid-glass rounded-3xl p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
                 <User size={18} className="text-emerald-400" />
-                <h2 className="text-base font-bold text-white uppercase tracking-wider font-display">Informações de Perfil</h2>
+                <h2 className="text-base font-bold text-[var(--pv-text-main)] uppercase tracking-wider font-display">Informações de Perfil</h2>
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-6">
@@ -518,8 +518,8 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   
                   {/* Full name */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <User size={13} className="text-emerald-400" /> Nome Completo
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                      <User size={13} className="text-emerald-500" /> Nome Completo
                     </label>
                     <input 
                       type="text" 
@@ -527,28 +527,28 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       value={profile?.nome || ''} 
                       onChange={e => setProfile({...profile, nome: e.target.value})}
                       placeholder="Seu nome"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
                     />
                   </div>
 
                   {/* Company */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Building2 size={13} className="text-emerald-400" /> Empresa
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                      <Building2 size={13} className="text-emerald-500" /> Empresa
                     </label>
                     <input 
                       type="text" 
                       value={profile?.empresa || ''} 
                       onChange={e => setProfile({...profile, empresa: e.target.value})}
                       placeholder="Sua empresa"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
                     />
                   </div>
 
                   {/* WhatsApp */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Phone size={13} className="text-emerald-400" /> WhatsApp
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                      <Phone size={13} className="text-emerald-500" /> WhatsApp
                     </label>
                     <input 
                       type="text" 
@@ -556,14 +556,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       placeholder="(DD) 99999-9999"
                       value={profile?.whatsapp_contato || ''} 
                       onChange={e => setProfile({...profile, whatsapp_contato: e.target.value})}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
                     />
                   </div>
 
                   {/* Email Address */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Mail size={13} className="text-emerald-400" /> Endereço de E-mail
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                      <Mail size={13} className="text-emerald-500" /> Endereço de E-mail
                     </label>
                     <input 
                       type="email" 
@@ -571,17 +571,17 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       value={newEmail} 
                       onChange={e => setNewEmail(e.target.value)}
                       placeholder="novo@email.com"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
                     />
                   </div>
 
                   {/* Custom API Key */}
-                  <div className="space-y-2 sm:col-span-2 pt-4 border-t border-white/5">
-                    <label className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between">
+                  <div className="space-y-2 sm:col-span-2 pt-4 border-t border-[var(--pv-border-subtle)]">
+                    <label className="text-xs font-mono font-bold text-emerald-500 uppercase tracking-wider flex items-center justify-between">
                       <span className="flex items-center gap-1.5"><KeyRound size={13} /> NVIDIA API Key Própria (NIM)</span>
-                      <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold uppercase">Opcional</span>
+                      <span className="text-[9px] bg-emerald-500/10 text-emerald-500 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold uppercase">Opcional</span>
                     </label>
-                    <p className="text-[11px] text-gray-400 leading-normal mb-2 font-sans">
+                    <p className="text-[11px] text-[var(--pv-text-muted)] leading-normal mb-2 font-sans">
                       Oferecemos limites generosos por padrão. No entanto, você pode inserir sua chave própria da NVIDIA (nvapi-) para rodar requisições ilimitadas sem consumir cotas da sua conta.
                     </p>
                     <input 
@@ -589,7 +589,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       placeholder="nvapi-... (Sua chave pessoal NVIDIA NIM)"
                       value={profile?.gemini_key_propria || ''} 
                       onChange={e => setProfile({...profile, gemini_key_propria: e.target.value})}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white font-mono text-sm focus:outline-none focus:border-emerald-400 transition-all"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] font-mono text-sm focus:outline-none focus:border-emerald-500 transition-all"
                     />
                   </div>
                 </div>
@@ -602,7 +602,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 )}
 
                 {success && (
-                  <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-3.5 rounded-2xl text-xs font-medium">
+                  <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 p-3.5 rounded-2xl text-xs font-medium">
                     <CheckCircle2 size={16} className="shrink-0" />
                     <span>{success}</span>
                   </div>
@@ -624,18 +624,18 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             <div className="liquid-glass rounded-3xl p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
                 <Lock size={18} className="text-cyan-400" />
-                <h2 className="text-base font-bold text-white uppercase tracking-wider font-display">Segurança da Conta</h2>
+                <h2 className="text-base font-bold text-[var(--pv-text-main)] uppercase tracking-wider font-display">Segurança da Conta</h2>
               </div>
 
               <form onSubmit={handleUpdateSecurity} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2 relative">
-                    <label className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center justify-between">
                       <span>Nova Senha</span>
                       <button 
                         type="button" 
                         onClick={() => setShowPassword(!showPassword)}
-                        className="text-[10px] text-gray-400 hover:text-white transition-colors flex items-center gap-1 normal-case cursor-pointer"
+                        className="text-[10px] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] transition-colors flex items-center gap-1 normal-case cursor-pointer"
                       >
                         {showPassword ? <EyeOff size={11} /> : <Eye size={11} />} {showPassword ? 'Ocultar' : 'Visualizar'}
                       </button>
@@ -645,18 +645,18 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Mínimo 6 caracteres"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyan-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-cyan-400 transition-all font-sans"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider block text-left">Confirmar Senha</label>
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider block text-left">Confirmar Senha</label>
                     <input 
                       type={showPassword ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
                       placeholder="Repita a nova senha"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyan-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-cyan-400 transition-all font-sans"
                     />
                   </div>
                 </div>
@@ -690,12 +690,12 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             {/* Card: System Out */}
             <div className="flex items-center justify-between p-6 liquid-glass border-rose-500/20 rounded-3xl">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-1 font-display">Encerrar Sessão</h3>
-                <p className="text-xs text-gray-400 font-sans">Desconectar sua conta com segurança deste dispositivo.</p>
+                <h3 className="text-sm font-bold text-[var(--pv-text-main)] uppercase tracking-wider mb-1 font-display">Encerrar Sessão</h3>
+                <p className="text-xs text-[var(--pv-text-muted)] font-sans">Desconectar sua conta com segurança deste dispositivo.</p>
               </div>
               <button 
                 onClick={onLogout}
-                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer"
               >
                 Sair da Conta
               </button>
