@@ -593,64 +593,92 @@ export function PixCheckoutModal({
   };
 
   const handleSuccessfulPayment = () => {
-    // Atualiza permissões e planos localmente
-    if (type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise') {
-      const planName = type === 'plan_agency' ? 'agency' : type === 'plan_enterprise' ? 'enterprise' : 'pro';
-      localStorage.setItem('parvus_user_plan', planName);
-
-      const localUserRaw = localStorage.getItem('parvus_local_auth_user');
-      if (localUserRaw) {
+    const syncFromSupabase = async () => {
+      if (supabase && currentUser?.id) {
         try {
-          const u = JSON.parse(localUserRaw);
-          u.plano = planName;
-          localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
-        } catch {
-          // ignore
-        }
-      }
-      window.dispatchEvent(new Event('parvus_auth_change'));
-    } else if (type === 'single_project_unlock') {
-      const currentCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-      localStorage.setItem('parvus_project_cotas', String(currentCotas + 1));
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('plano, geracoes_limite, geracoes_usadas_mes')
+            .eq('id', currentUser.id)
+            .maybeSingle();
 
-      const currentPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
-      if (!['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
-        localStorage.setItem('parvus_user_plan', 'single_project');
-      }
-
-      const localUserRaw = localStorage.getItem('parvus_local_auth_user');
-      if (localUserRaw) {
-        try {
-          const u = JSON.parse(localUserRaw);
-          if (!['pro', 'agency', 'enterprise', 'admin'].includes(u.plano)) {
-            u.plano = 'single_project';
-          }
-          u.cotas_projetos = (u.cotas_projetos || 0) + 1;
-          localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
-        } catch {
-          // ignore
-        }
-      }
-
-      if (projectId) {
-        try {
-          const saved = localStorage.getItem('parvus_unlocked_projects');
-          const ids: string[] = saved ? JSON.parse(saved) : [];
-          if (!ids.includes(String(projectId))) {
-            ids.push(String(projectId));
-            localStorage.setItem('parvus_unlocked_projects', JSON.stringify(ids));
+          if (prof) {
+            const dbPlan = (prof.plano || 'single_project').toLowerCase();
+            const remaining = Math.max(0, Number(prof.geracoes_limite || 0) - Number(prof.geracoes_usadas_mes || 0));
+            localStorage.setItem('parvus_user_plan', dbPlan);
+            localStorage.setItem('parvus_project_cotas', String(remaining));
+            window.dispatchEvent(new Event('parvus_auth_change'));
+            window.dispatchEvent(new Event('parvus_plan_updated'));
+            return;
           }
         } catch {
-          // ignore
+          // fallback below
         }
       }
-      window.dispatchEvent(new Event('parvus_auth_change'));
-      window.dispatchEvent(new Event('parvus_plan_updated'));
+
+      if (type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise') {
+        const planName = type === 'plan_agency' ? 'agency' : type === 'plan_enterprise' ? 'enterprise' : 'pro';
+        const planQuota = planName === 'enterprise' ? 150 : planName === 'agency' ? 75 : 25;
+        localStorage.setItem('parvus_user_plan', planName);
+        localStorage.setItem('parvus_project_cotas', String(planQuota));
+
+        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+        if (localUserRaw) {
+          try {
+            const u = JSON.parse(localUserRaw);
+            u.plano = planName;
+            localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
+          } catch {
+            // ignore
+          }
+        }
+        window.dispatchEvent(new Event('parvus_auth_change'));
+        window.dispatchEvent(new Event('parvus_plan_updated'));
+      } else if (type === 'single_project_unlock') {
+        const currentCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
+        localStorage.setItem('parvus_project_cotas', String(currentCotas + 1));
+
+        const currentPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+        if (!['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
+          localStorage.setItem('parvus_user_plan', 'single_project');
+        }
+
+        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+        if (localUserRaw) {
+          try {
+            const u = JSON.parse(localUserRaw);
+            if (!['pro', 'agency', 'enterprise', 'admin'].includes(u.plano)) {
+              u.plano = 'single_project';
+            }
+            u.cotas_projetos = (u.cotas_projetos || 0) + 1;
+            localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
+          } catch {
+            // ignore
+          }
+        }
+        window.dispatchEvent(new Event('parvus_auth_change'));
+        window.dispatchEvent(new Event('parvus_plan_updated'));
+      }
+    };
+
+    if (projectId) {
+      try {
+        const saved = localStorage.getItem('parvus_unlocked_projects');
+        const ids: string[] = saved ? JSON.parse(saved) : [];
+        if (!ids.includes(String(projectId))) {
+          ids.push(String(projectId));
+          localStorage.setItem('parvus_unlocked_projects', JSON.stringify(ids));
+        }
+      } catch {
+        // ignore
+      }
     }
 
-    if (onSuccess) {
-      onSuccess({ type, projectId, userId: currentUser?.id });
-    }
+    syncFromSupabase().finally(() => {
+      if (onSuccess) {
+        onSuccess({ type, projectId, userId: currentUser?.id });
+      }
+    });
 
     if (projectId && !downloadStarted) {
       setDownloadStarted(true);
@@ -991,8 +1019,8 @@ export function PixCheckoutModal({
                       </div>
                     </div>
 
-                    {/* Mock Sandbox Simulation Button */}
-                    {checkoutData.is_mock && (
+                    {/* Mock Sandbox Simulation Button (M4: oculto no bundle de produção) */}
+                    {checkoutData.is_mock && !(import.meta as any).env?.PROD && (
                       <div className="bg-[#121824] border border-[#00d4ff]/30 rounded-2xl p-3.5 space-y-2">
                         <div className="flex items-center gap-2 text-xs font-bold text-[#00d4ff]">
                           <Sparkles size={14} />

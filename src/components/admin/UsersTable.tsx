@@ -12,41 +12,55 @@ export function UsersTable() {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<any>(null);
 
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (supabase) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
+      if (session?.user?.id) headers['x-user-id'] = session.user.id;
+      if (session?.user?.email) headers['x-user-email'] = session.user.email;
+    }
+    return headers;
+  };
+
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      // 1. Tenta consultar a rota administrativa do backend
-      const res = await fetch(apiUrl('/api/admin/users'), {
-        headers: {
-          'x-admin-key': 'parvus_admin_secret_2026'
-        }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.users) && data.users.length > 0) {
-          setUsers(data.users);
-          setFilteredUsers(data.users);
-          setLoading(false);
-          return;
-        }
-      }
-
-      // 2. Fallback para consulta direta via Supabase
+      // 1. Prioriza consulta direta ao banco real de produção (Supabase)
       if (supabase) {
-        const { data: profiles } = await supabase
+        const { data: profiles, error } = await supabase
           .from('profiles')
           .select('*')
           .order('created_at', { ascending: false });
 
-        if (profiles && profiles.length > 0) {
-          setUsers(profiles);
-          setFilteredUsers(profiles);
+        if (!error && Array.isArray(profiles)) {
+          const realProfiles = profiles.filter(u => !String(u.id || '').startsWith('user_demo_'));
+          setUsers(realProfiles);
+          setFilteredUsers(realProfiles);
           setLoading(false);
           return;
         }
       }
+
+      // 2. Consulta rota administrativa do servidor (que também lê do Supabase via Service Role)
+      const headers = await getAuthHeaders();
+      const res = await fetch(apiUrl('/api/admin/users'), { headers });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.users)) {
+          const realUsers = data.users.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+          setUsers(realUsers);
+          setFilteredUsers(realUsers);
+          setLoading(false);
+          return;
+        }
+      }
+      setUsers([]);
+      setFilteredUsers([]);
     } catch (e) {
       console.warn("Aviso ao carregar usuários admin:", e);
+      setUsers([]);
+      setFilteredUsers([]);
     } finally {
       setLoading(false);
     }
@@ -66,10 +80,35 @@ export function UsersTable() {
     ));
   }, [searchQuery, users]);
 
+  const handleQuickVipPromote = async (targetUserId: string, novoPlano: 'pro' | 'agency') => {
+    const novoLimite = novoPlano === 'agency' ? 75 : 25;
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ userId: targetUserId, plano: novoPlano })
+      });
+      if (!res.ok && supabase) {
+        await supabase
+          .from('profiles')
+          .update({
+            plano: novoPlano,
+            geracoes_limite: novoLimite,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', targetUserId);
+      }
+      fetchUsers();
+    } catch (e) {
+      console.error('Erro ao promover usuário:', e);
+    }
+  };
+
   return (
     <div className="bg-[#111111] border border-white/5 rounded-xl p-6">
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <h2 className="text-xl font-bold text-white">Gestão de Usuários</h2>
+        <h2 className="text-xl font-bold text-white">Gestão de Usuários (Produção)</h2>
         <div className="relative w-full md:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           <input 
@@ -95,9 +134,9 @@ export function UsersTable() {
           </thead>
           <tbody className="text-sm">
             {loading ? (
-              <tr><td colSpan={5} className="p-4 text-center text-gray-500">Carregando usuários...</td></tr>
+              <tr><td colSpan={5} className="p-4 text-center text-gray-500">Carregando usuários reais do banco de produção...</td></tr>
             ) : filteredUsers.length === 0 ? (
-              <tr><td colSpan={5} className="p-4 text-center text-gray-500">Nenhum usuário encontrado.</td></tr>
+              <tr><td colSpan={5} className="p-4 text-center text-gray-500">Nenhum usuário cadastrado encontrado no banco de dados.</td></tr>
             ) : (
               filteredUsers.map(user => (
                 <tr key={user.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
@@ -121,38 +160,22 @@ export function UsersTable() {
                       {getBadgePlano(user.plano).label}
                     </span>
                   </td>
-                  <td className="p-3 text-gray-300">
-                    {user.plano === 'admin' ? '∞/∞' : `${user.geracoes_usadas_mes || 0}/${user.geracoes_limite || 0}`}
+                  <td className="p-3 text-gray-300 font-mono">
+                    {user.plano === 'admin' || user.is_admin || (user.geracoes_limite && user.geracoes_limite >= 99999)
+                      ? `${user.geracoes_usadas_mes || 0} / ∞`
+                      : `${user.geracoes_usadas_mes || 0} / ${user.geracoes_limite ?? 1}`}
                   </td>
                   <td className="p-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
-                        onClick={async () => {
-                          try {
-                            const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ userId: user.id, plano: 'pro' })
-                            });
-                            if (res.ok) fetchUsers();
-                          } catch (e) {}
-                        }}
+                        onClick={() => handleQuickVipPromote(user.id, 'pro')}
                         className="px-2 py-1 rounded bg-[#00ff88]/15 hover:bg-[#00ff88]/30 text-[#00ff88] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
                         title="Liberação VIP Pro em 1-clique (25 gerações)"
                       >
                         ⚡ Pro (1-clique)
                       </button>
                       <button
-                        onClick={async () => {
-                          try {
-                            const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ userId: user.id, plano: 'agency' })
-                            });
-                            if (res.ok) fetchUsers();
-                          } catch (e) {}
-                        }}
+                        onClick={() => handleQuickVipPromote(user.id, 'agency')}
                         className="px-2 py-1 rounded bg-[#f1c40f]/15 hover:bg-[#f1c40f]/30 text-[#f1c40f] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
                         title="Liberação VIP Agency em 1-clique (75 gerações)"
                       >

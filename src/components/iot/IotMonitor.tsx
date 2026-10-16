@@ -15,6 +15,7 @@ import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
 import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContract } from '../../lib/iotRepairHelper';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
+import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
 import { Lock, AlertTriangle, ShieldAlert, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn } from 'lucide-react';
 
 const PLACAS = [
@@ -47,25 +48,24 @@ const normalizeProject = (savedData: any, hardware: string, nome: string, descri
   return repairIncompleteIotProject(base, base.descricao_tecnica || base.titulo, base.placa);
 };
 
-function getSavedIotHeaders(): Record<string, string> {
+function getSavedIotHeaders(accessToken?: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'x-parvus-client': 'web-ui',
   };
+  if (accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
+  }
   try {
-    const nvidiaKey =
-      localStorage.getItem('nvidia_api_key') ||
-      localStorage.getItem('NVIDIA_API_KEY') ||
-      localStorage.getItem('parvus_nvidia_key') ||
-      '';
+    const sessionKey = sessionStorage.getItem('parvus_session_api_key') || '';
     const legacyKey = localStorage.getItem('parvus_key') || '';
-    const geminiKey = localStorage.getItem('gemini_api_key') || '';
+    const customKey = sessionKey || legacyKey;
 
-    const resolvedNvidia = nvidiaKey || (legacyKey && !legacyKey.startsWith('AIzaSy') ? legacyKey : '');
-    const resolvedGemini = geminiKey || (legacyKey && legacyKey.startsWith('AIzaSy') ? legacyKey : '');
+    const resolvedNvidia = customKey && !customKey.startsWith('AIzaSy') ? customKey : '';
+    const resolvedGemini = customKey && customKey.startsWith('AIzaSy') ? customKey : '';
 
     if (resolvedNvidia) {
       headers['x-nvidia-key'] = resolvedNvidia;
-      headers['authorization'] = `Bearer ${resolvedNvidia}`;
     }
     if (resolvedGemini) {
       headers['x-gemini-key'] = resolvedGemini;
@@ -258,28 +258,28 @@ export function IotMonitor({
     try {
       setCheckingAccess(true);
       if (!supabase) {
-        // Fallback para modo local / offline
         const localUserRaw = localStorage.getItem('parvus_local_auth_user');
-        const localPlan = localStorage.getItem('parvus_user_plan') || 'free';
+        const localPlanRaw = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
         let email = '';
-        let plano = localPlan.toLowerCase();
+        let plano = localPlanRaw === 'admin' ? 'free' : localPlanRaw;
 
         if (localUserRaw) {
           try {
             const u = JSON.parse(localUserRaw);
-            email = u.email || '';
-            if (u.plano) plano = u.plano.toLowerCase();
-          } catch {
-            // ignore
-          }
+            email = (u.email || '').toLowerCase();
+            if (u.plano && u.plano.toLowerCase() !== 'admin') plano = u.plano.toLowerCase();
+          } catch {}
         } else if (userSession?.user?.email) {
-          email = userSession.user.email;
+          email = userSession.user.email.toLowerCase();
+        }
+
+        if (email === 'rehitutcontato@gmail.com') {
+          plano = 'admin';
         }
 
         setAuthenticatedEmail(email);
         setUserPlan(plano);
-        let cotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-        if (email === 'thepdenegocios@gmail.com') cotas = Math.max(cotas, 3);
+        const cotas = plano === 'admin' ? 999999 : Math.max(0, parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10));
         setAvailableCotas(cotas);
 
         if (temAcesso(plano, 'iot_monitor')) {
@@ -304,90 +304,31 @@ export function IotMonitor({
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        // Se supabase não tiver usuário, ainda checa fallback local
-        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
-        const localPlan = localStorage.getItem('parvus_user_plan') || 'free';
-        if (localUserRaw || localPlan !== 'free') {
-          let email = '';
-          let plano = localPlan.toLowerCase();
-          if (localUserRaw) {
-            try {
-              const u = JSON.parse(localUserRaw);
-              email = u.email || '';
-              if (u.plano) plano = u.plano.toLowerCase();
-            } catch {
-              // ignore
-            }
-          }
-          setAuthenticatedEmail(email);
-          setUserPlan(plano);
-          let cotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-          if (email === 'thepdenegocios@gmail.com') cotas = Math.max(cotas, 3);
-          setAvailableCotas(cotas);
-
-          if (temAcesso(plano, 'iot_monitor')) {
-            setHasAccess(true);
-            setTermsAccepted(true);
-            setShowTerms(false);
-            return;
-          }
-        }
         setAuthenticatedEmail('');
+        setUserPlan('free');
+        const guestDone = parseInt(localStorage.getItem('parvus_free_generations_done') || '0', 10);
+        setAvailableCotas(Math.max(0, 1 - guestDone));
         setHasAccess(false);
         return;
       }
-      setAuthenticatedEmail(user.email || '');
-      const { data: profile } = await supabase.from('profiles').select('plano, is_admin, geracoes_limite, geracoes_usadas_mes').eq('id', user.id).single();
-      let plano = profile?.plano?.toLowerCase() || 'free';
-      if (profile?.is_admin || user.email === 'rehitutcontato@gmail.com' || user.email?.includes('admin')) {
-        plano = 'admin';
-      }
 
-      // Reconhecimento imediato de cota comprada ou usuário com pagamento aprovado no Mercado Pago
-      const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-      const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
-      if (plano === 'free' && (localPlan === 'single_project' || localCotas > 0 || user.email === 'thepdenegocios@gmail.com')) {
-        plano = 'single_project';
-      }
+      const cleanEmail = (user.email || '').toLowerCase().trim();
+      setAuthenticatedEmail(cleanEmail);
 
-      // Cálculo e sincronização das cotas de projeto IoT
-      let cotas = localCotas;
-      if (profile?.geracoes_limite && typeof profile.geracoes_limite === 'number') {
-        const usadas = profile.geracoes_usadas_mes || 0;
-        cotas = Math.max(cotas, profile.geracoes_limite - usadas);
-      }
-      if (user.email === 'thepdenegocios@gmail.com') {
-        cotas = Math.max(cotas, 3);
-      }
-      if (cotas > 0) {
-        try {
-          localStorage.setItem('parvus_project_cotas', String(cotas));
-        } catch {}
-      }
+      // Usa a verificação unificada e real do banco de dados (Supabase é a única fonte da verdade)
+      const limitStatus = await checkGenerationLimit(user.id, supabase);
+      const plano = limitStatus.plan;
+      const cotas = limitStatus.remaining;
+
+      try {
+        localStorage.setItem('parvus_user_plan', plano);
+        localStorage.setItem('parvus_project_cotas', String(cotas));
+      } catch {}
+
       setAvailableCotas(cotas);
-
-      // Verificação em tempo real na tabela de transações do Mercado Pago
-      if (plano === 'free') {
-        try {
-          const { data: txns } = await supabase
-            .from('transactions')
-            .select('id, tipo, status')
-            .or(`user_id.eq.${user.id},user_email.eq.${user.email}`)
-            .eq('status', 'approved')
-            .order('created_at', { ascending: false })
-            .limit(1);
-          if (txns && txns.length > 0) {
-            const t = txns[0];
-            plano = t.tipo === 'plan_agency' ? 'agency' : t.tipo === 'plan_pro' ? 'pro' : 'single_project';
-          }
-        } catch {
-          // fallback silencioso
-        }
-      }
-
       setUserPlan(plano);
-      
-      if (temAcesso(plano, 'iot_monitor')) {
+
+      if (temAcesso(plano, 'iot_monitor') || cotas > 0) {
         setHasAccess(true);
         let accepted = false;
         try {
@@ -486,10 +427,24 @@ export function IotMonitor({
     setErrorMsg("");
     setProjeto(null);
 
-    // Validação de Cotas para Usuários de Cota Avulsa (single_project / free)
-    const isPaidSub = ['pro', 'agency', 'enterprise', 'admin'].includes(userPlan);
-    if (!isPaidSub && availableCotas <= 0 && authenticatedEmail !== 'thepdenegocios@gmail.com') {
-      setErrorMsg("Você não possui cotas de projeto IoT disponíveis. Adquira 1 cota de projeto (R$ 97) para sintetizar hardware real.");
+    // Validação estrita de Cotas no Banco antes da geração
+    let currentCotas = availableCotas;
+    let currentPlano = userPlan;
+    if (supabase) {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const freshStatus = await checkGenerationLimit(user.id, supabase);
+          currentCotas = freshStatus.remaining;
+          currentPlano = freshStatus.plan;
+          setAvailableCotas(currentCotas);
+          setUserPlan(currentPlano);
+        }
+      } catch {}
+    }
+
+    if (currentPlano !== 'admin' && currentCotas <= 0) {
+      setErrorMsg("Suas cotas deste mês acabaram. Adquira 1 cota avulsa (R$ 97) ou assine um plano mensal (Pro/Agency/Enterprise) para continuar gerando.");
       if (onOpenCheckout) {
         onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso');
       }
@@ -835,7 +790,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
       try {
         req = await fetch(`${apiUrl}/api/ai/generate-iot`, {
           method: 'POST',
-          headers: getSavedIotHeaders(),
+          headers: getSavedIotHeaders(userSession?.access_token),
           body: JSON.stringify({ prompt, placa: selectedPlaca }),
           signal: controller.signal
         });
@@ -874,25 +829,25 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
       onGenerationProgress?.(95, 'Finalizando documentação técnica e simulador...');
       onGenerationComplete?.(data);
 
-      // Consome 1 cota de projeto IoT para planos por cota (single_project / free)
-      if (!['pro', 'agency', 'enterprise', 'admin'].includes(userPlan)) {
-        const nextCotas = Math.max(0, availableCotas - 1);
-        setAvailableCotas(nextCotas);
-        try {
-          localStorage.setItem('parvus_project_cotas', String(nextCotas));
-        } catch {}
+      // M11: Consome 1 cota de projeto IoT via RPC atômica no banco de dados (Supabase) e sincroniza saldo real
+      if (userPlan !== 'admin') {
+        let nextCotas = Math.max(0, availableCotas - 1);
         try {
           if (supabase) {
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
-              const { data: prof } = await supabase.from('profiles').select('geracoes_usadas_mes').eq('id', user.id).single();
-              const used = (prof?.geracoes_usadas_mes || 0) + 1;
-              await supabase.from('profiles').update({ geracoes_usadas_mes: used }).eq('id', user.id);
+              await incrementGenerationCount(user.id, supabase);
+              const refreshed = await checkGenerationLimit(user.id, supabase);
+              nextCotas = refreshed.remaining;
             }
           }
         } catch (e) {
           console.warn("Erro ao decrementar cota no Supabase:", e);
         }
+        setAvailableCotas(nextCotas);
+        try {
+          localStorage.setItem('parvus_project_cotas', String(nextCotas));
+        } catch {}
         window.dispatchEvent(new Event('parvus_plan_updated'));
       }
 
@@ -996,7 +951,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       try {
         req = await fetch(`${apiUrl}/api/ai/generate-iot`, {
           method: 'POST',
-          headers: getSavedIotHeaders(),
+          headers: getSavedIotHeaders(userSession?.access_token),
           body: JSON.stringify({ prompt, placa: projeto.placa }),
           signal: controller.signal
         });
@@ -1113,7 +1068,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
       const req = await fetch(`${apiUrl}/api/ai/simulate-iot`, {
         method: 'POST',
-        headers: getSavedIotHeaders(),
+        headers: getSavedIotHeaders(userSession?.access_token),
         body: JSON.stringify({ 
           codigo: projeto.codigo.codigo_completo,
           linguagem: projeto.codigo.linguagem,
@@ -1562,14 +1517,18 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
            <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1 bg-[#00d4ff]/10 border border-[#00d4ff]/30 rounded-xl text-xs font-mono">
              <span className="text-gray-400 text-[10px] uppercase font-bold hidden sm:inline">Cotas IoT:</span>
              <span className="text-[#00d4ff] font-extrabold">
-               {['admin', 'enterprise'].includes(userPlan) ? '∞ Ilimitadas' : ['pro', 'agency'].includes(userPlan) ? 'Plano Ativo' : `${availableCotas} ${availableCotas === 1 ? 'cota' : 'cotas'}`}
+               {userPlan === 'admin'
+                 ? '∞ Ilimitadas'
+                 : ['pro', 'agency', 'enterprise'].includes(userPlan)
+                 ? `${availableCotas} cotas (${userPlan.toUpperCase()})`
+                 : `${availableCotas} ${availableCotas === 1 ? 'cota' : 'cotas'}`}
              </span>
              {userPlan === 'single_project' || userPlan === 'free' ? (
                <button
                  type="button"
-                 onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso') : null}
+                 onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
                  className="ml-1 text-[10px] bg-[#00d4ff] hover:bg-[#00d4ff]/80 text-black px-2 py-0.5 rounded font-black tracking-wider uppercase transition-all cursor-pointer shadow-[0_0_10px_rgba(0,212,255,0.3)] hover:scale-105"
-                 title="Comprar mais 1 cota de projeto IoT por R$ 97"
+                 title="Comprar mais 1 cota mensal avulsa de projeto IoT por R$ 97"
                >
                  + Cota (R$ 97)
                </button>
@@ -1868,21 +1827,21 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               <div>
                 <span className="text-[11px] font-bold text-white uppercase tracking-wider block">Cotas de Projeto IoT</span>
                 <span className="text-[10px] text-gray-400">
-                  {['admin', 'enterprise'].includes(userPlan)
-                    ? 'Gerações ilimitadas ativas'
-                    : ['pro', 'agency'].includes(userPlan)
-                    ? 'Incluso no seu plano ativo'
+                  {userPlan === 'admin'
+                    ? 'Gerações ilimitadas ativas (Admin Master)'
+                    : ['pro', 'agency', 'enterprise'].includes(userPlan)
+                    ? `${availableCotas} cota(s) mensal(is) disponível(is) no seu plano ${userPlan.toUpperCase()}`
                     : availableCotas > 0
-                    ? `${availableCotas} cota(s) disponível(is) para sintetizar hardware real`
-                    : 'Nenhuma cota restante. Adquira 1 cota por R$ 97.'}
+                    ? `${availableCotas} cota(s) mensal(is) disponível(is) neste ciclo`
+                    : 'Nenhuma cota restante neste mês. Adquira 1 cota mensal por R$ 97 ou assine um plano.'}
                 </span>
               </div>
             </div>
-            {(!['pro', 'agency', 'enterprise', 'admin'].includes(userPlan)) && (
+            {(userPlan !== 'admin') && (
               availableCotas <= 0 ? (
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso') : null}
+                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
                   className="px-3 py-1.5 bg-[#00d4ff] hover:bg-[#00d4ff]/80 text-black font-black text-[10px] uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-[0_0_15px_rgba(0,212,255,0.3)] hover:scale-105"
                 >
                   Comprar Cota (R$ 97)

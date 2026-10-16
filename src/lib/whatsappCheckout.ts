@@ -13,13 +13,18 @@ export interface WhatsAppCheckoutOptions {
   phone?: string;
 }
 
+const DEFAULT_SUPPORT_PHONE =
+  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPPORT_WHATSAPP_PHONE) ||
+  (typeof process !== 'undefined' && process.env?.SUPPORT_WHATSAPP_PHONE) ||
+  '5519994656845';
+
 export function buildWhatsAppCheckoutUrl({
   planName,
   planPrice,
   userName,
   userEmail,
   userId,
-  phone = '5519994656845'
+  phone = DEFAULT_SUPPORT_PHONE
 }: WhatsAppCheckoutOptions): string {
   const cleanPhone = phone.replace(/\D/g, '');
   const timestamp = new Date().toLocaleString('pt-BR');

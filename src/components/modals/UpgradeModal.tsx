@@ -150,13 +150,13 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
               {/* Opção 2: Passe Projeto Avulso (R$ 97) */}
               <div className="bg-[#10141e] border border-[#00d4ff]/40 hover:border-[#00d4ff] p-5 rounded-2xl flex flex-col justify-between transition-all relative group shadow-[0_0_20px_rgba(0,212,255,0.1)]">
                 <div className="absolute -top-2.5 right-4 bg-[#00d4ff] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                  Sem Mensalidade
+                  Válida no Mês
                 </div>
                 <div>
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <h3 className="font-bold text-base text-white tracking-tight">{PLANS.single_project.name}</h3>
-                      <p className="text-[11px] text-[#00d4ff]">Desbloqueio vitalício</p>
+                      <p className="text-[11px] text-[#00d4ff]">1 Cota Avulsa Mensal</p>
                     </div>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#00d4ff]/15 text-[#00d4ff]">
                       1 Projeto
@@ -165,7 +165,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                   <div className="my-3">
                     <div className="text-2xl font-black text-white font-display">
                       R$ {PLANS.single_project.price}
-                      <span className="text-xs font-normal text-gray-400 font-sans">/único</span>
+                      <span className="text-xs font-normal text-gray-400 font-sans">/cota</span>
                     </div>
                   </div>
                   <ul className="text-xs text-gray-200 space-y-2 mb-5">
@@ -178,11 +178,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                   </ul>
                 </div>
                 <button
-                  onClick={() => handleOpenPixCheckout('single_project_unlock', 'Passe de Projeto Avulso Vitalício')}
+                  onClick={() => handleOpenPixCheckout('single_project_unlock', 'Passe de Projeto Avulso (Válido no Mês)')}
                   className="w-full text-center bg-[#00d4ff] hover:bg-[#00d4ff]/90 text-black font-extrabold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:scale-[1.02] cursor-pointer"
                 >
                   <Download size={14} />
-                  Desbloquear Projeto (R$ 97)
+                  Adquirir Cota (R$ 97)
                 </button>
               </div>
 

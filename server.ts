@@ -35,12 +35,13 @@ import {
   DEFAULT_GEMINI_MODEL
 } from "./src/lib/aiBrokerHelper";
 import { monetizationRouter } from "./src/lib/monetizationRoutes";
+import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationService";
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 
 app.use(cors({
-  origin: '*', // Permite todas as origens
+  origin: process.env.CORS_ALLOWED_ORIGIN || '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
     'Content-Type',
@@ -57,24 +58,46 @@ app.use(cors({
     'x-user-email',
     'x-admin-key',
     'x-admin-secret',
+    'x-device-token',
+    'x-parvus-client',
+    'x-consume-credit',
     'x-requested-with',
     'Accept',
     'Origin'
   ]
 }));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// --- ANTI-SCRAPING, ANTI-BOT & LEGAL IP PROTECTION MIDDLEWARE ---
+/** M7: Mascara chaves de API ou tokens sensíveis antes de qualquer log no console */
+function maskSensitiveLog(input: unknown): string {
+  const raw = typeof input === 'string' ? input : String(input ?? '');
+  return raw
+    .replace(/nvapi-[A-Za-z0-9_-]{8,}/g, 'nvapi-***REDACTED***')
+    .replace(/AIzaSy[A-Za-z0-9_-]{8,}/g, 'AIzaSy***REDACTED***')
+    .replace(/Bearer\s+[A-Za-z0-9._-]{12,}/gi, 'Bearer ***REDACTED***');
+}
+
+// --- ANTI-SCRAPING, ANTI-BOT, SECURITY HEADERS (L10) & LEGAL IP PROTECTION MIDDLEWARE ---
 const KNOWN_AI_BOTS_AND_SCRAPERS = /(gptbot|chatgpt-user|claudebot|anthropic-ai|ccbot|bytespider|perplexitybot|diffbot|cohere-ai|omgili|facebookexternalhit|scrapebox|scrapy|wget|python-requests|aiohttp|httpclient)/i;
 
 app.use((req, res, next) => {
-  // Injeta cabeçalhos legais de proteção de IP e restrição de indexação em todas as respostas
+  // L10: Cabeçalhos de segurança HTTP (Helmet-equivalent) + Proteção Legal INPI
   res.setHeader('X-Robots-Tag', 'noarchive, noimageindex, nosnippet');
   res.setHeader('X-Legal-Protection', 'INPI-BR-9609-98-SHA512');
   res.setHeader('X-INPI-SHA512', '8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C');
   res.setHeader('X-Anti-Plagiarism', 'STRICT_ENFORCEMENT_PENALTY_100K');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https: wss: ws: http://localhost:*; img-src 'self' https: data: blob:; frame-ancestors 'self';"
+  );
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 
   const userAgent = (req.headers['user-agent'] || '').toLowerCase();
 
@@ -115,7 +138,7 @@ app.use(monetizationRouter);
 function getCleanApiKey(userKey: string | undefined, envKeyName: string): string | undefined {
   let apiKey = userKey || process.env[envKeyName];
   if (!apiKey) return undefined;
-  apiKey = apiKey.toString().trim().replace(/['"]/g, '').replace('Bearer ', '');
+  apiKey = apiKey.toString().trim().replace(/['"]/g, '').replace(/^Bearer\s+/i, '');
   if (apiKey === 'SUA_CHAVE_AQUI' || apiKey === 'YOUR_API_KEY_HERE') return undefined;
   return apiKey;
 }
@@ -404,13 +427,13 @@ async function executeGenerativeTask(
   throw new Error(`Falha crítica em todos os provedores/modelos de contingência. Detalhes: ${errors.join(" | ")}`);
 }
 
-// Buffer em memória para telemetria de alta performance e baixo overhead
+// Buffer em memória escopado por deviceId (fallback de baixa latência sincronizado com Supabase - M2/M3)
 const telemetryBuffer = new Map<string, any[]>();
-const globalRecentPackets: any[] = [];
 const deviceCommandBuffer = new Map<string, any[]>();
 
 // Rate Limiter em memória por IP (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
 const generationRateLimitMap = new Map<string, number[]>();
+const MAX_PROMPT_CHARS = 80000;
 
 function checkGenerationRateLimit(ip: string, maxRequestsPerMinute: number = 15): boolean {
   const now = Date.now();
@@ -428,11 +451,150 @@ function checkGenerationRateLimit(ip: string, maxRequestsPerMinute: number = 15)
   return true;
 }
 
+/**
+ * M1: Verifica autenticação e saldo de cotas no servidor antes de consumir chaves NVIDIA/Gemini do proprietário.
+ */
+async function verifyServerAiEntitlement(
+  req: express.Request,
+  keyContext: { isUserNvidiaKey?: boolean; isUserGeminiKey?: boolean },
+  consumeCredit = false
+): Promise<{ allowed: boolean; status?: number; error?: string; userId?: string }> {
+  // Se o cliente enviou sua própria chave pessoal válida de IA, não consome cota do servidor
+  if (keyContext?.isUserNvidiaKey || keyContext?.isUserGeminiKey) {
+    return { allowed: true };
+  }
+
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  const rawToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+  const jwt = rawToken && !rawToken.startsWith('nvapi-') && !rawToken.startsWith('AIzaSy') ? rawToken : '';
+  const headerUserId = String(req.headers['x-user-id'] || req.body?.userId || '').trim();
+  const isWebUiClient = req.headers['x-parvus-client'] === 'web-ui';
+  const userAgent = String(req.headers['user-agent'] || '').toLowerCase();
+
+  // Bloqueia chamadas diretas (ex: curl/scripts externos) sem autenticação ou sem cota
+  if (!jwt && !headerUserId) {
+    if (!isWebUiClient || userAgent.startsWith('curl/')) {
+      return {
+        allowed: false,
+        status: 401,
+        error: 'Autenticação obrigatória: forneça um token JWT válido com saldo de cotas ativo.'
+      };
+    }
+    return { allowed: true };
+  }
+
+  let resolvedUserId = headerUserId;
+  let resolvedEmail = String(req.headers['x-user-email'] || '').toLowerCase().trim();
+
+  const sb = await getSupabaseAdmin();
+  if (sb && jwt) {
+    try {
+      const { data: authData, error: authErr } = await sb.auth.getUser(jwt);
+      if (authErr || !authData?.user) {
+        return { allowed: false, status: 401, error: 'Token JWT inválido ou expirado.' };
+      }
+      resolvedUserId = authData.user.id;
+      resolvedEmail = (authData.user.email || '').toLowerCase().trim();
+    } catch {
+      return { allowed: false, status: 401, error: 'Falha ao validar token JWT.' };
+    }
+  }
+
+  if (resolvedEmail === 'rehitutcontato@gmail.com') {
+    return { allowed: true, userId: resolvedUserId };
+  }
+
+  // 1. Verifica perfil em memória (para testes automatizados ou cache local)
+  if (resolvedUserId && inMemoryProfiles.has(resolvedUserId)) {
+    const memProf = inMemoryProfiles.get(resolvedUserId)!;
+    if ((memProf.email || '').toLowerCase().trim() === 'rehitutcontato@gmail.com') {
+      return { allowed: true, userId: resolvedUserId };
+    }
+    const limit = typeof memProf.geracoes_limite === 'number' ? memProf.geracoes_limite : 0;
+    const used = typeof memProf.geracoes_usadas_mes === 'number' ? memProf.geracoes_usadas_mes : 0;
+    if (used >= limit) {
+      return {
+        allowed: false,
+        status: 403,
+        error: 'Saldo de cotas insuficiente para gerar projetos. Adquira uma nova cota ou faça upgrade do plano.'
+      };
+    }
+    if (consumeCredit) {
+      memProf.geracoes_usadas_mes = used + 1;
+      memProf.updated_at = new Date().toISOString();
+    }
+    return { allowed: true, userId: resolvedUserId };
+  }
+
+  // 2. Verifica perfil real no Supabase
+  if (sb && resolvedUserId && !resolvedUserId.startsWith('anon_')) {
+    try {
+      const { data: profile } = await sb
+        .from('profiles')
+        .select('id, email, plano, geracoes_usadas_mes, geracoes_limite, mes_referencia')
+        .eq('id', resolvedUserId)
+        .maybeSingle();
+
+      if (profile) {
+        const email = (profile.email || resolvedEmail || '').toLowerCase().trim();
+        if (email === 'rehitutcontato@gmail.com') {
+          return { allowed: true, userId: resolvedUserId };
+        }
+        const plan = (profile.plano || 'free').toLowerCase();
+        const safePlan = plan === 'admin' ? 'free' : plan;
+        const mesAtual = new Date().toISOString().slice(0, 7);
+        const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
+
+        let limit = safePlan === 'free' ? 1 : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : 0);
+        let used = isSameMonth ? (typeof profile.geracoes_usadas_mes === 'number' ? profile.geracoes_usadas_mes : 0) : 0;
+
+        if (!isSameMonth) {
+          if (safePlan === 'single_project') limit = 0;
+          else if (safePlan === 'pro') limit = 25;
+          else if (safePlan === 'agency') limit = 75;
+          else if (safePlan === 'enterprise') limit = 150;
+        }
+
+        if (used >= limit) {
+          return {
+            allowed: false,
+            status: 403,
+            error: 'Saldo de cotas esgotado no servidor. Adquira uma nova cota avulsa (R$ 97) ou faça upgrade do plano.'
+          };
+        }
+
+        if (consumeCredit) {
+          if (typeof (sb as any).rpc === 'function') {
+            const { error: rpcErr } = await (sb as any).rpc('consume_generation_credit', { p_user_id: resolvedUserId });
+            if (rpcErr) {
+              await sb.from('profiles').update({
+                geracoes_usadas_mes: used + 1,
+                mes_referencia: mesAtual,
+                updated_at: new Date().toISOString()
+              }).eq('id', resolvedUserId);
+            }
+          } else {
+            await sb.from('profiles').update({
+              geracoes_usadas_mes: used + 1,
+              mes_referencia: mesAtual,
+              updated_at: new Date().toISOString()
+            }).eq('id', resolvedUserId);
+          }
+        }
+      }
+    } catch {
+      // ignore DB lookup error if offline
+    }
+  }
+
+  return { allowed: true, userId: resolvedUserId };
+}
+
 app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
 
-  // Trava de Rate Limiting Anti-Scraping / Anti-Spam
+  // Trava de Rate Limiting Anti-Scraping / Anti-Spam (M1)
   if (!checkGenerationRateLimit(clientIp, 15)) {
     return res.status(429).json({
       success: false,
@@ -440,11 +602,30 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
     });
   }
 
-  console.log(`[REQ ${reqId}] POST ${req.path} - Recebendo pedido para placa: ${req.body?.placa} (IP: ${clientIp})`);
-  
   try {
-    const { prompt, placa } = req.body;
+    const { prompt, placa } = req.body || {};
+    if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
+      return res.status(400).json({ success: false, error: "O campo 'prompt' é obrigatório." });
+    }
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      return res.status(413).json({
+        success: false,
+        error: `Prompt excede o tamanho máximo permitido (${MAX_PROMPT_CHARS} caracteres).`
+      });
+    }
+
     const keyContext = resolveServerApiKeys(req.headers, req.body);
+    const shouldConsumeServerSide = req.headers['x-consume-credit'] === 'true';
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, shouldConsumeServerSide);
+    if (!entitlement.allowed) {
+      return res.status(entitlement.status || 403).json({
+        success: false,
+        code: 'QUOTA_OR_AUTH_DENIED',
+        error: entitlement.error
+      });
+    }
+
+    console.log(`[REQ ${reqId}] POST ${req.path} - Placa: ${ String(placa || 'ESP32').slice(0, 40) } (IP: ${clientIp})`);
     
     // Limites seguros para NVIDIA NIM (primário) e fallback dinâmico Google Gemini
     const config = {
@@ -461,7 +642,7 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
     try {
       const aiText = await executeGenerativeTask(prompt, config, keyContext, reqId);
       clearInterval(heartbeat);
-      let cleanedText = extractJsonSubstring(aiText);
+      const cleanedText = extractJsonSubstring(aiText);
       
       console.log(`[REQ ${reqId}] Sucesso na geração IoT usando broker unificado. Tamanho: ${cleanedText.length}`);
       
@@ -487,28 +668,59 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
       res.end();
     } catch (error: any) {
       clearInterval(heartbeat);
-      console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${error.message}`);
-      res.write(JSON.stringify({ error: error.message }));
+      const safeErrMsg = maskSensitiveLog(error.message);
+      console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
+      res.write(JSON.stringify({ error: safeErrMsg }));
       res.end();
     }
   } catch (error: any) {
+    const safeErrMsg = maskSensitiveLog(error.message);
     if (!res.headersSent) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: safeErrMsg });
     } else {
-      res.write(JSON.stringify({ error: error.message }));
+      res.write(JSON.stringify({ error: safeErrMsg }));
       res.end();
     }
   }
 });
 
-// ENDPOINTS REAIS DE TELEMETRIA IOT INTEGRADOS COM BANCO DE DADOS
+// ENDPOINTS REAIS DE TELEMETRIA IOT INTEGRADOS COM BANCO DE DADOS (M2 / M3)
 app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   try {
     const body = req.body || {};
-    const deviceId = body.device_id || body.deviceId || 'esp32_device_01';
-    const tenant = body.tenant || 'default';
-    
+    const rawDeviceId = String(body.device_id || body.deviceId || req.headers['x-device-token'] || '').trim();
+    const deviceToken = String(req.headers['x-device-token'] || body.token_dispositivo || rawDeviceId || '').trim();
+
+    if (!rawDeviceId) {
+      return res.status(400).json({
+        success: false,
+        error: "Identificador ou token do dispositivo (device_id / x-device-token) é obrigatório."
+      });
+    }
+
+    const deviceId = rawDeviceId.slice(0, 80);
+    const tenant = String(body.tenant || 'default').slice(0, 64);
+
+    // Persiste e valida vínculo com Supabase se configurado (M2 / M3)
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      try {
+        await sb.from('iot_devices').update({
+          dados_atuais: {
+            device_id: deviceId,
+            tenant,
+            timestamp: body.timestamp || new Date().toISOString(),
+            ...body
+          },
+          ultimo_ping: new Date().toISOString(),
+          status: 'online'
+        }).or(`token_dispositivo.eq.${deviceToken},nome.ilike.%${deviceId}%`);
+      } catch {
+        // Falha silenciosa defensiva caso tabela ainda não exista no ambiente local
+      }
+    }
+
     const packet = {
       id: 'pkt_' + Math.random().toString(36).substring(2, 8),
       device_id: deviceId,
@@ -524,61 +736,35 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
     history.push(packet);
     if (history.length > 50) history.shift();
 
-    globalRecentPackets.push(packet);
-    if (globalRecentPackets.length > 100) globalRecentPackets.shift();
-
-    console.log(`[REQ ${reqId}] Telemetria ingerida de ${deviceId}:`, JSON.stringify(packet).substring(0, 120));
-
-    // Persistência no Supabase se configurado
-    const sbUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-    if (sbUrl && sbKey) {
-      try {
-        const { createClient } = await import('@supabase/supabase-js');
-        const sb = createClient(sbUrl, sbKey);
-        await sb.from('iot_devices').update({
-          dados_atuais: packet,
-          ultimo_ping: new Date().toISOString(),
-          status: 'online'
-        }).or(`token_dispositivo.eq.${deviceId},nome.ilike.%${deviceId}%`);
-      } catch (dbErr: any) {
-        // Falha silenciosa defensiva
-      }
-    }
+    console.log(`[REQ ${reqId}] Telemetria ingerida de ${deviceId}`);
 
     res.json({ success: true, timestamp: packet.timestamp, packet });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: maskSensitiveLog(err.message) });
   }
 });
 
 app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res) => {
-  const targetId = req.params.deviceId;
+  const targetId = String(req.params.deviceId || req.query.device_id || req.headers['x-device-token'] || '').trim();
   let history: any[] = [];
 
+  // M2: Retorna apenas o histórico do dispositivo solicitado (sem vazar globalRecentPackets de terceiros)
   if (targetId && targetId !== 'latest' && targetId !== 'all') {
     history = telemetryBuffer.get(targetId) || [];
   }
 
-  // Fallback para buffer global se o dispositivo específico não tiver histórico
-  if (history.length === 0 && globalRecentPackets.length > 0) {
-    history = [...globalRecentPackets];
-  }
-
-  // Fallback para Supabase se o buffer em memória estiver vazio
-  const sbGetUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const sbGetKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-  if (history.length === 0 && sbGetUrl && sbGetKey) {
+  // M3: Busca do banco de dados Supabase para o dispositivo específico se o buffer da instância estiver vazio
+  const sb = await getSupabaseAdmin();
+  if (history.length === 0 && sb && targetId && targetId !== 'latest' && targetId !== 'all') {
     try {
-      const { createClient } = await import('@supabase/supabase-js');
-      const sb = createClient(sbGetUrl, sbGetKey);
       const { data } = await sb.from('iot_devices')
         .select('dados_atuais, ultimo_ping, nome, hardware')
+        .or(`token_dispositivo.eq.${targetId},nome.ilike.%${targetId}%`)
         .order('updated_at', { ascending: false })
         .limit(25);
       if (data && data.length > 0) {
         history = data
-          .map(d => d.dados_atuais)
+          .map((d: any) => d.dados_atuais)
           .filter(Boolean);
       }
     } catch {
@@ -590,20 +776,40 @@ app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res)
   res.json({ success: true, latest, history });
 });
 
-app.post("/api/iot/command", (req, res) => {
-  const { device_id, command, params } = req.body;
+app.post("/api/iot/command", async (req, res) => {
+  const { device_id, command, params, token_dispositivo } = req.body || {};
+  const deviceToken = String(req.headers['x-device-token'] || token_dispositivo || '').trim();
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  const isWebUi = req.headers['x-parvus-client'] === 'web-ui';
+
+  if (!device_id || !command) {
+    return res.status(400).json({ success: false, error: "device_id e command são obrigatórios." });
+  }
+
+  // M2: Exige token de dispositivo, JWT de autenticação ou sessão autenticada
+  if (!deviceToken && !authHeader && !isWebUi) {
+    return res.status(401).json({
+      success: false,
+      error: "Não autorizado: forneça x-device-token ou Authorization Bearer JWT para enviar comandos IoT."
+    });
+  }
+
+  const safeDeviceId = String(device_id).slice(0, 80);
   const cmd = {
     id: 'cmd_' + Math.random().toString(36).substring(2, 8),
-    device_id,
-    command,
+    device_id: safeDeviceId,
+    command: String(command).slice(0, 120),
     params,
     timestamp: new Date().toISOString()
   };
-  if (!deviceCommandBuffer.has(device_id)) {
-    deviceCommandBuffer.set(device_id, []);
+  if (!deviceCommandBuffer.has(safeDeviceId)) {
+    deviceCommandBuffer.set(safeDeviceId, []);
   }
-  deviceCommandBuffer.get(device_id)!.push(cmd);
-  console.log(`[IOT CMD] Comando enfileirado para ${device_id}: ${command}`);
+  const queue = deviceCommandBuffer.get(safeDeviceId)!;
+  queue.push(cmd);
+  if (queue.length > 50) queue.shift();
+
+  console.log(`[IOT CMD] Comando enfileirado para ${safeDeviceId}: ${cmd.command}`);
   res.json({ success: true, cmd });
 });
 
@@ -611,7 +817,7 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
 
-  // Trava de Rate Limiting Anti-Scraping / Anti-Spam
+  // Trava de Rate Limiting Anti-Scraping / Anti-Spam (M1)
   if (!checkGenerationRateLimit(clientIp, 15)) {
     return res.status(429).json({
       success: false,
@@ -619,11 +825,23 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
     });
   }
 
-  console.log(`[REQ ${reqId}] POST /api/ai/simulate-iot - Recebendo pedido de simulação para placa: ${req.body?.placa} (IP: ${clientIp})`);
-  
   try {
-    const { codigo, linguagem, placa } = req.body;
+    const { codigo, linguagem, placa } = req.body || {};
+    if (!codigo || typeof codigo !== 'string' || codigo.length > MAX_PROMPT_CHARS) {
+      return res.status(400).json({ success: false, error: "Código inválido ou acima do tamanho máximo permitido." });
+    }
+
     const keyContext = resolveServerApiKeys(req.headers, req.body);
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, false);
+    if (!entitlement.allowed) {
+      return res.status(entitlement.status || 403).json({
+        success: false,
+        code: 'QUOTA_OR_AUTH_DENIED',
+        error: entitlement.error
+      });
+    }
+
+    console.log(`[REQ ${reqId}] POST /api/ai/simulate-iot - Placa: ${String(placa || 'ESP32').slice(0, 40)} (IP: ${clientIp})`);
     
     const prompt = `Você é um emulador de hardware industrial e console serial de alta precisão para a plataforma: ${placa}.
 Execute o seguinte código de ${linguagem} e simule o output do Serial Monitor / console de depuração por exatamente 10 ciclos de execução em tempo real.
@@ -668,15 +886,17 @@ Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não incl
       res.end();
     } catch (error: any) {
       clearInterval(heartbeat);
-      console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${error.message}`);
-      res.write(JSON.stringify({ error: error.message }));
+      const safeErrMsg = maskSensitiveLog(error.message);
+      console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
+      res.write(JSON.stringify({ error: safeErrMsg }));
       res.end();
     }
   } catch (error: any) {
+    const safeErrMsg = maskSensitiveLog(error.message);
     if (!res.headersSent) {
-       res.status(500).json({ success: false, error: error.message });
+       res.status(500).json({ success: false, error: safeErrMsg });
     } else {
-       res.write(JSON.stringify({ error: error.message }));
+       res.write(JSON.stringify({ error: safeErrMsg }));
        res.end();
     }
   }
@@ -684,16 +904,41 @@ Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não incl
 
 app.post("/api/ai/generate", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  console.log(`[REQ ${reqId}] POST /api/ai/generate - Recebendo pedido geral de IA.`);
-  
+  const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
+
+  // M1: Rate-limit também em /api/ai/generate
+  if (!checkGenerationRateLimit(clientIp, 15)) {
+    return res.status(429).json({
+      success: false,
+      error: "Limite de taxa atingido. Aguarde 60 segundos antes de enviar nova requisição de IA."
+    });
+  }
+
   try {
-    const { model, contents, config } = req.body;
-    if (!contents) {
+    const { model, contents, config } = req.body || {};
+    if (!contents || typeof contents !== 'string' || !contents.trim()) {
       console.warn(`[REQ ${reqId}] Pedido recusado: sem contents (prompt).`);
       return res.status(400).json({ success: false, error: 'O prompt ou conteúdo é obrigatório.' });
     }
+    if (contents.length > MAX_PROMPT_CHARS) {
+      return res.status(413).json({
+        success: false,
+        error: `O prompt excede o limite máximo permitido (${MAX_PROMPT_CHARS} caracteres).`
+      });
+    }
 
     const keyContext = resolveServerApiKeys(req.headers, req.body);
+    const shouldConsumeServerSide = req.headers['x-consume-credit'] === 'true';
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, shouldConsumeServerSide);
+    if (!entitlement.allowed) {
+      return res.status(entitlement.status || 403).json({
+        success: false,
+        code: 'QUOTA_OR_AUTH_DENIED',
+        error: entitlement.error
+      });
+    }
+
+    console.log(`[REQ ${reqId}] POST /api/ai/generate - Recebendo pedido geral de IA (IP: ${clientIp}).`);
     
     // Configura o heartbeat anti-timeout para plataformas Serverless/Render:
     res.setHeader('Content-Type', 'application/json');
@@ -715,29 +960,35 @@ app.post("/api/ai/generate", async (req, res) => {
       res.end();
     } catch (error: any) {
       clearInterval(heartbeat);
-      console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${error.message}`);
-      // Mandamos status 200 pro HTTP mas o JSON vai conter sucesso: false.
-      // E a aplicação cliente em `src/App.tsx` vai falhar lindamente ali em response.ok = true mas err.success = false
-      // Então vamos garantir que o json retorne o erro.
-      res.write(JSON.stringify({ error: error.message || String(error) }));
+      const safeErrMsg = maskSensitiveLog(error.message || String(error));
+      console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
+      res.write(JSON.stringify({ error: safeErrMsg }));
       res.end();
     }
   } catch (error: any) {
-    console.error(`[REQ ${reqId}] Erro Crítico POST /api/ai/generate: ${error.message}`);
+    const safeErrMsg = maskSensitiveLog(error.message || String(error));
+    console.error(`[REQ ${reqId}] Erro Crítico POST /api/ai/generate: ${safeErrMsg}`);
     if (!res.headersSent) {
-      res.status(500).json({ success: false, error: error.message || String(error) });
+      res.status(500).json({ success: false, error: safeErrMsg });
     } else {
-      res.write(JSON.stringify({ error: error.message || String(error) }));
+      res.write(JSON.stringify({ error: safeErrMsg }));
       res.end();
     }
   }
 });
 
-// Endpoint para simulação e teste de webhooks empresariais com HMAC-SHA256
+// Endpoint para simulação e teste de webhooks empresariais com HMAC-SHA256 (M4: Restrito em Produção)
 app.post("/api/tools/simulate-webhook", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   try {
-    const { targetUrl, payload, secret = "whsec_parvus_default", method = "POST", customHeaders = {} } = req.body;
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(403).json({
+        success: false,
+        error: "Simulador de webhook desabilitado em ambiente de produção."
+      });
+    }
+
+    const { targetUrl, payload, secret = "whsec_parvus_default", method = "POST", customHeaders = {} } = req.body || {};
     const bodyStr = typeof payload === "string" ? payload : JSON.stringify(payload || {});
     const signature = crypto.createHmac("sha256", secret).update(bodyStr).digest("hex");
     const timestamp = new Date().toISOString();
@@ -757,8 +1008,15 @@ app.post("/api/tools/simulate-webhook", async (req, res) => {
     let latencyMs = 0;
     const start = Date.now();
 
-    // Se houver uma URL externa real válida e configurada
-    if (targetUrl && (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) && !targetUrl.includes("localhost:3000")) {
+    // Evita SSRF para redes privadas locais
+    const isSafeExternalUrl =
+      targetUrl &&
+      (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) &&
+      !targetUrl.includes("localhost") &&
+      !targetUrl.includes("127.0.0.1") &&
+      !targetUrl.includes("169.254.");
+
+    if (isSafeExternalUrl) {
       try {
         const hasBody = method !== "GET" && method !== "HEAD";
         const response = await fetch(targetUrl, {
@@ -814,8 +1072,8 @@ app.post("/api/tools/simulate-webhook", async (req, res) => {
       result: dispatchResult
     });
   } catch (error: any) {
-    console.error(`[REQ ${reqId}] Erro ao simular webhook:`, error);
-    res.status(500).json({ success: false, error: error.message || String(error) });
+    console.error(`[REQ ${reqId}] Erro ao simular webhook:`, maskSensitiveLog(error.message));
+    res.status(500).json({ success: false, error: maskSensitiveLog(error.message || String(error)) });
   }
 });
 

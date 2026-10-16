@@ -104,55 +104,29 @@ O Parvus InTelligence possui um **emulador de console serial autoritativo** hosp
 
 ## 5. Níveis de Acesso & Modelo de Planos (Roles & Permissions)
 
-O acesso aos recursos da plataforma é dinamicamente modulado pela biblioteca de permissões `permissions.ts`, garantindo governança rígida sobre fluxos e custos de geração:
+O acesso aos recursos da plataforma é controlado por `src/lib/plans.config.ts` e validado no servidor (`/api/me/entitlements` + RPC atômica `consume_generation_credit`), garantindo governança rígida sobre fluxos e custos de geração:
 
-| Plano | Badge CSS | Permissões do Sistema | Propósito de Uso |
-| :--- | :--- | :--- | :--- |
-| **FREE / STARTER** | Gray / Green | Gerador de ideias simples, busca no marketplace público, visualização e histórico de gerações básicas. | Prototipagem e exploração inicial de ideias de software. |
-| **PRO** | Orange | Permite o uso de IA com limite extendido, geração de códigos de software avançados e automação comum. | Profissionais liberais e desenvolvedores individuais. |
-| **CREATOR** | Purple | Acesso Completo ao **Gerador de Hardware IoT**, **Simulador Dinâmico**, **Creative Studio**, Agency Mode e Landing Pages IA. | Desenvolvedores de IoT, integradores industriais e projetistas físicos. |
-| **AGENCY** | Yellow | Tudo do plano Creator, com maior volume e velocidade de geração de leads/automações complexas, e painel de controle otimizado. | Agências digitais especializadas em vendas e automação de rotinas de clientes. |
-| **ENTERPRISE** | Light Blue | Acesso livre total, suporte premium especializado via canal exclusivo do WhatsApp, SLA corporativo garantido, onboarding assistido e arquiteturas customizadas para grande escala de produção. | Corporações de grande porte que demandam hardware seguro e processos proprietários. |
-| **ADMIN** | Red | Acesso irrestrito a todas as visões de sistema, controle financeiro de compras, tabelas dinâmicas de usuários, auditoria técnica e manipulação de perfis. | Administração e infraestrutura de suporte da plataforma Parvus. |
-
----
-
-## 6. Persistência & Modelagem de Dados (Supabase Integration)
-
-O sistema de banco de dados utiliza a confiabilidade elástica do PostgreSQL gerenciado via **Supabase**. O modelo relacional é mapeado em duas entidades primárias cruciais de segurança:
-
-### Tabela: `profiles`
-Gerencia informações de conta e controle financeiro de consumo de IA dos clientes.
-* `id` (uuid, Chave Primária vinculada ao Auth Core do Supabase)
-* `nome` (text, Nome de exibição)
-* `empresa` (text, Nome da organização e setor)
-* `whatsapp_contato` (text, Canal de suporte e alertas)
-* `plano` (text, Plano contratado: free, pro, creator, agency, enterprise, admin)
-* `gemini_key_propria` (text, Coluna segura para usuários que preferirem usar credenciais próprias de IA)
-* `created_at` (timestamptz, Data de criação)
-
-### Tabela: `iot_devices`
-Gerencia a telemetria, configurações e tokens físicos de segurança dos dispositivos IoT gerados.
-* `id` (uuid, Chave Primária auto-gerada)
-* `user_id` (uuid, Referência interna ao usuário proprietário da conta, com proteção cascade)
-* `nome` (text, Identificação legível do dispositivo)
-* `tipo` (text, Categoria física da placa ou atuador)
-* `hardware` (text, Identificador da placa ex: esp32, arduino)
-* `descricao` (text, Escopo de aplicação do nó de campo)
-* `status` (text, Status em tempo real ex: online, offline, altert)
-* `ultimo_ping` (timestamptz, Tempo desde o último contato estável)
-* `dados_atuais` (jsonb, Representação chave/valor dos canais de sensores)
-* `threshold_alerta` (jsonb, Limites dinâmicos configurados para envio de emergência)
-* `historico_resumo` (jsonb, Array otimizado para gráficos históricos instantâneos)
-* `token_dispositivo` (uuid, Chave criptográfica única utilizada pelo firmware físico para postar telemetria de forma segura via API)
-
-### Segurança e Governança RLS (Row Level Security):
-A tabela `iot_devices` é governada por políticas rigorosas baseadas na função `auth.uid() = user_id`, que impedem de forma absoluta que um cliente leia, atualize, ou modifique dados e logs de sensores pertencentes a outros usuários ou empresas.
+| Plano | Cotas Mensais | Preço | Permissões do Sistema | Propósito de Uso |
+| :--- | :--- | :--- | :--- | :--- |
+| **FREE** | 1 / mês | R$ 0 | Gerador com preview de 15 linhas e bloqueio de exportação ZIP. | Demonstração e validação inicial. |
+| **PASSE AVULSO (`single_project`)** | +1 cota por compra (expira mensalmente) | R$ 97 / projeto | Desbloqueia 1 geração/exportação completa no ciclo de 30 dias vigente. | Projetos pontuais sem assinatura recorrente. |
+| **PRO MAKER (`pro`)** | 15 / mês | R$ 99 / mês | Código completo liberado, Gêmeo Digital interativo e exportação ZIP completa. | Desenvolvedores individuais e makers. |
+| **AGENCY (`agency`)** | 30 / mês | R$ 297 / mês | Tudo do Pro + White-Label e prioridade na fila de IA. | Agências de automação e software houses. |
+| **ENTERPRISE (`enterprise`)** | 150 / mês | R$ 997 / mês | 150 projetos mensais, SLA dedicado e suporte prioritário. | Operações industriais e corporativas de alta escala. |
+| **ADMIN (`admin`)** | `∞` (Ilimitado) | Exclusivo | Exclusivo para o Master Admin (`rehitutcontato@gmail.com`) validado via JWT no backend. | Administração da plataforma Parvus. |
 
 ---
 
-## 7. Pipeline de Execução & Conclusão Técnica
+## 6. Persistência, Gêmeo Digital & Governança de Segurança (Supabase Integration)
 
-O **Parvus InTelligence** constitui o ápice do design inteligente de engenharia de sistemas modernos. Ao orquestrar a flexibilidade semântica de grandes modelos de linguagem natural com a precisão mecânica do interpretador de hardware e do simulador virtual, o ecossistema reduz o tempo médio de ideação e desenvolvimento industrial de semanas para breves segundos. 
+O sistema de banco de dados utiliza PostgreSQL gerenciado via **Supabase**, com migração consolidada em `supabase/migrations/20261016000000_parvus_security_and_quotas_consolidation.sql`.
 
-Seu ecossistema modular possui alto grau de reusabilidade de código e conformidade com regras estritas de segurança de rede, proporcionando escalabilidade e confiabilidade em qualquer nível de plano corporativo.
+### Contrato Unificado do Gêmeo Digital (`simulation_and_telemetry_contract`)
+* Todo projeto de hardware passa por `ensureSimulationContract(project)` (`src/lib/iotRepairHelper.ts`), que extrai sensores e atuadores estritamente a partir da BOM (`componentes`), esquema de ligação (`esquema_ligacao`) e descrição técnica, utilizando regexes de fronteira de palavra (`\b`) para impedir qualquer vazamento de sensores não correlacionados (como pH ou RFID em projetos de balança).
+* Tanto o simulador React (`DigitalTwinSimulator.tsx`) quanto o pacote exportado (`iotPackageExporter.ts`) consomem o mesmo contrato, garantindo paridade 1:1 entre o preview e o arquivo HTML/ZIP exportado.
+
+### Governança RLS (Row Level Security) & Proteção de Privilégios:
+* **Trigger `trg_protect_profile_entitlements`**: Bloqueia qualquer tentativa de `UPDATE` nas colunas `is_admin`, `role`, `plano`, `geracoes_limite`, `geracoes_usadas` e `extra_quotas` vinda de clientes comuns (`authenticated`/`anon`), permitindo alterações de plano/cota exclusivamente via `service_role` ou função atômica `consume_generation_credit`.
+* **Isolamento de Dispositivos IoT**: Endpoints `/api/iot/telemetry` e `/api/iot/command` exigem `device_id` explícito e token/autenticação, sem compartilhamento de pacotes entre dispositivos distintos.
+* **Admin Dashboard (Nuvem Funcional vs. Prévia Demo)**: O modo padrão ("Nuvem Funcional") exibe exclusivamente dados reais do banco de dados de produção (sem seeds ou fallbacks fictícios). Um botão discreto "Prévia Demo" permite alternar para dados demonstrativos de R$ 1M+ apenas para apresentações comerciais.
+

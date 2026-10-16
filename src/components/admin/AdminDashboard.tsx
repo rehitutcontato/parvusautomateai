@@ -19,42 +19,104 @@ export function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'users' | 'abandoned' | 'webhooks' | 'security'>('users');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [isDemoPreview, setIsDemoPreview] = useState(false);
 
   useEffect(() => {
-    loadMetrics();
-  }, []);
+    loadMetrics(isDemoPreview);
+  }, [isDemoPreview]);
 
-  const loadMetrics = async () => {
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = {};
+    if (supabase) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+    }
+    return headers;
+  };
+
+  const loadMetrics = async (demoMode: boolean = isDemoPreview) => {
     setLoading(true);
     setError(null);
     try {
-      let role = 'user';
-      let email = '';
-      if (localStorage.getItem('parvus_admin_mode') === 'true') {
-        role = 'admin';
-        email = 'rehitutcontato@gmail.com';
-      }
-      if (supabase) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
-          role = session.user.user_metadata?.role || (session.user.email === 'rehitutcontato@gmail.com' ? 'admin' : 'user');
-          email = session.user.email || '';
-        }
-      }
-
-      const res = await fetch(apiUrl('/api/admin/metrics'), {
-        headers: {
-          'x-user-role': role,
-          'x-user-email': email,
-          'x-admin-key': 'parvus_admin_secret_2026'
-        }
-      });
+      const headers = await getAuthHeaders();
+      const endpoint = demoMode ? '/api/admin/metrics?demo=true' : '/api/admin/metrics';
+      const res = await fetch(apiUrl(endpoint), { headers });
 
       if (!res.ok) {
         throw new Error('Falha ao obter telemetria executiva do servidor.');
       }
 
       const data = await res.json();
+
+      // No modo Nuvem Funcional (real), se o cliente admin tiver sessão Supabase ativa,
+      // cruza também diretamente com o banco real caso o servidor esteja sem Service Role Key
+      if (!demoMode && supabase && Number(data?.kpis?.faturamento_bruto || 0) === 0) {
+        try {
+          const [txnsRes, projsRes, profsRes] = await Promise.all([
+            supabase.from('transactions').select('*').order('created_at', { ascending: false }),
+            supabase.from('projects').select('id, is_unlocked, created_at'),
+            supabase.from('profiles').select('id, plano, geracoes_usadas_mes, created_at')
+          ]);
+
+          const dbTxns = Array.isArray(txnsRes.data) ? txnsRes.data : [];
+          const dbProjs = Array.isArray(projsRes.data) ? projsRes.data : [];
+          const dbProfs = Array.isArray(profsRes.data) ? profsRes.data : [];
+
+          if (dbTxns.length > 0 || dbProjs.length > 0 || dbProfs.length > 0) {
+            const approved = dbTxns.filter((t: any) => t.status === 'approved');
+            const pending = dbTxns.filter((t: any) => t.status === 'pending');
+            const gross = approved.reduce((acc: number, t: any) => acc + Number(t.valor || 0), 0);
+            const totalEmitted = dbTxns.length;
+            const conv = totalEmitted > 0 ? Number(((approved.length / totalEmitted) * 100).toFixed(1)) : 0;
+            const totalGen = dbProfs.reduce((acc: number, p: any) => acc + Number(p.geracoes_usadas_mes || 0), 0);
+            const aiCost = Number((totalGen * 0.18).toFixed(2));
+            const netProfit = Math.max(0, gross - aiCost);
+            const margin = gross > 0 ? Number(((netProfit / gross) * 100).toFixed(1)) : 0;
+            const totalProjs = dbProjs.length;
+            const unlockedProjs = dbProjs.filter((p: any) => Boolean(p.is_unlocked)).length;
+            const unlockRate = totalProjs > 0 ? Number(((unlockedProjs / totalProjs) * 100).toFixed(1)) : 0;
+
+            data.kpis = {
+              faturamento_bruto: gross,
+              taxa_conversao_pix: conv,
+              margem_liquida: margin,
+              total_projetos: totalProjs,
+              projetos_desbloqueados: unlockedProjs,
+              taxa_desbloqueio: unlockRate,
+              crescimento_mensal: 0
+            };
+
+            const baseFunnel = Math.max(dbProfs.length, totalProjs, totalEmitted, 1);
+            data.charts.funnel = [
+              { etapa: '1. Usuários Cadastrados', valor: dbProfs.length, porcentagem: `${Math.min(100, Number(((dbProfs.length / baseFunnel) * 100).toFixed(1)))}%` },
+              { etapa: '2. Projetos Gerados', valor: totalProjs, porcentagem: `${Math.min(100, Number(((totalProjs / baseFunnel) * 100).toFixed(1)))}%` },
+              { etapa: '3. Checkouts PIX Emitidos', valor: totalEmitted, porcentagem: `${Math.min(100, Number(((totalEmitted / baseFunnel) * 100).toFixed(1)))}%` },
+              { etapa: '4. PIX Pago & Aprovado', valor: approved.length, porcentagem: `${Math.min(100, Number(((approved.length / baseFunnel) * 100).toFixed(1)))}%` }
+            ];
+
+            data.tools.abandoned_carts = pending.map((t: any) => {
+              const rawPhone = (t.user_phone || '').replace(/\D/g, '');
+              const greeting = `Olá ${t.user_name || ''}! Notamos que você iniciou o desbloqueio no Parvus InTelligence mas o PIX ainda não foi confirmado. Posso te ajudar?`;
+              return {
+                id: t.id || t.mp_payment_id,
+                user_name: t.user_name || t.user_email || 'Usuário',
+                user_email: t.user_email || 'Não informado',
+                user_phone: t.user_phone || 'Sem telefone',
+                valor: Number(t.valor || 0),
+                tipo: t.tipo,
+                mp_payment_id: t.mp_payment_id,
+                created_at: t.created_at,
+                whatsapp_recovery_url: rawPhone ? `https://wa.me/${rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone}?text=${encodeURIComponent(greeting)}` : ''
+              };
+            });
+          }
+        } catch {
+          // Mantém resposta do servidor
+        }
+      }
+
       setMetrics(data);
     } catch (err: any) {
       console.error("Erro no carregamento do dashboard:", err);
@@ -66,18 +128,19 @@ export function AdminDashboard() {
 
   const handleManualUnlockProject = async (projectId: string) => {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(apiUrl('/api/admin/unlock-project'), {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-admin-key': 'parvus_admin_secret_2026'
+        headers: {
+          ...headers,
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ projectId })
       });
       if (res.ok) {
         setActionSuccess(`Projeto ${projectId} desbloqueado com sucesso!`);
         setTimeout(() => setActionSuccess(null), 3500);
-        loadMetrics();
+        loadMetrics(isDemoPreview);
       }
     } catch (e) {
       console.error(e);
@@ -105,7 +168,7 @@ export function AdminDashboard() {
           </div>
           <p className="text-sm">{error}</p>
           <button
-            onClick={loadMetrics}
+            onClick={() => loadMetrics(isDemoPreview)}
             className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs uppercase font-mono"
           >
             Tentar Novamente
@@ -136,22 +199,38 @@ export function AdminDashboard() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
             <Radio size={12} className="animate-pulse" />
-            Parvus Command Center • Operação V2.0
+            {isDemoPreview ? 'Modo Apresentação • Prévia Demo (1M+)' : 'Nuvem Funcional • Produção Real (Supabase)'}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
             Painel Executivo & Auditoria Comercial
           </h1>
           <p className="text-xs text-gray-400 mt-1">
-            Gestão de faturamento PIX Mercado Pago, margem operacional, métricas de conversão e ferramentas de liberação VIP.
+            {isDemoPreview
+              ? 'Visualização simulada de alta escala para demonstração executiva. Os usuários abaixo permanecem reais.'
+              : 'Dados 100% reais do banco de dados de produção: clientes reais, pagamentos aprovados e projetos gerados.'}
           </p>
         </div>
 
-        <button
-          onClick={loadMetrics}
-          className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 px-4 py-2.5 rounded-xl text-xs font-mono text-gray-300 hover:text-white transition-all self-start md:self-auto cursor-pointer"
-        >
-          <RefreshCw size={14} /> Atualizar Métricas
-        </button>
+        <div className="flex items-center gap-2 self-start md:self-auto">
+          <button
+            onClick={() => setIsDemoPreview(prev => !prev)}
+            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase tracking-wider border transition-all cursor-pointer ${
+              isDemoPreview
+                ? 'bg-amber-400/20 border-amber-400/50 text-amber-300 font-bold'
+                : 'bg-white/[0.03] hover:bg-white/10 border-white/10 text-gray-500 hover:text-gray-300'
+            }`}
+            title="Alternar entre Nuvem Funcional (Dados Reais) e Prévia Demo (Gráficos 1M+)"
+          >
+            {isDemoPreview ? '● Prévia Demo Ativa' : 'Prévia Demo'}
+          </button>
+
+          <button
+            onClick={() => loadMetrics(isDemoPreview)}
+            className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 px-4 py-2.5 rounded-xl text-xs font-mono text-gray-300 hover:text-white transition-all cursor-pointer"
+          >
+            <RefreshCw size={14} /> Atualizar Métricas
+          </button>
+        </div>
       </div>
 
       {/* 4 EXECUTIVE KPIS */}
@@ -171,7 +250,11 @@ export function AdminDashboard() {
           </div>
           <div className="mt-2 text-[10px] font-mono text-gray-400 flex items-center gap-1">
             <TrendingUp size={12} className="text-[#00ff88]" />
-            <span className="text-[#00ff88] font-bold">+18.4%</span> vs mês anterior (PIX + Planos)
+            {isDemoPreview ? (
+              <span><strong className="text-[#00ff88]">+24.6%</strong> escala demonstrativa (PIX + Planos)</span>
+            ) : (
+              <span>Soma real de pagamentos aprovados no banco</span>
+            )}
           </div>
         </div>
 

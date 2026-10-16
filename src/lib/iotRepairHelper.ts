@@ -1917,7 +1917,13 @@ export function hasSemanticDivergence(contract: any, project: any): boolean {
   if (!Array.isArray(contract.virtual_sensors) || contract.virtual_sensors.length === 0) return true;
   if (!Array.isArray(contract.virtual_actuators)) return true;
 
-  const projText = ((project?.titulo || '') + ' ' + (project?.descricao_tecnica || '') + ' ' + (project?.problema || '') + ' ' + JSON.stringify(project?.componentes || [])).toLowerCase();
+  const compText = Array.isArray(project?.componentes)
+    ? project.componentes.map((c: any) => `${c.nome || ''} ${c.especificacao || ''}`).join(' ').toLowerCase()
+    : '';
+  const telemText = Array.isArray(project?.telemetria_definicao)
+    ? project.telemetria_definicao.map((t: any) => `${t.id || ''} ${t.label || ''} ${t.unidade || ''}`).join(' ').toLowerCase()
+    : '';
+  const projText = `${project?.titulo || ''} ${project?.problema || ''} ${compText} ${telemText}`.toLowerCase();
 
   // 1. Detecção de placeholders genéricos deixados por LLMs
   const hasPlaceholders = contract.virtual_sensors.some((s: any) =>
@@ -1947,26 +1953,56 @@ export function hasSemanticDivergence(contract: any, project: any): boolean {
   if (contractHasScale && !isScaleProject) {
     return true; // Divergência grave: balança em projeto que não é balança
   }
-
-  // 3. Detecção de resquício de clima/estufa quando o projeto não trata de clima
-  const isWeatherProject = projText.includes('temperatura') || projText.includes('umidade') || projText.includes('clima') || projText.includes('estufa') || projText.includes('dht') || projText.includes('bme') || projText.includes('meteorol');
-  const contractHasWeatherOnly = contract.virtual_sensors.length === 2 && 
-    contract.virtual_sensors.some((s: any) => s.id === 'temperatura_c') &&
-    contract.virtual_sensors.some((s: any) => s.id === 'umidade_relativa');
-
-  if (contractHasWeatherOnly && !isWeatherProject) {
-    return true; // Divergência: clima genérico injetado
+  if (isScaleProject && !contractHasScale) {
+    return true; // Projeto de balança sem sensor de peso
   }
 
-  // 4. Detecção de sensores virtuais totalmente desacoplados dos componentes reais do projeto
+  // 2. Verificação estrita anti-vazamento por categoria de sensor no contrato existente
+  for (const s of contract.virtual_sensors) {
+    const sStr = `${s.id || ''} ${s.label || ''} ${s.sensor_hardware || ''} ${s.unit || ''}`.toLowerCase();
+
+    if ((/\bph\b/i.test(sStr) || s.unit === 'pH') && !/\b(sensor\s+de\s+ph|eletrodo\s+de\s+ph|medidor\s+de\s+ph|ph\s*4502c|e-201-c|acidez|alcalinidade|ph_val|valor_ph)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(turbidez|ntu|tsw-30)\b/i.test(sStr) && !/\b(turbidez|turbidity|ntu|nefelometr\w*|tsw-30)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(rfid|rc522|uid_tag)\b/i.test(sStr) && !/\b(rfid|rc522|mfrc522|pn532|crach[aá]|catraca)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(pir|hc-sr501|deteccao_presenca|presen[çc]a\s+humana)\b/i.test(sStr) && !/\b(pir|hc-sr501|presen[çc]a|movimento)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(bh1750|luminosidade_lux|ilumin[aâ]ncia)\b/i.test(sStr) && !/\b(lux|luminosidade|ldr|bh1750|tsl2561|fotoc[eé]lula)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(zmpt101b|tensao_rms)\b/i.test(sStr) && !/\b(sensor\s+de\s+tens[aã]o|tens[aã]o\s+rms|zmpt101b|pzem-004\w*|volt[ií]metro)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(potencia_ativa_w)\b/i.test(sStr) && !/\b(pot[eê]ncia|watt[ií]metro|pzem-004\w*|consumo\s+el[eé]trico|kwh)\b/i.test(projText)) {
+      return true;
+    }
+    if (/\b(hc-sr04|jsn-sr04|nivel_percentual)\b/i.test(sStr) && !/\b(hc-sr04|jsn-sr04\w*|ultrass[oô]nico|sensor\s+de\s+n[ií]vel|reservat[oó]rio|tanque|caixa\s+d)\b/i.test(projText)) {
+      return true;
+    }
+  }
+
+  // 3. Detecção de resquício de clima/estufa quando o projeto não trata de clima
+  const isWeatherProject = /\b(temperatura|umidade|clima|estufa|dht\d*|bme280|ds18b20|meteorol\w*)\b/i.test(projText);
+  const contractHasWeather = contract.virtual_sensors.some((s: any) => s.id === 'temperatura_c' || s.id === 'umidade_relativa');
+  if (contractHasWeather && !isWeatherProject) {
+    return true;
+  }
+
+  // 4. Todos os sensores virtuais devem ter aderência semântica ao projeto ou à BOM
   if (project?.componentes && Array.isArray(project.componentes) && project.componentes.length > 0) {
-    const compText = project.componentes.map((c: any) => `${c.nome || ''} ${c.especificacao || ''}`).join(' ').toLowerCase();
-    const matchesAny = contract.virtual_sensors.some((s: any) => {
-      const parts = `${s.id} ${s.label} ${s.sensor_hardware}`.toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
+    const matchesEvery = contract.virtual_sensors.every((s: any) => {
+      if (isScaleProject && (s.id === 'peso_liquido' || s.id === 'adc_counts')) return true;
+      const parts = `${s.id} ${s.label} ${s.sensor_hardware}`.toLowerCase().split(/[^a-z0-9áéíóúâêôãõç]+/).filter((w: string) => w.length > 3);
       return parts.some((w: string) => compText.includes(w) || projText.includes(w));
     });
-    if (!matchesAny) {
-      return true; // Divergência: nenhum sensor bate com os componentes reais do projeto
+    if (!matchesEvery) {
+      return true;
     }
   }
 
@@ -1974,8 +2010,9 @@ export function hasSemanticDivergence(contract: any, project: any): boolean {
 }
 
 /**
- * MOTOR DE EXTRAÇÃO DETERMINÍSTICA DE CONTRATO A PARTIR DE CÓDIGO E HARDWARE
- * Inspeciona o código C++, pinagem, Wokwi, BOM e metadados para sintetizar o contrato exato.
+ * MOTOR DE EXTRAÇÃO DETERMINÍSTICA DE CONTRATO A PARTIR DE HARDWARE E ESPECIFICAÇÃO DO PROJETO
+ * Analisa exclusivamente o título, prompt do cliente, BOM (componentes) e definições de telemetria
+ * para evitar que palavras genéricas em código C++ ou textos técnicos vazem sensores não solicitados.
  */
 export function extractOrInferSimulationContract(project: any, promptText: string = '', placaNome: string = 'ESP32 WROOM-32'): SimulationAndTelemetryContract {
   const rawTitle = project?.titulo || promptText || 'Dispositivo IoT';
@@ -1985,9 +2022,14 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   const components: any[] = Array.isArray(project?.componentes) ? project.componentes : [];
   const wiring: any[] = project?.esquema_ligacao?.conexoes || [];
 
-  const fullText = `${rawTitle} ${project?.descricao_tecnica || ''} ${promptText} ${components.map((c: any) => `${c.nome} ${c.especificacao || ''}`).join(' ')} ${code}`.toLowerCase();
+  const bomText = components.map((c: any) => `${c.nome || ''} ${c.especificacao || ''}`).join(' ').toLowerCase();
+  const telemDefText = Array.isArray(project?.telemetria_definicao)
+    ? project.telemetria_definicao.map((t: any) => `${t.id || ''} ${t.label || ''} ${t.unidade || ''}`).join(' ').toLowerCase()
+    : '';
+  // Texto estrito de intenção de hardware (sem código C++ bruto e sem prosa genérica que cause falsos positivos)
+  const intentText = `${rawTitle} ${promptText} ${project?.problema || ''} ${bomText} ${telemDefText}`.toLowerCase();
 
-  // 1. Extração de chaves de telemetria serializadas no código C++
+  // 1. Extração de chaves de telemetria serializadas no código C++ (usadas apenas para nomear IDs dos sensores válidos)
   const discoveredTelemetryKeys: string[] = [];
   const jsonKeyRegex = /(?:doc|payload|telemetry|json|root)\["([^"]+)"\]\s*=/g;
   let m: RegExpExecArray | null;
@@ -2012,17 +2054,17 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   const actuators: VirtualActuator[] = [];
   const pinout: PinoutMapping[] = [];
 
-  const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(fullText);
+  const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(intentText);
 
-  // --- TABELA DE TRANSDUTORES FÍSICOS REAIS ---
+  // --- TABELA DE TRANSDUTORES FÍSICOS REAIS (COM REGEX DE FRONTEIRA DE PALAVRA ESTRITA) ---
 
   // 1. pH / Acidez
-  if (fullText.includes('ph') || fullText.includes('acidez') || fullText.includes('alcalin') || fullText.includes('e-201-c')) {
-    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('ph')) || 'ph_val';
+  if (/\b(sensor\s+de\s+ph|eletrodo\s+de\s+ph|medidor\s+de\s+ph|sonda\s+de\s+ph|ph\s*4502c|e-201-c|acidez|alcalinidade|ph_val|valor_ph)\b/i.test(intentText)) {
+    const sId = discoveredTelemetryKeys.find(k => /\bph\b|ph_/i.test(k)) || 'ph_val';
     sensors.push({
       id: sId,
       label: "Índice de Acidez / Alcalinidade (pH)",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('ph'))?.nome || "Sensor de pH Industrial com Eletrodo de Vidro E-201-C",
+      sensor_hardware: components.find(c => /\bph\b|e-201-c|4502/i.test(c.nome || ''))?.nome || "Sensor de pH Industrial com Eletrodo de Vidro E-201-C",
       unit: "pH",
       min: 0,
       max: 14,
@@ -2043,7 +2085,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 2. Turbidez
-  if (fullText.includes('turbid') || fullText.includes('ntu') || fullText.includes('nefelometr') || fullText.includes('tsw-30')) {
+  if (/\b(turbidez|turbidity|ntu|nefelometr\w*|tsw-30)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('turbid') || k.toLowerCase().includes('ntu')) || 'turbidez_ntu';
     sensors.push({
       id: sId,
@@ -2069,8 +2111,8 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 3. Condutividade Elétrica / TDS
-  if (fullText.includes('condutiv') || fullText.includes('tds') || fullText.includes('salin') || fullText.includes('ec_') || fullText.includes('us/cm')) {
-    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('tds') || k.toLowerCase().includes('ec')) || 'condutividade_ec';
+  if (/\b(condutividade|tds|salinidade|ec_us|us\/cm)\b/i.test(intentText)) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('tds') || k.toLowerCase().includes('condutiv')) || 'condutividade_ec';
     sensors.push({
       id: sId,
       label: "Condutividade Elétrica / TDS",
@@ -2087,12 +2129,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 4. Nível de Reservatório / Ultrassônico
-  if (fullText.includes('nivel') || fullText.includes('nível') || fullText.includes('ultrasson') || fullText.includes('ultrasonic') || fullText.includes('hc-sr04') || fullText.includes('jsn-sr04') || fullText.includes('tanque') || fullText.includes('reservatorio') || fullText.includes('reservatório') || fullText.includes('caixa d')) {
+  if (/\b(hc-sr04|jsn-sr04\w*|sensor\s+ultrass[oô]nico|sensor\s+de\s+n[ií]vel|n[ií]vel\s+d[eo]\s+(?:tanque|reservat[oó]rio|[aá]gua|caixa|l[ií]quido)|reservat[oó]rio|caixa\s+d['’]?[aá]gua)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('nivel') || k.toLowerCase().includes('distancia') || k.toLowerCase().includes('level')) || 'nivel_percentual';
     sensors.push({
       id: sId,
       label: "Nível do Reservatório / Altura",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('hc-sr04') || c.nome?.toLowerCase().includes('ultrasson'))?.nome || "Sensor Ultrassônico HC-SR04 / JSN-SR04T",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('hc-sr04') || c.nome?.toLowerCase().includes('ultrasson') || c.nome?.toLowerCase().includes('nível') || c.nome?.toLowerCase().includes('nivel'))?.nome || "Sensor Ultrassônico HC-SR04 / JSN-SR04T",
       unit: "%",
       min: 0,
       max: 100,
@@ -2121,12 +2163,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 5. Temperatura Operacional
-  if (fullText.includes('temperatura') || fullText.includes('temp') || fullText.includes('termomet') || fullText.includes('dht') || fullText.includes('ds18b20') || fullText.includes('bme280') || fullText.includes('max6675') || fullText.includes('termopar') || fullText.includes('pt100') || fullText.includes('ntc')) {
+  if (/\b(temperatura|term[oô]metro|dht11|dht22|ds18b20|bme280|bmp280|max6675|termopar|pt100|lm35|ntc)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('temp') || k.toLowerCase() === 't') || 'temperatura_c';
     sensors.push({
       id: sId,
       label: "Temperatura Operacional",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('temp') || c.nome?.toLowerCase().includes('dht') || c.nome?.toLowerCase().includes('ds18b20'))?.nome || "Transdutor Térmico Calibrado (DS18B20 / DHT22 / BME280)",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('temp') || c.nome?.toLowerCase().includes('dht') || c.nome?.toLowerCase().includes('ds18b20') || c.nome?.toLowerCase().includes('bme') || c.nome?.toLowerCase().includes('ntc') || c.nome?.toLowerCase().includes('termopar'))?.nome || "Transdutor Térmico Calibrado (DS18B20 / DHT22 / BME280)",
       unit: "°C",
       min: -40,
       max: 125,
@@ -2139,7 +2181,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 6. Umidade Relativa do Ar
-  if ((fullText.includes('umidade') || fullText.includes('humidity') || fullText.includes('higrom') || fullText.includes('dht') || fullText.includes('bme')) && !fullText.includes('solo')) {
+  if (/\b(umidade\s+do\s+ar|umidade\s+relativa|umidade\s+ambiente|humidity|higr[oô]metro|dht11|dht22|bme280|sht3\d)\b/i.test(intentText) && !/\b(solo|soil)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('umid') || k.toLowerCase().includes('hum') || k.toLowerCase() === 'h') || 'umidade_relativa';
     sensors.push({
       id: sId,
@@ -2157,7 +2199,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 7. Umidade Volumétrica do Solo
-  if (fullText.includes('solo') || fullText.includes('soil') || fullText.includes('irrig') || fullText.includes('higrometro de solo')) {
+  if (/\b(solo|soil|irriga[çc][aã]o|higr[oô]metro\s+de\s+solo)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('solo') || k.toLowerCase().includes('soil')) || 'umidade_solo_pct';
     sensors.push({
       id: sId,
@@ -2175,7 +2217,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 8. Pressão Manométrica do Fluido
-  if ((fullText.includes('pressao') || fullText.includes('pressão') || fullText.includes('mpx5700') || fullText.includes('caldeira') || fullText.includes('manometr') || fullText.includes('pneumat') || fullText.includes('barometro')) && !fullText.includes('arterial') && !fullText.includes('sistol')) {
+  if (/\b(press[aã]o|mpx5700\w*|caldeira|man[oô]metro|pneum[aá]tic\w*|bar[oô]metro)\b/i.test(intentText) && !/\b(arterial|sist[oó]lica|diast[oó]lica)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('press') || k.toLowerCase().includes('bar')) || 'pressao_manometrica';
     sensors.push({
       id: sId,
@@ -2193,7 +2235,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 9. Pressão Arterial / Monitor Biomédico
-  if (fullText.includes('sistol') || fullText.includes('sistól') || fullText.includes('diastol') || fullText.includes('arterial') || fullText.includes('bracadeira') || fullText.includes('braçadeira') || fullText.includes('bp_monitor')) {
+  if (/\b(sist[oó]lica|diast[oó]lica|press[aã]o\s+arterial|esfigmoman[oô]metro|bra[çc]adeira|bp_monitor)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('sistol') || k.toLowerCase().includes('press')) || 'systolic_mmhg';
     sensors.push({
       id: sId,
@@ -2211,7 +2253,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 10. Frequência Cardíaca / BPM / SpO2
-  if (fullText.includes('cardiac') || fullText.includes('cardíac') || fullText.includes('bpm') || fullText.includes('pulso') || fullText.includes('batimento') || fullText.includes('oximetr') || fullText.includes('spo2') || fullText.includes('max3010')) {
+  if (/\b(card[ií]ac\w*|bpm|batimento\w*|ox[ií]metro|oximetria|spo2|max3010\d|sensor\s+de\s+pulso)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('bpm') || k.toLowerCase().includes('heart') || k.toLowerCase().includes('card')) || 'frequencia_cardiaca_bpm';
     sensors.push({
       id: sId,
@@ -2229,12 +2271,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 11. Corrente Elétrica RMS
-  if (fullText.includes('corrente') || fullText.includes('acs712') || fullText.includes('sct-013') || fullText.includes('ina219') || fullText.includes('amper') || fullText.includes('ampere')) {
-    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('corrente') || k.toLowerCase().includes('current') || k.toLowerCase() === 'i') || 'corrente_rms';
+  if (/\b(sensor\s+de\s+corrente|corrente\s+el[eé]trica|corrente\s+rms|acs712|sct-013|ina219|pzem-004\w*|amper[ií]metro)\b/i.test(intentText)) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('corrente') || k.toLowerCase().includes('current')) || 'corrente_rms';
     sensors.push({
       id: sId,
       label: "Corrente Elétrica RMS",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('corrente') || c.nome?.toLowerCase().includes('acs') || c.nome?.toLowerCase().includes('sct'))?.nome || "Sensor de Corrente Não Invasivo (SCT-013 / ACS712)",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('corrente') || c.nome?.toLowerCase().includes('acs') || c.nome?.toLowerCase().includes('sct') || c.nome?.toLowerCase().includes('ina219'))?.nome || "Sensor de Corrente Não Invasivo (SCT-013 / ACS712)",
       unit: "A",
       min: 0,
       max: 30,
@@ -2247,12 +2289,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 12. Potência Elétrica
-  if (fullText.includes('potencia') || fullText.includes('potência') || fullText.includes('watt') || fullText.includes('energia') || fullText.includes('kwh') || fullText.includes('consumo')) {
-    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('potencia') || k.toLowerCase().includes('power') || k.toLowerCase() === 'p') || 'potencia_ativa_w';
+  if (/\b(medidor\s+de\s+energia|medidor\s+de\s+pot[eê]ncia|pot[eê]ncia\s+ativa|watt[ií]metro|pzem-004\w*|consumo\s+el[eé]trico|consumo\s+de\s+energia|kwh)\b/i.test(intentText)) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('potencia') || k.toLowerCase().includes('power')) || 'potencia_ativa_w';
     sensors.push({
       id: sId,
       label: "Potência Ativa Consumida",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('potencia') || c.nome?.toLowerCase().includes('energia'))?.nome || "Medição Integrada de Potência",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('potencia') || c.nome?.toLowerCase().includes('energia') || c.nome?.toLowerCase().includes('pzem'))?.nome || "Medição Integrada de Potência",
       unit: "W",
       min: 0,
       max: 6600,
@@ -2265,12 +2307,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 13. Tensão RMS
-  if (fullText.includes('tensao') || fullText.includes('tensão') || fullText.includes('voltagem') || fullText.includes('zmpt101b') || fullText.includes('inversor')) {
-    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('tensao') || k.toLowerCase().includes('volt') || k.toLowerCase() === 'v') || 'tensao_rms';
+  if (/\b(sensor\s+de\s+tens[aã]o|tens[aã]o\s+rms|tens[aã]o\s+da\s+rede|voltagem\s+ac|zmpt101b|pzem-004\w*|volt[ií]metro)\b/i.test(intentText)) {
+    const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('tensao') || k.toLowerCase().includes('volt')) || 'tensao_rms';
     sensors.push({
       id: sId,
       label: "Tensão de Linha RMS",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('tensao') || c.nome?.toLowerCase().includes('zmpt'))?.nome || "Sensor de Tensão ZMPT101B com Amplificador Operacional",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('tensao') || c.nome?.toLowerCase().includes('tensão') || c.nome?.toLowerCase().includes('zmpt'))?.nome || "Sensor de Tensão ZMPT101B com Amplificador Operacional",
       unit: "V",
       min: 0,
       max: 250,
@@ -2283,12 +2325,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 14. Vibração Mecânica / Acelerômetro
-  if (fullText.includes('vibracao') || fullText.includes('vibração') || fullText.includes('mpu6050') || fullText.includes('adxl') || fullText.includes('acelerom') || fullText.includes('giroscop') || fullText.includes('inclinom') || fullText.includes('esteira')) {
+  if (/\b(vibra[çc][aã]o|mpu6050|adxl345|sw-420|aceler[oô]metro|girosc[oó]pio|inclin[oô]metro)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('vib') || k.toLowerCase().includes('accel') || k.toLowerCase().includes('mpu')) || 'vibracao_rms';
     sensors.push({
       id: sId,
       label: "Vibração Mecânica RMS",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('mpu') || c.nome?.toLowerCase().includes('adxl') || c.nome?.toLowerCase().includes('vibracao'))?.nome || "Acelerômetro e Giroscópio 6-DoF MPU6050 MEMS I2C",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('mpu') || c.nome?.toLowerCase().includes('adxl') || c.nome?.toLowerCase().includes('vibra'))?.nome || "Acelerômetro e Giroscópio 6-DoF MPU6050 MEMS I2C",
       unit: "mm/s²",
       min: 0,
       max: 50,
@@ -2301,12 +2343,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 15. Gases / Qualidade do Ar / CO2
-  if (fullText.includes('gas') || fullText.includes('gás') || fullText.includes('co2') || fullText.includes('mq-') || fullText.includes('fumaça') || fullText.includes('fumaca') || fullText.includes('mh-z19')) {
+  if (/\b(sensor\s+de\s+g[aá]s|sensor\s+de\s+fuma[çc]a|co2|mq-\d+|mh-z19\w*|ccs811|sgp30|detector\s+de\s+g[aá]s|detector\s+de\s+fuma[çc]a|glp)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('gas') || k.toLowerCase().includes('co2') || k.toLowerCase().includes('ppm')) || 'concentracao_gas_ppm';
     sensors.push({
       id: sId,
       label: "Concentração de Gases / CO2",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('gas') || c.nome?.toLowerCase().includes('mq') || c.nome?.toLowerCase().includes('mh-z19'))?.nome || "Sensor de Qualidade do Ar NDIR / Eletroquímico (MQ / MH-Z19)",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('gas') || c.nome?.toLowerCase().includes('gás') || c.nome?.toLowerCase().includes('mq') || c.nome?.toLowerCase().includes('mh-z19'))?.nome || "Sensor de Qualidade do Ar NDIR / Eletroquímico (MQ / MH-Z19)",
       unit: "ppm",
       min: 0,
       max: 2000,
@@ -2319,7 +2361,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 16. Luminosidade / Lux
-  if (fullText.includes('lux') || fullText.includes('luminosidade') || fullText.includes('ldr') || fullText.includes('bh1750') || fullText.includes('tsl2561') || fullText.includes('fotocelula')) {
+  if (/\b(sensor\s+de\s+luz|luminosidade|ilumin[aâ]ncia|ldr|bh1750|tsl2561|fotoc[eé]lula|fotoresistor)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('lux') || k.toLowerCase().includes('lum') || k.toLowerCase().includes('ldr')) || 'luminosidade_lux';
     sensors.push({
       id: sId,
@@ -2337,12 +2379,12 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 17. Vazão Volumétrica do Fluido
-  if (fullText.includes('vazao') || fullText.includes('vazão') || fullText.includes('fluxo') || fullText.includes('yf-s201') || fullText.includes('hidrometr')) {
+  if (/\b(vaz[aã]o|sensor\s+de\s+fluxo|fluxo\s+de\s+[aá]gua|yf-s201|hidr[oô]metro)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('vazao') || k.toLowerCase().includes('flow')) || 'vazao_lmin';
     sensors.push({
       id: sId,
       label: "Vazão Volumétrica do Fluido",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('vazao') || c.nome?.toLowerCase().includes('yf-s201'))?.nome || "Sensor de Fluxo de Água com Turbina Hall YF-S201",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('vazao') || c.nome?.toLowerCase().includes('vazão') || c.nome?.toLowerCase().includes('yf-s201'))?.nome || "Sensor de Fluxo de Água com Turbina Hall YF-S201",
       unit: "L/min",
       min: 0,
       max: 30,
@@ -2356,11 +2398,20 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
 
   // 18. Balança Industrial (EXCLUSIVAMENTE se for balança)
   if (isScale) {
+    // Se o projeto é uma balança, remove quaisquer sensores espúrios que não façam parte explícita da BOM
+    const scaleExplicitSensorNames = bomText;
+    for (let i = sensors.length - 1; i >= 0; i--) {
+      const hw = sensors[i].sensor_hardware.toLowerCase();
+      if (!scaleExplicitSensorNames.includes(hw.split(' ')[0])) {
+        sensors.splice(i, 1);
+      }
+    }
+
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('peso') || k.toLowerCase().includes('weight')) || 'peso_liquido';
     sensors.push({
       id: sId,
       label: "Peso Líquido Medido",
-      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('hx711') || c.nome?.toLowerCase().includes('célula'))?.nome || "Célula de Carga Strain Gauge 5kg + Módulo HX711 24-Bit",
+      sensor_hardware: components.find(c => c.nome?.toLowerCase().includes('hx711') || c.nome?.toLowerCase().includes('célula') || c.nome?.toLowerCase().includes('celula'))?.nome || "Célula de Carga Strain Gauge 5kg + Módulo HX711 24-Bit",
       unit: "g",
       min: 0,
       max: 5000,
@@ -2386,7 +2437,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 19. RFID / Controle de Acesso
-  if (fullText.includes('rfid') || fullText.includes('rc522') || fullText.includes('pn532') || fullText.includes('cracha') || fullText.includes('crachá') || fullText.includes('tag') || fullText.includes('catraca') || fullText.includes('acesso')) {
+  if (!isScale && /\b(rfid|rc522|mfrc522|pn532|crach[aá]|catraca|leitor\s+de\s+cart[aã]o)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('rfid') || k.toLowerCase().includes('uid') || k.toLowerCase().includes('tag')) || 'uid_tag_status';
     sensors.push({
       id: sId,
@@ -2404,7 +2455,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 20. Presença Humana / PIR
-  if (fullText.includes('pir') || fullText.includes('presenca') || fullText.includes('presença') || fullText.includes('movimento') || fullText.includes('hc-sr501')) {
+  if (!isScale && /\b(pir|hc-sr501|sensor\s+de\s+presen[çc]a|sensor\s+de\s+movimento|detec[çc][aã]o\s+de\s+presen[çc]a)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('presenca') || k.toLowerCase().includes('pir')) || 'deteccao_presenca';
     sensors.push({
       id: sId,
@@ -2484,79 +2535,80 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // --- EXTRAÇÃO DE ATUADORES FÍSICOS REAIS ---
-  const compActuators = components.filter(c => {
-    const n = (c.nome || '').toLowerCase();
-    return n.includes('relé') || n.includes('rele') || n.includes('relay') ||
-           n.includes('valvula') || n.includes('válvula') || n.includes('solenoide') ||
-           n.includes('bomba') || n.includes('pump') ||
-           n.includes('motor') || n.includes('cooler') || n.includes('ventilador') || n.includes('fan') ||
-           n.includes('buzzer') || n.includes('sirene') || n.includes('alarme sonoro') ||
-           n.includes('fechadura') || n.includes('trava') ||
-           n.includes('aquecedor') || n.includes('resistencia') || n.includes('resistência') ||
-           n.includes('led') || n.includes('sinalizador');
-  });
-
-  if (compActuators.length > 0) {
-    compActuators.forEach((ca, idx) => {
-      const n = ca.nome.toLowerCase();
-      let states = ['DESLIGADO', 'LIGADO'];
-      let defState = 'DESLIGADO';
-      let btnLabel = 'Comutar Atuador';
-
-      if (n.includes('valvula') || n.includes('válvula')) {
-        states = ['FECHADA', 'ABERTA'];
-        defState = 'FECHADA';
-        btnLabel = 'Alternar Válvula';
-      } else if (n.includes('bomba')) {
-        states = ['DESLIGADA', 'LIGADA'];
-        defState = 'DESLIGADA';
-        btnLabel = 'Ligar/Desligar Bomba';
-      } else if (n.includes('buzzer') || n.includes('sirene')) {
-        states = ['SILENCIOSO', 'ALERTA_SONORO'];
-        defState = 'SILENCIOSO';
-        btnLabel = 'Testar Alarme';
-      } else if (n.includes('fechadura') || n.includes('trava')) {
-        states = ['TRAVADA', 'LIBERADA'];
-        defState = 'TRAVADA';
-        btnLabel = 'Comutar Trava';
-      } else if (n.includes('cooler') || n.includes('ventilador')) {
-        states = ['DESLIGADO', 'MAX_ROTACAO'];
-        defState = 'DESLIGADO';
-        btnLabel = 'Ligar Exaustor';
-      }
-
-      const cleanActId = slugifyDevice(ca.nome).substring(0, 18);
-      const suggestedPin = ca.pino_sugerido?.match(/GPIO\s*\d+|D\d+|\d+/i)?.[0] || (idx === 0 ? 'GPIO 16' : idx === 1 ? 'GPIO 17' : idx === 2 ? 'GPIO 4' : 'GPIO 2');
-
-      actuators.push({
-        id: cleanActId || `actuator_${idx + 1}`,
-        label: ca.nome,
-        pin: suggestedPin.toUpperCase().startsWith('GPIO') ? suggestedPin.toUpperCase() : `GPIO ${suggestedPin}`,
-        states,
-        default_state: defState,
-        action_button_label: btnLabel
-      });
+  if (isScale) {
+    actuators.push({
+      id: "tara_control",
+      label: "Compensação de Tara Digital",
+      pin: "GPIO 4",
+      states: ["PRONTO", "EXECUTAR_TARA"],
+      default_state: "PRONTO",
+      action_button_label: "Executar Tara Físico"
     });
-  }
+    actuators.push({
+      id: "buzzer_alerta",
+      label: "Buzzer Piezoelétrico de Sobrecarga",
+      pin: "GPIO 15",
+      states: ["SILENCIOSO", "ALERTA_SONORO"],
+      default_state: "SILENCIOSO",
+      action_button_label: "Testar Alarme Sonoro"
+    });
+  } else {
+    const compActuators = components.filter(c => {
+      const n = (c.nome || '').toLowerCase();
+      return n.includes('relé') || n.includes('rele') || n.includes('relay') ||
+             n.includes('valvula') || n.includes('válvula') || n.includes('solenoide') ||
+             n.includes('bomba') || n.includes('pump') ||
+             n.includes('motor') || n.includes('servo') || n.includes('cooler') || n.includes('ventilador') || n.includes('fan') ||
+             n.includes('buzzer') || n.includes('sirene') || n.includes('alarme sonoro') ||
+             n.includes('fechadura') || n.includes('trava') ||
+             n.includes('aquecedor') || n.includes('resistencia') || n.includes('resistência') ||
+             n.includes('led') || n.includes('sinalizador');
+    });
 
-  // Se nenhum atuador foi encontrado nos componentes, verifica código ou cria atuadores de segurança
-  if (actuators.length === 0) {
-    if (isScale) {
-      actuators.push({
-        id: "tara_control",
-        label: "Compensação de Tara Digital",
-        pin: "GPIO 4",
-        states: ["PRONTO", "EXECUTAR_TARA"],
-        default_state: "PRONTO",
-        action_button_label: "Executar Tara Físico"
-      });
-      actuators.push({
-        id: "buzzer_alerta",
-        label: "Buzzer Piezoelétrico de Sobrecarga",
-        pin: "GPIO 15",
-        states: ["SILENCIOSO", "ALERTA_SONORO"],
-        default_state: "SILENCIOSO",
-        action_button_label: "Testar Alarme Sonoro"
+    if (compActuators.length > 0) {
+      compActuators.forEach((ca, idx) => {
+        const n = ca.nome.toLowerCase();
+        let states = ['DESLIGADO', 'LIGADO'];
+        let defState = 'DESLIGADO';
+        let btnLabel = 'Comutar Atuador';
+
+        if (n.includes('valvula') || n.includes('válvula')) {
+          states = ['FECHADA', 'ABERTA'];
+          defState = 'FECHADA';
+          btnLabel = 'Alternar Válvula';
+        } else if (n.includes('bomba')) {
+          states = ['DESLIGADA', 'LIGADA'];
+          defState = 'DESLIGADA';
+          btnLabel = 'Ligar/Desligar Bomba';
+        } else if (n.includes('buzzer') || n.includes('sirene')) {
+          states = ['SILENCIOSO', 'ALERTA_SONORO'];
+          defState = 'SILENCIOSO';
+          btnLabel = 'Testar Alarme';
+        } else if (n.includes('fechadura') || n.includes('trava')) {
+          states = ['TRAVADA', 'LIBERADA'];
+          defState = 'TRAVADA';
+          btnLabel = 'Comutar Trava';
+        } else if (n.includes('cooler') || n.includes('ventilador')) {
+          states = ['DESLIGADO', 'MAX_ROTACAO'];
+          defState = 'DESLIGADO';
+          btnLabel = 'Ligar Exaustor';
+        } else if (n.includes('servo') || n.includes('motor')) {
+          states = ['PARADO', 'ACIONADO'];
+          defState = 'PARADO';
+          btnLabel = 'Acionar Motor';
+        }
+
+        const cleanActId = slugifyDevice(ca.nome).substring(0, 18);
+        const suggestedPin = ca.pino_sugerido?.match(/GPIO\s*\d+|D\d+|\d+/i)?.[0] || (idx === 0 ? 'GPIO 16' : idx === 1 ? 'GPIO 17' : idx === 2 ? 'GPIO 4' : 'GPIO 2');
+
+        actuators.push({
+          id: cleanActId || `actuator_${idx + 1}`,
+          label: ca.nome,
+          pin: suggestedPin.toUpperCase().startsWith('GPIO') ? suggestedPin.toUpperCase() : `GPIO ${suggestedPin}`,
+          states,
+          default_state: defState,
+          action_button_label: btnLabel
+        });
       });
     } else {
       actuators.push({
@@ -2566,14 +2618,6 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
         states: ["DESLIGADO", "LIGADO"],
         default_state: "DESLIGADO",
         action_button_label: "Comutar Relé de Operação"
-      });
-      actuators.push({
-        id: "led_indicador_status",
-        label: "Sinalizador Visual de Status",
-        pin: "GPIO 2",
-        states: ["DESLIGADO", "LIGADO"],
-        default_state: "DESLIGADO",
-        action_button_label: "Testar LED de Status"
       });
     }
   }
@@ -2748,19 +2792,19 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
 
   // --- AVISOS DE SEGURANÇA TÉCNICOS ESPECÍFICOS DO PROJETO ---
   const safety_warnings: string[] = [];
-  if (fullText.includes('rele') || fullText.includes('relé') || fullText.includes('110v') || fullText.includes('220v') || fullText.includes('corrente') || fullText.includes('energia')) {
+  if (/\b(rel[eé]|110v|220v|corrente\s+rms|zmpt101b|acs712|sct-013)\b/i.test(intentText)) {
     safety_warnings.push("Perigo de choque elétrico em tensão alternada de rede (110V/220V AC); desenergize o circuito antes de manusear os bornes de potência.");
   }
-  if (fullText.includes('bomba') || fullText.includes('valvula') || fullText.includes('válvula') || fullText.includes('liquido') || fullText.includes('líquido') || fullText.includes('tanque') || fullText.includes('agua') || fullText.includes('água')) {
+  if (/\b(bomba|v[aá]lvula|tanque|reservat[oó]rio|irrig\w*|hidr[oô]metro|yf-s201)\b/i.test(intentText)) {
     safety_warnings.push("Garanta invólucros estanques com vedação adequada (IP65+) para os módulos eletrônicos, evitando condensação e curto-circuitos por umidade.");
   }
-  if (fullText.includes('ph') || fullText.includes('quimic') || fullText.includes('químic')) {
+  if (/\b(sensor\s+de\s+ph|eletrodo\s+de\s+ph|e-201-c|ph\s*4502c|acidez)\b/i.test(intentText)) {
     safety_warnings.push("O bulbo de vidro do eletrodo de pH deve permanecer sempre umedecido em solução de KCl 3M; calibração periódica em soluções tampão é mandatória.");
   }
-  if (fullText.includes('motor') || fullText.includes('solenoide') || fullText.includes('cooler')) {
+  if (/\b(motor|solenoide|cooler|ventilador)\b/i.test(intentText)) {
     safety_warnings.push("Cargas indutivas geram transientes de tensão reversa; utilize sempre diodos flyback (1N4007) em antiparalelo nas bobinas dos atuadores.");
   }
-  if (fullText.includes('arterial') || fullText.includes('cardiac') || fullText.includes('cardíac') || fullText.includes('medico') || fullText.includes('médico')) {
+  if (/\b(arterial|card[ií]ac\w*|ox[ií]metro|max3010\d|biom[eé]d\w*)\b/i.test(intentText)) {
     safety_warnings.push("Circuito para fins de prototipagem e instrumentação de bancada acadêmica; não possui certificação para suporte à vida.");
   }
   if (isScale) {
@@ -3154,18 +3198,16 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
   // Atualiza próximos passos com instruções de upload reais
   mergedProject.proximos_passos = contract.quick_upload_steps;
 
-  // Se telemetria_definicao estiver vazia, espelha os sensores virtuais
-  if (!mergedProject.telemetria_definicao || mergedProject.telemetria_definicao.length === 0) {
-    mergedProject.telemetria_definicao = contract.virtual_sensors.map(s => ({
-      id: s.id,
-      label: s.label,
-      unidade: s.unit,
-      tipo: 'number',
-      min: s.min,
-      max: s.max,
-      destaque: true
-    }));
-  }
+  // Sincroniza telemetria_definicao estritamente com os sensores virtuais validados do contrato
+  mergedProject.telemetria_definicao = contract.virtual_sensors.map(s => ({
+    id: s.id,
+    label: s.label,
+    unidade: s.unit,
+    tipo: 'number',
+    min: s.min,
+    max: s.max,
+    destaque: true
+  }));
 
   // Espelha no full_source_payload e preview_metadata
   if (mergedProject.preview_metadata) {

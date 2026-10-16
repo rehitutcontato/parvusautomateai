@@ -20,7 +20,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     single_project: 1,
     pro: 25,
     agency: 75,
-    enterprise: 200,
+    enterprise: 150,
     admin: 999999,
     starter: 5,
     creator: 10
@@ -38,12 +38,21 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     setError('');
 
     try {
+      let authHeaders: Record<string, string> = {
+        'Content-Type': 'application/json'
+      };
+      if (supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          authHeaders['Authorization'] = `Bearer ${session.access_token}`;
+        }
+        if (session?.user?.id) authHeaders['x-user-id'] = session.user.id;
+        if (session?.user?.email) authHeaders['x-user-email'] = session.user.email;
+      }
+
       const res = await fetch(apiUrl('/api/admin/update-user'), {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-admin-key': 'parvus_admin_secret_2026'
-        },
+        headers: authHeaders,
         body: JSON.stringify({
           userId: user.id,
           plano,
@@ -118,7 +127,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
               <option value="single_project">Passe Projeto Avulso (1)</option>
               <option value="pro">Pro Maker (25)</option>
               <option value="agency">Agency & B2B (75)</option>
-              <option value="enterprise">Enterprise (200)</option>
+              <option value="enterprise">Enterprise (150)</option>
               <option value="admin">Admin Master (∞)</option>
             </select>
           </div>

@@ -26,7 +26,7 @@ export function DigitalTwinSimulator({
   className = '' 
 }: DigitalTwinSimulatorProps) {
   const contract = useMemo(() => {
-    return project?.simulation_and_telemetry_contract || ensureSimulationContract(project);
+    return ensureSimulationContract(project);
   }, [project]);
 
   const {
@@ -192,14 +192,17 @@ export function DigitalTwinSimulator({
                         : 'border-white/10 hover:border-cyan-500/40'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-mono font-bold text-gray-300 truncate max-w-[180px]">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <span
+                        className="text-[11px] font-mono font-bold text-gray-300 line-clamp-2 leading-snug"
+                        title={sensor.label}
+                      >
                         {sensor.label}
                       </span>
                       <button
                         onClick={() => setActiveTooltip(activeTooltip === sensor.id ? null : sensor.id)}
-                        className="text-gray-500 hover:text-cyan-400 transition-colors"
-                        title="Ver princípio físico"
+                        className="text-gray-500 hover:text-cyan-400 transition-colors shrink-0"
+                        title={`Princípio Físico: ${sensor.physical_principle || sensor.label}`}
                       >
                         <Info size={13} />
                       </button>
@@ -235,9 +238,11 @@ export function DigitalTwinSimulator({
                     </div>
 
                     {/* Hardware do Sensor */}
-                    <div className="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-gray-400">
-                      <span className="truncate">{sensor.sensor_hardware}</span>
-                      <span className={`px-1.5 py-0.5 rounded font-bold text-[9px] ${
+                    <div className="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between gap-2 text-[10px] font-mono text-gray-400">
+                      <span className="line-clamp-2 leading-tight" title={sensor.sensor_hardware}>
+                        {sensor.sensor_hardware}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded font-bold text-[9px] shrink-0 ${
                         isOutOfNominal ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'
                       }`}>
                         {isOutOfNominal ? 'ATENÇÃO' : 'NOMINAL'}
@@ -281,11 +286,11 @@ export function DigitalTwinSimulator({
                     className="bg-[#0c0f17] border border-white/10 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/30 transition-all"
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-mono font-bold text-white">
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <span className="text-xs font-mono font-bold text-white line-clamp-2 leading-snug" title={actuator.label}>
                           {actuator.label}
                         </span>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-gray-400 border border-white/10">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-gray-400 border border-white/10 shrink-0" title={actuator.pin}>
                           {actuator.pin}
                         </span>
                       </div>

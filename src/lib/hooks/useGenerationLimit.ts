@@ -13,7 +13,7 @@ export interface GenerationLimitStatus {
 
 export function useGenerationLimit() {
   const [status, setStatus] = useState<GenerationLimitStatus>({
-    allowed: true, // Default to true so users without session can generate
+    allowed: false, // M14: Inicia bloqueado enquanto carrega (fail-closed)
     usedThisMonth: 0,
     limit: 0,
     plan: 'free',
@@ -24,11 +24,12 @@ export function useGenerationLimit() {
   const refreshLimit = async () => {
     setStatus(prev => ({ ...prev, loading: true }));
     if (!supabase) {
-      const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+      const localPlanRaw = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+      const localPlan = localPlanRaw === 'admin' ? 'free' : localPlanRaw;
       const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-      if (['single_project', 'pro', 'agency', 'enterprise', 'admin'].includes(localPlan) || localCotas > 0) {
+      if (['single_project', 'pro', 'agency', 'enterprise'].includes(localPlan) || localCotas > 0) {
         const activePlan = localPlan !== 'free' ? localPlan : 'single_project';
-        const limit = activePlan === 'single_project' ? Math.max(1, localCotas) : activePlan === 'pro' ? 25 : 75;
+        const limit = activePlan === 'single_project' ? Math.max(0, localCotas) : activePlan === 'pro' ? 25 : activePlan === 'agency' ? 75 : 150;
         const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
         setStatus({
           allowed: used < limit,
@@ -57,23 +58,6 @@ export function useGenerationLimit() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        const localPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
-        const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-        if (['single_project', 'pro', 'agency', 'enterprise', 'admin'].includes(localPlan) || localCotas > 0) {
-          const activePlan = localPlan !== 'free' ? localPlan : 'single_project';
-          const limit = activePlan === 'single_project' ? Math.max(1, localCotas) : activePlan === 'pro' ? 25 : 75;
-          const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
-          setStatus({
-            allowed: used < limit,
-            usedThisMonth: used,
-            limit,
-            plan: activePlan,
-            remainingGenerations: Math.max(0, limit - used),
-            loading: false,
-          });
-          return;
-        }
-
         const guestCount = parseInt(localStorage.getItem('parvus_free_generations_done') || '0', 10);
         const allowed = guestCount < 1;
         setStatus({
@@ -88,7 +72,13 @@ export function useGenerationLimit() {
       }
 
       const result = await checkGenerationLimit(session.user.id, supabase);
-      
+
+      // Sincroniza o cache local com o saldo real vindo do Supabase (banco é a fonte da verdade)
+      try {
+        localStorage.setItem('parvus_user_plan', result.plan);
+        localStorage.setItem('parvus_project_cotas', String(result.remaining));
+      } catch {}
+
       setStatus({
         allowed: result.allowed,
         usedThisMonth: result.usedThisMonth,
@@ -99,7 +89,15 @@ export function useGenerationLimit() {
       });
     } catch (e) {
       console.error(e);
-      setStatus(prev => ({ ...prev, loading: false }));
+      // M14: Em caso de erro, falha fechado (allowed: false) consistente com checkGenerationLimit
+      setStatus({
+        allowed: false,
+        usedThisMonth: 0,
+        limit: 0,
+        plan: 'free',
+        remainingGenerations: 0,
+        loading: false,
+      });
     }
   };
 
@@ -109,7 +107,11 @@ export function useGenerationLimit() {
       refreshLimit();
     };
     window.addEventListener('parvus_auth_change', handleAuthChange);
-    return () => window.removeEventListener('parvus_auth_change', handleAuthChange);
+    window.addEventListener('parvus_plan_updated', handleAuthChange);
+    return () => {
+      window.removeEventListener('parvus_auth_change', handleAuthChange);
+      window.removeEventListener('parvus_plan_updated', handleAuthChange);
+    };
   }, []);
 
   return { ...status, refreshLimit };

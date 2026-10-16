@@ -26,7 +26,7 @@ export const PLANS: Record<string, PlanDefinition> = {
     generations: 1,
     type: 'single',
     features: [
-      'Desbloqueio vitalício de 1 projeto específico',
+      '1 cota de geração/desbloqueio válida no mês vigente',
       'Download do código-fonte completo (sem paywall)',
       'Firmware ESP32 C++ completo + Wokwi JSON',
       'Arquivos Docker & Mosquitto inclusos',
@@ -67,11 +67,11 @@ export const PLANS: Record<string, PlanDefinition> = {
   enterprise: {
     name: 'Enterprise Custom',
     price: 2497,
-    generations: 200,
+    generations: 150,
     type: 'subscription',
     badge: 'SLA Corporativo',
     features: [
-      'Volume customizado de gerações corporativas',
+      '150 gerações corporativas por mês',
       'SLA de atendimento 24/7 com engenheiro sênior',
       'Desenvolvimento de drivers de hardware sob encomenda',
       'Hospedagem on-premise ou cloud privada dedicada',
@@ -94,9 +94,28 @@ export const PLANS: Record<string, PlanDefinition> = {
   admin: {
     name: 'Admin Master',
     price: 0,
-    generations: 999999,
+    generations: Number.POSITIVE_INFINITY,
     features: ['Gerações ilimitadas', 'Acesso total ao Command Center', 'Operação irrestrita']
   }
 };
 
-export const UPGRADE_WHATSAPP_URL = 'https://wa.me/5519994656845?text=Ol%C3%A1!%20Quero%20fazer%20upgrade%20do%20meu%20plano%20na%20Parvus%20InTelligence';
+export function isUnlimitedQuota(limit?: number | null, plan?: string | null): boolean {
+  if (plan && plan.toLowerCase() === 'admin') return true;
+  if (limit === null || limit === undefined) return false;
+  return !Number.isFinite(limit) || limit >= 99999;
+}
+
+export function formatQuotaLimit(limit?: number | null, plan?: string | null): string {
+  if (isUnlimitedQuota(limit, plan)) return '∞';
+  return String(Math.max(0, limit ?? 0));
+}
+
+export function formatQuotaUsage(used: number, limit?: number | null, plan?: string | null): string {
+  const safeUsed = Math.max(0, used || 0);
+  if (isUnlimitedQuota(limit, plan)) return `${safeUsed} / ∞`;
+  return `${safeUsed} / ${Math.max(0, limit ?? 0)}`;
+}
+
+export const UPGRADE_WHATSAPP_URL = (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPPORT_WHATSAPP_URL)
+  || 'https://wa.me/5519994656845?text=Ol%C3%A1!%20Quero%20fazer%20upgrade%20do%20meu%20plano%20na%20Parvus%20InTelligence';
+

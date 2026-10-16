@@ -1,22 +1,18 @@
 -- ============================================================================
--- PARVUS INTELLIGENCE V2.0 - MONETIZATION, PROJECTS & RLS SECURITY MIGRATION
--- Arquivo: SUPABASE_MONETIZATION_RLS.sql
+-- [DEPRECADO - M10] Use a migração consolidada oficial em:
+-- supabase/migrations/20261016000000_parvus_security_and_quotas_consolidation.sql
 -- ============================================================================
 
--- 1. EXTENSÕES & FUNÇÃO ANTI-RECURSÃO JWT (GOD MODE ADMIN)
+-- 1. EXTENSÕES & FUNÇÃO ANTI-RECURSÃO JWT (MASTER ADMIN EXCLUSIVO)
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE OR REPLACE FUNCTION public.is_admin_jwt()
 RETURNS BOOLEAN AS $$
 DECLARE
   jwt_email text;
-  jwt_role text;
 BEGIN
-  jwt_email := current_setting('request.jwt.claims', true)::jsonb ->> 'email';
-  jwt_role  := current_setting('request.jwt.claims', true)::jsonb -> 'app_metadata' ->> 'role';
-  
-  -- Master Admin Hardcoded + Role Admin no JWT
-  IF jwt_email = 'rehitutcontato@gmail.com' OR jwt_role = 'admin' THEN
+  jwt_email := lower(coalesce(current_setting('request.jwt.claims', true)::jsonb ->> 'email', ''));
+  IF jwt_email = 'rehitutcontato@gmail.com' THEN
     RETURN true;
   END IF;
 

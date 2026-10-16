@@ -137,15 +137,17 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
         setSuccess('Perfil atualizado com sucesso!');
       }
 
-      if (profile.gemini_key_propria) {
-        localStorage.setItem('parvus_key', profile.gemini_key_propria);
-        localStorage.setItem('nvidia_api_key', profile.gemini_key_propria);
-        localStorage.setItem('NVIDIA_API_KEY', profile.gemini_key_propria);
-      } else {
+      // M6: Armazena chave de API em sessionStorage (e limpa chaves legadas em localStorage)
+      try {
         localStorage.removeItem('parvus_key');
         localStorage.removeItem('nvidia_api_key');
         localStorage.removeItem('NVIDIA_API_KEY');
-      }
+        if (profile.gemini_key_propria) {
+          sessionStorage.setItem('parvus_session_api_key', profile.gemini_key_propria);
+        } else {
+          sessionStorage.removeItem('parvus_session_api_key');
+        }
+      } catch {}
 
       setTimeout(() => setSuccess(''), 4000);
       fetchProfile();
@@ -201,10 +203,11 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     );
   }
 
-  // Calculate percentage of usage
-  const numLimit = limit || 1;
+  // L5: Formatação unificada de limite (sem 999999)
+  const isUnlimited = plan === 'admin' || !Number.isFinite(limit) || (limit || 0) >= 99999;
+  const numLimit = isUnlimited ? 1 : (limit || 1);
   const numUsed = usedThisMonth || 0;
-  const usagePercentage = Math.min(100, Math.round((numUsed / numLimit) * 100));
+  const usagePercentage = isUnlimited ? 0 : Math.min(100, Math.round((numUsed / Math.max(1, numLimit)) * 100));
 
   // Visual badges based on active plan
   const getPlanBadgeStyles = (planName: string) => {
@@ -260,16 +263,16 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             <div className="mb-4">
               <div className="flex justify-between text-xs text-gray-400 mb-2">
                 <span>Gerações Realizadas</span>
-                <span className="font-bold text-[#00ff88]">{numUsed} / {plan === 'admin' ? '∞' : numLimit}</span>
+                <span className="font-bold text-[#00ff88]">{numUsed} / {isUnlimited ? '∞' : numLimit}</span>
               </div>
               <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden border border-white/10">
                 <div 
                   className="h-full bg-gradient-to-r from-[#00ff88] to-[#00d4ff] rounded-full transition-all duration-500"
-                  style={{ width: `${plan === 'admin' ? 0 : usagePercentage}%` }}
+                  style={{ width: `${isUnlimited ? 0 : usagePercentage}%` }}
                 ></div>
               </div>
               <p className="text-[10px] text-gray-500 mt-2">
-                {plan === 'admin' ? 'Uso irrestrito habilitado para Administradores.' : `Consumido ${usagePercentage}% das gerações do seu plano.`}
+                {isUnlimited ? 'Uso irrestrito habilitado para Administradores.' : `Consumido ${usagePercentage}% das gerações do seu plano.`}
               </p>
             </div>
 
@@ -560,23 +563,23 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             )}
             <div>
               <div className="inline-block bg-[#00d4ff]/10 text-[#00d4ff] text-[8px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded mb-2 border border-[#00d4ff]/20">
-                Sem Mensalidade
+                Válida no Mês Vigente
               </div>
               <h3 className="text-sm font-black text-white uppercase tracking-wider mb-2">Cota Avulsa</h3>
               <div className="flex items-baseline gap-1 mb-4">
                 <span className="text-2xl font-black text-[#00d4ff]">R$ 97</span>
-                <span className="text-xs text-gray-500">/único</span>
+                <span className="text-xs text-gray-500">/cota mensal</span>
               </div>
-              <p className="text-xs text-[#888888] mb-4">Ideal para criar 1 projeto completo de software ou prototipar hardware IoT sem mensalidade.</p>
+              <p className="text-xs text-[#888888] mb-4">Cota avulsa válida no mês da compra. Caso utilize com frequência, recomendamos assinar um plano recorrente.</p>
               <ul className="space-y-2 text-xs text-gray-300 mb-6 border-t border-white/5 pt-4">
-                <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> 1 Projeto Completo Liberado</li>
+                <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> 1 Projeto Completo Liberado (Válida no Mês)</li>
                 <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> Software Fullstack ou Hardware IoT</li>
                 <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> Exportação de Código Fonte ZIP</li>
                 <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> Gêmeo Digital & WebSerial USB</li>
               </ul>
             </div>
             <button
-              onClick={() => handleCheckout('single_project_unlock', '1 Cota de Projeto Avulso Vitalício')}
+              onClick={() => handleCheckout('single_project_unlock', '1 Cota de Projeto Avulso (Válida no Mês)')}
               className="w-full bg-[#00d4ff]/15 hover:bg-[#00d4ff]/30 text-[#00d4ff] border border-[#00d4ff]/40 py-3 rounded-xl text-xs uppercase font-extrabold tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_15px_rgba(0,212,255,0.15)]"
             >
               <Download size={14} />
@@ -668,7 +671,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
               </div>
               <p className="text-xs text-[#888888] mb-4">Capacidade massiva e suporte sob demanda com engenheiro dedicado.</p>
               <ul className="space-y-2 text-xs text-gray-300 mb-6 border-t border-white/5 pt-4">
-                <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> 200 gerações completas/mês</li>
+                <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> 150 gerações completas/mês</li>
                 <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> Suporte Premium 24/7 (WhatsApp)</li>
                 <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> Engenheiro de Integração Dedicado</li>
                 <li className="flex items-center gap-2"><CheckCircle2 size={13} className="text-[#00d4ff] shrink-0" /> Customização de API exclusiva</li>

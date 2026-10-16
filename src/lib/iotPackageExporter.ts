@@ -752,7 +752,7 @@ fi
 }
 
 export function generateStandaloneWebDashboardHtml(project: any): string {
-  const contract = project?.simulation_and_telemetry_contract || ensureSimulationContract(project);
+  const contract = ensureSimulationContract(project);
   const titulo = project?.titulo || 'Painel de Telemetria IoT Industrial';
   const placa = project?.placa || 'ESP32 WROOM-32';
   const slug = contract.device_slug || 'parvus_node_01';
@@ -763,15 +763,26 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
   const topicCommands = contract.mqtt_topic_commands || `parvus/devices/${slug}/commands`;
 
   const sensorCardsHtml = sensors.map((s: any) => `
-    <div class="card" id="card-${s.id}">
+    <div class="card" id="card-${s.id}" data-sensor-id="${s.id}">
       <div class="card-header">
-        <span class="card-title">${s.label}</span>
+        <span class="card-title" title="${s.label}">${s.label}</span>
         <span class="badge badge-ok" id="badge-${s.id}">NOMINAL</span>
       </div>
       <div class="card-value">
         <span id="val-${s.id}">${s.default_value}</span>
         <span class="card-unit">${s.unit}</span>
       </div>
+      <input
+        type="range"
+        id="slider-${s.id}"
+        min="${s.min}"
+        max="${s.max}"
+        step="${s.step || 1}"
+        value="${s.default_value}"
+        oninput="updateSimulatedSensor('${s.id}', this.value)"
+        style="width: 100%; margin: 8px 0 4px 0; accent-color: #00d4ff; cursor: pointer;"
+        title="Simular estímulo físico: ${s.label} (${s.min} a ${s.max} ${s.unit})"
+      />
       <div class="card-progress">
         <div class="card-progress-bar" id="prog-${s.id}" style="width: 50%;"></div>
       </div>
@@ -780,7 +791,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
         <span id="nom-${s.id}">Nominal: ${s.nominal_min} - ${s.nominal_max}</span>
         <span>Max: ${s.max} ${s.unit}</span>
       </div>
-      <div class="card-hw">${s.sensor_hardware || 'Transdutor Calibrado'}</div>
+      <div class="card-hw" title="${s.sensor_hardware || 'Transdutor Calibrado'}">${s.sensor_hardware || 'Transdutor Calibrado'}</div>
     </div>
   `).join('\n');
 
@@ -1641,9 +1652,11 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
           }
         } catch(e) {}
 
-        // Fallback simulado caso o container Docker ainda não tenha sido iniciado
+        // Fallback SIMULADO caso o container Docker ainda não tenha sido iniciado (L7)
+        setStatus('REDE LOCAL (MODO SIMULADO - SEM HARDWARE FÍSICO)', 'loopback');
         const pkt = {
           device_id: DEVICE_SLUG,
+          simulated: true,
           timestamp: new Date().toLocaleTimeString('pt-BR'),
           rssi: -58 + Math.round((Math.random() - 0.5) * 4),
           bateria_mv: 3300
@@ -1655,7 +1668,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
         });
         ACTUATORS.forEach(a => { pkt[a.id] = actuatorStates[a.id]; });
         processPacket(pkt);
-        logLine('[REDE ' + TOPIC_TELEMETRY + '] ' + JSON.stringify(pkt));
+        logLine('[SIMULADO • ' + TOPIC_TELEMETRY + '] ' + JSON.stringify(pkt));
       }, 1500);
     }
 
@@ -1663,14 +1676,15 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     function startLoopback() {
       disconnect();
       currentMode = 'LOOPBACK';
-      setStatus('SIMULAÇÃO LOOPBACK ATIVA', 'loopback');
-      logLine('Iniciando pulso de telemetria sintético com ruído físico (1Hz)...');
+      setStatus('SIMULADO • LOOPBACK DE BANCADA ATIVO', 'loopback');
+      logLine('[SIMULADO] Iniciando pulso de telemetria sintético com ruído físico (1Hz)...');
 
       let angle = 0;
       loopbackTimer = setInterval(() => {
         angle = (angle + 0.3) % (Math.PI * 2);
         const pkt = {
           device_id: DEVICE_SLUG,
+          simulated: true,
           timestamp: new Date().toLocaleTimeString('pt-BR'),
           rssi: -55 + Math.round((Math.random() - 0.5) * 6),
           bateria_mv: 3300
@@ -1685,9 +1699,30 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
         ACTUATORS.forEach(a => {
           pkt[a.id] = actuatorStates[a.id] || (a.states && a.states[0]) || 'DESLIGADO';
         });
-        logLine(JSON.stringify(pkt));
+        logLine('[SIMULADO] ' + JSON.stringify(pkt));
         processPacket(pkt);
       }, 1000);
+    }
+
+    function updateSimulatedSensor(sensorId, rawVal) {
+      const numVal = Number(rawVal);
+      const s = SENSORS.find(x => x.id === sensorId);
+      if (s) s.default_value = numVal;
+      const pkt = {
+        device_id: DEVICE_SLUG,
+        simulated: true,
+        timestamp: new Date().toLocaleTimeString('pt-BR'),
+        rssi: -56,
+        bateria_mv: 3300
+      };
+      SENSORS.forEach(sensor => {
+        const sliderEl = document.getElementById('slider-' + sensor.id);
+        pkt[sensor.id] = sensor.id === sensorId ? numVal : (sliderEl ? Number(sliderEl.value) : sensor.default_value);
+      });
+      ACTUATORS.forEach(a => {
+        pkt[a.id] = actuatorStates[a.id] || (a.states && a.states[0]) || 'DESLIGADO';
+      });
+      processPacket(pkt);
     }
 
     async function sendCommand() {
@@ -1750,12 +1785,13 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     // Inicializa canvas
     setTimeout(resizeCanvas, 100);
   </script>
+  <script id="parvus-simulation-contract" type="application/json">${JSON.stringify(contract)}</script>
 </body>
 </html>`;
 }
 
 export function generateInteractiveManualHtml(project: any): string {
-  const contract = project?.simulation_and_telemetry_contract || ensureSimulationContract(project);
+  const contract = ensureSimulationContract(project);
   const titulo = project?.titulo || 'Manual Interativo de Engenharia IoT';
   const placa = project?.placa || 'ESP32 WROOM-32';
   const svg = renderCyberSchematicSvg(project);

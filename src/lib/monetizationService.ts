@@ -86,146 +86,34 @@ export const inMemoryWebhookLogs: WebhookLogRecord[] = [];
 export const inMemoryProjects = new Map<string, ProjectRecord>();
 export const inMemoryProfiles = new Map<string, UserProfileRecord>();
 
-// Popula dados iniciais realistas para o Painel Admin não começar zerado
+// Mantém estruturas em memória limpas (sem usuários ou transações fictícias)
 function initializeSeedData() {
-  if (inMemoryAuditLogs.length === 0) {
-    inMemoryAuditLogs.push({
-      id: 'audit_01',
-      user_id: 'user_master_01',
-      event_type: 'SYSTEM_BOOT',
-      ip_address: '127.0.0.1',
-      user_agent: 'Parvus InTelligence Core V2.0',
-      payload: { version: '2.0.0', status: 'ready' },
-      created_at: new Date(Date.now() - 3600000).toISOString()
-    });
-  }
-
-  if (inMemoryProfiles.size === 0) {
-    const profMaster: UserProfileRecord = {
-      id: 'user_master_01',
-      email: 'rehitutcontato@gmail.com',
-      nome: 'Pablo Rehitut (Admin Master)',
-      plano: 'admin',
-      role: 'admin',
-      is_admin: true,
-      geracoes_limite: 999999,
-      geracoes_usadas_mes: 42,
-      whatsapp_contato: '(19) 99465-6845',
-      created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
-      updated_at: new Date().toISOString()
-    };
-    const prof1: UserProfileRecord = {
-      id: 'user_demo_01',
-      email: 'carlos.mendes@agroind.com.br',
-      nome: 'Carlos Mendes',
-      plano: 'single_project',
-      role: 'user',
-      is_admin: false,
-      geracoes_limite: 1,
-      geracoes_usadas_mes: 1,
-      whatsapp_contato: '(19) 99876-5432',
-      created_at: new Date(Date.now() - 86400000 * 12).toISOString(),
-      updated_at: new Date().toISOString()
-    };
-    const prof2: UserProfileRecord = {
-      id: 'user_demo_02',
-      email: 'mariana.duarte@automacao.com.br',
-      nome: 'Mariana Duarte',
-      plano: 'free',
-      role: 'user',
-      is_admin: false,
-      geracoes_limite: 1,
-      geracoes_usadas_mes: 0,
-      whatsapp_contato: '(19) 99123-4567',
-      created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-      updated_at: new Date().toISOString()
-    };
-    const prof3: UserProfileRecord = {
-      id: 'user_demo_03',
-      email: 'felipe.maker@iotlabs.io',
-      nome: 'Felipe Alcantara',
-      plano: 'pro',
-      role: 'user',
-      is_admin: false,
-      geracoes_limite: 25,
-      geracoes_usadas_mes: 14,
-      whatsapp_contato: '(11) 98888-7777',
-      created_at: new Date(Date.now() - 86400000 * 18).toISOString(),
-      updated_at: new Date().toISOString()
-    };
-    inMemoryProfiles.set(profMaster.id, profMaster);
-    inMemoryProfiles.set(prof1.id, prof1);
-    inMemoryProfiles.set(prof2.id, prof2);
-    inMemoryProfiles.set(prof3.id, prof3);
-  }
-
-  if (inMemoryTransactions.size === 0) {
-    // Transação aprovada inicial
-    const seed1: TransactionRecord = {
-      id: 'txn_seed_01',
-      user_id: 'user_demo_01',
-      project_id: 'proj_scale_esp32',
-      mp_payment_id: 'mp_pay_seed_101',
-      tipo: 'single_project_unlock',
-      status: 'approved',
-      valor: 97.00,
-      qr_code: '00020126580014br.gov.bcb.pix0136parvus-pix52040000530398654097.005802BR5913PARVUS6009CAMPINAS62070503***6304SEED',
-      qr_code_base64: '',
-      user_name: 'Carlos Mendes',
-      user_email: 'carlos.mendes@agroind.com.br',
-      user_phone: '19998765432',
-      created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-      updated_at: new Date(Date.now() - 86400000 * 2).toISOString()
-    };
-    inMemoryTransactions.set(seed1.mp_payment_id, seed1);
-
-    // Transação pendente (carrinho abandonado para teste do botão WhatsApp)
-    const seed2: TransactionRecord = {
-      id: 'txn_seed_02',
-      user_id: 'user_demo_02',
-      project_id: 'proj_weather_station',
-      mp_payment_id: 'mp_pay_seed_102',
-      tipo: 'single_project_unlock',
-      status: 'pending',
-      valor: 97.00,
-      qr_code: '00020126580014br.gov.bcb.pix0136parvus-pix52040000530398654097.005802BR5913PARVUS6009CAMPINAS62070503***6304PEND',
-      qr_code_base64: '',
-      user_name: 'Mariana Duarte',
-      user_email: 'mariana.duarte@automacao.com.br',
-      user_phone: '19991234567',
-      created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-      updated_at: new Date(Date.now() - 3600000 * 4).toISOString()
-    };
-    inMemoryTransactions.set(seed2.mp_payment_id, seed2);
-
-    // Assinatura Pro Aprovada
-    const seed3: TransactionRecord = {
-      id: 'txn_seed_03',
-      user_id: 'user_demo_03',
-      mp_payment_id: 'mp_pay_seed_103',
-      tipo: 'plan_pro',
-      status: 'approved',
-      valor: 297.00,
-      qr_code: '00020126580014br.gov.bcb.pix0136parvus-pix520400005303986540297.005802BR5913PARVUS6009CAMPINAS62070503***6304PRO',
-      qr_code_base64: '',
-      user_name: 'Felipe Alcantara',
-      user_email: 'felipe.maker@iotlabs.io',
-      user_phone: '11988887777',
-      created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-      updated_at: new Date(Date.now() - 86400000 * 5).toISOString()
-    };
-    inMemoryTransactions.set(seed3.mp_payment_id, seed3);
-  }
+  // Nenhum dado fake é injetado em produção.
+  // Todos os usuários, projetos e transações vêm do banco de dados real (Supabase).
 }
 
 initializeSeedData();
 
+let warnedMissingServiceRole = false;
+
 /**
- * Cria cliente admin Supabase se variáveis configuradas
+ * Cria cliente admin Supabase se variáveis configuradas (M8: exige/alerta Service Role em produção)
  */
-export async function getSupabaseAdmin() {
+export async function getSupabaseAdmin(requireServiceRole = false) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const fallbackAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+
+  if (!serviceRoleKey && !warnedMissingServiceRole) {
+    warnedMissingServiceRole = true;
+    console.warn('[SECURITY M8] SUPABASE_SERVICE_ROLE_KEY não configurada. Operações administrativas exigem Service Role Key em produção.');
+  }
+
+  if (requireServiceRole && process.env.NODE_ENV === 'production' && !serviceRoleKey) {
+    return null;
+  }
+
+  const key = serviceRoleKey || fallbackAnonKey;
   if (!url || !key) return null;
   try {
     const { createClient } = await import('@supabase/supabase-js');

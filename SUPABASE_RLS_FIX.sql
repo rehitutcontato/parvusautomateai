@@ -1,6 +1,6 @@
 -- ==========================================
--- SCRIPT DEFINITIVO DE CORREÇÃO: RECURSÃO INFINITA (RLS)
--- Copie este código e rode no SQL Editor do Supabase.
+-- [DEPRECADO - M10] Use a migração versionada oficial em:
+-- supabase/migrations/20261016000000_parvus_security_and_quotas_consolidation.sql
 -- ==========================================
 
 -- 1. DELETAR TODAS AS POLÍTICAS PROBLEMÁTICAS

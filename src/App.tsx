@@ -136,7 +136,9 @@ type Tab = 'preview' | 'code' | 'architecture' | 'hardware';
 
 // Helper to bridge AI calls to server-side proxy (NVIDIA NIM Primary, Gemini Fallback)
 const callGeminiApi = async (model: string, contents: string, config?: any) => {
+  const sessionKey = sessionStorage.getItem('parvus_session_api_key') || '';
   const nvidiaKey =
+    sessionKey ||
     localStorage.getItem('nvidia_api_key') ||
     localStorage.getItem('NVIDIA_API_KEY') ||
     localStorage.getItem('parvus_nvidia_key') ||
@@ -161,12 +163,22 @@ const callGeminiApi = async (model: string, contents: string, config?: any) => {
   const timeoutId = setTimeout(() => controller.abort(), 240000); // 240 sec timeout (acomoda síntese densa e contingência multi-provedor)
   try {
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      'x-parvus-client': 'web-ui'
     };
+    if (supabase) {
+      try {
+        const { data: { session: activeSession } } = await supabase.auth.getSession();
+        if (activeSession?.access_token) {
+          headers['Authorization'] = `Bearer ${activeSession.access_token}`;
+        }
+      } catch {
+        // ignore session lookup failure
+      }
+    }
     if (resolvedNvidiaKey) {
       headers['x-nvidia-key'] = resolvedNvidiaKey;
       headers['nvidia-api-key'] = resolvedNvidiaKey;
-      headers['authorization'] = `Bearer ${resolvedNvidiaKey}`;
     }
     if (resolvedGeminiKey) {
       headers['x-gemini-key'] = resolvedGeminiKey;
@@ -496,32 +508,37 @@ export default function App() {
 
   const [agencyMode, setAgencyMode] = useState(false);
 
+  const MASTER_ADMIN_EMAIL = 'rehitutcontato@gmail.com';
+
+  const clearCachedUserEntitlements = () => {
+    localStorage.removeItem('parvus_admin_mode');
+    localStorage.removeItem('parvus_user_plan');
+    localStorage.removeItem('parvus_project_cotas');
+    localStorage.removeItem('parvus_local_auth_user');
+    localStorage.removeItem('parvus_unlocked_projects');
+    localStorage.removeItem('parvus_key');
+    localStorage.removeItem('nvidia_api_key');
+    localStorage.removeItem('NVIDIA_API_KEY');
+    sessionStorage.removeItem('parvus_admin_mode');
+    sessionStorage.removeItem('parvus_session_api_key');
+  };
+
   const checkAdmin = async (userId?: string) => {
-    if (localStorage.getItem('parvus_admin_mode') === 'true') {
-      setIsAdmin(true);
+    localStorage.removeItem('parvus_admin_mode');
+    if (!supabase || !userId) {
+      setIsAdmin(false);
       return;
     }
-    if (typeof window !== 'undefined' && (window.location.search.includes('admin=true') || window.location.search.includes('role=admin'))) {
-      setIsAdmin(true);
-      return;
-    }
-    if (!supabase || !userId) return;
     try {
-      const { data, error } = await supabase.from('profiles').select('is_admin, plano, role').eq('id', userId).single();
-      if (!error && data) {
-        setIsAdmin(!!data.is_admin || data.plano === 'admin' || (data as any).role === 'admin');
-      } else {
-        // Fallback checks if column not created yet but manual override
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user?.email === "rehitutcontato@gmail.com") {
-          setIsAdmin(true);
-        }
-      }
-    } catch(e) {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user?.email === "rehitutcontato@gmail.com") {
+      const email = (session?.user?.email || '').trim().toLowerCase();
+      if (email === MASTER_ADMIN_EMAIL) {
         setIsAdmin(true);
+      } else {
+        setIsAdmin(false);
       }
+    } catch {
+      setIsAdmin(false);
     }
   };
 
@@ -654,13 +671,15 @@ export default function App() {
   // Enterprise Form
   const [enterpriseSubmitted, setEnterpriseSubmitted] = useState(false);
 
-  // Initialize AI with current key
+  // Initialize AI with current key (sessionStorage only - M6)
   useEffect(() => {
     if (apiKey) {
-      localStorage.setItem('parvus_key', apiKey);
-      localStorage.setItem('nvidia_api_key', apiKey);
-      localStorage.setItem('NVIDIA_API_KEY', apiKey);
+      sessionStorage.setItem('parvus_session_api_key', apiKey);
+      localStorage.removeItem('parvus_key');
+      localStorage.removeItem('nvidia_api_key');
+      localStorage.removeItem('NVIDIA_API_KEY');
     } else {
+      sessionStorage.removeItem('parvus_session_api_key');
       localStorage.removeItem('parvus_key');
       localStorage.removeItem('nvidia_api_key');
       localStorage.removeItem('NVIDIA_API_KEY');
@@ -670,6 +689,7 @@ export default function App() {
   // Check auth session
   useEffect(() => {
     const syncLocalSession = () => {
+      if (supabase) return; // Quando o Supabase está ativo, nunca utiliza sessão falsa local
       const localUserRaw = localStorage.getItem('parvus_local_auth_user');
       if (localUserRaw) {
         try {
@@ -682,8 +702,7 @@ export default function App() {
                 user_metadata: { nome: u.name || u.nome || u.email.split('@')[0] }
               }
             });
-            const localPlan = localStorage.getItem('parvus_user_plan') || u.plano;
-            if (localPlan === 'admin') setIsAdmin(true);
+            setIsAdmin(u.email.trim().toLowerCase() === MASTER_ADMIN_EMAIL);
           }
         } catch {
           // ignore
@@ -710,21 +729,30 @@ export default function App() {
         fetchProjects();
         checkAdmin(session.user.id);
       } else {
-        syncLocalSession();
+        clearCachedUserEntitlements();
+        setSession(null);
+        setIsAdmin(false);
         setHistory(JSON.parse(localStorage.getItem('parvus_history') || '[]'));
       }
       setCheckingAuth(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || !session) {
+        clearCachedUserEntitlements();
+        setSession(null);
+        setIsAdmin(false);
+        setHistory([]);
+      } else {
+        // Se trocou de conta, garante que nenhum cache da conta anterior contamine a nova
+        const lastUserId = sessionStorage.getItem('parvus_active_uid');
+        if (lastUserId && lastUserId !== session.user.id) {
+          clearCachedUserEntitlements();
+        }
+        sessionStorage.setItem('parvus_active_uid', session.user.id);
         setSession(session);
         fetchProjects();
         checkAdmin(session.user.id);
-      } else {
-        syncLocalSession();
-        setIsAdmin(false);
-        setHistory(JSON.parse(localStorage.getItem('parvus_history') || '[]'));
       }
     });
 
@@ -2438,11 +2466,22 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   };
 
   const handleLogout = async () => {
+    clearCachedUserEntitlements();
+    localStorage.removeItem('parvus_generations_done');
+    localStorage.removeItem('parvus_active_iot_project');
+    sessionStorage.removeItem('parvus_active_uid');
+    setIsAdmin(false);
+    setSession(null);
+    setHistory([]);
+    setPhase('input');
+    if (currentView === 'admin') {
+      setCurrentView('app');
+    }
     if (supabase) {
       await supabase.auth.signOut();
-      setHistory([]);
-      setPhase('input');
     }
+    window.dispatchEvent(new Event('parvus_auth_change'));
+    window.dispatchEvent(new Event('parvus_plan_updated'));
   };
 
   const handlePublishToMarketplace = async () => {
@@ -4867,16 +4906,6 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                   className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   Voltar para o App
-                </button>
-                <button 
-                  onClick={() => {
-                    setIsAdmin(true);
-                    localStorage.setItem('parvus_admin_mode', 'true');
-                    showToast('Command Center liberado em Modo Demonstração Executiva!', 'success');
-                  }} 
-                  className="px-4 py-2 rounded-xl bg-[#00ff88]/15 hover:bg-[#00ff88]/30 border border-[#00ff88]/40 text-[#00ff88] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  <Shield size={14} /> Acessar Modo Demonstração
                 </button>
                 {!session && (
                   <button 

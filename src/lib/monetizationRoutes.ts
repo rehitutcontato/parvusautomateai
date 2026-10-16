@@ -53,10 +53,34 @@ async function fetchMpPayment(paymentId: string): Promise<any | null> {
   }
 }
 
-/** Valida a assinatura x-signature do webhook (obrigatória se MP_WEBHOOK_SECRET estiver definido). */
-function verifyMpWebhookSignature(req: express.Request, dataId: string): boolean {
+export const MASTER_ADMIN_EMAIL = 'rehitutcontato@gmail.com';
+
+/** Retorna o valor mínimo esperado em R$ para cada modalidade comercial (M5) */
+export function getExpectedMinimumPrice(tipo?: string): number {
+  switch (tipo) {
+    case 'plan_pro':
+      return 297.00;
+    case 'plan_agency':
+      return 897.00;
+    case 'plan_enterprise':
+      return 2497.00;
+    case 'single_project_unlock':
+    case 'single_project':
+    default:
+      return 97.00;
+  }
+}
+
+/** Valida a assinatura x-signature do webhook (M5: fail-closed em produção sem MP_WEBHOOK_SECRET). */
+export function verifyMpWebhookSignature(req: express.Request, dataId: string): boolean {
   const secret = process.env.MP_WEBHOOK_SECRET?.trim();
-  if (!secret) return true; // sem segredo configurado: a confirmação é feita consultando a API do MP
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[SECURITY M5] MP_WEBHOOK_SECRET ausente em produção. Rejeitando webhook por segurança (fail-closed).');
+      return false;
+    }
+    return true; // apenas em desenvolvimento sem segredo configurado
+  }
   const sigHeader = String(req.headers['x-signature'] || '');
   const requestId = String(req.headers['x-request-id'] || '');
   const parts = Object.fromEntries(sigHeader.split(',').map(p => p.trim().split('=') as [string, string]));
@@ -70,16 +94,24 @@ function verifyMpWebhookSignature(req: express.Request, dataId: string): boolean
   }
 }
 
-/** Aplica a aprovação (desbloqueia projeto / ativa plano) de forma idempotente. */
-async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string; userEmail?: string }) {
+const processedApprovedPayments = new Set<string>();
+
+/** Aplica a aprovação (desbloqueia projeto / ativa plano) de forma estritamente idempotente. */
+export async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string; userEmail?: string }) {
   const txn = inMemoryTransactions.get(paymentId);
+  const projectId = info.projectId || txn?.project_id;
+  const userId = info.userId || txn?.user_id;
+  const tipo = info.tipo || txn?.tipo;
+  const userEmail = info.userEmail || txn?.user_email;
+
+  // Idempotência em memória: evita que webhook + polling creditem 2x a mesma compra
+  const alreadyProcessedInMemory = processedApprovedPayments.has(String(paymentId));
+  processedApprovedPayments.add(String(paymentId));
+
   if (txn) {
     txn.status = 'approved';
     txn.updated_at = new Date().toISOString();
   }
-  const projectId = info.projectId || txn?.project_id;
-  const userId = info.userId || txn?.user_id;
-  const tipo = info.tipo || txn?.tipo;
 
   if (projectId && inMemoryProjects.has(projectId)) {
     const p = inMemoryProjects.get(projectId)!;
@@ -87,43 +119,142 @@ async function applyPaymentApproval(paymentId: string, info: { projectId?: strin
     p.unlocked_at = new Date().toISOString();
   }
 
+  if (alreadyProcessedInMemory) {
+    return { projectId, userId, tipo, duplicate: true };
+  }
+
+  if (userId) {
+    const existingMemProf = inMemoryProfiles.get(userId) || {
+      id: userId,
+      email: userEmail || `${userId}@parvus.local`,
+      nome: userId,
+      plano: 'free',
+      role: 'user',
+      geracoes_usadas_mes: 0,
+      geracoes_limite: 1,
+      is_admin: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    if (tipo === 'plan_pro') {
+      existingMemProf.plano = 'pro';
+      existingMemProf.geracoes_limite = 25;
+      existingMemProf.geracoes_usadas_mes = 0;
+    } else if (tipo === 'plan_agency') {
+      existingMemProf.plano = 'agency';
+      existingMemProf.geracoes_limite = 75;
+      existingMemProf.geracoes_usadas_mes = 0;
+    } else if (tipo === 'plan_enterprise') {
+      existingMemProf.plano = 'enterprise';
+      existingMemProf.geracoes_limite = 150;
+      existingMemProf.geracoes_usadas_mes = 0;
+    } else if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+      const currentPlan = (existingMemProf.plano || 'free').toLowerCase();
+      const baseLimit = Math.max(existingMemProf.geracoes_limite || 1, existingMemProf.geracoes_usadas_mes || 0);
+      existingMemProf.geracoes_limite = baseLimit + 1;
+      if (!['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
+        existingMemProf.plano = 'single_project';
+      }
+    }
+    existingMemProf.updated_at = new Date().toISOString();
+    inMemoryProfiles.set(userId, existingMemProf);
+  }
+
   const sb = await getSupabaseAdmin();
   if (sb) {
     try {
-      await sb.from('transactions').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('mp_payment_id', paymentId);
+      // Verifica no banco se a transação já estava 'approved' para garantir idempotência entre instâncias
+      const { data: existingTxn } = await sb
+        .from('transactions')
+        .select('id, status')
+        .eq('mp_payment_id', String(paymentId))
+        .maybeSingle();
+
+      const wasAlreadyApprovedInDb = existingTxn?.status === 'approved';
+
+      await sb
+        .from('transactions')
+        .update({ status: 'approved', updated_at: new Date().toISOString() })
+        .eq('mp_payment_id', String(paymentId));
+
       if (projectId) {
-        await sb.from('projects').update({ is_unlocked: true, unlocked_at: new Date().toISOString() }).eq('id', projectId);
+        await sb
+          .from('projects')
+          .update({ is_unlocked: true, unlocked_at: new Date().toISOString() })
+          .eq('id', projectId);
       }
-      const userEmail = (info as any).userEmail || txn?.user_email;
-      if (tipo === 'plan_pro') {
+
+      if (!wasAlreadyApprovedInDb) {
+        const mesAtual = new Date().toISOString().slice(0, 7);
+
+        // Localiza o perfil do comprador uma única vez (prioriza userId, fallback para userEmail)
+        let targetProfile: any = null;
         if (userId && !String(userId).startsWith('anon_')) {
-          await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
+          const { data } = await sb
+            .from('profiles')
+            .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+            .eq('id', userId)
+            .maybeSingle();
+          targetProfile = data;
         }
-        if (userEmail) {
-          await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('email', userEmail);
+        if (!targetProfile && userEmail) {
+          const { data } = await sb
+            .from('profiles')
+            .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+            .eq('email', userEmail)
+            .maybeSingle();
+          targetProfile = data;
         }
-      } else if (tipo === 'plan_agency') {
-        if (userId && !String(userId).startsWith('anon_')) {
-          await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
-        }
-        if (userEmail) {
-          await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('email', userEmail);
-        }
-      } else if (tipo === 'single_project_unlock' || tipo === 'single_project') {
-        if (userId && !String(userId).startsWith('anon_')) {
-          const { data: prof } = await sb.from('profiles').select('id, plano, geracoes_limite').eq('id', userId).single();
-          if (prof) {
-            const nextLimit = (prof.geracoes_limite || 0) + 1;
-            const nextPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(prof.plano?.toLowerCase()) ? prof.plano : 'single_project';
-            await sb.from('profiles').update({ plano: nextPlan, geracoes_limite: nextLimit }).eq('id', userId);
-          }
-        }
-        if (userEmail) {
-          const { data: prof } = await sb.from('profiles').select('id, plano, geracoes_limite').eq('email', userEmail).single();
-          if (prof) {
-            const nextLimit = (prof.geracoes_limite || 0) + 1;
-            const nextPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(prof.plano?.toLowerCase()) ? prof.plano : 'single_project';
-            await sb.from('profiles').update({ plano: nextPlan, geracoes_limite: nextLimit }).eq('id', prof.id);
+
+        if (targetProfile) {
+          if (tipo === 'plan_pro') {
+            await sb.from('profiles').update({
+              plano: 'pro',
+              geracoes_limite: 25,
+              geracoes_usadas_mes: 0,
+              mes_referencia: mesAtual,
+              updated_at: new Date().toISOString()
+            }).eq('id', targetProfile.id);
+          } else if (tipo === 'plan_agency') {
+            await sb.from('profiles').update({
+              plano: 'agency',
+              geracoes_limite: 75,
+              geracoes_usadas_mes: 0,
+              mes_referencia: mesAtual,
+              updated_at: new Date().toISOString()
+            }).eq('id', targetProfile.id);
+          } else if (tipo === 'plan_enterprise') {
+            await sb.from('profiles').update({
+              plano: 'enterprise',
+              geracoes_limite: 150,
+              geracoes_usadas_mes: 0,
+              mes_referencia: mesAtual,
+              updated_at: new Date().toISOString()
+            }).eq('id', targetProfile.id);
+          } else if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+            const currentPlan = (targetProfile.plano || 'free').toLowerCase();
+            const isSameMonth = targetProfile.mes_referencia === mesAtual;
+            const currentUsed = isSameMonth ? (targetProfile.geracoes_usadas_mes || 0) : 0;
+            const currentLimit = isSameMonth ? (targetProfile.geracoes_limite || 0) : 0;
+
+            // Se estava em free, a compra de R$ 97 garante +1 cota real disponível acima do que já foi usado
+            const baseLimit = currentPlan === 'free'
+              ? Math.max(currentUsed, 0)
+              : Math.max(currentLimit, currentUsed);
+
+            const nextLimit = baseLimit + 1;
+            const nextPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)
+              ? targetProfile.plano
+              : 'single_project';
+
+            await sb.from('profiles').update({
+              plano: nextPlan,
+              geracoes_limite: nextLimit,
+              geracoes_usadas_mes: currentUsed,
+              mes_referencia: mesAtual,
+              updated_at: new Date().toISOString()
+            }).eq('id', targetProfile.id);
           }
         }
       }
@@ -135,6 +266,87 @@ async function applyPaymentApproval(paymentId: string, info: { projectId?: strin
 }
 
 // ----------------------------------------------------------------------------
+// 0. ENTITLEMENTS E COTAS DO USUÁRIO LOGADO (FONTE DA VERDADE SERVER-SIDE - L4 / C2)
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/me/entitlements", async (req, res) => {
+  try {
+    const authHeader = String(req.headers["authorization"] || "").trim();
+    if (!authHeader.toLowerCase().startsWith("bearer ")) {
+      return res.status(401).json({ success: false, error: "Token JWT ausente." });
+    }
+    const jwt = authHeader.slice(7).trim();
+    const sb = await getSupabaseAdmin();
+    if (!sb) {
+      return res.status(503).json({ success: false, error: "Supabase indisponível no servidor." });
+    }
+
+    const { data: userData, error: userErr } = await sb.auth.getUser(jwt);
+    if (userErr || !userData?.user) {
+      return res.status(401).json({ success: false, error: "Sessão inválida ou expirada." });
+    }
+
+    const userId = userData.user.id;
+    const email = (userData.user.email || "").toLowerCase().trim();
+    const isMasterAdmin = email === "rehitutcontato@gmail.com";
+
+    const { data: profile } = await sb
+      .from("profiles")
+      .select("plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, is_admin, role")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (isMasterAdmin) {
+      return res.json({
+        success: true,
+        userId,
+        email,
+        plan: "admin",
+        isAdmin: true,
+        isUnlimited: true,
+        limit: null,
+        usedThisMonth: profile?.geracoes_usadas_mes || 0,
+        remaining: null
+      });
+    }
+
+    const rawPlan = (profile?.plano || "free").toLowerCase();
+    const safePlan = rawPlan === "admin" ? "free" : rawPlan;
+    const mesAtual = new Date().toISOString().slice(0, 7);
+    const isSameMonth = !profile?.mes_referencia || profile.mes_referencia === mesAtual;
+
+    let limit = safePlan === "free" ? 1 : (profile?.geracoes_limite ?? 0);
+    let usedThisMonth = isSameMonth ? (profile?.geracoes_usadas_mes ?? 0) : 0;
+
+    if (!isSameMonth) {
+      if (safePlan === "single_project") {
+        limit = 0;
+      } else if (safePlan === "pro") {
+        limit = 25;
+      } else if (safePlan === "agency") {
+        limit = 75;
+      } else if (safePlan === "enterprise") {
+        limit = 150;
+      }
+    }
+
+    const remaining = Math.max(0, limit - usedThisMonth);
+    return res.json({
+      success: true,
+      userId,
+      email,
+      plan: safePlan,
+      isAdmin: false,
+      isUnlimited: false,
+      limit,
+      usedThisMonth,
+      remaining
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
 // 1. CHECKOUT MERCADO PAGO (PIX REAL OU MOCK SE CREDENCIAIS AUSENTES)
 // ----------------------------------------------------------------------------
 monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
@@ -144,10 +356,10 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
       type = 'single_project_unlock',
       projectId,
       planId,
-      userEmail = 'cliente@parvuspace.com.br',
+      userEmail = process.env.DEFAULT_CUSTOMER_EMAIL || 'cliente@parvuspace.com.br',
       userName = 'Usuário Parvus',
       userId = 'anon_' + reqId,
-      userPhone = '19994656845'
+      userPhone = process.env.SUPPORT_WHATSAPP_PHONE || '19994656845'
     } = req.body || {};
 
     let amount = 97.00;
@@ -430,33 +642,14 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 
     inMemoryTransactions.set(paymentId, transaction);
 
-    // Se aprovado, libera projeto ou plano de imediato
+    // Se aprovado, libera projeto ou plano de imediato via applyPaymentApproval idempotente
     if (status === 'approved') {
-      if (projectId && inMemoryProjects.has(projectId)) {
-        const p = inMemoryProjects.get(projectId)!;
-        p.is_unlocked = true;
-        p.unlocked_at = new Date().toISOString();
-      }
-
-      const sb = await getSupabaseAdmin();
-      if (sb) {
-        try {
-          if (projectId) {
-            await sb.from('projects').update({
-              is_unlocked: true,
-              unlocked_at: new Date().toISOString()
-            }).eq('id', projectId);
-          }
-
-          if ((type === 'plan_pro' || planId === 'pro') && userId && !userId.startsWith('anon_')) {
-            await sb.from('profiles').update({ plano: 'pro', geracoes_limite: 25 }).eq('id', userId);
-          } else if ((type === 'plan_agency' || planId === 'agency') && userId && !userId.startsWith('anon_')) {
-            await sb.from('profiles').update({ plano: 'agency', geracoes_limite: 75 }).eq('id', userId);
-          }
-        } catch (dbErr) {
-          console.warn("Aviso ao persistir aprovação de cartão no Supabase:", dbErr);
-        }
-      }
+      await applyPaymentApproval(paymentId, {
+        projectId,
+        userId,
+        tipo: type || (planId ? `plan_${planId}` : 'single_project_unlock'),
+        userEmail
+      });
 
       await logSecurityEvent('CARD_PAYMENT_APPROVED', userId, req.ip, req.headers['user-agent'], {
         paymentId,
@@ -487,80 +680,62 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 // ----------------------------------------------------------------------------
 monetizationRouter.post("/api/checkout/simulate-approval", async (req, res) => {
   try {
-    // SEGURANÇA: com credenciais reais, simulação de aprovação é proibida (qualquer um liberaria planos de graça).
-    if (hasRealMercadoPago()) {
+    // M4: Em produção ou com credenciais reais do Mercado Pago, simulação é estritamente proibida.
+    if (process.env.NODE_ENV === 'production' || hasRealMercadoPago()) {
       return res.status(403).json({ success: false, error: "Simulação desabilitada em produção." });
     }
-    const { payment_id, projectId, userId, type } = req.body || {};
+    const { payment_id, projectId } = req.body || {};
     if (!payment_id) {
       return res.status(400).json({ success: false, error: "payment_id é obrigatório." });
     }
 
-    let txn = inMemoryTransactions.get(payment_id);
+    // M4: Busca transação original no banco ou em memória e ignora userId/type vindos do body se a transação existir
+    let txn = inMemoryTransactions.get(String(payment_id));
     if (!txn) {
-      txn = {
-        id: 'txn_' + crypto.randomUUID().substring(0, 8),
-        user_id: userId || 'user_test',
-        project_id: projectId,
-        mp_payment_id: payment_id,
-        tipo: type || 'single_project_unlock',
-        status: 'approved',
-        valor: type === 'plan_pro' ? 297 : type === 'plan_agency' ? 897 : 97,
-        qr_code: '',
-        qr_code_base64: '',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-      inMemoryTransactions.set(payment_id, txn);
-    } else {
-      txn.status = 'approved';
-      txn.updated_at = new Date().toISOString();
-    }
-
-    const targetProjectId = projectId || txn.project_id;
-    const targetUserId = userId || txn.user_id;
-    const targetType = type || txn.tipo;
-
-    // Desbloqueia projeto se for avulso
-    if (targetProjectId) {
-      const proj = inMemoryProjects.get(targetProjectId);
-      if (proj) {
-        proj.is_unlocked = true;
-        proj.unlocked_at = new Date().toISOString();
+      const sb = await getSupabaseAdmin();
+      if (sb) {
+        const { data: dbTxn } = await sb
+          .from('transactions')
+          .select('*')
+          .eq('mp_payment_id', String(payment_id))
+          .maybeSingle();
+        if (dbTxn) {
+          txn = {
+            id: dbTxn.id,
+            user_id: dbTxn.user_id,
+            project_id: dbTxn.project_id,
+            mp_payment_id: dbTxn.mp_payment_id,
+            tipo: dbTxn.tipo,
+            status: dbTxn.status,
+            valor: Number(dbTxn.valor || 97),
+            qr_code: dbTxn.qr_code || '',
+            qr_code_base64: '',
+            user_email: dbTxn.user_email,
+            created_at: dbTxn.created_at,
+            updated_at: dbTxn.updated_at
+          };
+          inMemoryTransactions.set(String(payment_id), txn);
+        }
       }
     }
 
-    // Persistência e Upgrade no Supabase
-    const sb = await getSupabaseAdmin();
-    if (sb) {
-      try {
-        await sb.from('transactions').update({
-          status: 'approved',
-          updated_at: new Date().toISOString()
-        }).eq('mp_payment_id', payment_id);
-
-        if (targetProjectId) {
-          await sb.from('projects').update({
-            is_unlocked: true,
-            unlocked_at: new Date().toISOString()
-          }).eq('id', targetProjectId);
-        }
-
-        if (targetType === 'plan_pro' && targetUserId && !targetUserId.startsWith('anon_')) {
-          await sb.from('profiles').update({
-            plano: 'pro',
-            geracoes_limite: 25
-          }).eq('id', targetUserId);
-        } else if (targetType === 'plan_agency' && targetUserId && !targetUserId.startsWith('anon_')) {
-          await sb.from('profiles').update({
-            plano: 'agency',
-            geracoes_limite: 75
-          }).eq('id', targetUserId);
-        }
-      } catch (err) {
-        console.warn("Aviso ao sincronizar aprovação no Supabase:", err);
-      }
+    if (!txn) {
+      return res.status(404).json({
+        success: false,
+        error: "Transação PIX de origem não encontrada para simulação."
+      });
     }
+
+    const targetProjectId = txn.project_id || projectId;
+    const targetUserId = txn.user_id;
+    const targetType = txn.tipo;
+
+    await applyPaymentApproval(String(payment_id), {
+      projectId: targetProjectId,
+      userId: targetUserId,
+      tipo: targetType,
+      userEmail: txn.user_email
+    });
 
     await logSecurityEvent('PIX_PAYMENT_APPROVED_SIMULATION', targetUserId, req.ip, req.headers['user-agent'], {
       payment_id,
@@ -595,19 +770,23 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
         mpStatus = mpPayment.status;
         if (mpPayment.status === 'approved') {
           const md = mpPayment.metadata || {};
-          await applyPaymentApproval(paymentId, {
-            projectId: md.project_id,
-            userId: md.user_id,
-            tipo: md.tipo,
-            userEmail: md.user_email || mpPayment.payer?.email
-          });
-          txn = inMemoryTransactions.get(paymentId) || txn;
-          return res.json({
-            success: true,
-            status: 'approved',
-            is_unlocked: true,
-            transaction: txn
-          });
+          const expectedMin = getExpectedMinimumPrice(md.tipo);
+          const paidAmount = Number(mpPayment.transaction_amount || 0);
+          if (paidAmount + 0.01 >= expectedMin) {
+            await applyPaymentApproval(paymentId, {
+              projectId: md.project_id,
+              userId: md.user_id,
+              tipo: md.tipo,
+              userEmail: md.user_email || mpPayment.payer?.email
+            });
+            txn = inMemoryTransactions.get(paymentId) || txn;
+            return res.json({
+              success: true,
+              status: 'approved',
+              is_unlocked: true,
+              transaction: txn
+            });
+          }
         }
         if (['cancelled', 'rejected', 'expired'].includes(mpPayment.status)) {
           return res.json({ success: true, status: mpPayment.status, is_unlocked: false, transaction: txn });
@@ -686,8 +865,8 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
 
     const realMode = hasRealMercadoPago();
 
-    // Em produção a assinatura é obrigatória quando MP_WEBHOOK_SECRET está configurado.
-    if (realMode && !verifyMpWebhookSignature(req, String(paymentId))) {
+    // M5: Em modo real ou produção, valida assinatura x-signature (fail-closed se MP_WEBHOOK_SECRET faltar em produção)
+    if ((realMode || process.env.NODE_ENV === 'production') && !verifyMpWebhookSignature(req, String(paymentId))) {
       webhookRecord.status = 'invalid_signature';
       console.warn(`[WEBHOOK MERCADO PAGO] Assinatura inválida para ${paymentId}. Ignorado.`);
       await logSecurityEvent('WEBHOOK_INVALID_SIGNATURE', undefined, req.ip, req.headers['user-agent'], { paymentId });
@@ -698,16 +877,29 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
     let metadata: any = {};
 
     if (realMode) {
-      // Fonte da verdade: o status retornado pela API do Mercado Pago, nunca o corpo da requisição.
+      // Fonte da verdade: o status e o valor retornados pela API do Mercado Pago, nunca o corpo da requisição.
       const paymentData = await fetchMpPayment(String(paymentId));
       if (!paymentData) {
         // Responde 500 para o MP tentar reenviar a notificação.
         return res.status(500).json({ success: false, error: 'payment lookup failed' });
       }
-      isApproved = paymentData.status === 'approved';
       metadata = paymentData.metadata || {};
-    } else {
-      // Modo simulação (sem credenciais): aceita apenas pagamentos mockados conhecidos.
+      const expectedMin = getExpectedMinimumPrice(metadata.tipo);
+      const paidAmount = Number(paymentData.transaction_amount || 0);
+      if (paymentData.status === 'approved' && paidAmount + 0.01 < expectedMin) {
+        webhookRecord.status = 'amount_mismatch';
+        console.error(`[SECURITY M5] Valor pago (${paidAmount}) inferior ao preço do plano (${expectedMin}) para ${paymentId}.`);
+        await logSecurityEvent('WEBHOOK_AMOUNT_MISMATCH', metadata.user_id, req.ip, req.headers['user-agent'], {
+          paymentId,
+          paidAmount,
+          expectedMin,
+          tipo: metadata.tipo
+        });
+        return res.status(400).json({ success: false, error: 'amount mismatch' });
+      }
+      isApproved = paymentData.status === 'approved';
+    } else if (process.env.NODE_ENV !== 'production') {
+      // Modo simulação (apenas fora de produção): aceita apenas pagamentos mockados conhecidos.
       isApproved = inMemoryTransactions.has(String(paymentId)) && body.status === 'approved';
     }
 
@@ -741,15 +933,16 @@ async function verifyUserAuthorization(userId?: string, userEmail?: string): Pro
   // 1. Checa memória
   if (userId && inMemoryProfiles.has(userId)) {
     const prof = inMemoryProfiles.get(userId)!;
-    const isPaid = ['pro', 'agency', 'enterprise', 'admin'].includes(prof.plano?.toLowerCase());
-    return { isPaid, isAdmin: Boolean(prof.is_admin || prof.role === 'admin') };
+    const isAdmin = (prof.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+    const isPaid = isAdmin || ['pro', 'agency', 'enterprise', 'single_project'].includes(prof.plano?.toLowerCase());
+    return { isPaid, isAdmin };
   }
 
   // 2. Checa Supabase de forma estrita no servidor
   const sb = await getSupabaseAdmin();
   if (sb) {
     try {
-      let query = sb.from('profiles').select('plano, role, is_admin');
+      let query = sb.from('profiles').select('email, plano, role, is_admin');
       if (userId && !String(userId).startsWith('anon_')) {
         query = query.eq('id', userId);
       } else if (userEmail) {
@@ -759,8 +952,9 @@ async function verifyUserAuthorization(userId?: string, userEmail?: string): Pro
       }
       const { data } = await query.single();
       if (data) {
-        const isPaid = ['pro', 'agency', 'enterprise', 'admin'].includes(data.plano?.toLowerCase());
-        return { isPaid, isAdmin: Boolean(data.is_admin || data.role === 'admin') };
+        const isAdmin = (data.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+        const isPaid = isAdmin || ['pro', 'agency', 'enterprise', 'single_project'].includes(data.plano?.toLowerCase());
+        return { isPaid, isAdmin };
       }
     } catch {
       // ignore
@@ -770,30 +964,49 @@ async function verifyUserAuthorization(userId?: string, userEmail?: string): Pro
   return { isPaid: false, isAdmin: false };
 }
 
-async function requireAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const adminSecret = process.env.ADMIN_SECRET_KEY || 'parvus_admin_secret_2026';
-  const providedKey = req.headers['x-admin-key'] || req.query.admin_key;
-  const userId = req.headers['x-user-id'] as string;
-  const userEmail = req.headers['x-user-email'] as string;
+export async function requireAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim();
+  const providedKey = String(req.headers['x-admin-key'] || req.query.admin_key || '').trim();
+  const authHeader = String(req.headers['authorization'] || '').trim();
 
-  if (providedKey && providedKey === adminSecret) {
-    return next();
+  // Rejeita explicitamente o segredo legado vazado (Fase 0 / C3)
+  if (providedKey === 'parvus_admin_secret_2026') {
+    return res.status(403).json({
+      success: false,
+      error: "Acesso negado: Chave legada revogada por política de segurança."
+    });
   }
 
-  if (userEmail && userEmail.toLowerCase() === 'rehitutcontato@gmail.com') {
-    return next();
-  }
-
-  if (userId || userEmail) {
-    const auth = await verifyUserAuthorization(userId, userEmail);
-    if (auth.isAdmin) {
-      return next();
+  // 1. Validação por JWT Bearer Token real do Supabase (exclusivo para MASTER_ADMIN_EMAIL)
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const sb = await getSupabaseAdmin();
+    if (sb && token) {
+      try {
+        const { data: { user } } = await sb.auth.getUser(token);
+        if (user && (user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
+          return next();
+        }
+      } catch {
+        // segue para rejeição
+      }
     }
+  }
+
+  // 2. Chave de automação server-to-server (apenas se ADMIN_SECRET_KEY forte estiver configurada no ambiente)
+  if (
+    configuredSecret &&
+    configuredSecret !== 'parvus_admin_secret_2026' &&
+    configuredSecret.length >= 24 &&
+    providedKey &&
+    providedKey === configuredSecret
+  ) {
+    return next();
   }
 
   return res.status(403).json({
     success: false,
-    error: "Acesso negado: Rota restrita aos administradores da Parvus InTelligence."
+    error: "Acesso negado: Rota restrita ao Master Admin autenticado via JWT."
   });
 }
 
@@ -1033,88 +1246,247 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
-// 7. PAINEL ADMIN "PARVUS COMMAND CENTER" - MÉTRICAS EXECUTIVAS E FERRAMENTAS
+// 7. PAINEL ADMIN "PARVUS COMMAND CENTER" - MÉTRICAS REAIS DE PRODUÇÃO + PRÉVIA DEMO
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) => {
   try {
-    const allTxns = Array.from(inMemoryTransactions.values());
+    const isDemo = req.query.demo === 'true';
+
+    // MODO PRÉVIA DEMO EXECUTIVA (Escala de ~R$ 1.28M para apresentações comerciais)
+    if (isDemo) {
+      const now = Date.now();
+      const doubleAreaDemo = [];
+      for (let i = 29; i >= 0; i--) {
+        const dayDate = new Date(now - i * 86400000);
+        const dateLabel = `${dayDate.getDate().toString().padStart(2, '0')}/${(dayDate.getMonth() + 1).toString().padStart(2, '0')}`;
+        const wave = 1 + Math.sin(i / 2.5) * 0.35 + ((29 - i) * 0.025);
+        const pixCount = Math.round(95 * wave);
+        const receitaDia = Math.round(pixCount * 445);
+        doubleAreaDemo.push({
+          data: dateLabel,
+          receita: receitaDia,
+          volumePix: pixCount
+        });
+      }
+
+      const stackedBarsDemo = [
+        { mes: 'Nov', receita: 142000, custoIa: 6800, margem: 135200 },
+        { mes: 'Dez', receita: 189500, custoIa: 8900, margem: 180600 },
+        { mes: 'Jan', receita: 215400, custoIa: 10200, margem: 205200 },
+        { mes: 'Fev', receita: 248000, custoIa: 11500, margem: 236500 },
+        { mes: 'Mar', receita: 274600, custoIa: 12900, margem: 261700 },
+        { mes: 'Abr', receita: 315450, custoIa: 14400, margem: 301050 }
+      ];
+
+      const funnelDemo = [
+        { etapa: '1. Visitantes Únicos', valor: 84500, porcentagem: '100%' },
+        { etapa: '2. Projetos Gerados', valor: 19420, porcentagem: '23.0%' },
+        { etapa: '3. Checkout PIX Aberto', valor: 6410, porcentagem: '7.6%' },
+        { etapa: '4. PIX Pago & Desbloqueado', valor: 4154, porcentagem: '4.9%' }
+      ];
+
+      const donutDemo = [
+        { name: 'Passe Projeto Avulso (R$ 97)', value: 284500, fill: '#00ff88' },
+        { name: 'Plano Pro Maker (R$ 297)', value: 492300, fill: '#00d4ff' },
+        { name: 'Plano Agency B2B (R$ 897)', value: 388200, fill: '#f1c40f' },
+        { name: 'Enterprise Custom (R$ 2.497)', value: 219950, fill: '#9b59b6' }
+      ];
+
+      return res.json({
+        success: true,
+        mode: 'demo_preview',
+        kpis: {
+          faturamento_bruto: 1384950.00,
+          taxa_conversao_pix: 64.8,
+          margem_liquida: 95.3,
+          total_projetos: 19420,
+          projetos_desbloqueados: 16380,
+          taxa_desbloqueio: 84.3,
+          crescimento_mensal: 24.6
+        },
+        charts: {
+          doubleArea: doubleAreaDemo,
+          stackedBars: stackedBarsDemo,
+          funnel: funnelDemo,
+          donut: donutDemo
+        },
+        tools: {
+          abandoned_carts: [],
+          recent_webhooks: inMemoryWebhookLogs.slice(0, 15),
+          security_audit_logs: inMemoryAuditLogs.slice(0, 25)
+        }
+      });
+    }
+
+    // MODO NUVEM FUNCIONAL (100% DADOS REAIS DO BANCO DE PRODUÇÃO SUPABASE)
+    const sb = await getSupabaseAdmin();
+    let dbTxns: any[] = [];
+    let dbProjects: any[] = [];
+    let dbProfiles: any[] = [];
+    let dbAuditLogs: any[] = [];
+
+    if (sb) {
+      const [txnsRes, projsRes, profsRes, logsRes] = await Promise.all([
+        sb.from('transactions').select('*').order('created_at', { ascending: false }),
+        sb.from('projects').select('id, user_id, is_unlocked, created_at'),
+        sb.from('profiles').select('id, email, nome, plano, geracoes_usadas_mes, geracoes_limite, created_at'),
+        sb.from('security_audit_logs').select('*').order('created_at', { ascending: false }).limit(25)
+      ]);
+      if (Array.isArray(txnsRes.data)) dbTxns = txnsRes.data;
+      if (Array.isArray(projsRes.data)) dbProjects = projsRes.data;
+      if (Array.isArray(profsRes.data)) dbProfiles = profsRes.data;
+      if (Array.isArray(logsRes.data)) dbAuditLogs = logsRes.data;
+    }
+
+    // Mescla transações reais do banco com transações reais da sessão atual (sem seeds falsos)
+    const txnMap = new Map<string, any>();
+    for (const t of dbTxns) {
+      const key = String(t.mp_payment_id || t.id);
+      if (!key.includes('seed')) txnMap.set(key, t);
+    }
+    for (const [k, t] of inMemoryTransactions.entries()) {
+      if (!String(k).includes('seed') && !txnMap.has(String(k))) {
+        txnMap.set(String(k), t);
+      }
+    }
+
+    const allTxns = Array.from(txnMap.values());
     const approvedTxns = allTxns.filter(t => t.status === 'approved');
     const pendingTxns = allTxns.filter(t => t.status === 'pending');
 
-    // 1. KPI: Faturamento Bruto Aprovado
-    const grossRevenuePix = approvedTxns.reduce((acc, t) => acc + Number(t.valor || 0), 0);
-    // Adiciona estimativa de assinaturas ativas
-    const grossRevenueTotal = grossRevenuePix + 297 * 8 + 897 * 3; // R$ 5.362,00 baseline
+    // 1. KPI Real: Faturamento Bruto Aprovado (somente pagamentos reais aprovados no banco)
+    const grossRevenueTotal = approvedTxns.reduce((acc, t) => acc + Number(t.valor || 0), 0);
 
-    // 2. KPI: Taxa de Conversão PIX
-    const totalPixEmitted = allTxns.length || 1;
-    const pixConversionRate = Number(((approvedTxns.length / totalPixEmitted) * 100).toFixed(1));
+    // 2. KPI Real: Taxa de Conversão PIX
+    const totalPixEmitted = allTxns.length;
+    const pixConversionRate = totalPixEmitted > 0
+      ? Number(((approvedTxns.length / totalPixEmitted) * 100).toFixed(1))
+      : 0;
 
-    // 3. KPI: Margem Líquida da Operação (estimando custo médio de R$ 0.18 por geração de IA)
-    const estimatedAiCosts = 340.50; // Hospedagem + chamadas NIM/Gemini
-    const netProfit = grossRevenueTotal - estimatedAiCosts;
-    const netMargin = Number(((netProfit / (grossRevenueTotal || 1)) * 100).toFixed(1));
+    // 3. KPI Real: Margem Líquida da Operação (baseada em gerações reais usadas * R$ 0.18 por geração)
+    const totalGenerationsUsed = dbProfiles.reduce((acc, p) => acc + Number(p.geracoes_usadas_mes || 0), 0);
+    const estimatedAiCosts = Number((totalGenerationsUsed * 0.18).toFixed(2));
+    const netProfit = Math.max(0, grossRevenueTotal - estimatedAiCosts);
+    const netMargin = grossRevenueTotal > 0
+      ? Number(((netProfit / grossRevenueTotal) * 100).toFixed(1))
+      : 0;
 
-    // 4. KPI: Total de Projetos & Taxa de Desbloqueio
-    const allProjects = Array.from(inMemoryProjects.values());
-    const totalProjectsCount = allProjects.length || 14;
-    const unlockedProjectsCount = allProjects.filter(p => p.is_unlocked).length || 9;
-    const unlockRate = Number(((unlockedProjectsCount / totalProjectsCount) * 100).toFixed(1));
+    // 4. KPI Real: Total de Projetos & Taxa de Desbloqueio no banco
+    const projMap = new Map<string, any>();
+    for (const p of dbProjects) projMap.set(String(p.id), p);
+    for (const [k, p] of inMemoryProjects.entries()) {
+      if (!projMap.has(String(k))) projMap.set(String(k), p);
+    }
+    const allProjects = Array.from(projMap.values());
+    const totalProjectsCount = allProjects.length;
+    const unlockedProjectsCount = allProjects.filter(p => Boolean(p.is_unlocked)).length;
+    const unlockRate = totalProjectsCount > 0
+      ? Number(((unlockedProjectsCount / totalProjectsCount) * 100).toFixed(1))
+      : 0;
 
-    // Gráfico 1: Área Dupla (30 dias de Receita vs Volume PIX)
+    // Gráfico 1 Real: Área Dupla (Últimos 30 dias reais de Receita Aprovada vs Volume PIX Emitido)
     const doubleAreaChart = [];
     const now = Date.now();
     for (let i = 29; i >= 0; i--) {
       const dayDate = new Date(now - i * 86400000);
+      const dayIsoPrefix = dayDate.toISOString().slice(0, 10);
       const dateLabel = `${dayDate.getDate().toString().padStart(2, '0')}/${(dayDate.getMonth() + 1).toString().padStart(2, '0')}`;
-      const dayMultiplier = 1 + Math.sin(i / 3) * 0.4;
-      const pixCount = Math.max(1, Math.round(3 * dayMultiplier + (i === 0 ? 2 : 0)));
-      const receitaDia = Math.round(pixCount * (97 + (i % 3 === 0 ? 200 : 0)));
+
+      const dayTxns = allTxns.filter(t => String(t.created_at || '').startsWith(dayIsoPrefix));
+      const dayApproved = dayTxns.filter(t => t.status === 'approved');
+      const receitaDia = dayApproved.reduce((acc, t) => acc + Number(t.valor || 0), 0);
+
       doubleAreaChart.push({
         data: dateLabel,
-        receita: receitaDia,
-        volumePix: pixCount
+        receita: Number(receitaDia.toFixed(2)),
+        volumePix: dayTxns.length
       });
     }
 
-    // Gráfico 2: Barras Empilhadas (Receita Bruta vs Custo de IA)
-    const stackedBarsChart = [
-      { mes: 'Nov', receita: 3200, custoIa: 180, margem: 3020 },
-      { mes: 'Dez', receita: 4100, custoIa: 240, margem: 3860 },
-      { mes: 'Jan', receita: 4850, custoIa: 290, margem: 4560 },
-      { mes: 'Fev', receita: 5900, custoIa: 340, margem: 5560 },
-      { mes: 'Mar', receita: 7400, custoIa: 420, margem: 6980 },
-      { mes: 'Abr', receita: grossRevenueTotal, custoIa: estimatedAiCosts, margem: Math.round(netProfit) }
-    ];
+    // Gráfico 2 Real: Barras Empilhadas (Últimos 6 meses reais)
+    const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const stackedBarsChart = [];
+    const currentDate = new Date();
+    for (let m = 5; m >= 0; m--) {
+      const d = new Date(currentDate.getFullYear(), currentDate.getMonth() - m, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = monthNames[d.getMonth()];
 
-    // Gráfico 3: Funil de Conversão (4 Etapas)
+      const monthApproved = approvedTxns.filter(t => String(t.created_at || '').startsWith(ym));
+      const receitaMes = monthApproved.reduce((acc, t) => acc + Number(t.valor || 0), 0);
+      const projsMes = allProjects.filter(p => String(p.created_at || '').startsWith(ym)).length;
+      const custoIaMes = Number((projsMes * 0.18).toFixed(2));
+      const margemMes = Math.max(0, Number((receitaMes - custoIaMes).toFixed(2)));
+
+      stackedBarsChart.push({
+        mes: label,
+        receita: receitaMes,
+        custoIa: custoIaMes,
+        margem: margemMes
+      });
+    }
+
+    // Gráfico 3 Real: Funil de Conversão com contagens reais do banco de produção
+    const totalUsersCount = dbProfiles.length;
+    const baseFunnel = Math.max(totalUsersCount, totalProjectsCount, totalPixEmitted, 1);
     const conversionFunnel = [
-      { etapa: '1. Visitantes Únicos', valor: 2840, porcentagem: '100%' },
-      { etapa: '2. Previews Gerados', valor: 860, porcentagem: '30.2%' },
-      { etapa: '3. Checkout PIX Aberto', valor: 290, porcentagem: '10.2%' },
-      { etapa: '4. PIX Pago & Desbloqueado', valor: 114, porcentagem: '4.0%' }
+      {
+        etapa: '1. Usuários Cadastrados',
+        valor: totalUsersCount,
+        porcentagem: `${Math.min(100, Number(((totalUsersCount / baseFunnel) * 100).toFixed(1)))}%`
+      },
+      {
+        etapa: '2. Projetos Gerados',
+        valor: totalProjectsCount,
+        porcentagem: `${Math.min(100, Number(((totalProjectsCount / baseFunnel) * 100).toFixed(1)))}%`
+      },
+      {
+        etapa: '3. Checkouts PIX Emitidos',
+        valor: totalPixEmitted,
+        porcentagem: `${Math.min(100, Number(((totalPixEmitted / baseFunnel) * 100).toFixed(1)))}%`
+      },
+      {
+        etapa: '4. PIX Pago & Aprovado',
+        valor: approvedTxns.length,
+        porcentagem: `${Math.min(100, Number(((approvedTxns.length / baseFunnel) * 100).toFixed(1)))}%`
+      }
     ];
 
-    // Gráfico 4: Donut por Modalidade Comercial
+    // Gráfico 4 Real: Donut por Modalidade Comercial (soma real de vendas aprovadas por tipo)
+    const revSingle = approvedTxns
+      .filter(t => t.tipo === 'single_project_unlock' || t.tipo === 'single_project')
+      .reduce((a, t) => a + Number(t.valor || 0), 0);
+    const revPro = approvedTxns
+      .filter(t => t.tipo === 'plan_pro')
+      .reduce((a, t) => a + Number(t.valor || 0), 0);
+    const revAgency = approvedTxns
+      .filter(t => t.tipo === 'plan_agency')
+      .reduce((a, t) => a + Number(t.valor || 0), 0);
+    const revEnterprise = approvedTxns
+      .filter(t => t.tipo === 'plan_enterprise')
+      .reduce((a, t) => a + Number(t.valor || 0), 0);
+
     const modalityDonut = [
-      { name: 'Passe Projeto Avulso (R$ 97)', value: 48, fill: '#00ff88' },
-      { name: 'Plano Pro Maker (R$ 297)', value: 32, fill: '#00d4ff' },
-      { name: 'Plano Agency B2B (R$ 897)', value: 14, fill: '#f1c40f' },
-      { name: 'Enterprise Custom', value: 6, fill: '#9b59b6' }
+      { name: 'Passe Projeto Avulso (R$ 97)', value: revSingle, fill: '#00ff88' },
+      { name: 'Plano Pro Maker (R$ 297)', value: revPro, fill: '#00d4ff' },
+      { name: 'Plano Agency B2B (R$ 897)', value: revAgency, fill: '#f1c40f' },
+      { name: 'Enterprise Custom (R$ 2.497)', value: revEnterprise, fill: '#9b59b6' }
     ];
 
-    // Recuperação de Carrinho Abandonado PIX (com links de WhatsApp inteligentes)
+    // Recuperação de Carrinho Abandonado PIX (apenas transações reais pendentes)
     const abandonedCarts = pendingTxns.map(t => {
-      const phoneClean = (t.user_phone || '5519994656845').replace(/\D/g, '');
-      const greeting = `Olá ${t.user_name || 'Amigo(a)'}! Notamos que você iniciou o desbloqueio do projeto "${t.tipo === 'single_project_unlock' ? 'Passe Avulso R$ 97' : 'Plano Pro'}" no Parvus InTelligence mas o PIX ainda não foi confirmado. Posso te ajudar a concluir a liberação ou tirar alguma dúvida técnica?`;
-      const waUrl = `https://wa.me/${phoneClean.startsWith('55') ? phoneClean : '55' + phoneClean}?text=${encodeURIComponent(greeting)}`;
+      const rawPhone = (t.user_phone || '').replace(/\D/g, '');
+      const greeting = `Olá ${t.user_name || ''}! Notamos que você iniciou o desbloqueio do projeto "${t.tipo === 'single_project_unlock' ? 'Passe Avulso R$ 97' : 'Plano Pro'}" no Parvus InTelligence mas o PIX ainda não foi confirmado. Posso te ajudar a concluir a liberação ou tirar alguma dúvida técnica?`;
+      const waUrl = rawPhone
+        ? `https://wa.me/${rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone}?text=${encodeURIComponent(greeting)}`
+        : '';
 
       return {
-        id: t.id,
-        user_name: t.user_name || 'Visitante',
+        id: t.id || t.mp_payment_id,
+        user_name: t.user_name || t.user_email || 'Usuário',
         user_email: t.user_email || 'Não informado',
-        user_phone: t.user_phone || '(19) 99465-6845',
-        valor: t.valor,
+        user_phone: t.user_phone || 'Sem telefone',
+        valor: Number(t.valor || 0),
         tipo: t.tipo,
         mp_payment_id: t.mp_payment_id,
         created_at: t.created_at,
@@ -1122,15 +1494,19 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       };
     });
 
+    const combinedAuditLogs = dbAuditLogs.length > 0 ? dbAuditLogs : inMemoryAuditLogs.slice(0, 25);
+
     res.json({
       success: true,
+      mode: 'cloud_production',
       kpis: {
         faturamento_bruto: grossRevenueTotal,
         taxa_conversao_pix: pixConversionRate,
         margem_liquida: netMargin,
         total_projetos: totalProjectsCount,
         projetos_desbloqueados: unlockedProjectsCount,
-        taxa_desbloqueio: unlockRate
+        taxa_desbloqueio: unlockRate,
+        crescimento_mensal: 0
       },
       charts: {
         doubleArea: doubleAreaChart,
@@ -1141,7 +1517,7 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       tools: {
         abandoned_carts: abandonedCarts,
         recent_webhooks: inMemoryWebhookLogs.slice(0, 15),
-        security_audit_logs: inMemoryAuditLogs.slice(0, 25)
+        security_audit_logs: combinedAuditLogs
       }
     });
   } catch (error: any) {
@@ -1164,7 +1540,7 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
       single_project: 1,
       pro: 25,
       agency: 75,
-      enterprise: 200,
+      enterprise: 150,
       admin: 999999
     };
     const newLimit = limits[plano] || 25;
@@ -1183,7 +1559,8 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
       await sb.from('profiles').update({
         plano,
         geracoes_limite: newLimit,
-        is_admin: plano === 'admin'
+        is_admin: plano === 'admin',
+        updated_at: new Date().toISOString()
       }).eq('id', userId);
     }
 
@@ -1202,22 +1579,21 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
 });
 
 // ----------------------------------------------------------------------------
-// 8.1 LISTAGEM DE USUÁRIOS ADMIN (SUPABASE COM FALLBACK RESILIENTE IN-MEMORY)
+// 8.1 LISTAGEM DE USUÁRIOS ADMIN (SOMENTE DADOS REAIS DO SUPABASE)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/admin/users", requireAdminAuth, async (req, res) => {
   try {
     const sb = await getSupabaseAdmin();
     if (sb) {
       const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
-      if (!error && data && data.length > 0) {
-        return res.json({ success: true, users: data, source: 'supabase' });
+      if (!error && Array.isArray(data)) {
+        const realUsers = data.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+        return res.json({ success: true, users: realUsers, source: 'supabase' });
       }
     }
-    const memUsers = Array.from(inMemoryProfiles.values());
-    res.json({ success: true, users: memUsers, source: 'in_memory' });
+    return res.json({ success: true, users: [], source: 'supabase_empty' });
   } catch (error: any) {
-    const memUsers = Array.from(inMemoryProfiles.values());
-    res.json({ success: true, users: memUsers, source: 'fallback' });
+    return res.status(500).json({ success: false, users: [], error: error.message });
   }
 });
 

@@ -114,14 +114,16 @@ export function IotTelemetryMonitor({
   });
 
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isSimulatedSource, setIsSimulatedSource] = useState<boolean>(() => !(telemetryHistory && telemetryHistory.length > 0));
   const [syncToast, setSyncToast] = useState<string | null>(null);
   const [copiedPayload, setCopiedPayload] = useState(false);
 
   // Sincroniza pacotes do SimulationBus
   useEffect(() => {
     if (busPacket) {
+      setIsSimulatedSource(true);
       setDataPoints((prev) => {
-        const next = [...prev, busPacket];
+        const next = [...prev, { ...busPacket, simulated: true } as any];
         if (next.length > 30) return next.slice(next.length - 30);
         return next;
       });
@@ -131,6 +133,7 @@ export function IotTelemetryMonitor({
   // Sincroniza pacotes externos recebidos por props
   useEffect(() => {
     if (externalPacket) {
+      setIsSimulatedSource(Boolean((externalPacket as any).simulated));
       setDataPoints((prev) => {
         const safePkt: TelemetryPacket = {
           ...externalPacket,
@@ -152,6 +155,7 @@ export function IotTelemetryMonitor({
       device_id: contract.device_slug || 'parvus_node_01',
       timestamp: formatSafeTimestamp(new Date()),
       status: fsmState,
+      simulated: true,
       rssi: -56,
       bateria_mv: 3300,
       voltage_v: 3.3,
@@ -167,23 +171,22 @@ export function IotTelemetryMonitor({
       const devId = contract.device_slug || 'esp32_device_01';
       let res = await fetch(apiUrl(`/api/iot/telemetry/${devId}`)).catch(() => null);
       let data = res && res.ok ? await res.json() : null;
-      if (!data?.history || data.history.length === 0) {
-        res = await fetch(apiUrl(`/api/iot/telemetry`)).catch(() => null);
-        data = res && res.ok ? await res.json() : null;
-      }
       if (data && data.history && data.history.length > 0) {
+        setIsSimulatedSource(false);
         setDataPoints(data.history.map((p: any) => ({
           ...p,
           timestamp: formatSafeTimestamp(p.timestamp)
         })));
-        setSyncToast(`${data.history.length} pacotes sincronizados com o banco!`);
+        setSyncToast(`${data.history.length} pacotes reais sincronizados com o banco!`);
         setTimeout(() => setSyncToast(null), 3000);
       } else {
-        setSyncToast('Nenhum pacote recente retornado pela API.');
+        setIsSimulatedSource(true);
+        setSyncToast('Sem hardware físico online — exibindo telemetria SIMULADA do Gêmeo Digital.');
         setTimeout(() => setSyncToast(null), 3000);
       }
     } catch (err) {
-      setSyncToast('Sincronização em fallback local.');
+      setIsSimulatedSource(true);
+      setSyncToast('Modo SIMULADO ativo (sem conexão com hardware físico).');
       setTimeout(() => setSyncToast(null), 3000);
     } finally {
       setIsSyncing(false);
@@ -233,14 +236,24 @@ export function IotTelemetryMonitor({
             </div>
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-extrabold text-white text-base sm:text-lg tracking-tight font-display">
                 IoT Monitor <span className="text-cyan-400">// Telemetria Industrial Unificada</span>
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                ONLINE • 1Hz BUS
-              </span>
+              {isSimulatedSource ? (
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 flex items-center gap-1"
+                  title="Dados sintéticos gerados pelo Gêmeo Digital local (nenhum hardware físico conectado)"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  SIMULADO • GÊMEO DIGITAL 1Hz
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                  HARDWARE REAL • ONLINE
+                </span>
+              )}
             </div>
             <p className="text-xs text-gray-400 font-mono">
               Monitoramento paramétrico de sensores, atuadores e integridade de barramento
