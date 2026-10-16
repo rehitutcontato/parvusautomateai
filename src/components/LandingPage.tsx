@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { buildWhatsAppCheckoutUrl } from '../lib/whatsappCheckout';
 import { PixCheckoutModal } from './modals/PixCheckoutModal';
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
+import { ParvusLogo } from './common/ParvusLogo';
 
 interface LandingPageProps {
   onEnter: () => void;
@@ -117,20 +118,16 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           
           {/* Brand Logo */}
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-400 to-cyan-400 p-0.5 shadow-[0_0_20px_rgba(52,211,153,0.3)] flex items-center justify-center">
-              <div className="w-full h-full bg-[#08090d] rounded-[14px] flex items-center justify-center font-black text-white text-base">
-                P
-              </div>
-            </div>
+            <ParvusLogo size={26} glow={true} />
             <div>
               <div className="font-extrabold text-base tracking-tight font-display text-white flex items-center gap-1.5 leading-none">
-                PARVUS<span className="text-emerald-400">INTELLIGENCE</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                PARVUS<span className="text-zinc-400">INTELLIGENCE</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-white/10 text-zinc-300 border border-white/20">
                   4.0
                 </span>
               </div>
-              <div className="text-[10px] text-gray-400 font-mono tracking-wider uppercase mt-0.5">
-                by Parvus Space • <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">parvuspace.com.br</a>
+              <div className="text-[10px] text-zinc-400 font-mono tracking-wider uppercase mt-0.5">
+                by Parvus Space • <a href="https://parvuspace.com.br" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">parvuspace.com.br</a>
               </div>
             </div>
           </div>
@@ -181,12 +178,12 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         {/* Main Hero Headline */}
         <div className="max-w-4xl">
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.08] font-display mb-6">
-            A Nova Era da <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-400 to-white">
-              Engenharia Autônoma
+            Do seu briefing ao seu sistema. <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-500">
+              Engenharia de Software & IoT Autônoma
             </span>
           </h1>
-          <p className="text-base sm:text-xl text-gray-300 leading-relaxed font-sans max-w-2xl mb-10 font-normal">
+          <p className="text-base sm:text-xl text-zinc-300 leading-relaxed font-sans max-w-2xl mb-10 font-normal">
             Converta requisitos em linguagem natural em <strong>Single Page Applications reativas</strong>, microsserviços Node.js de produção e firmware C++ mecatrônico para ESP32 em menos de 2 minutos. Projetado pela <strong>Parvus Space</strong> para eliminar a barreira entre o conceito e a execução real.
           </p>
         </div>

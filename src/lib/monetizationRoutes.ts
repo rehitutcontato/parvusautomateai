@@ -20,6 +20,7 @@ import {
   UserProfileRecord
 } from "./monetizationService";
 import { ensureSimulationContract } from "./iotRepairHelper";
+import { CURATED_SHOWROOM_PROJECTS } from "./showroomData";
 
 export const monetizationRouter = express.Router();
 
@@ -1038,12 +1039,24 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
             preview_metadata: data.preview_metadata || {},
             full_source_payload: data.full_source_payload || {},
             is_unlocked: Boolean(data.is_unlocked),
+            is_showroom: Boolean(data.is_showroom),
             unlocked_at: data.unlocked_at,
             created_at: data.created_at,
             updated_at: data.updated_at
           };
           inMemoryProjects.set(projectId, project);
         }
+      }
+    }
+
+    if (!project) {
+      const curated = CURATED_SHOWROOM_PROJECTS.find(p => p.id === projectId);
+      if (curated) {
+        project = {
+          ...curated,
+          created_at: curated.created_at || curated.data || new Date().toISOString(),
+          updated_at: curated.updated_at || curated.data || new Date().toISOString()
+        } as ProjectRecord;
       }
     }
 
@@ -1068,9 +1081,27 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
       }
     }
 
-    // Avaliação de Paywall Server-side: requer desbloqueio real ou plano validado no DB
+    const isShowroom = Boolean(project.is_showroom);
+    const isOwner = Boolean(userId && project.user_id === userId);
     const isUnlocked = Boolean(project.is_unlocked || isPaidPlan || isAdmin);
 
+    // MODO SHOWROOM (DIRETRIZ ARQUITETURAL):
+    // Inspeção total liberada (leitura de código, nós, simulador e telemetria)
+    // Trava estrita apenas para exportação de pacotes e ferramentas de edição
+    if (isShowroom) {
+      return res.json({
+        success: true,
+        project: {
+          ...project,
+          is_unlocked: isUnlocked,
+          is_showroom: true,
+          read_only: !isAdmin && !isOwner,
+          paywall_active: false
+        }
+      });
+    }
+
+    // Avaliação de Paywall Server-side para projetos próprios não desbloqueados
     if (!isUnlocked) {
       // Trunca todos os códigos em 15 linhas + aviso de paywall
       const truncatedProject = {
@@ -1124,7 +1155,9 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       preview_metadata,
       full_source_payload,
       userId = 'anon_user',
-      isUnlocked = false
+      isUnlocked = false,
+      is_showroom = false,
+      isShowroom = false
     } = req.body || {};
 
     const fullSource = full_source_payload || { htmlGerado, nodeGerado };
@@ -1135,6 +1168,8 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       has_firmware: Boolean(nodeGerado?.codigo_placa)
     };
 
+    const targetShowroom = Boolean(is_showroom || isShowroom);
+
     const project: ProjectRecord = {
       id,
       user_id: userId,
@@ -1144,6 +1179,7 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       preview_metadata: previewMeta,
       full_source_payload: fullSource,
       is_unlocked: Boolean(isUnlocked),
+      is_showroom: targetShowroom,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -1161,7 +1197,8 @@ monetizationRouter.post("/api/projects", async (req, res) => {
           complexidade,
           preview_metadata: previewMeta,
           full_source_payload: fullSource,
-          is_unlocked: Boolean(isUnlocked)
+          is_unlocked: Boolean(isUnlocked),
+          is_showroom: targetShowroom
         });
       } catch (dbErr) {
         // Falha silenciosa
@@ -1202,12 +1239,24 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
             preview_metadata: data.preview_metadata || {},
             full_source_payload: data.full_source_payload || {},
             is_unlocked: Boolean(data.is_unlocked),
+            is_showroom: Boolean(data.is_showroom),
             unlocked_at: data.unlocked_at,
             created_at: data.created_at,
             updated_at: data.updated_at
           };
           inMemoryProjects.set(projectId, project);
         }
+      }
+    }
+
+    if (!project) {
+      const curated = CURATED_SHOWROOM_PROJECTS.find(p => p.id === projectId);
+      if (curated) {
+        project = {
+          ...curated,
+          created_at: curated.created_at || curated.data || new Date().toISOString(),
+          updated_at: curated.updated_at || curated.data || new Date().toISOString()
+        } as ProjectRecord;
       }
     }
 
@@ -1221,13 +1270,16 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
       await logSecurityEvent('PAYWALL_BLOCKED_EXPORT', project.user_id, req.ip, req.headers['user-agent'], {
         projectId,
         userId,
-        userEmail
+        userEmail,
+        isShowroom: Boolean(project.is_showroom)
       });
 
       return res.status(403).json({
         success: false,
-        code: 'PAYWALL_RESTRICTION',
-        error: "Acesso bloqueado: Este projeto requer o Passe de Desbloqueio Avulso (R$ 97,00) ou Plano Pro Maker ativo para download do código-fonte completo."
+        code: project.is_showroom ? 'SHOWROOM_EXPORT_LOCKED' : 'PAYWALL_RESTRICTION',
+        error: project.is_showroom
+          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e fazer download do código-fonte, adquira um Passe Avulso (R$ 97,00) ou assine o Plano Pro Maker."
+          : "Acesso bloqueado: Este projeto requer o Passe de Desbloqueio Avulso (R$ 97,00) ou Plano Pro Maker ativo para download do código-fonte completo."
       });
     }
 
@@ -1677,6 +1729,135 @@ monetizationRouter.post("/api/admin/unlock-project", requireAdminAuth, async (re
     res.json({
       success: true,
       message: `Projeto ${projectId} desbloqueado manualmente com sucesso!`
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 9.1 SHOWROOM PÚBLICO E CURADORIA ADMINISTRATIVA DINÂMICA
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/showroom", async (req, res) => {
+  try {
+    const sb = await getSupabaseAdmin();
+    let showroomProjects: any[] = [];
+    if (sb) {
+      const { data, error } = await sb
+        .from('projects')
+        .select('*')
+        .eq('is_showroom', true)
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        showroomProjects = data.map((p: any) => ({
+          ...p,
+          is_showroom: true,
+          read_only: true
+        }));
+      }
+    }
+
+    // Mescla com projetos em memória marcados como showroom
+    const memShowroom = Array.from(inMemoryProjects.values()).filter(p => Boolean(p.is_showroom));
+    for (const mp of memShowroom) {
+      if (!showroomProjects.some(sp => sp.id === mp.id)) {
+        showroomProjects.push({ ...mp, is_showroom: true, read_only: true });
+      }
+    }
+
+    // Se nenhum projeto estiver cadastrado no banco ou memória, entrega o catálogo oficial curado
+    if (showroomProjects.length === 0) {
+      showroomProjects = CURATED_SHOWROOM_PROJECTS.map(p => ({ ...p, read_only: true }));
+    }
+
+    res.json({ success: true, projects: showroomProjects });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message, projects: CURATED_SHOWROOM_PROJECTS });
+  }
+});
+
+monetizationRouter.get("/api/admin/showroom-projects", requireAdminAuth, async (req, res) => {
+  try {
+    const sb = await getSupabaseAdmin();
+    let allProjects: any[] = [];
+    if (sb) {
+      const { data, error } = await sb.from('projects').select('*').order('created_at', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        allProjects = data;
+      }
+    }
+
+    // Mescla projetos da memória
+    for (const [id, proj] of inMemoryProjects.entries()) {
+      if (!allProjects.some(p => p.id === id)) {
+        allProjects.push(proj);
+      }
+    }
+
+    // Se a base estiver vazia, utiliza os projetos do catálogo inicial
+    if (allProjects.length === 0) {
+      allProjects = [...CURATED_SHOWROOM_PROJECTS];
+    }
+
+    const activeShowroom = allProjects.filter(p => Boolean(p.is_showroom));
+    const availableAdminProjects = allProjects.filter(p => !p.is_showroom);
+
+    res.json({
+      success: true,
+      activeShowroom,
+      availableAdminProjects
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+monetizationRouter.post("/api/admin/toggle-showroom", requireAdminAuth, async (req, res) => {
+  try {
+    const { projectId, isShowroom } = req.body || {};
+    if (!projectId) {
+      return res.status(400).json({ success: false, error: "projectId é obrigatório." });
+    }
+
+    const targetShowroom = Boolean(isShowroom);
+
+    // Atualiza em memória
+    const memProj = inMemoryProjects.get(projectId);
+    if (memProj) {
+      memProj.is_showroom = targetShowroom;
+      memProj.updated_at = new Date().toISOString();
+    } else {
+      const curated = CURATED_SHOWROOM_PROJECTS.find(p => p.id === projectId);
+      if (curated) {
+        curated.is_showroom = targetShowroom;
+        inMemoryProjects.set(projectId, {
+          ...curated,
+          is_showroom: targetShowroom,
+          created_at: curated.created_at || curated.data || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          full_source_payload: curated.full_source_payload || curated.iotProject || {}
+        } as ProjectRecord);
+      }
+    }
+
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      await sb.from('projects').update({
+        is_showroom: targetShowroom,
+        updated_at: new Date().toISOString()
+      }).eq('id', projectId);
+    }
+
+    await logSecurityEvent('ADMIN_SHOWROOM_UPDATED', undefined, req.ip, req.headers['user-agent'], {
+      projectId,
+      is_showroom: targetShowroom
+    });
+
+    res.json({
+      success: true,
+      projectId,
+      is_showroom: targetShowroom,
+      message: targetShowroom ? "Projeto promovido ao Showroom com sucesso!" : "Projeto removido do Showroom com sucesso!"
     });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });

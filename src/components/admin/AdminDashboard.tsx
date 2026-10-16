@@ -12,6 +12,7 @@ import {
   PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, CartesianGrid 
 } from 'recharts';
 import { UsersTable } from './UsersTable';
+import { AdminShowroomCurator } from './AdminShowroomCurator';
 
 export function AdminDashboard() {
   const [metrics, setMetrics] = useState<any>(null);
@@ -433,6 +434,9 @@ export function AdminDashboard() {
         </div>
 
       </div>
+
+      {/* CURADORIA DINÂMICA DO SHOWROOM */}
+      <AdminShowroomCurator onShowroomChanged={() => loadMetrics(isDemoPreview)} />
 
       {/* FERRAMENTAS EXECUTIVAS (TABS) */}
       <div className="bg-[#0c0e17] border border-white/10 rounded-3xl p-6 space-y-6">

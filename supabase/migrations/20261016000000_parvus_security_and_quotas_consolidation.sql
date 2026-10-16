@@ -179,3 +179,25 @@ USING (
   auth.uid() = id
   OR LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', ''))) = 'rehitutcontato@gmail.com'
 );
+
+-- 5. SHOWROOM DINÂMICO E VISIBILIDADE DE PROJETOS DEMONSTRATIVOS
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS is_showroom BOOLEAN DEFAULT false;
+CREATE INDEX IF NOT EXISTS idx_projects_is_showroom ON public.projects(is_showroom);
+
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "projects_select_policy" ON public.projects;
+CREATE POLICY "projects_select_policy" ON public.projects
+  FOR SELECT USING (
+    auth.uid() = user_id 
+    OR is_showroom = true 
+    OR LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', ''))) = 'rehitutcontato@gmail.com'
+  );
+
+DROP POLICY IF EXISTS "projects_update_policy" ON public.projects;
+CREATE POLICY "projects_update_policy" ON public.projects
+  FOR UPDATE USING (
+    auth.uid() = user_id 
+    OR LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', ''))) = 'rehitutcontato@gmail.com'
+  );
+

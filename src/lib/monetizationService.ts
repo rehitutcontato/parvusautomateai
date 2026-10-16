@@ -61,6 +61,7 @@ export interface ProjectRecord {
   preview_metadata: any;
   full_source_payload: any;
   is_unlocked: boolean;
+  is_showroom?: boolean;
   unlocked_at?: string;
   created_at: string;
   updated_at: string;

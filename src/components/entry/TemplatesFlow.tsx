@@ -55,8 +55,9 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
     const progress = (answeredCount / totalQuestions) * 100;
 
     return (
-      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col p-4 sm:p-8 bg-[#0a0a0a] relative">
-        <div className="absolute top-0 right-0 w-full max-w-lg h-96 bg-[#0066ff]/5 blur-[120px] rounded-full pointer-events-none"></div>
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col p-4 sm:p-8 bg-[#08090d] text-zinc-100 font-sans relative">
+        <div className="absolute top-0 right-0 w-full max-w-lg h-96 bg-white/[0.03] blur-[140px] rounded-full pointer-events-none"></div>
+        <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
         <motion.div 
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -198,8 +199,9 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
   }
 
   return (
-    <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col items-center justify-start p-4 sm:p-8 bg-[#0a0a0a] relative">
-      <div className="absolute top-0 right-0 w-full max-w-3xl h-96 bg-[#0066ff]/5 blur-[120px] rounded-full pointer-events-none"></div>
+    <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col items-center justify-start p-4 sm:p-8 bg-[#08090d] text-zinc-100 font-sans relative">
+      <div className="absolute top-0 right-0 w-full max-w-3xl h-96 bg-white/[0.03] blur-[140px] rounded-full pointer-events-none"></div>
+      <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
       
       <motion.div 
         initial="hidden"
@@ -207,36 +209,36 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
         variants={containerVariants}
         className="max-w-6xl w-full relative z-10"
       >
-        <motion.button variants={itemVariants} onClick={onBack} className="flex items-center gap-2 text-[#888888] hover:text-white mb-8 uppercase tracking-widest text-[10px] font-bold transition-colors">
+        <motion.button variants={itemVariants} onClick={onBack} className="flex items-center gap-2 text-zinc-400 hover:text-white mb-8 text-xs font-medium transition-colors cursor-pointer">
           <ArrowLeft size={14} /> Voltar
         </motion.button>
         
         <motion.div variants={itemVariants} className="mb-8">
-          <h1 className="text-3xl md:text-5xl font-display font-black mb-4 tracking-tighter text-white">
+          <h1 className="text-2xl sm:text-4xl font-display font-bold mb-3 tracking-tight text-white">
             Templates Estruturados
           </h1>
-          <p className="text-[#888888] text-lg max-w-2xl font-light mb-8">
+          <p className="text-zinc-400 text-sm sm:text-base max-w-2xl font-light mb-6">
             Soluções validadas prontas para implantação. Selecione um padrão e injete suas regras de negócio.
           </p>
 
           {/* Tab Selector */}
-          <div className="flex gap-3 border-b border-white/10 pb-4">
+          <div className="inline-flex p-1 bg-black/40 border border-white/10 rounded-2xl mb-4">
             <button
               onClick={() => setTemplateSourceTab('official')}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
+              className={`px-4 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                 templateSourceTab === 'official'
-                  ? 'bg-[#0066ff] text-white shadow-[0_0_20px_rgba(0,102,255,0.3)]'
-                  : 'bg-white/5 text-gray-400 hover:text-white border border-white/10'
+                  ? 'bg-white text-black font-semibold shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               Templates Oficiais ({DEFAULT_TEMPLATES.length})
             </button>
             <button
               onClick={() => setTemplateSourceTab('custom')}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
+              className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 templateSourceTab === 'custom'
-                  ? 'bg-[#00ff88] text-black shadow-[0_0_20px_rgba(0,255,136,0.3)]'
-                  : 'bg-white/5 text-gray-400 hover:text-white border border-white/10'
+                  ? 'bg-white text-black font-semibold shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Bookmark size={13} />
@@ -253,27 +255,27 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 variants={itemVariants} 
                 whileHover={{ y: -4 }}
                 onClick={() => handleSelectTemplate(tpl)}
-                className="border border-white/10 rounded-2xl bg-[#111111]/80 backdrop-blur-sm p-6 flex flex-col hover:border-[#0066ff]/50 hover:shadow-[0_10px_40px_-10px_rgba(0,102,255,0.2)] transition-all cursor-pointer group"
+                className="liquid-glass-elevated border border-white/10 hover:border-white/30 rounded-3xl p-6 flex flex-col transition-all cursor-pointer group shadow-xl"
               >
-                <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-2xl mb-6 shadow-inner group-hover:bg-[#0066ff]/10 group-hover:scale-110 transition-all">
+                <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-2xl mb-6 shadow-inner group-hover:scale-105 transition-all">
                   {tpl.icone}
                 </div>
-                <h2 className="text-xl font-black text-white mb-3 leading-tight tracking-tight">
+                <h2 className="text-lg font-bold text-white mb-2 leading-tight tracking-tight font-display">
                   {tpl.nome}
                 </h2>
                 <div className="flex gap-2 mb-4">
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#0066ff] bg-[#0066ff]/10 px-2 py-1 rounded">{tpl.tipo}</span>
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#888888] bg-white/5 px-2 py-1 rounded">{tpl.complexidade}</span>
+                  <span className="text-[10px] font-mono text-zinc-300 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">{tpl.tipo}</span>
+                  <span className="text-[10px] font-mono text-zinc-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">{tpl.complexidade}</span>
                 </div>
-                <p className="text-sm text-[#888888] leading-relaxed mb-8 flex-1">
+                <p className="text-xs text-zinc-400 leading-relaxed mb-6 flex-1 font-light">
                   {tpl.descricao}
                 </p>
                 <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                  <span className="text-xs text-[#666666] font-medium flex items-center gap-1">
-                    <Play size={10} className="text-[#0066ff]" /> {tpl.tempo_minutos} min deploy
+                  <span className="text-xs text-zinc-500 font-medium flex items-center gap-1.5">
+                    <Play size={10} className="text-zinc-400" /> {tpl.tempo_minutos} min deploy
                   </span>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-white group-hover:text-[#0066ff] transition-colors flex items-center">
-                    Customizar <ChevronRight size={14} className="ml-1 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                  <span className="text-xs font-semibold text-white group-hover:text-zinc-200 transition-colors flex items-center gap-1">
+                    Customizar <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
                   </span>
                 </div>
               </motion.div>
@@ -282,15 +284,15 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
         ) : (
           <div className="mb-16">
             {customTemplates.length === 0 ? (
-              <div className="p-12 border border-dashed border-white/15 rounded-3xl text-center bg-black/30">
-                <FolderPlus size={40} className="mx-auto text-gray-500 mb-4" />
-                <h3 className="text-lg font-bold text-white mb-2">Nenhum template salvo ainda</h3>
-                <p className="text-xs text-gray-400 max-w-md mx-auto mb-6">
-                  Ao gerar qualquer sistema via Parvus InTelligence, clique em <strong>"⭐ SALVAR COMO TEMPLATE"</strong> para armazenar seu projeto como um modelo corporativo reutilizável aqui.
+              <div className="p-12 liquid-glass border border-dashed border-white/15 rounded-3xl text-center">
+                <FolderPlus size={36} className="mx-auto text-zinc-500 mb-4" />
+                <h3 className="text-base font-bold text-white mb-1.5 font-display">Nenhum template salvo ainda</h3>
+                <p className="text-xs text-zinc-400 max-w-md mx-auto mb-6 font-light leading-relaxed">
+                  Ao gerar qualquer sistema via Parvus InTelligence, você pode salvar seu projeto como um modelo corporativo reutilizável aqui.
                 </p>
                 <button
                   onClick={onGoToAI}
-                  className="px-6 py-3 rounded-xl bg-[#00ff88] text-black font-extrabold text-xs uppercase tracking-wider hover:brightness-110"
+                  className="px-6 py-2.5 rounded-xl bg-white text-black font-semibold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-all shadow-sm cursor-pointer"
                 >
                   Criar Primeiro Sistema com IA
                 </button>

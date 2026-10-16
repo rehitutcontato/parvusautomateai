@@ -464,7 +464,8 @@ function checkGenerationRateLimit(ip: string, maxRequestsPerMinute: number = 15)
 async function verifyServerAiEntitlement(
   req: express.Request,
   keyContext: { isUserNvidiaKey?: boolean; isUserGeminiKey?: boolean },
-  consumeCredit = false
+  consumeCredit = false,
+  options?: { isHardware?: boolean }
 ): Promise<{ allowed: boolean; status?: number; error?: string; userId?: string }> {
   // Se o cliente enviou sua própria chave pessoal válida de IA, não consome cota do servidor
   if (keyContext?.isUserNvidiaKey || keyContext?.isUserGeminiKey) {
@@ -517,6 +518,14 @@ async function verifyServerAiEntitlement(
     if ((memProf.email || '').toLowerCase().trim() === 'rehitutcontato@gmail.com') {
       return { allowed: true, userId: resolvedUserId };
     }
+    const memPlan = (memProf.plano || 'free').toLowerCase();
+    if (options?.isHardware && memPlan === 'free') {
+      return {
+        allowed: false,
+        status: 403,
+        error: 'A geração de hardware/IoT está bloqueada no plano gratuito. Adquira um plano Pro Maker, Agency ou Enterprise, ou utilize o Showroom para inspecionar projetos demonstrativos.'
+      };
+    }
     const limit = typeof memProf.geracoes_limite === 'number' ? memProf.geracoes_limite : 0;
     const used = typeof memProf.geracoes_usadas_mes === 'number' ? memProf.geracoes_usadas_mes : 0;
     if (used >= limit) {
@@ -551,6 +560,14 @@ async function verifyServerAiEntitlement(
         const safePlan = plan === 'admin' ? 'free' : plan;
         const mesAtual = new Date().toISOString().slice(0, 7);
         const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
+
+        if (options?.isHardware && safePlan === 'free') {
+          return {
+            allowed: false,
+            status: 403,
+            error: 'A geração de hardware/IoT está bloqueada no plano gratuito. Adquira um plano Pro Maker, Agency ou Enterprise, ou utilize o Showroom para inspecionar projetos demonstrativos.'
+          };
+        }
 
         let limit = safePlan === 'free' ? 1 : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : 0);
         let used = isSameMonth ? (typeof profile.geracoes_usadas_mes === 'number' ? profile.geracoes_usadas_mes : 0) : 0;
@@ -623,7 +640,7 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
 
     const keyContext = resolveServerApiKeys(req.headers, req.body);
     const shouldConsumeServerSide = req.headers['x-consume-credit'] === 'true';
-    const entitlement = await verifyServerAiEntitlement(req, keyContext, shouldConsumeServerSide);
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, shouldConsumeServerSide, { isHardware: true });
     if (!entitlement.allowed) {
       return res.status(entitlement.status || 403).json({
         success: false,

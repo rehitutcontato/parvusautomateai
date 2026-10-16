@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Cpu, Loader2, Shield, Lock, Scale } from 'lucide-react';
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
+import { ParvusLogo } from './common/ParvusLogo';
 
 interface AuthProps {
   onSession: (session: any) => void;
+  onBackToLanding?: () => void;
 }
 
-export function Auth({ onSession }: AuthProps) {
+export function Auth({ onSession, onBackToLanding }: AuthProps) {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -176,24 +178,33 @@ export function Auth({ onSession }: AuthProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4 relative z-0">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,255,136,0.05),transparent_50%)] pointer-events-none"></div>
+    <div className="min-h-screen bg-[#08090d] text-zinc-100 font-sans flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Ambient Atmospheric Lighting */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-white/[0.03] blur-[140px] pointer-events-none rounded-full" />
+      <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
       
-      <div className="w-full max-w-md bg-[#111111] border border-white/10 p-8 shadow-2xl relative z-10 rounded-2xl">
+      <div className="w-full max-w-md liquid-glass-elevated border border-white/10 p-8 shadow-2xl relative z-10 rounded-3xl">
+        {onBackToLanding && (
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="mb-4 inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer group"
+          >
+            <span className="group-hover:-translate-x-0.5 transition-transform">←</span> Voltar à Apresentação Pública
+          </button>
+        )}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 border border-white/10 bg-[#1a1a1a] flex items-center justify-center rounded-xl mb-4 shadow-[0_0_15px_rgba(0,255,136,0.1)]">
-            <Cpu size={32} className="text-[#00ff88]" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tighter text-[#00ff88] uppercase font-display">
-            PARVUS_INTELLIGENCE
+          <ParvusLogo size={46} glow={true} className="mb-4" />
+          <h1 className="text-xl font-bold tracking-tight text-white font-display">
+            PARVUS INTELLIGENCE
           </h1>
-          <p className="text-xs text-[#888888] mt-2 tracking-widest uppercase font-mono">
-            {isLogin ? 'Autenticação' : 'Criar Nova Conta'}
+          <p className="text-xs text-zinc-400 mt-1.5 font-light">
+            {isLogin ? 'Faça login para gerenciar seus sistemas' : 'Crie sua conta para começar'}
           </p>
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-500 text-xs p-3 mb-6 text-center rounded-lg leading-relaxed">
+          <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs p-3.5 mb-6 text-center rounded-xl leading-relaxed">
             {error}
           </div>
         )}
@@ -201,38 +212,38 @@ export function Auth({ onSession }: AuthProps) {
         <form onSubmit={handleAuth} className="space-y-4">
           {!isLogin && (
             <div>
-              <label className="text-[10px] text-[#888888] uppercase tracking-widest block mb-1 font-mono">Nome Completo</label>
+              <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">Nome Completo</label>
               <input 
                 type="text" 
                 required 
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full bg-[#1a1a1a] border border-white/10 p-3 text-sm text-white rounded-lg outline-none focus:border-[#00ff88]"
+                className="w-full bg-black/40 border border-white/10 p-3 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
                 placeholder="Seu nome"
               />
             </div>
           )}
           
           <div>
-            <label className="text-[10px] text-[#888888] uppercase tracking-widest block mb-1 font-mono">E-mail</label>
+            <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">E-mail</label>
             <input 
               type="email" 
               required 
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="w-full bg-[#1a1a1a] border border-white/10 p-3 text-sm text-white rounded-lg outline-none focus:border-[#00ff88]"
+              className="w-full bg-black/40 border border-white/10 p-3 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
               placeholder="exemplo@parvus.com"
             />
           </div>
 
           <div>
-            <label className="text-[10px] text-[#888888] uppercase tracking-widest block mb-1 font-mono">Senha</label>
+            <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">Senha</label>
             <input 
               type="password" 
               required 
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="w-full bg-[#1a1a1a] border border-white/10 p-3 text-sm text-white rounded-lg outline-none focus:border-[#00ff88]"
+              className="w-full bg-black/40 border border-white/10 p-3 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
               placeholder="••••••••"
             />
           </div>
@@ -245,18 +256,18 @@ export function Auth({ onSession }: AuthProps) {
                   type="checkbox"
                   checked={termsAccepted}
                   onChange={(e) => setTermsAccepted(e.target.checked)}
-                  className="mt-1 w-4 h-4 rounded bg-[#1a1a1a] border border-white/20 text-[#00ff88] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#00ff88] shrink-0"
+                  className="mt-1 w-4 h-4 rounded bg-black/40 border border-white/20 text-white focus:ring-0 focus:ring-offset-0 cursor-pointer accent-white shrink-0"
                 />
-                <span className="text-[11px] text-gray-400 leading-snug">
+                <span className="text-[11px] text-zinc-400 leading-snug">
                   Declaro que li e concordo integralmente com os{' '}
                   <button
                     type="button"
                     onClick={() => setShowTermsModal(true)}
-                    className="text-[#00ff88] underline hover:text-white transition-colors font-bold inline"
+                    className="text-white underline hover:text-zinc-300 transition-colors font-medium inline"
                   >
-                    Termos de Uso, Registro INPI e Vedação a Engenharia Reversa
+                    Termos de Uso e Registro INPI
                   </button>
-                  . Estou ciente das penalidades civis e criminais por plágio de código.
+                  .
                 </span>
               </label>
             </div>
@@ -265,9 +276,9 @@ export function Auth({ onSession }: AuthProps) {
           <button 
             type="submit" 
             disabled={loading}
-            className="w-full py-3 bg-[#00ff88] text-black font-bold text-sm tracking-tighter uppercase shadow-[0_0_15px_rgba(0,255,136,0.3)] hover:brightness-110 transition-all flex items-center justify-center disabled:opacity-50 mt-4 rounded-lg cursor-pointer"
+            className="w-full py-3.5 bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:bg-zinc-200 transition-all flex items-center justify-center disabled:opacity-50 mt-4 rounded-xl cursor-pointer active:scale-[0.99]"
           >
-            {loading ? <Loader2 size={18} className="animate-spin" /> : (isLogin ? 'Entrar →' : 'Criar conta com Proteção →')}
+            {loading ? <Loader2 size={16} className="animate-spin" /> : (isLogin ? 'Entrar na Plataforma' : 'Criar Conta')}
           </button>
         </form>
 
@@ -275,7 +286,7 @@ export function Auth({ onSession }: AuthProps) {
           <button 
             type="button"
             onClick={() => { setIsLogin(!isLogin); setError(''); }}
-            className="text-xs text-[#888888] hover:text-white transition-colors underline decoration-white/20 underline-offset-4 cursor-pointer block mx-auto"
+            className="text-xs text-zinc-400 hover:text-white transition-colors underline decoration-white/20 underline-offset-4 cursor-pointer block mx-auto"
           >
             {isLogin ? 'Não tem conta? Cadastre-se aqui' : 'Já tem conta? Entrar aqui'}
           </button>
@@ -283,9 +294,9 @@ export function Auth({ onSession }: AuthProps) {
           <button
             type="button"
             onClick={() => setShowTermsModal(true)}
-            className="text-[10px] text-gray-500 hover:text-gray-300 font-mono transition-colors flex items-center justify-center gap-1.5 mx-auto pt-2 border-t border-white/5 cursor-pointer"
+            className="text-[10px] text-zinc-500 hover:text-zinc-300 font-mono transition-colors flex items-center justify-center gap-1.5 mx-auto pt-2 border-t border-white/5 cursor-pointer"
           >
-            <Shield size={12} className="text-[#00ff88]" />
+            <Shield size={12} className="text-zinc-400" />
             Sistema Protegido no INPI • Blindagem Anti-Plágio
           </button>
         </div>

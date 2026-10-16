@@ -369,31 +369,33 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
   };
 
   return (
-    <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col p-4 sm:p-8 bg-[#0a0a0a] relative">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-96 bg-[#ff6600]/5 blur-[120px] rounded-full pointer-events-none"></div>
+    <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col p-4 sm:p-8 bg-[#08090d] text-zinc-100 font-sans relative">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-96 bg-white/[0.03] blur-[140px] rounded-full pointer-events-none"></div>
+      <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
 
       <div className="max-w-3xl w-full mx-auto relative z-10 flex flex-col h-full">
-        <button onClick={onBack} className="self-start flex items-center gap-2 text-[#888888] hover:text-white mb-8 uppercase tracking-widest text-[10px] font-bold transition-colors">
+        <button onClick={onBack} className="self-start flex items-center gap-2 text-zinc-400 hover:text-white mb-8 text-xs font-medium transition-colors cursor-pointer">
           <ArrowLeft size={14} /> Cancelar Briefing
         </button>
         
         <div className="mb-10">
            <div className="flex justify-between items-end mb-4">
                <div>
-                  <h1 className="text-3xl md:text-4xl font-display font-black tracking-tighter text-white">
+                  <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-white">
                     Briefing Estruturado
                   </h1>
+                  <p className="text-xs text-zinc-400 font-light mt-1">Configure os requisitos essenciais para a sintetização da arquitetura.</p>
                </div>
-               <div className="bg-white/5 border border-white/10 px-4 py-1.5 rounded-full text-xs font-medium text-[#888888]">
-                 Etapa <span className="text-white">{step}</span> de 5
+               <div className="bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-mono text-zinc-400">
+                 Etapa <span className="text-white font-semibold">{step}</span> de 5
                </div>
            </div>
           
            <div className="flex gap-2">
             {[1,2,3,4,5].map(i => (
-              <div key={i} className="h-1.5 flex-1 rounded-full overflow-hidden bg-white/5">
+              <div key={i} className="h-1.5 flex-1 rounded-full overflow-hidden bg-white/10">
                 <motion.div 
-                  className="h-full bg-[#ff6600]"
+                  className="h-full bg-white"
                   initial={{ width: 0 }}
                   animate={{ width: step >= i ? '100%' : '0%' }}
                   transition={{ duration: 0.3 }}
@@ -403,7 +405,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
           </div>
         </div>
         
-        <div className="bg-[#111111]/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 md:p-10 shadow-2xl flex-1 flex flex-col">
+        <div className="liquid-glass-elevated border border-white/10 rounded-3xl p-6 md:p-10 shadow-2xl flex-1 flex flex-col">
           <div className="flex-1 min-h-[420px] overflow-x-hidden p-1">
              <AnimatePresence mode="wait" custom={direction}>
                 {renderStep()}
@@ -414,7 +416,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             <button 
               onClick={() => { setDirection(-1); handlePrev(); }} 
               disabled={step === 1}
-              className="px-6 py-3 rounded-xl border border-white/10 text-white font-bold text-xs uppercase tracking-widest hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+              className="px-6 py-2.5 rounded-xl border border-white/10 text-zinc-400 hover:text-white font-medium text-xs uppercase tracking-wider hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
             >
               Voltar
             </button>
@@ -423,17 +425,17 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               <button 
                 onClick={() => { setDirection(1); handleNext(); }} 
                 disabled={!isStepValid()}
-                className="px-8 py-3 rounded-xl bg-[#ff6600] text-white font-black text-xs uppercase tracking-widest hover:shadow-[0_0_20px_rgba(255,102,0,0.4)] disabled:shadow-none disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                className="px-8 py-2.5 rounded-xl bg-white text-black font-semibold text-xs uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
               >
-                Próximo Etapa &rarr;
+                Próxima Etapa &rarr;
               </button>
             ) : (
               <button 
                 onClick={() => onSubmit(answers)} 
                 disabled={!isStepValid()}
-                className="px-8 py-4 rounded-xl bg-[#ff6600] text-white font-black flex items-center gap-2 text-sm uppercase tracking-widest hover:shadow-[0_0_30px_rgba(255,102,0,0.5)] disabled:shadow-none disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                className="px-8 py-3 rounded-xl bg-white text-black font-semibold flex items-center gap-2 text-xs uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
               >
-                <Play size={16} fill="currentColor" /> Gerar Solução
+                <Play size={14} fill="currentColor" /> Gerar Solução
               </button>
             )}
           </div>

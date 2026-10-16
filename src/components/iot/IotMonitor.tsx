@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { ParvusLogo } from '../common/ParvusLogo';
 import JSZip from 'jszip';
 import { supabase } from '../../lib/supabase';
 import { temAcesso } from '../../lib/permissions';
@@ -26,6 +27,33 @@ const PLACAS = [
   { id: 'esp8266', name: 'ESP8266 NodeMCU' },
   { id: 'mqtt', name: 'MQTT Broker' },
   { id: 'http', name: 'HTTP Genérico' },
+];
+
+const IOT_QUICK_TEMPLATES = [
+  {
+    title: 'Estação Meteorológica ESP32',
+    desc: 'Leitura de temperatura, umidade DHT22 e display OLED com envio WiFi MQTT.',
+    placa: 'ESP32 WROOM-32',
+    prompt: 'Estação meteorológica compacta com ESP32, sensor DHT22 e display OLED I2C 128x64. Deve publicar leituras de temperatura e umidade a cada 10s via MQTT.'
+  },
+  {
+    title: 'Automação Residencial com Relés',
+    desc: 'Controle de 4 canais de lâmpadas com acionamento por botão físico e interface Web.',
+    placa: 'ESP32 WROOM-32',
+    prompt: 'Módulo de automação com ESP32 acionando placa de 4 relés 5V isolados com optoacoplador, botões com debounce e servidor Web REST embutido.'
+  },
+  {
+    title: 'Controle de Acesso RFID & Tranca',
+    desc: 'Leitor RC522, solenoide 12V com transistor MOSFET e sinalização por buzzer/LED.',
+    placa: 'Arduino UNO/MEGA',
+    prompt: 'Sistema de controle de acesso com leitor RFID RC522, tranca solenoide 12V acionada por MOSFET IRF520, buzzer para feedback sonoro e LEDs verde/vermelho.'
+  },
+  {
+    title: 'Monitor Industrial de Corrente',
+    desc: 'Sensor de corrente não invasivo SCT-013 para monitoramento de consumo de máquina.',
+    placa: 'ESP32 WROOM-32',
+    prompt: 'Monitor de consumo de energia com sensor de corrente SCT-013-000 de 100A, circuito divisor de tensão de amostragem ADC no ESP32 e cálculo de potência RMS.'
+  }
 ];
 
 const normalizeProject = (savedData: any, hardware: string, nome: string, descricao_tecnica?: string) => {
@@ -1389,11 +1417,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
   }
 
   return (
-    <div className="flex-1 w-full h-full min-h-0 bg-[#0a0a0a] text-[#00d4ff] font-mono flex flex-col overflow-hidden relative" 
-         style={{ backgroundImage: 'linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px)', backgroundSize: '30px 30px' }}>
-      
-      {/* Scanlines Element */}
-      <div className="absolute inset-0 z-0 pointer-events-none" style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.2) 1px, rgba(0,0,0,0.2) 2px)' }}></div>
+    <div className="flex-1 w-full h-full min-h-0 bg-[#08090d] text-zinc-100 font-sans flex flex-col overflow-hidden relative">
+      {/* Ambient Atmospheric Lighting */}
+      <div className="absolute top-0 right-1/4 w-[600px] h-[400px] bg-gradient-to-b from-white/[0.04] via-transparent to-transparent blur-[140px] pointer-events-none -z-10" />
+      <div className="absolute bottom-0 left-10 w-[500px] h-[350px] bg-gradient-to-t from-white/[0.02] via-transparent to-transparent blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute inset-0 pointer-events-none -z-10 opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
 
       {showTerms && (
         <div className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto" style={{ fontFamily: '"IBM Plex Mono", monospace' }}>
@@ -1506,24 +1534,26 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       )}
 
       {/* HEADER IoT */}
-      <div className="w-full h-14 bg-[#0a0a0a] border-b border-[rgba(0,212,255,0.1)] z-30 flex items-center justify-between px-4 sm:px-6 shrink-0">
-         <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-bold uppercase tracking-widest truncate">
-           <Radio size={18} className="text-[#00ff88] animate-pulse shrink-0" />
-           <span className="text-[#00d4ff] truncate">&gt;_ IOT CREATOR</span>
-           <span className="text-[10px] text-[#00ff88] px-2 py-0.5 border border-[#00ff88]/30 bg-[#00ff88]/10 rounded hidden sm:flex items-center gap-2 shrink-0">
-             <span className="w-1.5 h-1.5 rounded-full bg-[#00ff88]"></span> IA PRONTA
-           </span>
+      <div className="w-full h-14 liquid-glass border-b border-white/[0.08] z-30 flex items-center justify-between px-4 sm:px-6 shrink-0">
+         <div className="flex items-center gap-3 sm:gap-4 truncate">
+           <ParvusLogo size={20} glow={true} className="shrink-0" />
+           <div className="flex items-center gap-2">
+             <span className="text-white text-xs sm:text-sm font-semibold tracking-tight">Parvus IoT Studio</span>
+             <span className="text-[10px] text-zinc-400 font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 hidden sm:inline-flex items-center gap-1.5">
+               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Engenharia Ativa
+             </span>
+           </div>
            {draftStorage.hasDraft && (
-             <span className="hidden md:flex text-[10px] text-gray-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded items-center gap-1.5 shrink-0" title="Seu briefing está seguro offline no navegador">
-               <span className="w-1.5 h-1.5 rounded-full bg-[#00d4ff]"></span> Rascunho salvo offline
+             <span className="hidden md:flex text-[10px] text-zinc-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full items-center gap-1.5 shrink-0" title="Seu briefing está seguro offline no navegador">
+               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> Rascunho salvo
              </span>
            )}
          </div>
          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
            {/* Badge de Cotas de Projeto IoT */}
-           <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1 bg-[#00d4ff]/10 border border-[#00d4ff]/30 rounded-xl text-xs font-mono">
-             <span className="text-gray-400 text-[10px] uppercase font-bold hidden sm:inline">Cotas IoT:</span>
-             <span className="text-[#00d4ff] font-extrabold">
+           <div className="flex items-center gap-2 px-3 py-1 bg-white/[0.04] border border-white/10 rounded-full text-xs">
+             <span className="text-zinc-400 text-[10px] uppercase font-medium hidden sm:inline">Cotas IoT:</span>
+             <span className="text-white font-semibold">
                {userPlan === 'admin'
                  ? '∞ Ilimitadas'
                  : ['pro', 'agency', 'enterprise'].includes(userPlan)
@@ -1534,16 +1564,16 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                <button
                  type="button"
                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
-                 className="ml-1 text-[10px] bg-[#00d4ff] hover:bg-[#00d4ff]/80 text-black px-2 py-0.5 rounded font-black tracking-wider uppercase transition-all cursor-pointer shadow-[0_0_10px_rgba(0,212,255,0.3)] hover:scale-105"
+                 className="ml-1 text-[10px] bg-white hover:bg-zinc-200 text-black px-2 py-0.5 rounded-full font-bold uppercase transition-all cursor-pointer shadow-sm hover:scale-105"
                  title="Comprar mais 1 cota mensal avulsa de projeto IoT por R$ 97"
                >
-                 + Cota (R$ 97)
+                 + Cota
                </button>
              ) : null}
            </div>
 
-           <button onClick={abrirSidebar} className="border border-[rgba(0,212,255,0.3)] hover:bg-[rgba(0,212,255,0.1)] text-[#00d4ff] px-3 sm:px-4 py-1.5 rounded text-xs uppercase tracking-widest flex items-center gap-2 transition-colors shrink-0">
-             <Layers size={14} /> <span className="hidden sm:inline">Meus Projetos</span> IoT
+           <button onClick={abrirSidebar} className="border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 px-3.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 transition-all shrink-0 cursor-pointer">
+             <Layers size={14} /> <span className="hidden sm:inline">Meus Projetos</span>
            </button>
          </div>
       </div>
@@ -1552,60 +1582,59 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       <div className="flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-hidden z-20">
         
         {/* LEFT PANEL - INPUT */}
-        <div className="w-full lg:w-[400px] xl:w-[460px] shrink-0 border-b lg:border-b-0 lg:border-r border-[rgba(0,212,255,0.12)] bg-[#050505] p-4 sm:p-6 overflow-y-auto custom-scrollbar flex flex-col relative max-h-[45vh] lg:max-h-none">
+        <div className="w-full lg:w-[400px] xl:w-[460px] shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] liquid-glass p-4 sm:p-6 overflow-y-auto custom-scrollbar flex flex-col relative max-h-[45vh] lg:max-h-none">
           
           {projeto ? (
             <div className="flex flex-col h-full animate-in fade-in duration-300">
               <div className="flex items-center justify-between mb-8">
-                <h2 className="text-[#00d4ff] font-bold text-sm uppercase tracking-widest flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#00d4ff] animate-pulse"></span>
-                  Modo de Edição
+                <h2 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  Modo de Edição Assistida
                 </h2>
                 <button 
                   onClick={() => setProjeto(null)} 
-                  className="text-[10px] text-gray-400 hover:text-white border border-gray-600 hover:border-gray-400 px-3 py-1.5 rounded uppercase tracking-wider transition-colors"
+                  className="text-[10px] text-zinc-400 hover:text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   Novo Projeto
                 </button>
               </div>
 
-              <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-5 mb-8 text-sm">
-                <h3 className="text-white font-bold text-lg mb-2">{projeto.titulo}</h3>
-                <p className="text-gray-400 leading-relaxed text-xs">
-                  O projeto já foi estruturado pela IA. Você pode solicitar ajustes pontuais via chat sem precisar gerar tudo do zero novamente.
+              <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-5 mb-8 text-sm">
+                <h3 className="text-white font-bold text-base mb-1.5">{projeto.titulo}</h3>
+                <p className="text-zinc-400 leading-relaxed text-xs">
+                  O projeto já foi sintetizado pela IA. Você pode solicitar ajustes pontuais via chat sem precisar recriar tudo.
                 </p>
                 
-                <div className="mt-4 p-3 bg-black/50 border border-white/5 rounded-lg flex items-start gap-2">
-                  <Sparkles size={14} className="text-[#00d4ff] shrink-0 mt-0.5" />
-                  <span className="text-xs text-gray-300 leading-tight">
-                    <strong>Exemplo:</strong> "Troque o LED do pino 5 para o pino 8", "Adicione um sensor DHT11", "Mude a lógica para piscar 3x ao ligar".
+                <div className="mt-4 p-3 bg-white/[0.02] border border-white/5 rounded-xl flex items-start gap-2">
+                  <Sparkles size={14} className="text-zinc-300 shrink-0 mt-0.5" />
+                  <span className="text-xs text-zinc-400 leading-tight">
+                    <strong>Exemplo:</strong> "Troque o LED do pino 5 para o pino 8", "Adicione um sensor DHT22", "Mude o debounce para 50ms".
                   </span>
                 </div>
               </div>
 
               <div className="flex-1 flex flex-col justify-end min-h-[300px]">
-                <h3 className="text-[#00d4ff] font-bold text-[11px] uppercase tracking-widest mb-3">&gt;_ O QUE DESEJA ALTERAR?</h3>
+                <h3 className="text-zinc-300 font-semibold text-xs uppercase tracking-wider mb-3">O que deseja alterar?</h3>
                 
                 <textarea
                   value={editPrompt}
                   onChange={(e) => setEditPrompt(e.target.value)}
                   disabled={isGenerating}
                   placeholder="Descreva a modificação desejada..."
-                  className="w-full bg-[#111] border border-[#333] focus:border-[#00d4ff]/50 rounded-xl p-4 text-sm text-white focus:ring-1 focus:ring-[#00d4ff]/50 transition-all outline-none resize-none h-32 mb-4 font-light custom-scrollbar"
+                  className="w-full bg-black/40 border border-white/10 focus:border-white/30 rounded-xl p-4 text-xs text-zinc-100 focus:ring-1 focus:ring-white/20 transition-all outline-none resize-none h-32 mb-4 font-sans leading-relaxed custom-scrollbar"
                 />
 
-                {errorMsg && <div className="text-[#ff4444] text-[10px] uppercase font-bold mb-4 bg-red-500/10 p-3 rounded-lg border border-red-500/20">{errorMsg}</div>}
+                {errorMsg && <div className="text-rose-400 text-xs mb-4 bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">{errorMsg}</div>}
 
                 <button
                   onClick={editProject}
                   disabled={isGenerating || !editPrompt.trim()}
-                  className="w-full bg-[#00d4ff] hover:bg-[#00bfff] disabled:opacity-50 text-black font-bold uppercase tracking-widest py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(0,212,255,0.15)] hover:shadow-[0_0_30px_rgba(0,212,255,0.3)] flex items-center justify-center gap-3 active:scale-[0.98]"
-                  style={{ fontFamily: '"Syne", sans-serif' }}
+                  className="w-full bg-white hover:bg-zinc-200 disabled:opacity-50 text-black font-semibold text-xs uppercase tracking-wider py-3.5 rounded-xl transition-all shadow-[0_4px_20px_rgba(255,255,255,0.12)] flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
                 >
                   {isGenerating ? (
-                    <><Loader2 size={18} className="animate-spin" /> {loadingMsg}</>
+                    <><Loader2 size={16} className="animate-spin" /> {loadingMsg}</>
                   ) : (
-                    <><RefreshCw size={18} /> ATUALIZAR PROJETO</>
+                    <><RefreshCw size={16} /> Atualizar Projeto</>
                   )}
                 </button>
               </div>
@@ -1613,22 +1642,22 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
           ) : (
             <div className="animate-in fade-in duration-300">
               {/* MODO DE CONSTRUÇÃO */}
-              <div className="space-y-3 mb-6 p-4 bg-white/5 border border-white/5 rounded-xl">
-            <label className="text-[10px] text-gray-400 font-bold uppercase tracking-widest flex items-center gap-2">
-              <span className="w-1.5 h-1.5 bg-[#9b59b6] rounded-full"></span>
+              <div className="space-y-3 mb-6 p-4 bg-white/[0.02] border border-white/10 rounded-2xl">
+            <label className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider flex items-center gap-2">
+              <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full"></span>
               Modo de Construção IoT
             </label>
-            <div className="grid grid-cols-2 gap-2 p-1 bg-black border border-white/5 rounded-xl">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-black/40 border border-white/10 rounded-xl">
               <button
                 type="button"
                 onClick={() => setIotConstructionMode('simple')}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all text-center ${
+                className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center cursor-pointer ${
                   iotConstructionMode === 'simple'
-                    ? 'bg-[#00d4ff] text-black shadow-[0_0_15px_rgba(0,212,255,0.4)]'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'bg-white text-black shadow-sm'
+                    : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                Simple Prompt IoT
+                Prompt Direto
               </button>
               <button
                 type="button"
@@ -1639,10 +1668,10 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     setIotShowLockMsg(true);
                   }
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all text-center relative ${
+                className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center relative cursor-pointer ${
                   iotConstructionMode === 'agency'
-                    ? 'bg-[#9b59b6] text-white shadow-[0_0_15px_rgba(155,89,182,0.4)]'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#9b59b6] text-white shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
                 }`}
               >
                 Agency Way IoT ⭐
@@ -1650,7 +1679,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             </div>
             
             {iotShowLockMsg && !temAcesso(userPlan, 'agency_mode') && (
-              <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-[11px] flex flex-col gap-1 mt-2">
+              <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-[11px] flex flex-col gap-1 mt-2">
                 <span>Disponível no plano Creator — </span> 
                 <a 
                   href="https://wa.me/5519994656845?text=Olá%2C%20tenho%20interesse%20no%20plano%20Creator%20da%20Parvus%20InTelligence" 
@@ -1663,28 +1692,36 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               </div>
             )}
             
-            <p className="text-[10px] text-gray-500 mt-1 leading-relaxed">
+            <p className="text-[10px] text-zinc-500 mt-1 leading-relaxed">
               {iotConstructionMode === 'simple' 
                 ? 'Descreva o projeto em linguagem livre.' 
                 : 'Especificação técnica completa com foco industrial.'}
             </p>
           </div>
 
-          <h2 className="text-[#00d4ff] font-bold text-sm uppercase tracking-widest mb-6">&gt;_ SELECIONE A PLACA BASE</h2>
+          <div className="text-xs font-semibold text-zinc-200 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <Cpu size={14} className="text-zinc-400" />
+            Selecione a Placa Base
+          </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
-            {PLACAS.map((p) => (
-              <div 
-                key={p.id}
-                onClick={() => setSelectedPlaca(p.name)}
-                className={`cursor-pointer p-4 border rounded relative overflow-hidden transition-all ${
-                  selectedPlaca === p.name ? 'border-[#00d4ff] bg-[#00d4ff]/10 shadow-[0_0_15px_rgba(0,212,255,0.15)]' : 'border-[#222] bg-[#0a0a0a] hover:border-[#00d4ff]/50'
-                }`}
-              >
-                <Cpu size={20} className={`mb-2 mx-auto ${selectedPlaca === p.name ? 'text-[#00d4ff]' : 'text-gray-600'}`} />
-                <div className={`text-center text-[10px] font-bold uppercase tracking-wider ${selectedPlaca === p.name ? 'text-white' : 'text-gray-500'}`}>{p.name}</div>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 mb-6">
+            {PLACAS.map((p) => {
+              const isSel = selectedPlaca === p.name;
+              return (
+                <div 
+                  key={p.id}
+                  onClick={() => setSelectedPlaca(p.name)}
+                  className={`cursor-pointer p-3 rounded-xl border text-center transition-all ${
+                    isSel 
+                      ? 'border-white/40 bg-white/10 text-white shadow-[0_0_20px_rgba(255,255,255,0.08)]' 
+                      : 'border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
+                  }`}
+                >
+                  <Cpu size={18} className={`mb-1.5 mx-auto ${isSel ? 'text-white' : 'text-zinc-500'}`} />
+                  <div className="text-[11px] font-medium tracking-tight truncate">{p.name}</div>
+                </div>
+              );
+            })}
           </div>
 
           {iotConstructionMode === 'agency' ? (
@@ -1796,51 +1833,54 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             </div>
           ) : (
             <>
-              <h2 className="text-[#00d4ff] font-bold text-sm uppercase tracking-widest mb-4">&gt;_ DESCRIÇÃO DO PROJETO</h2>
+              <div className="text-xs font-semibold text-zinc-200 uppercase tracking-wider mb-2 flex items-center gap-2">
+                <Sparkles size={14} className="text-zinc-400" />
+                Descrição da Automação ou Circuito
+              </div>
               <textarea 
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
                 disabled={isGenerating}
                 placeholder='Ex: "Quero um sistema que ligue um LED quando o sensor de presença HC-SR501 detectar movimento e ative um buzzer por 3 segundos."'
-                className="w-full h-40 bg-[#0a0a0a] border border-[#333] focus:border-[#00d4ff] text-white p-4 rounded text-sm placeholder:text-gray-700 resize-none outline-none mb-4 transition-colors disabled:opacity-50"
+                className="w-full h-36 bg-black/40 border border-white/10 focus:border-white/30 text-zinc-100 p-4 rounded-xl text-xs placeholder:text-zinc-600 resize-none outline-none mb-4 transition-all focus:ring-1 focus:ring-white/20 disabled:opacity-50 font-sans leading-relaxed"
               ></textarea>
             </>
           )}
           
           {temAcesso(userPlan, 'agency_mode') && (
-            <div className="flex items-center justify-between p-3 rounded border border-[#9b59b6]/30 bg-[#9b59b6]/5 mb-4">
+            <div className="flex items-center justify-between p-3 rounded-xl border border-white/10 bg-white/[0.02] mb-4">
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#9b59b6]">Modo Agência</span>
-                <span className="text-[10px] text-gray-500">Gera hardware white-label sem marca Parvus</span>
+                <span className="text-[10px] text-zinc-500">Gera hardware white-label sem marca Parvus</span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" className="sr-only peer" checked={agencyMode} onChange={() => setAgencyMode(!agencyMode)} />
-                <div className="w-9 h-5 bg-[#222] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#9b59b6]"></div>
+                <div className="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#9b59b6]"></div>
               </label>
             </div>
           )}
 
-          <div className="border border-[#ffaa00]/30 bg-[#ffaa00]/5 p-4 rounded flex gap-3 text-[#ffaa00] text-xs mb-8">
-            <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-            <span>
-              <strong>Aviso:</strong> Este sistema projeta esquemas reais para hardware físico. Não é um simulador genérico. Você precisará dos componentes descritos para executar o projeto final na vida real.
+          <div className="border border-white/10 bg-white/[0.02] p-3.5 rounded-xl flex gap-3 text-zinc-300 text-xs mb-4">
+            <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+            <span className="leading-relaxed">
+              <strong>Aviso de Engenharia:</strong> Este sistema projeta esquemas reais para hardware físico. Você precisará dos componentes descritos para montagem em bancada.
             </span>
           </div>
 
           {/* Status da Cota de Projeto IoT */}
-          <div className="mb-4 p-3.5 rounded-xl border border-[#00d4ff]/20 bg-[#00d4ff]/5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#00d4ff] animate-pulse"></span>
+          <div className="mb-4 p-3 rounded-xl border border-white/10 bg-white/[0.02] flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <div>
-                <span className="text-[11px] font-bold text-white uppercase tracking-wider block">Cotas de Projeto IoT</span>
-                <span className="text-[10px] text-gray-400">
+                <span className="text-xs font-semibold text-white block">Cotas de Projeto IoT</span>
+                <span className="text-[10px] text-zinc-400">
                   {userPlan === 'admin'
                     ? 'Gerações ilimitadas ativas (Admin Master)'
                     : ['pro', 'agency', 'enterprise'].includes(userPlan)
-                    ? `${availableCotas} cota(s) mensal(is) disponível(is) no seu plano ${userPlan.toUpperCase()}`
+                    ? `${availableCotas} cota(s) mensal(is) disponível(is)`
                     : availableCotas > 0
-                    ? `${availableCotas} cota(s) mensal(is) disponível(is) neste ciclo`
-                    : 'Nenhuma cota restante neste mês. Adquira 1 cota mensal por R$ 97 ou assine um plano.'}
+                    ? `${availableCotas} cota(s) restante(s)`
+                    : 'Nenhuma cota restante. Adquira 1 cota por R$ 97.'}
                 </span>
               </div>
             </div>
@@ -1849,58 +1889,144 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <button
                   type="button"
                   onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
-                  className="px-3 py-1.5 bg-[#00d4ff] hover:bg-[#00d4ff]/80 text-black font-black text-[10px] uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-[0_0_15px_rgba(0,212,255,0.3)] hover:scale-105"
+                  className="px-3 py-1.5 bg-white hover:bg-zinc-200 text-black font-bold text-[10px] uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-sm hover:scale-105"
                 >
                   Comprar Cota (R$ 97)
                 </button>
               ) : (
-                <span className="text-xs font-black text-[#00d4ff] bg-[#00d4ff]/10 px-2.5 py-1 rounded-md border border-[#00d4ff]/30">
+                <span className="text-xs font-bold text-white bg-white/10 px-2.5 py-1 rounded-md border border-white/20">
                   {availableCotas} {availableCotas === 1 ? 'COTA' : 'COTAS'}
                 </span>
               )
             )}
           </div>
 
-          {errorMsg && <div className="text-[#ff4444] text-xs mb-4 uppercase">{errorMsg}</div>}
+          {errorMsg && <div className="text-rose-400 text-xs mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">{errorMsg}</div>}
 
           <button 
             onClick={generateProject}
             disabled={isGenerating}
-            className={`w-full hover:opacity-90 disabled:opacity-50 text-black font-bold text-sm uppercase tracking-widest py-4 rounded transition-colors flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(0,212,255,0.2)] ${
-              iotConstructionMode === 'agency' ? 'bg-[#9b59b6] text-white' : 'bg-[#00d4ff]'
+            className={`w-full hover:opacity-90 disabled:opacity-50 text-black font-semibold text-xs uppercase tracking-wider py-3.5 rounded-xl transition-all flex items-center justify-center gap-2.5 shadow-[0_4px_24px_rgba(255,255,255,0.12)] cursor-pointer active:scale-[0.99] ${
+              iotConstructionMode === 'agency' ? 'bg-[#9b59b6] text-white' : 'bg-white'
             }`}
-            style={{ fontFamily: '"Syne", sans-serif' }}
           >
-            {isGenerating ? <><Loader2 size={18} className="animate-spin" /> {loadingMsg}</> : <><Cpu size={18} /> {iotConstructionMode === 'agency' ? 'GERAR ESPECIFICAÇÃO DE ENGENHARIA' : 'GERAR PROJETO DE HARDWARE'}</>}
+            {isGenerating ? <><Loader2 size={16} className="animate-spin" /> {loadingMsg}</> : <><Cpu size={16} /> {iotConstructionMode === 'agency' ? 'Gerar Especificação de Engenharia' : 'Projetar Circuito & Firmware'}</>}
           </button>
         </div>
         )}
       </div>
 
       {/* RIGHT PANEL - OUTPUT */}
-      <div className="flex-1 min-w-0 h-full flex flex-col bg-[#080808]/50 backdrop-blur-sm overflow-hidden">
+      <div className="flex-1 min-w-0 h-full flex flex-col bg-[#08090d]/80 backdrop-blur-xl overflow-hidden relative">
           {!projeto && !isGenerating ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 opacity-20">
-              <Cpu size={80} className="mb-6 text-[#00d4ff]" />
-              <h2 className="text-2xl font-bold uppercase tracking-widest mb-4 font-syne">Aguardando Especificações</h2>
-              <p className="max-w-md text-sm leading-relaxed">O projeto gerado será renderizado no cluster virtual à direita da tela, contendo diagrama SVG validado, firmware da placa e lista de peças.</p>
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-10 flex flex-col items-center justify-center text-center relative">
+              {/* Central Ambient Glow */}
+              <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] bg-white/[0.03] blur-[100px] rounded-full pointer-events-none" />
+
+              {/* Parvus Logo & Title */}
+              <div className="relative mb-6">
+                <ParvusLogo size={52} glow={true} />
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display mb-3">
+                Do seu briefing ao circuito físico.
+              </h2>
+              <p className="text-zinc-400 text-xs sm:text-sm max-w-xl mb-8 leading-relaxed font-light">
+                O motor neural sintetiza esquemas de pinagem SVG, gera código de firmware C++ compilável em tempo real, lista de compras e emulação digital instantânea.
+              </p>
+
+              {/* Quick Template Cards */}
+              <div className="w-full max-w-3xl mb-8 text-left">
+                <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-3 flex items-center gap-2">
+                  <Sparkles size={13} className="text-zinc-300" />
+                  Modelos Prontos de Engenharia IoT (Clique para Carregar):
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {IOT_QUICK_TEMPLATES.map((tpl, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setSelectedPlaca(tpl.placa);
+                        setDescricao(tpl.prompt);
+                      }}
+                      className="liquid-glass hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/20 p-4 rounded-2xl text-left transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-xs font-semibold text-white group-hover:text-zinc-100">{tpl.title}</span>
+                          <span className="text-[10px] font-mono text-zinc-400 px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{tpl.placa.split(' ')[0]}</span>
+                        </div>
+                        <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">{tpl.desc}</p>
+                      </div>
+                      <div className="mt-3 flex items-center gap-1 text-[10px] text-zinc-300 font-medium group-hover:translate-x-0.5 transition-transform">
+                        <span>Preencher briefing</span>
+                        <span>→</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 4 Bento Highlights for IoT */}
+              <div className="w-full max-w-3xl grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+                <div className="p-3.5 rounded-2xl liquid-glass border border-white/[0.06] flex flex-col justify-between">
+                  <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300 mb-2">
+                    <Code2 size={14} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold text-white">Firmware C++</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Sem erros de biblioteca, pronto para Arduino IDE / PlatformIO.</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl liquid-glass border border-white/[0.06] flex flex-col justify-between">
+                  <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300 mb-2">
+                    <Cpu size={14} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold text-white">Esquema SVG</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Conexões pino a pino coloridas e legendadas.</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl liquid-glass border border-white/[0.06] flex flex-col justify-between">
+                  <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300 mb-2">
+                    <Play size={14} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold text-white">Simulador Wokwi</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Teste botões, sensores e LEDs no navegador.</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl liquid-glass border border-white/[0.06] flex flex-col justify-between">
+                  <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300 mb-2">
+                    <Usb size={14} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold text-white">Web Serial</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Gravação direta USB e telemetria serial ao vivo.</p>
+                  </div>
+                </div>
+              </div>
+
             </div>
           ) : isGenerating ? (
             <div className="flex-1 flex flex-col items-center justify-center">
                <div className="relative mb-6">
-                 <Loader2 size={64} className="animate-spin text-[#00d4ff] opacity-80" />
-                 <div className="absolute inset-0 blur-2xl bg-[#00d4ff] opacity-20"></div>
+                 <Loader2 size={54} className="animate-spin text-white opacity-80" />
+                 <div className="absolute inset-0 blur-2xl bg-white/10"></div>
                </div>
-               <div className="text-[#00d4ff] uppercase tracking-widest font-bold font-syne animate-pulse">{loadingMsg}</div>
-               <div className="mt-8 flex gap-2">
-                 {[1,2,3].map(i => <div key={i} className="w-2 h-2 rounded-full bg-[#00d4ff] animate-bounce" style={{animationDelay: `${i*150}ms`}}></div>)}
+               <div className="text-white text-xs uppercase tracking-widest font-mono font-medium animate-pulse">{loadingMsg}</div>
+               <div className="mt-6 flex gap-2">
+                 {[1,2,3].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" style={{animationDelay: `${i*150}ms`}}></div>)}
                </div>
             </div>
           ) : projeto && (
             <>
               {/* TABS */}
-              <div className="flex flex-wrap lg:flex-nowrap border-b border-[rgba(0,212,255,0.1)] px-3 sm:px-4 bg-[#050505] items-center justify-between gap-2 shrink-0">
-                <div className="flex overflow-x-auto no-scrollbar py-1">
+              <div className="flex flex-wrap lg:flex-nowrap border-b border-white/[0.08] px-3 sm:px-4 liquid-glass items-center justify-between gap-2 shrink-0">
+                <div className="flex overflow-x-auto no-scrollbar py-2 gap-1.5">
                   {(() => {
                     const tabs = ['VISÃO GERAL', 'ESQUEMA', 'CÓDIGO', 'AUDITORIA'];
                     if (projeto.aplicativo) {
@@ -1913,22 +2039,22 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     tabs.push('REFERÊNCIAS');
                     return tabs.map(t => (
                       <button key={t} onClick={() => setActiveTab(t)}
-                        className={`px-3 lg:px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                        className={`px-3.5 py-1.5 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
                           activeTab === t
-                            ? (t === 'AUDITORIA' || t === 'GÊMEO DIGITAL (SIMULADOR)' || t === 'SIMULADOR WOKWI' ? 'text-[#00ff88] border-[#00ff88] bg-[#00ff88]/5' : t === 'WEB SERIAL (USB)' ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5' : 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5')
-                            : 'text-gray-500 border-transparent hover:text-gray-300'
+                            ? 'bg-white text-black shadow-sm font-semibold'
+                            : 'text-zinc-400 hover:text-white hover:bg-white/5'
                         }`}>
-                        {t === 'AUDITORIA' && <ShieldCheck size={12} className="text-[#00ff88]" />}
-                        {t === 'GÊMEO DIGITAL (SIMULADOR)' && <Activity size={12} className="text-[#00ff88]" />}
-                        {t === 'SIMULADOR WOKWI' && <Sparkles size={12} className="text-[#00ff88]" />}
-                        {t === 'WEB SERIAL (USB)' && <Usb size={12} className="text-[#00d4ff]" />}
+                        {t === 'AUDITORIA' && <ShieldCheck size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
+                        {t === 'GÊMEO DIGITAL (SIMULADOR)' && <Activity size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
+                        {t === 'SIMULADOR WOKWI' && <Sparkles size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
+                        {t === 'WEB SERIAL (USB)' && <Usb size={12} className={activeTab === t ? 'text-black' : 'text-cyan-400'} />}
                         {t}
                       </button>
                     ));
                   })()}
                 </div>
                 <div className="ml-auto shrink-0 py-1">
-                   <button onClick={downloadProjectZip} className="flex items-center gap-1.5 text-[#00ff88] border border-[#00ff88]/30 px-3 py-1.5 rounded text-[11px] sm:text-xs uppercase hover:bg-[#00ff88]/10 transition-colors whitespace-nowrap font-bold">
+                   <button onClick={downloadProjectZip} className="flex items-center gap-1.5 text-zinc-100 border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap cursor-pointer">
                      <Download size={13} /> Exportar Projeto (ZIP)
                    </button>
                 </div>

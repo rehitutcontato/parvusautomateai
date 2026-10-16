@@ -31,25 +31,25 @@ export function TermsOfUseModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-[#0c0e14] border border-[#00ff88]/30 rounded-3xl flex flex-col shadow-[0_0_60px_rgba(0,255,136,0.15)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-4xl max-h-[90vh] liquid-glass-elevated border border-white/10 rounded-3xl flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header */}
-        <div className="p-6 border-b border-white/10 bg-gradient-to-r from-[#0d121c] via-[#090d15] to-[#0d121c] flex items-center justify-between shrink-0">
+        <div className="p-6 border-b border-white/10 bg-white/[0.02] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#00ff88]/10 border border-[#00ff88]/30 flex items-center justify-center text-[#00ff88] shadow-[0_0_20px_rgba(0,255,136,0.2)]">
-              <Scale size={24} />
+            <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white shadow-sm">
+              <Scale size={22} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-black text-white font-display tracking-tight uppercase">
+                <h2 className="text-base sm:text-lg font-bold text-white font-display tracking-tight">
                   Termos de Uso & Proteção de Propriedade Intelectual
                 </h2>
-                <span className="hidden sm:inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30">
+                <span className="hidden sm:inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 border border-white/15">
                   INPI REGISTRADO
                 </span>
               </div>
-              <p className="text-xs text-gray-400 font-mono mt-0.5">
+              <p className="text-xs text-zinc-400 font-mono mt-0.5">
                 Parvus InTelligence • Lei de Software nº 9.609/98 & Lei nº 9.279/96 • Blindagem Anti-Plágio
               </p>
             </div>
@@ -256,7 +256,7 @@ export function TermsOfUseModal({
                   onAccept();
                   onClose();
                 }}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#00ff88] text-black text-xs font-black uppercase tracking-wider hover:brightness-110 shadow-[0_0_20px_rgba(0,255,136,0.3)] transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white text-black text-xs font-semibold uppercase tracking-wider hover:bg-zinc-200 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 <CheckCircle2 size={16} />
                 Li e Concordo com os Termos

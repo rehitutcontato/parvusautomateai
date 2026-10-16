@@ -3,6 +3,7 @@ import { Brain, Package, ClipboardList, Sparkles, Zap, FileText, ChevronRight } 
 import { motion } from 'motion/react';
 import { useGenerationLimit } from '../../lib/hooks/useGenerationLimit';
 import { supabase } from '../../lib/supabase';
+import { ParvusLogo } from '../common/ParvusLogo';
 
 interface EntrySelectionProps {
   onSelect: (flow: 'ai' | 'templates' | 'briefing') => void;
@@ -47,8 +48,10 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
   };
 
   return (
-    <div className="flex-1 w-full h-full min-h-0 flex flex-col p-4 sm:p-8 bg-[#0a0a0a] overflow-y-auto relative">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-[#00ff88]/5 blur-[120px] rounded-full pointer-events-none"></div>
+    <div className="flex-1 w-full h-full min-h-0 flex flex-col p-4 sm:p-8 bg-[#08090d] text-zinc-100 font-sans overflow-y-auto relative">
+      {/* Ambient Atmospheric Lighting */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-white/[0.03] blur-[140px] rounded-full pointer-events-none"></div>
+      <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
       
       <motion.div 
         initial="hidden"
@@ -59,141 +62,132 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
         {!loading && (plan === 'free' || !hasSession) && (
           <motion.div 
             variants={itemVariants}
-            className="mb-8 max-w-2xl mx-auto bg-gradient-to-r from-yellow-500/10 to-amber-500/10 border border-yellow-500/30 p-4 rounded-xl flex items-start gap-4 shadow-[0_0_30px_rgba(245,158,11,0.05)] text-left"
+            className="mb-8 max-w-2xl mx-auto liquid-glass border border-amber-500/30 p-4 rounded-2xl flex items-start gap-4 text-left"
           >
             <span className="text-xl">⚠️</span>
             <div className="space-y-1">
-              <h4 className="text-sm font-bold text-yellow-500 font-mono">LIMITE DE USO ATIVO</h4>
-              <p className="text-xs text-[#ababab] leading-relaxed">
-                Visitantes e usuários sem plano ativo possuem apenas <strong>1 geração de teste grátis</strong> ({usedThisMonth}/1 utilizada). Faça login e assine um plano para obter gerações ilimitadas e salvar seus projetos com segurança!
+              <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider font-mono">Limite de Uso Inicial</h4>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Visitantes e contas sem plano ativo possuem <strong>1 geração de teste grátis</strong> ({usedThisMonth}/1 utilizada). Faça login e assine um plano para obter cotas ilimitadas e salvar seus projetos com persistência na nuvem!
               </p>
             </div>
           </motion.div>
         )}
 
-        <motion.div variants={itemVariants} className="text-center mb-16">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-black mb-6 tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-white/50">
-            Como você quer começar?
+        <motion.div variants={itemVariants} className="text-center mb-14">
+          <div className="flex justify-center mb-5">
+            <ParvusLogo size={48} glow={true} />
+          </div>
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold mb-4 tracking-tight text-white">
+            Do briefing à arquitetura de software
           </h1>
-          <p className="text-[#888888] text-lg max-w-2xl mx-auto font-light">
-            Escolha seu caminho para criar a automação perfeita. Descreva seu problema, use um template pronto ou seja guiado pelo nosso briefing inteligente.
+          <p className="text-zinc-400 text-sm sm:text-base max-w-2xl mx-auto font-light leading-relaxed">
+            Escolha como prefere iniciar seu projeto: síntese direta por inteligência artificial, templates pré-validados ou briefing técnico guiado.
           </p>
         </motion.div>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           {/* Card 1: IA Pura */}
-          <motion.div variants={itemVariants} whileHover={{ y: -5 }} className="group relative">
-            <div className="absolute inset-0 bg-gradient-to-b from-[#00ff88]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl blur-xl"></div>
-            <div className="border border-white/10 bg-[#111111]/80 backdrop-blur-sm p-8 flex flex-col h-full rounded-2xl hover:border-[#00ff88]/50 transition-all duration-300 relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-4 opacity-10 text-[#00ff88]">
-                 <Sparkles size={120} />
-              </div>
-              <div className="w-16 h-16 bg-gradient-to-br from-[#00ff88]/20 to-[#00ff88]/5 flex items-center justify-center rounded-xl mb-8 border border-[#00ff88]/30 shadow-[0_0_30px_rgba(0,255,136,0.1)] group-hover:shadow-[0_0_40px_rgba(0,255,136,0.2)] transition-all">
-                <Brain size={32} className="text-[#00ff88]" />
+          <motion.div variants={itemVariants} whileHover={{ y: -4 }} className="group relative">
+            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-3xl transition-all duration-300 relative overflow-hidden shadow-xl">
+              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-2xl mb-6 shadow-sm group-hover:border-white/25 transition-all">
+                <Brain size={26} className="text-zinc-200" />
               </div>
               
-              <h2 className="text-2xl font-black uppercase tracking-widest text-white mb-4">
-                GERAR COM IA
+              <h2 className="text-xl font-bold tracking-tight text-white mb-3 font-display">
+                Gerar com IA
               </h2>
-              <p className="text-[#888888] leading-relaxed flex-1 mb-8">
-                Descreva seu problema abertamente e deixe a inteligência artificial projetar a arquitetura e gerar a solução completa.
+              <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed flex-1 mb-6 font-light">
+                Descreva seu problema abertamente e deixe o cluster neural arquitetar o frontend, backend e schemas automaticamente.
               </p>
 
-              <div className="space-y-3 mb-8">
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#00ff88]"></div> Ideias claras e diretas
+              <div className="space-y-2.5 mb-8">
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> Ideias diretas em linguagem natural
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#00ff88]"></div> Casos de uso únicos
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> Arquiteturas customizadas e escaláveis
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#00ff88]"></div> Arquiteturas complexas
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> Prototipagem ultra veloz
                 </div>
               </div>
               
               <button 
                 onClick={() => onSelect('ai')}
-                className="w-full py-4 rounded-xl bg-white text-black font-black text-sm tracking-widest uppercase shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(0,255,136,0.4)] transition-all duration-300 group-hover:bg-[#00ff88] flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-xl bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.12)] hover:bg-zinc-200 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
-                COMEÇAR <Zap size={16} className="text-current" />
+                Começar com IA <Zap size={14} className="text-black" />
               </button>
             </div>
           </motion.div>
           
           {/* Card 2: Templates */}
-          <motion.div variants={itemVariants} whileHover={{ y: -5 }} className="group relative">
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0066ff]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl blur-xl"></div>
-            <div className="border border-white/10 bg-[#111111]/80 backdrop-blur-sm p-8 flex flex-col h-full rounded-2xl hover:border-[#0066ff]/50 transition-all duration-300 relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-4 opacity-5 text-[#0066ff]">
-                 <Package size={120} />
-              </div>
-              <div className="w-16 h-16 bg-gradient-to-br from-[#0066ff]/20 to-[#0066ff]/5 flex items-center justify-center rounded-xl mb-8 border border-[#0066ff]/30 shadow-[0_0_30px_rgba(0,102,255,0.1)] group-hover:shadow-[0_0_40px_rgba(0,102,255,0.2)] transition-all">
-                <Package size={32} className="text-[#0066ff]" />
+          <motion.div variants={itemVariants} whileHover={{ y: -4 }} className="group relative">
+            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-3xl transition-all duration-300 relative overflow-hidden shadow-xl">
+              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-2xl mb-6 shadow-sm group-hover:border-white/25 transition-all">
+                <Package size={26} className="text-zinc-200" />
               </div>
               
-              <h2 className="text-2xl font-black uppercase tracking-widest text-white mb-4">
-                TEMPLATES
+              <h2 className="text-xl font-bold tracking-tight text-white mb-3 font-display">
+                Templates Prontos
               </h2>
-              <p className="text-[#888888] leading-relaxed flex-1 mb-8">
+              <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed flex-1 mb-6 font-light">
                 Explore nossa biblioteca de automações estruturadas. Escolha um modelo e customize com seus dados.
               </p>
 
-              <div className="space-y-3 mb-8">
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#0066ff]"></div> Implantação rápida
+              <div className="space-y-2.5 mb-8">
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div> Implantação e deploy imediatos
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#0066ff]"></div> Padrões validados no mercado
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div> Padrões validados pela indústria
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#0066ff]"></div> Ideal para iniciantes
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div> Base pronta para customizações
                 </div>
               </div>
               
               <button 
                 onClick={() => onSelect('templates')}
-                className="w-full py-4 rounded-xl border border-[#0066ff]/50 text-white font-black text-sm tracking-widest uppercase hover:bg-[#0066ff] hover:border-[#0066ff] hover:shadow-[0_0_30px_rgba(0,102,255,0.4)] transition-all duration-300 flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs tracking-wider uppercase transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
-                EXPLORAR <ChevronRight size={16} />
+                Explorar Modelos <ChevronRight size={14} />
               </button>
             </div>
           </motion.div>
           
           {/* Card 3: Briefing */}
-          <motion.div variants={itemVariants} whileHover={{ y: -5 }} className="group relative">
-            <div className="absolute inset-0 bg-gradient-to-b from-[#ff6600]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl blur-xl"></div>
-            <div className="border border-white/10 bg-[#111111]/80 backdrop-blur-sm p-8 flex flex-col h-full rounded-2xl hover:border-[#ff6600]/50 transition-all duration-300 relative overflow-hidden">
-               <div className="absolute top-0 right-0 p-4 opacity-5 text-[#ff6600]">
-                 <FileText size={120} />
-              </div>
-              <div className="w-16 h-16 bg-gradient-to-br from-[#ff6600]/20 to-[#ff6600]/5 flex items-center justify-center rounded-xl mb-8 border border-[#ff6600]/30 shadow-[0_0_30px_rgba(255,102,0,0.1)] group-hover:shadow-[0_0_40px_rgba(255,102,0,0.2)] transition-all">
-                <ClipboardList size={32} className="text-[#ff6600]" />
+          <motion.div variants={itemVariants} whileHover={{ y: -4 }} className="group relative">
+            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-3xl transition-all duration-300 relative overflow-hidden shadow-xl">
+              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-2xl mb-6 shadow-sm group-hover:border-white/25 transition-all">
+                <ClipboardList size={26} className="text-zinc-200" />
               </div>
               
-              <h2 className="text-2xl font-black uppercase tracking-widest text-white mb-4">
-                BRIEFING
+              <h2 className="text-xl font-bold tracking-tight text-white mb-3 font-display">
+                Briefing Guiado
               </h2>
-              <p className="text-[#888888] leading-relaxed flex-1 mb-8">
+              <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed flex-1 mb-6 font-light">
                 Responda a um formulário guiado passo a passo para nos ajudar a extrair o melhor contexto para sua automação.
               </p>
 
-              <div className="space-y-3 mb-8">
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#ff6600]"></div> Não sabe por onde começar?
+              <div className="space-y-2.5 mb-8">
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div> Ideal para escopos complexos
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#ff6600]"></div> Escopo vago ou indefinido
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div> Extração de requisitos refinados
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#ababab]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#ff6600]"></div> Especificação direcionada
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div> Especificação sem ambiguidades
                 </div>
               </div>
               
               <button 
                 onClick={() => onSelect('briefing')}
-                className="w-full py-4 rounded-xl border border-[#ff6600]/50 text-white font-black text-sm tracking-widest uppercase hover:bg-[#ff6600] hover:border-[#ff6600] hover:shadow-[0_0_30px_rgba(255,102,0,0.4)] transition-all duration-300 flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs tracking-wider uppercase transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
-                INICIAR <ClipboardList size={16} />
+                Iniciar Briefing <ClipboardList size={14} />
               </button>
             </div>
           </motion.div>

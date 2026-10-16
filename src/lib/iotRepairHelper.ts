@@ -2163,9 +2163,9 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   }
 
   // 5. Temperatura Operacional (Apenas se legítimo no projeto, BOM ou título)
-  const isTempLegitimate = components.some(c => /\b(temp|dht|ds18b|bme|ntc|termopar)\b/i.test(c.nome || '')) ||
+  const isTempLegitimate = components.some(c => /\b(temp\w*|dht\w*|ds18\w*|bme\w*|bmp\w*|ntc\w*|termopar\w*)\b/i.test(c.nome || '')) ||
                            telemDefText.includes('temp') ||
-                           /\b(temperatura|clima|estufa|term[oô]metro|chocadeira|refrigera)\b/i.test(rawTitle);
+                           /\b(temp\w*|temperatura|clima|estufa|term[oô]metro|chocadeira|refrigera)\b/i.test(rawTitle);
 
   if (isTempLegitimate && /\b(temperatura|term[oô]metro|dht11|dht22|ds18b20|bme280|bmp280|max6675|termopar|pt100|lm35|ntc)\b/i.test(intentText)) {
     const sId = discoveredTelemetryKeys.find(k => k.toLowerCase().includes('temp') || k.toLowerCase() === 't') || 'temperatura_c';

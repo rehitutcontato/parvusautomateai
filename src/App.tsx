@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { GenerationArcadeScreen } from './components/common/GenerationArcadeScreen';
 import { CommandPalette, CommandItem } from './components/common/CommandPalette';
+import { ParvusLogo } from './components/common/ParvusLogo';
 import { applyTheme, getInitialThemeMode, getInitialSeedHue } from './lib/themeEngine';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -2711,15 +2712,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }} 
               className="group flex items-center gap-2.5 text-left cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00ff88] to-[#00d4ff] flex items-center justify-center font-black text-black text-sm shadow-[0_0_15px_rgba(0,255,136,0.25)] group-hover:scale-105 transition-transform">
-                P
+              <div className="w-8 h-8 rounded-xl liquid-glass border border-white/20 flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.12)] group-hover:scale-105 transition-all p-1">
+                <ParvusLogo size={20} glow={true} />
               </div>
               <div>
-                <div className="text-white text-sm md:text-base font-black tracking-tight font-display flex items-center gap-1 leading-none">
-                  PARVUS<span className="text-[#00ff88]">4.0</span>
+                <div className="text-white text-sm md:text-base font-black tracking-tight font-display flex items-center gap-1.5 leading-none">
+                  PARVUS <span className="text-zinc-400 font-medium text-xs">4.0</span>
                 </div>
                 <div className="text-[9px] text-zinc-500 font-mono tracking-wider uppercase">
-                  Studio & Architecture
+                  Autonomous Studio
                 </div>
               </div>
             </button>
@@ -2756,74 +2757,74 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   e.stopPropagation();
                   setActiveTopicDropdown(prev => prev === 'software' ? null : 'software');
                 }}
-                className={`px-3 py-1.5 rounded-lg flex items-center gap-2 transition-all font-mono text-[11px] uppercase tracking-wider cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl flex items-center gap-2 transition-all text-xs cursor-pointer ${
                   isSoftwareTopicActive
-                    ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold shadow-[0_0_10px_rgba(0,255,136,0.15)]'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
+                    ? 'bg-white/10 text-white border border-white/20 font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                 }`}
               >
-                <Code2 size={14} className={isSoftwareTopicActive ? 'text-[#00ff88]' : 'text-gray-400'} />
+                <Code2 size={14} className={isSoftwareTopicActive ? 'text-white' : 'text-zinc-400'} />
                 <span>Sistemas & Web</span>
                 <ChevronDown size={12} className={`transition-transform duration-200 ${activeTopicDropdown === 'software' ? 'rotate-180' : ''}`} />
               </button>
 
               {/* DROPDOWN SOFTWARE */}
               {activeTopicDropdown === 'software' && (
-                <div className="absolute top-full left-0 mt-2 w-72 bg-[#0c0e17] border border-white/15 rounded-xl shadow-2xl p-2 z-50 backdrop-blur-2xl">
-                  <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-gray-500 border-b border-white/5 mb-1 font-mono">
+                <div className="absolute top-full left-0 mt-2 w-72 liquid-glass-elevated border border-white/15 rounded-2xl shadow-2xl p-2 z-50">
+                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500 border-b border-white/5 mb-1 font-mono">
                     Automação & Aplicações
                   </div>
                   <button
                     onClick={() => { setCurrentView('app'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'app' ? 'bg-[#00ff88]/10 text-white border border-[#00ff88]/30' : 'hover:bg-white/5 text-gray-300'
+                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                      currentView === 'app' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
                     }`}
                   >
-                    <div className="p-1.5 rounded bg-[#00ff88]/15 text-[#00ff88] mt-0.5 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
                       <Code2 size={15} />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                         Gerador de Sistemas
-                        {currentView === 'app' && <span className="text-[8px] bg-[#00ff88] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                        {currentView === 'app' && <span className="text-[8px] bg-white text-black px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">SPAs completas, APIs Node.js e esquemas SQL</div>
+                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">SPAs completas, APIs Node.js e esquemas SQL</div>
                     </div>
                   </button>
 
                   <button
                     onClick={() => { setCurrentView('marketplace'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'marketplace' ? 'bg-[#00d4ff]/10 text-white border border-[#00d4ff]/30' : 'hover:bg-white/5 text-gray-300'
+                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                      currentView === 'marketplace' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
                     }`}
                   >
-                    <div className="p-1.5 rounded bg-[#00d4ff]/15 text-[#00d4ff] mt-0.5 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
                       <Globe size={15} />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                         Marketplace de Automações
-                        {currentView === 'marketplace' && <span className="text-[8px] bg-[#00d4ff] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                        {currentView === 'marketplace' && <span className="text-[8px] bg-white text-black px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">Explorar, comprar e publicar soluções</div>
+                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Explorar, comprar e publicar soluções</div>
                     </div>
                   </button>
 
                   <button
                     onClick={() => { setCurrentView('purchases'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'purchases' ? 'bg-purple-500/10 text-white border border-purple-500/30' : 'hover:bg-white/5 text-gray-300'
+                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                      currentView === 'purchases' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
                     }`}
                   >
-                    <div className="p-1.5 rounded bg-purple-500/15 text-purple-400 mt-0.5 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
                       <Box size={15} />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                         Minhas Compras
-                        {currentView === 'purchases' && <span className="text-[8px] bg-purple-400 text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                        {currentView === 'purchases' && <span className="text-[8px] bg-white text-black px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">Projetos adquiridos e downloads autorizados</div>
+                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Projetos adquiridos e downloads autorizados</div>
                     </div>
                   </button>
                 </div>
@@ -2837,79 +2838,79 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   e.stopPropagation();
                   setActiveTopicDropdown(prev => prev === 'iot' ? null : 'iot');
                 }}
-                className={`px-3 py-1.5 rounded-lg flex items-center gap-2 transition-all font-mono text-[11px] uppercase tracking-wider cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl flex items-center gap-2 transition-all text-xs cursor-pointer ${
                   isIotTopicActive
-                    ? 'bg-[#ff6600]/15 text-[#ff6600] border border-[#ff6600]/30 font-bold shadow-[0_0_10px_rgba(255,102,0,0.15)]'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
+                    ? 'bg-white/10 text-white border border-white/20 font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                 }`}
               >
-                <Cpu size={14} className={isIotTopicActive ? 'text-[#ff6600]' : 'text-gray-400'} />
+                <Cpu size={14} className={isIotTopicActive ? 'text-white' : 'text-zinc-400'} />
                 <span>Ecossistema IoT</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#ff6600]/20 text-[#ff6600] font-bold">3 FASES</span>
+                <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-white/10 text-zinc-300 font-mono">3 FASES</span>
                 <ChevronDown size={12} className={`transition-transform duration-200 ${activeTopicDropdown === 'iot' ? 'rotate-180' : ''}`} />
               </button>
 
               {/* DROPDOWN IOT */}
               {activeTopicDropdown === 'iot' && (
-                <div className="absolute top-full left-0 mt-2 w-80 bg-[#0c0e17] border border-white/15 rounded-xl shadow-2xl p-2 z-50 backdrop-blur-2xl">
-                  <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-gray-500 border-b border-white/5 mb-1 font-mono">
+                <div className="absolute top-full left-0 mt-2 w-80 liquid-glass-elevated border border-white/15 rounded-2xl shadow-2xl p-2 z-50">
+                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500 border-b border-white/5 mb-1 font-mono">
                     Conectividade Ciber-Física Completa
                   </div>
 
                   {/* FASE 1: HARDWARE */}
                   <button
                     onClick={() => { setCurrentView('iot-generator'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'iot-generator' || currentView === 'iot' ? 'bg-[#ff6600]/10 text-white border border-[#ff6600]/30' : 'hover:bg-white/5 text-gray-300'
+                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                      currentView === 'iot-generator' || currentView === 'iot' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
                     }`}
                   >
-                    <div className="p-1.5 rounded bg-[#ff6600]/15 text-[#ff6600] mt-0.5 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
                       <Cpu size={15} />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                         1. Gerador IoT (Hardware)
-                        <span className="text-[8px] bg-[#ff6600]/20 text-[#ff6600] border border-[#ff6600]/40 px-1.5 py-0.2 rounded font-bold">WOKWI / BOM</span>
+                        <span className="text-[8px] bg-white/10 text-zinc-300 border border-white/20 px-1.5 py-0.2 rounded-full font-mono">WOKWI / BOM</span>
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">ESP32, esquemas de pinagem, firmware C++ e simulador</div>
+                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">ESP32, esquemas de pinagem, firmware C++ e simulador</div>
                     </div>
                   </button>
 
                   {/* FASE 2: GÊMEO DIGITAL (DIGITAL TWIN) */}
                   <button
                     onClick={() => { setCurrentView('iot-software'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'iot-software' ? 'bg-[#00d4ff]/10 text-white border border-[#00d4ff]/30' : 'hover:bg-white/5 text-gray-300'
+                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                      currentView === 'iot-software' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
                     }`}
                   >
-                    <div className="p-1.5 rounded bg-[#00d4ff]/15 text-[#00d4ff] mt-0.5 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
                       <Cpu size={15} />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                         2. Gêmeo Digital (Digital Twin)
-                        <span className="text-[8px] bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 px-1.5 py-0.2 rounded font-bold">SIMULADOR</span>
+                        <span className="text-[8px] bg-white/10 text-zinc-300 border border-white/20 px-1.5 py-0.2 rounded-full font-mono">SIMULADOR</span>
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">Espelho virtual do hardware, FSM, simulação física e zero lock-in</div>
+                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Espelho virtual do hardware, FSM, simulação física e zero lock-in</div>
                     </div>
                   </button>
 
                   {/* FASE 3: IOT MONITOR */}
                   <button
                     onClick={() => { setCurrentView('iot-monitor'); setActiveTopicDropdown(null); }}
-                    className={`w-full text-left p-2.5 rounded-lg flex items-start gap-3 transition-colors cursor-pointer ${
-                      currentView === 'iot-monitor' ? 'bg-[#00ff88]/10 text-white border border-[#00ff88]/30' : 'hover:bg-white/5 text-gray-300'
+                    className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
+                      currentView === 'iot-monitor' ? 'bg-white/10 text-white border border-white/20' : 'hover:bg-white/5 text-zinc-300'
                     }`}
                   >
-                    <div className="p-1.5 rounded bg-[#00ff88]/15 text-[#00ff88] mt-0.5 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-white/10 text-white mt-0.5 shrink-0">
                       <Network size={15} />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                         3. IoT Monitor (Telemetria)
-                        <span className="text-[8px] bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 px-1.5 py-0.2 rounded font-bold">AO VIVO</span>
+                        <span className="text-[8px] bg-white/10 text-zinc-300 border border-white/20 px-1.5 py-0.2 rounded-full font-mono">AO VIVO</span>
                       </div>
-                      <div className="text-[10px] text-gray-400 font-sans mt-0.5">Gráficos de telemetria, medidores e sinais vitais</div>
+                      <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Gráficos de telemetria, medidores e sinais vitais</div>
                     </div>
                   </button>
                 </div>
@@ -2917,15 +2918,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             </div>
 
             {/* TÓPICO 3: WORKSPACE MODE (EXPRESS VS STUDIO) */}
-            <div className="flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/10 shrink-0 ml-1">
+            <div className="flex items-center p-0.5 rounded-xl bg-white/[0.04] border border-white/10 shrink-0 ml-1">
               <button 
                 onClick={() => setWorkspaceMode('express')}
-                className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded-md transition-all flex items-center gap-1 cursor-pointer ${
-                  workspaceMode === 'express' ? 'bg-white/15 text-white shadow-sm' : 'text-[#888888] hover:text-white'
+                className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
+                  workspaceMode === 'express' ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'
                 }`}
                 title="Modo Express (Geração Direta de Código)"
               >
-                <Zap size={13} className="text-[#00ff88]" />
+                <Zap size={13} className={workspaceMode === 'express' ? 'text-black' : 'text-zinc-400'} />
                 <span>Express</span>
               </button>
               <button 
@@ -2936,12 +2937,12 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     setArchitectureViewMode('canvas');
                   }
                 }}
-                className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded-md transition-all flex items-center gap-1 cursor-pointer ${
-                  workspaceMode === 'studio' ? 'bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 shadow-sm' : 'text-[#888888] hover:text-white'
+                className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
+                  workspaceMode === 'studio' ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'
                 }`}
                 title="Modo Studio (Canvas de Nós ReactFlow)"
               >
-                <Layers size={13} className="text-[#00d4ff]" />
+                <Layers size={13} className={workspaceMode === 'studio' ? 'text-black' : 'text-zinc-400'} />
                 <span>Studio</span>
               </button>
             </div>
@@ -3053,13 +3054,13 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               <div className="space-y-6">
                 {/* Header do Drawer */}
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#00ff88] to-[#00d4ff] flex items-center justify-center font-black text-black text-sm">
-                      P
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg liquid-glass border border-white/20 flex items-center justify-center p-1">
+                      <ParvusLogo size={18} glow={true} />
                     </div>
                     <div>
-                      <div className="text-white text-sm font-black font-display">PARVUS INTELLIGENCE</div>
-                      <div className="text-[9px] text-gray-500 font-mono">NAVEGAÇÃO POR TÓPICOS</div>
+                      <div className="text-white text-sm font-black font-display">PARVUS 4.0</div>
+                      <div className="text-[9px] text-zinc-400 font-mono">AUTONOMOUS STUDIO</div>
                     </div>
                   </div>
                   <button
@@ -3294,52 +3295,52 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const renderLeftPanel = () => {
     return (
-      <aside className="w-[320px] lg:w-[400px] border-r border-white/5 p-4 sm:p-6 flex flex-col gap-6 bg-[#0a0a0a]/95 backdrop-blur-xl shrink-0 relative overflow-y-auto shadow-[4px_0_24px_rgba(0,0,0,0.5)] z-20">
+      <aside className="w-[320px] lg:w-[400px] border-r border-white/10 p-4 sm:p-6 flex flex-col gap-5 liquid-glass shrink-0 relative overflow-y-auto shadow-2xl z-20">
         
         {entryFlow !== 'selection' && (
           <button 
             onClick={resetAll} 
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00ff88]/10 to-transparent border border-[#00ff88]/20 text-[#00ff88] font-black text-xs uppercase tracking-widest hover:border-[#00ff88]/50 hover:bg-[#00ff88]/20 transition-all mb-2 flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-xl liquid-glass border border-white/15 text-white font-bold text-xs uppercase tracking-wider hover:bg-white/10 hover:border-white/25 transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
-            <span className="text-lg leading-none">+</span> NOVA AUTOMAÇÃO
+            <span className="text-base leading-none text-zinc-400">+</span> NOVA AUTOMAÇÃO
           </button>
         )}
 
         {phase === 'input' && entryFlow === 'ai' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             
             {!generationLimit.loading && (generationLimit.plan === 'free' || !session) && (
-              <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-3 text-xs leading-relaxed text-yellow-200">
-                ⚠️ <strong>Teste Grátis Ativo:</strong> Você possui apenas <strong>1 geração grátis</strong> ({generationLimit.usedThisMonth}/1 utilizada). Faça login e assine um plano para salvar projetos e ter uso ilimitado!
+              <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 text-xs leading-relaxed text-amber-200">
+                ⚠️ <strong>Teste Grátis Ativo:</strong> Você possui <strong>1 geração grátis</strong> ({generationLimit.usedThisMonth}/1 utilizada). Faça login e assine um plano para salvar projetos e ter uso ilimitado!
               </div>
             )}
 
-            <div className="space-y-3">
-              <label className="text-[10px] text-[#888888] font-bold uppercase tracking-widest flex items-center gap-2 ml-1">
-                <div className="w-1 h-3 bg-[#00ff88] rounded-full"></div>
+            <div className="space-y-2.5">
+              <label className="text-[11px] text-zinc-400 font-semibold uppercase tracking-wider flex items-center gap-2 ml-1">
+                <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                 Descreva sua Necessidade
               </label>
               <div className="relative group">
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-[#00ff88]/50 to-[#0066ff]/50 rounded-2xl blur opacity-0 group-hover:opacity-20 transition duration-500"></div>
+                <div className="absolute -inset-0.5 bg-gradient-to-r from-white/10 to-white/5 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
                 <textarea 
-                  className="w-full relative h-[180px] bg-[#111111] border border-white/10 rounded-xl p-4 text-sm text-[#f0f0f0] outline-none resize-none focus:border-[#00ff88]/50 focus:ring-1 focus:ring-[#00ff88]/50 transition-all font-light leading-relaxed"
+                  className="w-full relative h-[180px] bg-black/40 border border-white/15 rounded-xl p-4 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none resize-none focus:border-white/40 focus:ring-1 focus:ring-white/20 transition-all font-sans leading-relaxed custom-scrollbar"
                   placeholder="Escreva como você falaria. Exemplo: 'Preciso de um sistema que leia os emails dos clientes, cadastre num banco e me avise no WhatsApp...'"
                   value={problemDescription}
                   onChange={e => setProblemDescription(e.target.value)}
                 />
-                <div className="absolute bottom-3 right-4 text-[10px] text-[#444444] font-mono select-none">{problemDescription.length} chars</div>
+                <div className="absolute bottom-3 right-4 text-[10px] text-zinc-500 font-mono select-none">{problemDescription.length} chars</div>
               </div>
             </div>
             
             {temAcesso(generationLimit.plan, 'agency_mode') && (
-              <div className="flex items-center justify-between p-3 rounded-lg border border-[#9b59b6]/30 bg-[#9b59b6]/5 mb-4">
+              <div className="flex items-center justify-between p-3 rounded-xl border border-white/15 bg-white/[0.03] mb-4">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#9b59b6]">Modo Agência</span>
-                  <span className="text-[10px] text-gray-500">Gera código white-label sem marca Parvus</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Modo Agência</span>
+                  <span className="text-[10px] text-zinc-500">Gera código white-label sem marca Parvus</span>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" className="sr-only peer" checked={agencyMode} onChange={() => setAgencyMode(!agencyMode)} />
-                  <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#9b59b6]"></div>
+                  <div className="w-9 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white"></div>
                 </label>
               </div>
             )}
@@ -3347,18 +3348,19 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             <button 
               onClick={() => handleAnalyze()}
               disabled={!problemDescription.trim()}
-              className="w-full py-4 rounded-xl bg-white text-black font-black text-sm tracking-widest uppercase shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(0,255,136,0.3)] hover:bg-[#00ff88] transition-all disabled:opacity-30 disabled:hover:bg-white disabled:hover:shadow-none disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-white text-black font-extrabold text-xs tracking-wider uppercase shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-zinc-200 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
-              Analisar Escopo <Zap size={16} />
+              <span>Analisar Escopo</span>
+              <Zap size={14} fill="currentColor" />
             </button>
             
-            <div className="pt-6 border-t border-white/5 space-y-4">
-               <h3 className="text-[10px] font-bold uppercase tracking-widest text-[#666666] ml-1">Capacidades da IA</h3>
-               <div className="grid grid-cols-2 gap-2 text-xs text-[#888888]">
-                 <div className="flex items-center gap-2 bg-white/5 p-2 rounded-lg border border-white/5"><div className="w-1.5 h-1.5 rounded-full bg-[#00ff88]"></div> Web Frontend</div>
-                 <div className="flex items-center gap-2 bg-white/5 p-2 rounded-lg border border-white/5"><div className="w-1.5 h-1.5 rounded-full bg-[#0066ff]"></div> Backend APIs</div>
-                 <div className="flex items-center gap-2 bg-white/5 p-2 rounded-lg border border-white/5"><div className="w-1.5 h-1.5 rounded-full bg-[#ff6600]"></div> Hardwares IoT</div>
-                 <div className="flex items-center gap-2 bg-white/5 p-2 rounded-lg border border-white/5"><div className="w-1.5 h-1.5 rounded-full bg-[#cc00ff]"></div> Enterprise Core</div>
+            <div className="pt-5 border-t border-white/10 space-y-3">
+               <h3 className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 ml-1">Capacidades da IA</h3>
+               <div className="grid grid-cols-2 gap-2 text-xs text-zinc-300">
+                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-white"></div> Web Frontend</div>
+                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-zinc-400"></div> Backend APIs</div>
+                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-zinc-300"></div> Hardwares IoT</div>
+                 <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-white/10 font-sans"><div className="w-1.5 h-1.5 rounded-full bg-white/80"></div> Enterprise Core</div>
                </div>
             </div>
           </div>
@@ -3542,23 +3544,100 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   const renderBuildArea = () => {
     if (phase === 'input' || phase === 'classifying' || phase === 'questions' || phase === 'inviavel') {
       return (
-        <main className="flex-1 flex flex-col items-center justify-center relative bg-[#0a0a0a] z-10 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,255,136,0.03),transparent_60%)] pointer-events-none"></div>
+        <main className="flex-1 flex flex-col items-center justify-center relative bg-[#08090d] z-10 overflow-y-auto custom-scrollbar p-6">
+          {/* Atmospheric ambient lighting & subtle rings */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.08),transparent_55%)] pointer-events-none" />
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-white/[0.04] rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] border border-white/[0.04] rounded-full pointer-events-none animate-[spin_120s_linear_infinite]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] border border-white/[0.06] rounded-full pointer-events-none" />
           
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-white/5 rounded-full animate-[spin_60s_linear_infinite] pointer-events-none opacity-20"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-white/5 rounded-full animate-[spin_40s_linear_infinite_reverse] pointer-events-none opacity-20"></div>
-          
-          <div className="text-center max-w-xl relative z-10 p-8">
-            <div className="relative w-24 h-24 mx-auto mb-8">
-               <div className="absolute inset-0 bg-gradient-to-tr from-[#00ff88]/20 to-transparent rounded-2xl blur-xl animate-pulse"></div>
-               <div className="w-24 h-24 relative border border-white/10 bg-[#111111]/80 backdrop-blur-xl flex items-center justify-center rounded-2xl shadow-[0_0_30px_rgba(0,0,0,0.5)]">
-                 <Cpu size={40} className="text-[#00ff88]" />
-               </div>
+          <div className="text-center max-w-2xl relative z-10 flex flex-col items-center my-auto py-8">
+            {/* Tag Pill */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass-subtle border border-white/15 text-[11px] font-mono text-zinc-300 mb-6 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              PARVUS INTELLIGENCE 4.0
             </div>
-            <h2 className="text-3xl font-black mb-4 tracking-tighter text-white">Parvus <span className="text-[#00ff88]">Intelligence</span></h2>
-            <p className="text-[#888888] text-base leading-relaxed font-light">
-              Descreva um problema ou processo no painel lateral. Nossa Engine criará instantaneamente um sistema completo, gerando simultaneamente <span className="text-white font-medium">código frontend, integrações backend e diagramas de arquitetura</span>.
+
+            {/* Official Logo */}
+            <div className="relative mb-5 group">
+              <div className="absolute inset-0 bg-white/15 rounded-full blur-xl animate-pulse" />
+              <div className="w-20 h-20 rounded-2xl liquid-glass border border-white/20 flex items-center justify-center shadow-2xl relative p-3">
+                <ParvusLogo size={46} glow={true} />
+              </div>
+            </div>
+
+            {/* Headline & Subtitle */}
+            <h2 className="text-3xl md:text-4xl font-black mb-3 tracking-tight text-white font-display">
+              Do <span className="bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">seu briefing</span> ao <span className="text-white">seu sistema</span>.
+            </h2>
+            <p className="text-zinc-400 text-sm md:text-base leading-relaxed font-normal max-w-lg mb-7">
+              Plataforma de engenharia e automação com IA para criar, simular e implantar soluções completas com precisão cirúrgica.
             </p>
+
+            {/* Quick Actions Glass Card (Image 3 inspired) */}
+            <div className="w-full max-w-md liquid-glass-elevated border border-white/15 rounded-2xl p-4 text-left shadow-2xl mb-7">
+              <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-2.5">
+                <span className="text-xs font-mono text-zinc-300 flex items-center gap-2">
+                  <Terminal size={13} className="text-white" />
+                  Sistema pronto. O que vamos construir hoje?
+                </span>
+                <span className="text-[9px] px-2 py-0.5 rounded-full bg-white/10 text-white font-mono font-bold">4.0</span>
+              </div>
+              <div className="space-y-1">
+                <button 
+                  onClick={() => { const el = document.querySelector('textarea'); el?.focus(); }} 
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5"><Sparkles size={14} className="text-white" /> Criar novo projeto</span>
+                  <ChevronRight size={14} className="text-zinc-500" />
+                </button>
+                <button 
+                  onClick={() => setEntryFlow('templates')} 
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5"><LayoutIcon size={14} className="text-zinc-400" /> Usar template pronto</span>
+                  <ChevronRight size={14} className="text-zinc-500" />
+                </button>
+                <button 
+                  onClick={() => setCurrentView('iot-generator')} 
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5"><Cpu size={14} className="text-zinc-400" /> Laboratório IoT (Hardware & Firmware)</span>
+                  <ChevronRight size={14} className="text-zinc-500" />
+                </button>
+                <button 
+                  onClick={() => setIsCommandPaletteOpen(true)} 
+                  className="w-full p-2.5 rounded-xl hover:bg-white/10 text-zinc-200 hover:text-white flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5"><Search size={14} className="text-zinc-400" /> Abrir Paleta de Comandos</span>
+                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-zinc-300 font-mono">⌘K</kbd>
+                </button>
+              </div>
+            </div>
+
+            {/* Bento Grid Highlights */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 w-full max-w-2xl text-left">
+              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
+                <Code2 size={16} className="text-white mb-1.5" />
+                <div className="text-xs font-bold text-white">Geração Fullstack</div>
+                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">SPA + Node.js + SQL</div>
+              </div>
+              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
+                <Cpu size={16} className="text-zinc-300 mb-1.5" />
+                <div className="text-xs font-bold text-white">Gêmeo Digital</div>
+                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">FSM & Simulação Física</div>
+              </div>
+              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
+                <Network size={16} className="text-zinc-200 mb-1.5" />
+                <div className="text-xs font-bold text-white">Hardware IoT</div>
+                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">ESP32 & Pinagem C++</div>
+              </div>
+              <div className="liquid-glass-subtle border border-white/10 p-3 rounded-xl hover:border-white/20 transition-all">
+                <Archive size={16} className="text-zinc-400 mb-1.5" />
+                <div className="text-xs font-bold text-white">Deploy 1-Click</div>
+                <div className="text-[10px] text-zinc-400 font-sans mt-0.5">Exportação ZIP Completa</div>
+              </div>
+            </div>
           </div>
         </main>
       );
