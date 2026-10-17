@@ -1298,6 +1298,101 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
+// 6.5 CONSOLIDAÇÃO DO DASHBOARD ADMIN (DADOS DO MARKETPLACE E FINANÇAS)
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/admin/dashboard", requireAdminAuth, async (req, res) => {
+  try {
+    const sb = await getSupabaseAdmin();
+    let pendingListings: any[] = [];
+    let pendingPurchases: any[] = [];
+    let allPurchases: any[] = [];
+
+    if (sb) {
+      const [lRes, ppRes, apRes] = await Promise.all([
+        sb.from('marketplace_listings').select('*').eq('status', 'pending'),
+        sb.from('marketplace_purchases').select('*, marketplace_listings(*)').eq('status', 'pending_payment'),
+        sb.from('marketplace_purchases').select('*, marketplace_listings(*)').order('created_at', { ascending: false })
+      ]);
+      if (Array.isArray(lRes.data)) pendingListings = lRes.data;
+      if (Array.isArray(ppRes.data)) pendingPurchases = ppRes.data;
+      if (Array.isArray(apRes.data)) allPurchases = apRes.data;
+    }
+
+    const total = allPurchases
+      .filter((p: any) => p.status === 'paid' || p.status === 'download_used')
+      .reduce((acc: number, cur: any) => acc + (Number(cur.preco_pago) || 0), 0);
+
+    res.json({
+      success: true,
+      pendingListings,
+      pendingPurchases,
+      allPurchases,
+      total
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+monetizationRouter.post("/api/admin/confirm-purchase", requireAdminAuth, async (req, res) => {
+  try {
+    const { purchaseId } = req.body || {};
+    if (!purchaseId) {
+      return res.status(400).json({ success: false, error: "purchaseId é obrigatório." });
+    }
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from('marketplace_purchases')
+        .update({ status: 'paid', paid_at: new Date().toISOString() })
+        .eq('id', purchaseId)
+        .select();
+      if (error) throw error;
+      return res.json({ success: true, data });
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+monetizationRouter.post("/api/admin/process-listing", requireAdminAuth, async (req, res) => {
+  try {
+    const { listingId, action, updateData } = req.body || {};
+    if (!listingId || !action) {
+      return res.status(400).json({ success: false, error: "listingId e action são obrigatórios." });
+    }
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      if (action === 'approve') {
+        const { data, error } = await sb
+          .from('marketplace_listings')
+          .update({
+            status: 'approved',
+            ...updateData,
+            approved_at: new Date().toISOString()
+          })
+          .eq('id', listingId)
+          .select();
+        if (error) throw error;
+        return res.json({ success: true, data });
+      } else {
+        const { data, error } = await sb
+          .from('marketplace_listings')
+          .update({ status: 'rejected' })
+          .eq('id', listingId)
+          .select();
+        if (error) throw error;
+        return res.json({ success: true, data });
+      }
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
 // 7. PAINEL ADMIN "PARVUS COMMAND CENTER" - MÉTRICAS REAIS DE PRODUÇÃO + PRÉVIA DEMO
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) => {

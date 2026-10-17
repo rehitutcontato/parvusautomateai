@@ -48,30 +48,7 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
         }
       }
 
-      // Fallback direto via Supabase se o endpoint HTTP não responder
-      if (supabase) {
-        const { data: allProjs, error: sbErr } = await supabase
-          .from('projects')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (!sbErr && Array.isArray(allProjs)) {
-          const active = allProjs.filter((p: any) => Boolean(p.is_showroom));
-          const available = allProjs.filter((p: any) => !p.is_showroom);
-
-          // Se a base remota ainda não tiver showroom, integra curated projects
-          if (active.length === 0) {
-            setActiveShowroom(CURATED_SHOWROOM_PROJECTS);
-          } else {
-            setActiveShowroom(active);
-          }
-          setAvailableProjects(available);
-          setLoading(false);
-          return;
-        }
-      }
-
-      // Fallback offline / local
+      // Fallback offline / curated
       setActiveShowroom(CURATED_SHOWROOM_PROJECTS);
       setAvailableProjects([]);
     } catch (err: any) {
@@ -118,14 +95,7 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
       });
 
       if (!res.ok) {
-        // Fallback direto via Supabase se o backend retornar erro
-        if (supabase) {
-          const { error: sbErr } = await supabase
-            .from('projects')
-            .update({ is_showroom: newStatus, updated_at: new Date().toISOString() })
-            .eq('id', projectId);
-          if (sbErr) throw sbErr;
-        }
+        throw new Error("Falha ao atualizar showroom no servidor.");
       }
 
       setActionSuccess(

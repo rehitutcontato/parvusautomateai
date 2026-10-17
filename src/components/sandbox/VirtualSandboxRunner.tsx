@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Terminal as TerminalIcon, Play, Square, RefreshCw, Download, 
   Copy, Check, FileCode, Folder, FolderOpen, ChevronRight, ChevronDown, 
-  Maximize2, Minimize2, ExternalLink, Globe, Server, CheckCircle2, AlertCircle, Code2
+  Maximize2, Minimize2, ExternalLink, Globe, Server, CheckCircle2, AlertCircle, Code2, X
 } from 'lucide-react';
 import { exportCompleteProjectZip, downloadBlob } from '../../lib/projectExporter';
 
@@ -75,8 +75,38 @@ export function VirtualSandboxRunner({
   const [activeRightTab, setActiveRightTab] = useState<'preview' | 'terminal'>('preview');
   const [mobileActiveTab, setMobileActiveTab] = useState<'editor' | 'preview' | 'terminal'>('preview');
   const [isExporting, setIsExporting] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  const [isFullscreen, setIsFullscreen] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
 
   const terminalEndRef = useRef<HTMLDivElement>(null);
+
+  // Responsividade automática: dispositivos móveis abrem diretamente em tela cheia dedicada
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        setIsFullscreen(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Tecla Escape para restaurar janela ou fechar modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isFullscreen && !isMobile) {
+          setIsFullscreen(false);
+        } else if (onClose) {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, isMobile, onClose]);
 
   // Inicialização do servidor em memória
   useEffect(() => {
@@ -267,51 +297,91 @@ export function VirtualSandboxRunner({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-[#0b0c10] text-gray-200 overflow-hidden font-sans border border-white/10 rounded-xl shadow-2xl">
-      {/* Top Header Controls */}
-      <div className="h-12 bg-[#08090d] border-b border-white/10 flex items-center justify-between px-4 shrink-0 gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-red-500/80"></div>
-            <div className="w-3 h-3 rounded-full bg-yellow-500/80"></div>
-            <div className="w-3 h-3 rounded-full bg-green-500/80"></div>
+    <div 
+      className={`fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center transition-all duration-200 ${
+        isFullscreen ? 'p-0' : 'p-0 sm:p-3 lg:p-6'
+      }`}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div 
+        className={`flex flex-col bg-[#0b0c10] text-gray-200 overflow-hidden font-sans transition-all duration-200 ${
+          isFullscreen
+            ? 'w-full h-full h-[100dvh] max-h-[100dvh] rounded-none border-0 shadow-none'
+            : 'w-full max-w-7xl h-[90vh] max-h-[92dvh] rounded-2xl border border-white/15 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]'
+        }`}
+      >
+        {/* Top Header Controls */}
+        <div className="h-12 bg-[#08090d] border-b border-white/10 flex items-center justify-between px-3 sm:px-4 shrink-0 gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+              <div 
+                className="w-3 h-3 rounded-full bg-red-500/80 cursor-pointer hover:opacity-80 transition-opacity" 
+                onClick={onClose} 
+                title="Fechar Simulador"
+              />
+              <div 
+                className="w-3 h-3 rounded-full bg-yellow-500/80 cursor-pointer hover:opacity-80 transition-opacity" 
+                onClick={() => !isMobile && setIsFullscreen(false)} 
+                title="Modo Janela"
+              />
+              <div 
+                className="w-3 h-3 rounded-full bg-green-500/80 cursor-pointer hover:opacity-80 transition-opacity" 
+                onClick={() => setIsFullscreen(true)} 
+                title="Modo Tela Cheia"
+              />
+            </div>
+            <span className="font-mono text-xs font-bold text-white flex items-center gap-2 truncate">
+              <Server size={14} className="text-[#00ff88] shrink-0" />
+              <span className="hidden sm:inline">IDE Virtual & Sandboxed Runner</span>
+              <span className="sm:hidden truncate">{projectName}</span>
+            </span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold shrink-0 hidden xs:inline">
+              {serverStatus === 'running' ? '● RUNTIME ATIVO' : '● REINICIANDO'}
+            </span>
           </div>
-          <span className="font-mono text-xs font-bold text-white flex items-center gap-2">
-            <Server size={14} className="text-[#00ff88]" />
-            IDE Virtual & Sandboxed Runner
-          </span>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold">
-            {serverStatus === 'running' ? '● RUNTIME ATIVO' : '● REINICIANDO'}
-          </span>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={startVirtualServer}
-            className="px-2.5 py-1 text-xs bg-white/5 hover:bg-white/10 text-gray-300 rounded flex items-center gap-1 transition-colors font-mono"
-            title="Reiniciar servidor e limpar memória"
-          >
-            <RefreshCw size={12} className={serverStatus === 'restarting' ? 'animate-spin' : ''} />
-            Reiniciar
-          </button>
-          <button
-            onClick={handleExportZip}
-            disabled={isExporting}
-            className="px-3 py-1 text-xs bg-[#00ff88] hover:bg-[#00e676] text-black font-extrabold rounded flex items-center gap-1.5 transition-all font-mono uppercase tracking-wider shadow-[0_0_12px_rgba(0,255,136,0.3)] cursor-pointer"
-          >
-            <Download size={13} />
-            {isExporting ? 'Exportando...' : 'Exportar para VS Code'}
-          </button>
-          {onClose && (
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-white px-2 py-1 text-xs rounded hover:bg-white/10"
+              onClick={startVirtualServer}
+              className="px-2 sm:px-2.5 py-1 text-xs bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white rounded flex items-center gap-1 transition-colors font-mono cursor-pointer"
+              title="Reiniciar servidor e limpar memória"
             >
-              Fechar
+              <RefreshCw size={12} className={serverStatus === 'restarting' ? 'animate-spin' : ''} />
+              <span className="hidden md:inline">Reiniciar</span>
             </button>
-          )}
+            <button
+              onClick={handleExportZip}
+              disabled={isExporting}
+              className="px-2.5 sm:px-3 py-1 text-xs bg-[#00ff88] hover:bg-[#00e676] text-black font-extrabold rounded flex items-center gap-1.5 transition-all font-mono uppercase tracking-wider shadow-[0_0_12px_rgba(0,255,136,0.3)] cursor-pointer"
+            >
+              <Download size={13} />
+              <span className="hidden sm:inline">{isExporting ? 'Exportando...' : 'Exportar para VS Code'}</span>
+              <span className="sm:hidden">ZIP</span>
+            </button>
+
+            {/* Gatilho Dinâmico de Alternância: Modo Janela / Modo Tela Cheia */}
+            <button
+              onClick={() => setIsFullscreen(prev => !prev)}
+              className="px-2 sm:px-2.5 py-1 text-xs bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white rounded flex items-center gap-1.5 transition-all font-mono border border-white/10 cursor-pointer"
+              title={isFullscreen ? 'Restaurar modo janela' : 'Maximizar para tela cheia'}
+            >
+              {isFullscreen ? <Minimize2 size={13} className="text-[#00d4ff]" /> : <Maximize2 size={13} className="text-[#00d4ff]" />}
+              <span className="hidden lg:inline font-semibold">{isFullscreen ? 'Restaurar' : 'Tela Cheia'}</span>
+            </button>
+
+            {onClose && (
+              <button
+                onClick={onClose}
+                className="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1 cursor-pointer"
+                title="Fechar Simulador"
+              >
+                <X size={16} />
+                <span className="text-xs hidden sm:inline">Fechar</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
       {/* Mobile Mode Switcher for Sandbox */}
       <div className="md:hidden flex items-center justify-between p-1.5 bg-[#08090d] border-b border-white/10 shrink-0 font-mono text-xs gap-1">
@@ -468,5 +538,6 @@ export function VirtualSandboxRunner({
         </div>
       </div>
     </div>
-  );
+  </div>
+);
 }

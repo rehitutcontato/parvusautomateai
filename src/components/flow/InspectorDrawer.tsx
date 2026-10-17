@@ -158,7 +158,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   const activeSourceFile = data.sourceFile || config.sourceFile || '';
 
   return (
-    <aside className="fixed top-0 right-0 h-full w-96 z-50 bg-[#090b11]/98 backdrop-blur-2xl border-l border-white/10 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+    <aside className="fixed top-0 right-0 h-full h-[100dvh] w-full sm:w-96 max-w-full z-50 bg-[#090b11]/98 backdrop-blur-2xl border-l border-white/10 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
       {/* Header do Inspector */}
       <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
         <div className="flex items-center space-x-2">

@@ -26,23 +26,7 @@ export function UsersTable() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      // 1. Prioriza consulta direta ao banco real de produção (Supabase)
-      if (supabase) {
-        const { data: profiles, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (!error && Array.isArray(profiles)) {
-          const realProfiles = profiles.filter(u => !String(u.id || '').startsWith('user_demo_'));
-          setUsers(realProfiles);
-          setFilteredUsers(realProfiles);
-          setLoading(false);
-          return;
-        }
-      }
-
-      // 2. Consulta rota administrativa do servidor (que também lê do Supabase via Service Role)
+      // Consulta exclusivamente a rota administrativa segura do servidor via Service Role
       const headers = await getAuthHeaders();
       const res = await fetch(apiUrl('/api/admin/users'), { headers });
       if (res.ok) {
@@ -81,24 +65,13 @@ export function UsersTable() {
   }, [searchQuery, users]);
 
   const handleQuickVipPromote = async (targetUserId: string, novoPlano: 'pro' | 'agency') => {
-    const novoLimite = novoPlano === 'agency' ? 75 : 25;
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
+      await fetch(apiUrl('/api/admin/vip-unlock'), {
         method: 'POST',
         headers,
         body: JSON.stringify({ userId: targetUserId, plano: novoPlano })
       });
-      if (!res.ok && supabase) {
-        await supabase
-          .from('profiles')
-          .update({
-            plano: novoPlano,
-            geracoes_limite: novoLimite,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', targetUserId);
-      }
       fetchUsers();
     } catch (e) {
       console.error('Erro ao promover usuário:', e);

@@ -184,7 +184,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
   }, [loadAST]);
 
   return (
-    <div className="relative w-full h-[750px] min-h-[600px] flex flex-col bg-[#050608] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+    <div className="relative w-full h-full flex-1 min-h-0 min-h-[380px] md:min-h-[550px] flex flex-col bg-[#050608] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
       {/* Toast de Notificação */}
       {syncToast && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#00ff88]/20 border border-[#00ff88]/40 text-[#00ff88] text-xs font-semibold shadow-2xl backdrop-blur-xl animate-in fade-in duration-200">
@@ -194,7 +194,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
       )}
 
       {/* Toolbar Superior do Studio */}
-      <header className="h-14 px-4 bg-[#090b11]/90 backdrop-blur-xl border-b border-white/10 flex items-center justify-between z-30">
+      <header className="h-14 px-3 sm:px-4 bg-[#090b11]/90 backdrop-blur-xl border-b border-white/10 flex items-center justify-between z-30 shrink-0 gap-2 overflow-x-auto no-scrollbar">
         {/* Esquerda: Seletor Dual Mode & Título */}
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">

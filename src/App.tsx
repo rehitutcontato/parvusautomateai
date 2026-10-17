@@ -44,7 +44,11 @@ import { BriefingFlow } from './components/entry/BriefingFlow';
 import { useGenerationLimit } from './lib/hooks/useGenerationLimit';
 import { incrementGenerationCount } from './lib/services/generationLimitService';
 import { SettingsPage } from './components/SettingsPage';
-import { AdminDashboard } from './components/admin/AdminDashboard';
+import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
+import { ProtectedRouteGuard } from './components/auth/ProtectedRouteGuard';
+
+// Code Splitting (React.lazy) para o Painel Admin: visitantes comuns nunca baixam este bundle
+const AdminDashboard = React.lazy(() => import('./components/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 import { UpgradeModal } from './components/modals/UpgradeModal';
 import { PixCheckoutModal } from './components/modals/PixCheckoutModal';
 import { WebhookSimulatorModal } from './components/modals/WebhookSimulatorModal';
@@ -269,12 +273,47 @@ export default function App() {
   const [copiedAstJson, setCopiedAstJson] = useState(false);
   const [latestTelemetryPacket, setLatestTelemetryPacket] = useState<TelemetryPacket | null>(null);
   const [telemetryHistory, setTelemetryHistory] = useState<TelemetryPacket[]>([]);
+  const [activeTab, setActiveTab] = useState<Tab>('preview');
   
   // Topic navigation & mobile responsive states
   const [activeTopicDropdown, setActiveTopicDropdown] = useState<'software' | 'iot' | 'account' | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showToolsDropdown, setShowToolsDropdown] = useState(false);
+  type MobileWorkspaceContext = 'architecture' | 'specifications' | 'code' | 'execution' | 'hardware';
   const [mobileWorkspaceTab, setMobileWorkspaceTab] = useState<'prompt' | 'view'>('view');
+  const [mobileWorkspaceContext, setMobileWorkspaceContext] = useState<MobileWorkspaceContext>('execution');
+
+  const handleSelectMobileContext = (context: MobileWorkspaceContext) => {
+    setMobileWorkspaceContext(context);
+    if (context === 'architecture') {
+      setActiveTab('architecture');
+      setMobileWorkspaceTab('view');
+    } else if (context === 'specifications') {
+      setMobileWorkspaceTab('prompt');
+    } else if (context === 'code') {
+      setActiveTab('code');
+      setMobileWorkspaceTab('view');
+    } else if (context === 'execution') {
+      setActiveTab('preview');
+      setMobileWorkspaceTab('view');
+    } else if (context === 'hardware') {
+      setActiveTab('hardware');
+      setMobileWorkspaceTab('view');
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'architecture' && mobileWorkspaceContext !== 'architecture') {
+      setMobileWorkspaceContext('architecture');
+    } else if (activeTab === 'code' && mobileWorkspaceContext !== 'code') {
+      setMobileWorkspaceContext('code');
+    } else if (activeTab === 'preview' && mobileWorkspaceContext !== 'execution' && mobileWorkspaceContext !== 'specifications') {
+      setMobileWorkspaceContext('execution');
+    } else if (activeTab === 'hardware' && mobileWorkspaceContext !== 'hardware') {
+      setMobileWorkspaceContext('hardware');
+    }
+  }, [activeTab]);
+
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   // Inicialização do tema algorítmico e atalho global Cmd+K / Ctrl+K
@@ -586,7 +625,6 @@ export default function App() {
   
   const [generatedHtml, setGeneratedHtml] = useState<string>('');
   const [generatedNode, setGeneratedNode] = useState<GeneratedNode | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>('preview');
   const [isFullscreen, setIsFullscreen] = useState(false);
   
   // Active IoT project for preloading into IoT Studio (with local storage persistence)
@@ -807,18 +845,18 @@ export default function App() {
   useEffect(() => {
     if (currentView === 'marketplace' && supabase) {
       fetchListings();
-    } else if (currentView === 'purchases' && supabase) {
+    } else if (currentView === 'purchases' && supabase && session) {
       fetchPurchases();
-    } else if (currentView === 'admin' && supabase) {
+    } else if (currentView === 'admin' && session && isAdmin) {
       fetchAdminData();
     }
-  }, [currentView]);
+  }, [currentView, session, isAdmin]);
 
   const fetchListings = async () => {
     if (!supabase) return;
     const { data, error } = await supabase
       .from('marketplace_listings')
-      .select('*')
+      .select('id, user_id, nome, descricao, preco, categoria, tags, icone, status, created_at')
       .eq('status', 'approved')
       .order('created_at', { ascending: false });
     if (data && !error) setListings(data);
@@ -836,17 +874,30 @@ export default function App() {
 
   const [adminData, setAdminData] = useState<any>({ pendingListings: [], pendingPurchases: [], allPurchases: [], total: 0 });
   const fetchAdminData = async () => {
-    if (!supabase) return;
-    const { data: pListings } = await supabase.from('marketplace_listings').select('*').eq('status', 'pending');
-    const { data: pPurchases } = await supabase.from('marketplace_purchases').select('*, marketplace_listings(*)').eq('status', 'pending_payment');
-    const { data: allPurchases } = await supabase.from('marketplace_purchases').select('*, marketplace_listings(*)').order('created_at', { ascending: false });
-    
-    setAdminData({ 
-      pendingListings: pListings || [], 
-      pendingPurchases: pPurchases || [], 
-      allPurchases: allPurchases || [],
-      total: allPurchases?.filter((p: any) => p.status === 'paid' || p.status === 'download_used').reduce((acc: number, cur: any) => acc + (Number(cur.preco_pago) || 0), 0) || 0 
-    });
+    if (!session || !isAdmin) return;
+    try {
+      const token = session.access_token;
+      let endpoint = import.meta.env.VITE_API_URL || '';
+      if (endpoint.endsWith('/')) endpoint = endpoint.slice(0, -1);
+      const res = await fetch(`${endpoint}/api/admin/dashboard`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setAdminData({
+            pendingListings: data.pendingListings || [],
+            pendingPurchases: data.pendingPurchases || [],
+            allPurchases: data.allPurchases || [],
+            total: data.total || 0
+          });
+        }
+      }
+    } catch (e) {
+      console.error('Falha ao carregar dashboard admin consolidado:', e);
+    }
   };
 
   const chartData = useMemo(() => {
@@ -909,10 +960,11 @@ export default function App() {
   };
 
   const fetchProjects = async () => {
-    if (!supabase) return;
+    if (!supabase || !session) return;
     const { data, error } = await supabase
       .from('projects')
       .select('*')
+      .eq('user_id', session.user.id)
       .order('created_at', { ascending: false });
       
     if (data && !error) {
@@ -3561,7 +3613,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const renderLeftPanel = () => {
     return (
-      <aside className="w-[320px] lg:w-[400px] border-r border-[var(--pv-border-subtle)] p-4 sm:p-6 flex flex-col gap-5 liquid-glass shrink-0 relative overflow-y-auto shadow-2xl z-20 transition-colors duration-300">
+      <aside className="w-full md:w-[320px] lg:w-[400px] border-r-0 md:border-r border-[var(--pv-border-subtle)] p-4 sm:p-6 flex flex-col gap-5 liquid-glass shrink-0 relative overflow-y-auto shadow-2xl z-20 transition-colors duration-300 flex-1 md:flex-initial h-full">
         
         {entryFlow !== 'selection' && (
           <button 
@@ -4042,7 +4094,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               </div>
             )}
             <nav className="flex flex-wrap lg:flex-nowrap border-b border-white/10 shrink-0 liquid-glass items-center justify-between px-2 sm:px-4 py-2 gap-2 overflow-x-auto no-scrollbar">
-              <div className="flex items-center gap-1 shrink-0 p-0.5 rounded-xl bg-white/[0.03] border border-white/10 overflow-x-auto no-scrollbar">
+              <div className="hidden md:flex items-center gap-1 shrink-0 p-0.5 rounded-xl bg-white/[0.03] border border-white/10 overflow-x-auto no-scrollbar">
                 <button 
                   onClick={() => setActiveTab('preview')}
                   className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
@@ -4091,7 +4143,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0" data-topic-dropdown>
+              <div className="flex items-center gap-1.5 shrink-0 w-full md:w-auto justify-between md:justify-end overflow-x-auto no-scrollbar" data-topic-dropdown>
                 {/* 1. EXECUTAR NO NAVEGADOR (Com destaque) */}
                 <button 
                   onClick={() => setShowSandboxRunner(true)}
@@ -4480,7 +4532,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   </div>
 
                   {architectureViewMode === 'nodes' ? (
-                    <div className="flex-1 w-full h-full min-h-[550px] relative">
+                    <div className="flex-1 w-full h-full min-h-0 md:min-h-[500px] relative">
                       <ArchitectureFlowCanvas
                         projectTitle={classification?.resumo || 'Arquitetura do Sistema'}
                         projectType={classification?.tipo || 'SOFTWARE'}
@@ -4548,7 +4600,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       </div>
 
                       {studioAstSubTab === 'visual' ? (
-                        <div className="p-3 sm:p-5 w-full h-[780px] overflow-auto">
+                        <div className="p-2 sm:p-4 w-full flex-1 min-h-0 overflow-auto">
                           <CanvasStudio
                             initialAST={generatedNode.flow_ast || synthesizeProjectTopology(problemDescription || 'Automação Parvus', classification?.tipo || 'SOFTWARE', generatedNode?.server_js)}
                             activeMode={workspaceMode}
@@ -5028,20 +5080,29 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   );
 
   const confirmPayment = async (purchaseId: string) => {
-    if (!supabase) return;
+    if (!session || !isAdmin) return;
     setConfirmModal({
       title: "Confirmar Pagamento",
       message: "Confirmar que o pagamento foi recebido?",
       onConfirm: async () => {
         try {
-          const { data, error } = await supabase.from('marketplace_purchases').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', purchaseId).select();
-          
-          if (error) throw error;
-          if (!data || data.length === 0) {
-            throw new Error("Edição bloqueada pelo banco de dados (Verifique suas políticas RLS no Supabase)");
+          let endpoint = import.meta.env.VITE_API_URL || '';
+          if (endpoint.endsWith('/')) endpoint = endpoint.slice(0, -1);
+          const res = await fetch(`${endpoint}/api/admin/confirm-purchase`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({ purchaseId })
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || 'Falha ao confirmar pagamento no servidor.');
           }
 
-          showToast('Pagamento confirmado!', 'success');
+          showToast('Pagamento confirmado com sucesso!', 'success');
           fetchAdminData();
         } catch (e: any) {
           showToast('Erro ao confirmar: ' + e.message, 'error');
@@ -5066,9 +5127,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   };
 
   const processListing = async (listing: any, action: 'approve'|'reject') => {
-    if (!supabase) return;
+    if (!session || !isAdmin) return;
+    let endpoint = import.meta.env.VITE_API_URL || '';
+    if (endpoint.endsWith('/')) endpoint = endpoint.slice(0, -1);
+
     if (action === 'approve') {
-       // Auto-generate details with Gemini
        try {
          showToast('Gerando dados de marketplace com IA...', 'info');
          const { data: project } = await supabase.from('projects').select('*').eq('id', listing.project_id).single();
@@ -5120,24 +5183,35 @@ Sem markdown no retorno. Apenas o JSON válido.`;
          if (!text) throw new Error("AI response empty");
          const result = safeJsonParseWithRepair(text);
          
-         // Immediately save to supabase
-         const { data, error } = await supabase.from('marketplace_listings').update({
-           status: 'approved',
-           nome: result.nome,
-           descricao: result.descricao,
-           preco: result.preco,
-           categoria: result.categoria,
-           tags: result.tags,
-           icone: result.icone,
-           resumo_tecnico: JSON.stringify({
-             descricao_longa: result.descricao_longa,
-             ...result.resumo_tecnico
-           }),
-           approved_at: new Date().toISOString()
-         }).eq('id', listing.id).select();
-         
-         if (error) throw error;
-         if (!data || data.length === 0) throw new Error("Edição bloqueada pelo RLS no Supabase.");
+         // Salva via backend server-side com privilégios verificados
+         const res = await fetch(`${endpoint}/api/admin/process-listing`, {
+           method: 'POST',
+           headers: {
+             'Content-Type': 'application/json',
+             'Authorization': `Bearer ${session.access_token}`
+           },
+           body: JSON.stringify({
+             listingId: listing.id,
+             action: 'approve',
+             updateData: {
+               nome: result.nome,
+               descricao: result.descricao,
+               preco: result.preco,
+               categoria: result.categoria,
+               tags: result.tags,
+               icone: result.icone,
+               resumo_tecnico: JSON.stringify({
+                 descricao_longa: result.descricao_longa,
+                 ...result.resumo_tecnico
+               })
+             }
+           })
+         });
+
+         if (!res.ok) {
+           const errData = await res.json().catch(() => ({}));
+           throw new Error(errData.error || 'Falha ao aprovar no servidor.');
+         }
 
          showToast('Automação processada pela IA e aprovada!', 'success');
          fetchAdminData();
@@ -5151,11 +5225,21 @@ Sem markdown no retorno. Apenas o JSON válido.`;
          message: "Tem certeza que deseja rejeitar esta automação?",
          onConfirm: async () => {
            try {
-             const { data, error } = await supabase.from('marketplace_listings').update({ status: 'rejected' }).eq('id', listing.id).select();
-             if (error) throw error;
-             if (!data || data.length === 0) throw new Error("Edição bloqueada pelo RLS no Supabase.");
+             const res = await fetch(`${endpoint}/api/admin/process-listing`, {
+               method: 'POST',
+               headers: {
+                 'Content-Type': 'application/json',
+                 'Authorization': `Bearer ${session.access_token}`
+               },
+               body: JSON.stringify({ listingId: listing.id, action: 'reject' })
+             });
 
-             showToast('Automação rejeitada.', 'success');
+             if (!res.ok) {
+               const errData = await res.json().catch(() => ({}));
+               throw new Error(errData.error || 'Falha ao rejeitar no servidor.');
+             }
+
+             showToast('Automação rejeitada com sucesso.', 'success');
              fetchAdminData();
            } catch (e: any) {
              showToast('Erro: ' + e.message, 'error');
@@ -5168,10 +5252,10 @@ Sem markdown no retorno. Apenas o JSON válido.`;
   const renderPreviewModal = () => {
     if (!previewProject) return null;
     return (
-      <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
-        <div className="bg-[#111111] border border-white/10 w-full max-w-6xl h-[90vh] flex flex-col relative overflow-hidden">
-          <div className="flex justify-between items-center p-4 border-b border-white/10">
-            <h3 className="text-xl font-bold uppercase tracking-widest text-[#00ff88]">PRÉVIA DA AUTOMAÇÃO: {previewProject.titulo}</h3>
+      <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-2 sm:p-4">
+        <div className="bg-[#111111] border border-white/10 w-full max-w-6xl h-[94dvh] sm:h-[90vh] flex flex-col relative overflow-hidden">
+          <div className="flex justify-between items-center p-3 sm:p-4 border-b border-white/10">
+            <h3 className="text-base sm:text-xl font-bold uppercase tracking-widest text-[#00ff88] truncate mr-2">PRÉVIA DA AUTOMAÇÃO: {previewProject.titulo}</h3>
             <button onClick={() => setPreviewProject(null)} className="text-[#888888] hover:text-white transition-colors">
               <X className="w-6 h-6" />
             </button>
@@ -5264,12 +5348,12 @@ Sem markdown no retorno. Apenas o JSON válido.`;
   };
 
   return (
-    <div className="h-screen w-full flex flex-col font-sans bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden relative transition-colors duration-300">
+    <div className="min-h-[100dvh] h-[100dvh] w-full flex flex-col font-sans bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden relative transition-colors duration-300">
       {/* Backgrounds */}
       <div className="absolute inset-0 pointer-events-none opacity-[0.03] dark:opacity-[0.05] bg-[radial-gradient(currentColor_1px,transparent_1px)] [background-size:24px_24px]"></div>
 
       {!isFullscreen && renderTopbar()}
-      <main className="flex flex-col md:flex-row flex-1 overflow-hidden relative z-10 w-full pb-14 md:pb-0">
+      <main className="flex flex-col md:flex-row flex-1 overflow-hidden relative z-10 w-full min-h-0 pb-14 md:pb-0">
         {/* Persistent IoT Monitor container so switching tabs doesn't destroy state */}
         <div className={currentView === 'iot-generator' || currentView === 'iot' ? "flex-1 flex flex-col overflow-hidden w-full h-full" : "hidden"}>
           {isFreePlan ? (
@@ -5426,37 +5510,98 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               />
             ) : (
               <div className="flex-1 flex flex-col md:flex-row overflow-hidden w-full h-full min-w-0">
-                {/* Mobile Workspace Toggle quando o projeto já está gerado */}
+                {/* Mobile Contextual Control Bar (abaixo do breakpoint de tablet < 768px) */}
                 {phase === 'done' && !isFullscreen && (
-                  <div className="md:hidden flex items-center justify-between p-2 bg-[#090b10] border-b border-white/10 shrink-0 font-mono">
+                  <nav 
+                    aria-label="Navegação móvel contextual"
+                    className="md:hidden flex items-center bg-[#090b10]/98 backdrop-blur-xl border-b border-white/10 px-2 py-1.5 shrink-0 font-mono gap-1 overflow-x-auto no-scrollbar shadow-lg z-30"
+                  >
+                    {/* 1. Tela de Arquitetura e Nós */}
                     <button 
-                      onClick={() => setMobileWorkspaceTab('prompt')}
-                      className={`flex-1 py-1.5 text-[11px] font-bold rounded-lg transition-colors text-center cursor-pointer ${
-                        mobileWorkspaceTab === 'prompt' ? 'bg-white/15 text-white border border-white/20' : 'text-gray-400'
+                      onClick={() => handleSelectMobileContext('architecture')}
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                        mobileWorkspaceContext === 'architecture'
+                          ? 'bg-[#00d4ff]/15 text-[#00d4ff] border-[#00d4ff]/40 shadow-[0_0_10px_rgba(0,212,255,0.2)]'
+                          : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                       }`}
                     >
-                      📝 Briefing & Config
+                      <Layers size={14} className={mobileWorkspaceContext === 'architecture' ? 'text-[#00d4ff]' : 'text-zinc-500'} />
+                      <span className="truncate">Arquitetura</span>
                     </button>
+
+                    {/* 2. Editor de Especificações & Config */}
                     <button 
-                      onClick={() => setMobileWorkspaceTab('view')}
-                      className={`flex-1 py-1.5 text-[11px] font-bold rounded-lg transition-colors text-center cursor-pointer ${
-                        mobileWorkspaceTab === 'view' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30' : 'text-gray-400'
+                      onClick={() => handleSelectMobileContext('specifications')}
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                        mobileWorkspaceContext === 'specifications'
+                          ? 'bg-white/15 text-white border-white/30 shadow-[0_0_10px_rgba(255,255,255,0.1)]'
+                          : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                       }`}
                     >
-                      🚀 Projeto ({activeTab.toUpperCase()})
+                      <Sliders size={14} className={mobileWorkspaceContext === 'specifications' ? 'text-white' : 'text-zinc-500'} />
+                      <span className="truncate">Briefing</span>
                     </button>
-                  </div>
+
+                    {/* 3. Editor de Código Fonte */}
+                    <button 
+                      onClick={() => handleSelectMobileContext('code')}
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                        mobileWorkspaceContext === 'code'
+                          ? 'bg-[#00ff88]/15 text-[#00ff88] border-[#00ff88]/40 shadow-[0_0_10px_rgba(0,255,136,0.2)]'
+                          : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <Code2 size={14} className={mobileWorkspaceContext === 'code' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                      <span className="truncate">Código</span>
+                    </button>
+
+                    {/* 4. Área de Execução & Preview */}
+                    <button 
+                      onClick={() => handleSelectMobileContext('execution')}
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                        mobileWorkspaceContext === 'execution'
+                          ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border-[#00ff88]/50 shadow-[0_0_12px_rgba(0,255,136,0.25)]'
+                          : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <Play size={14} className={mobileWorkspaceContext === 'execution' ? 'text-[#00ff88]' : 'text-zinc-500'} fill={mobileWorkspaceContext === 'execution' ? '#00ff88' : 'none'} />
+                      <span className="truncate">Execução</span>
+                    </button>
+
+                    {/* 5. Hardware & BOM (se aplicável) */}
+                    {(classification?.tipo === 'HARDWARE' || classification?.tipo === 'HIBRIDO') && (
+                      <button 
+                        onClick={() => handleSelectMobileContext('hardware')}
+                        className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                          mobileWorkspaceContext === 'hardware'
+                            ? 'bg-[#ff6600]/20 text-[#ff6600] border-[#ff6600]/40 shadow-[0_0_10px_rgba(255,102,0,0.2)]'
+                            : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
+                        }`}
+                      >
+                        <Cpu size={14} className={mobileWorkspaceContext === 'hardware' ? 'text-[#ff6600]' : 'text-zinc-500'} />
+                        <span className="truncate">Hardware</span>
+                      </button>
+                    )}
+                  </nav>
                 )}
 
-                {/* Left Panel Container */}
+                {/* Left Panel Container (Especificações / Briefing / Config) */}
                 {!isFullscreen && (
-                  <div className={phase === 'done' && mobileWorkspaceTab === 'view' ? "hidden md:flex w-full md:w-[320px] lg:w-[400px] shrink-0 h-full overflow-hidden" : "flex w-full md:w-[320px] lg:w-[400px] shrink-0 h-full overflow-hidden"}>
+                  <div className={
+                    phase === 'done' 
+                      ? (mobileWorkspaceContext === 'specifications' ? "flex w-full md:w-[320px] lg:w-[400px] shrink-0 h-full overflow-hidden" : "hidden md:flex w-full md:w-[320px] lg:w-[400px] shrink-0 h-full overflow-hidden")
+                      : "flex w-full md:w-[320px] lg:w-[400px] shrink-0 h-full overflow-hidden"
+                  }>
                     {renderLeftPanel()}
                   </div>
                 )}
 
-                {/* Build Area Container */}
-                <section className={phase === 'done' && mobileWorkspaceTab === 'prompt' ? "hidden md:flex flex-1 flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300" : "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300"}>
+                {/* Build Area Container (Arquitetura, Código, Execução, etc.) */}
+                <section className={
+                  phase === 'done'
+                    ? (mobileWorkspaceContext !== 'specifications' ? "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300" : "hidden md:flex flex-1 flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300")
+                    : (phase === 'input' || phase === 'questions' || phase === 'classifying' || phase === 'inviavel' ? "hidden md:flex flex-1 flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300" : "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-w-0 overflow-hidden h-full transition-colors duration-300")
+                }>
                   {renderBuildArea()}
                 </section>
               </div>
@@ -5467,33 +5612,22 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         ) : currentView === 'purchases' ? (
           renderPurchases()
         ) : currentView === 'admin' ? (
-          isAdmin ? renderAdmin() : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] text-center min-h-[400px]">
-              <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mb-4 shadow-[0_0_30px_rgba(239,68,68,0.2)]">
-                <Shield size={32} />
+          <AdminRouteGuard
+            session={session}
+            isAdmin={isAdmin}
+            checkingAuth={checkingAuth}
+            onNavigateHome={() => setCurrentView('app')}
+            onRequireLogin={() => setShowLoginModal(true)}
+          >
+            <React.Suspense fallback={
+              <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-h-[400px]">
+                <RefreshCw className="w-8 h-8 text-[#00ff88] animate-spin mb-3" />
+                <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Carregando Command Center...</span>
               </div>
-              <h3 className="text-xl font-bold text-white mb-2 uppercase tracking-wider">Acesso Restrito ao Painel Executivo</h3>
-              <p className="text-xs text-gray-400 max-w-md mb-6 leading-relaxed">
-                Esta área é exclusiva para administradores da plataforma Parvus InTelligence. Faça login com uma conta administrativa para gerenciar o Command Center, finanças e usuários.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <button 
-                  onClick={() => setCurrentView('app')} 
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                >
-                  Voltar para o App
-                </button>
-                {!session && (
-                  <button 
-                    onClick={() => setShowLoginModal(true)} 
-                    className="px-4 py-2 rounded-xl bg-[#00ff88] text-black text-xs font-black uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer shadow-[0_0_15px_rgba(0,255,136,0.3)]"
-                  >
-                    Fazer Login Admin
-                  </button>
-                )}
-              </div>
-            </div>
-          )
+            }>
+              {renderAdmin()}
+            </React.Suspense>
+          </AdminRouteGuard>
         ) : currentView === 'settings' ? (
           <div className="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
             <SettingsPage onLogout={handleLogout} />

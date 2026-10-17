@@ -437,14 +437,14 @@ export function ArchitectureFlowCanvas({
         </ReactFlow>
 
         {/* Barra Flutuante de Topologia e Ações */}
-        <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-          <div className="bg-black/70 backdrop-blur-md border border-white/10 px-3.5 py-1.5 rounded-xl font-mono text-[11px] text-gray-300 flex items-center gap-2.5 pointer-events-auto shadow-xl">
-            <div className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></div>
-            <span className="font-bold text-white uppercase tracking-wider">{currentAST.name}</span>
-            <span className="text-white/40">•</span>
-            <span className="text-[#00d4ff] font-bold">{nodes.length} nós ativos</span>
-            <span className="text-white/40">•</span>
-            <span className="text-white/60">Topologia Bidirecional v2.0</span>
+        <div className="absolute top-2 sm:top-4 left-2 sm:left-4 right-2 sm:right-4 flex items-center justify-between pointer-events-none gap-2">
+          <div className="bg-black/80 backdrop-blur-md border border-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl font-mono text-[10px] sm:text-[11px] text-gray-300 flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto shadow-xl max-w-[55%] sm:max-w-none">
+            <div className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse shrink-0"></div>
+            <span className="font-bold text-white uppercase tracking-wider truncate">{currentAST.name}</span>
+            <span className="text-white/40 hidden sm:inline">•</span>
+            <span className="text-[#00d4ff] font-bold shrink-0">{nodes.length} nós</span>
+            <span className="text-white/40 hidden md:inline">•</span>
+            <span className="text-white/60 hidden md:inline">Topologia v2.0</span>
           </div>
 
           <div className="pointer-events-auto flex items-center space-x-2">
@@ -539,7 +539,7 @@ export function ArchitectureFlowCanvas({
 
       {/* Drawer Lateral Direito com Propriedades do Nó Selecionado */}
       {selectedNode && (
-        <aside className="fixed md:relative inset-y-0 right-0 w-full sm:w-80 md:w-96 bg-[#0b0c14]/98 backdrop-blur-2xl border-l border-white/10 p-5 flex flex-col justify-between shrink-0 animate-in slide-in-from-right duration-200 z-30 md:z-10 overflow-y-auto shadow-2xl">
+        <aside className="fixed md:relative inset-y-0 right-0 w-full sm:w-80 md:w-96 max-w-full h-full h-[100dvh] md:h-full bg-[#0b0c14]/98 backdrop-blur-2xl border-l border-white/10 p-4 sm:p-5 flex flex-col justify-between shrink-0 animate-in slide-in-from-right duration-200 z-50 md:z-10 overflow-y-auto shadow-2xl">
           <div className="space-y-4">
             {/* Header da Gaveta */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3">

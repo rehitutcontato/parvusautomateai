@@ -17,6 +17,8 @@ dotenv.config();
 import express from "express";
 import path from "path";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import crypto from "crypto";
 import OpenAI from "openai";
 import { GoogleGenAI } from "@google/genai";
@@ -46,8 +48,32 @@ const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '110000', 10
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 
+// Lista de origens permitidas (CORS Restrito)
+const OFFICIAL_ALLOWED_ORIGINS = [
+  'https://parvusintelligence.com',
+  'https://www.parvusintelligence.com',
+  'https://parvusautomateai.vercel.app'
+];
+if (process.env.CORS_ALLOWED_ORIGIN) {
+  OFFICIAL_ALLOWED_ORIGINS.push(process.env.CORS_ALLOWED_ORIGIN);
+}
+
 app.use(cors({
-  origin: process.env.CORS_ALLOWED_ORIGIN || '*',
+  origin: (origin, callback) => {
+    // Permite requisições sem origin (mobile apps, chamadas internas same-origin)
+    if (!origin) return callback(null, true);
+    if (OFFICIAL_ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+    if (process.env.NODE_ENV !== 'production') {
+      if (
+        origin.startsWith('http://localhost:') ||
+        origin.startsWith('http://127.0.0.1:')
+      ) {
+        return callback(null, true);
+      }
+    }
+    return callback(new Error(`Bloqueado por política CORS: origem '${origin}' não autorizada.`));
+  },
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
     'Content-Type',
@@ -72,6 +98,52 @@ app.use(cors({
     'Origin'
   ]
 }));
+
+// Proteção com Helmet para headers HTTP seguros
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'", "https:", "data:", "blob:", "'unsafe-inline'", "'unsafe-eval'"],
+      connectSrc: [
+        "'self'",
+        "https:",
+        "wss:",
+        "ws:",
+        ...(process.env.NODE_ENV !== 'production' ? ["http://localhost:*", "http://127.0.0.1:*"] : [])
+      ],
+      imgSrc: ["'self'", "https:", "data:", "blob:"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https:"],
+      frameAncestors: ["'self'"],
+    }
+  },
+  crossOriginEmbedderPolicy: false
+}));
+
+// Rate Limiters para proteção anti-DDoS e anti-exaustão de créditos
+const apiGeneralLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Muitas requisições originadas deste IP. Aguarde alguns minutos antes de tentar novamente."
+  }
+});
+app.use('/api/', apiGeneralLimiter);
+
+const aiGenerationLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minuto
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Limite de taxa para requisições de IA atingido. Aguarde 60 segundos antes de enviar nova geração."
+  }
+});
+app.use(['/api/ai/', '/api/generate', '/api/generate-iot'], aiGenerationLimiter);
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -475,37 +547,37 @@ async function verifyServerAiEntitlement(
   const authHeader = String(req.headers['authorization'] || '').trim();
   const rawToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
   const jwt = rawToken && !rawToken.startsWith('nvapi-') && !rawToken.startsWith('AIzaSy') ? rawToken : '';
-  const headerUserId = String(req.headers['x-user-id'] || req.body?.userId || '').trim();
-  const isWebUiClient = req.headers['x-parvus-client'] === 'web-ui';
-  const userAgent = String(req.headers['user-agent'] || '').toLowerCase();
 
-  // Bloqueia chamadas diretas (ex: curl/scripts externos) sem autenticação ou sem cota
-  if (!jwt && !headerUserId) {
-    if (!isWebUiClient || userAgent.startsWith('curl/')) {
-      return {
-        allowed: false,
-        status: 401,
-        error: 'Autenticação obrigatória: forneça um token JWT válido com saldo de cotas ativo.'
-      };
-    }
-    return { allowed: true };
+  // Exige token JWT válido para consumir chaves de IA do servidor (sem bypass por header falso)
+  if (!jwt) {
+    return {
+      allowed: false,
+      status: 401,
+      error: 'Autenticação obrigatória: forneça um token JWT válido no header Authorization: Bearer <token> para consumir as cotas de IA da plataforma.'
+    };
   }
 
-  let resolvedUserId = headerUserId;
-  let resolvedEmail = String(req.headers['x-user-email'] || '').toLowerCase().trim();
-
   const sb = await getSupabaseAdmin();
-  if (sb && jwt) {
-    try {
-      const { data: authData, error: authErr } = await sb.auth.getUser(jwt);
-      if (authErr || !authData?.user) {
-        return { allowed: false, status: 401, error: 'Token JWT inválido ou expirado.' };
-      }
-      resolvedUserId = authData.user.id;
-      resolvedEmail = (authData.user.email || '').toLowerCase().trim();
-    } catch {
-      return { allowed: false, status: 401, error: 'Falha ao validar token JWT.' };
+  if (!sb) {
+    return {
+      allowed: false,
+      status: 503,
+      error: 'Serviço de autenticação temporariamente indisponível no servidor.'
+    };
+  }
+
+  let resolvedUserId = '';
+  let resolvedEmail = '';
+
+  try {
+    const { data: authData, error: authErr } = await sb.auth.getUser(jwt);
+    if (authErr || !authData?.user) {
+      return { allowed: false, status: 401, error: 'Token JWT inválido, revogado ou expirado.' };
     }
+    resolvedUserId = authData.user.id;
+    resolvedEmail = (authData.user.email || '').toLowerCase().trim();
+  } catch {
+    return { allowed: false, status: 401, error: 'Falha ao validar token JWT junto ao provedor.' };
   }
 
   if (resolvedEmail === 'rehitutcontato@gmail.com') {
