@@ -18,7 +18,7 @@ import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContr
 import { auditIotProjectConsistency, harmonizeProjectPins } from '../../lib/iotAuditorHelper';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
-import { Lock, AlertTriangle, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn } from 'lucide-react';
+import { Lock, AlertTriangle, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders } from 'lucide-react';
 
 const PLACAS = [
   { id: 'esp32', name: 'ESP32 WROOM-32' },
@@ -209,6 +209,8 @@ export function IotMonitor({
   // Result States
   const [projeto, setProjeto] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('VISÃO GERAL');
+  const [mobileSection, setMobileSection] = useState<'result' | 'modify'>('result');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Simulation States
   const [isSimulating, setIsSimulating] = useState(false);
@@ -233,6 +235,7 @@ export function IotMonitor({
     if (initialProject) {
       setProjeto(initialProject);
       setActiveTab('VISÃO GERAL');
+      setMobileSection('result');
     }
   }, [initialProject]);
 
@@ -859,6 +862,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
 
       setProjeto(data);
       setActiveTab('VISÃO GERAL');
+      setMobileSection('result');
       onGenerationProgress?.(95, 'Finalizando documentação técnica e simulador...');
       onGenerationComplete?.(data);
 
@@ -1019,6 +1023,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
       setProjeto(data);
       setEditPrompt(""); // Clear input on success
+      setMobileSection('result');
       onGenerationProgress?.(100, 'Revisão concluída com sucesso!');
       onGenerationComplete?.(data);
       
@@ -1581,25 +1586,47 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       {/* MAIN CONTENT SPLIT */}
       <div className="flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-hidden z-20">
         
-        {/* LEFT PANEL - INPUT */}
-        <div className="w-full lg:w-[400px] xl:w-[460px] shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] liquid-glass p-4 sm:p-6 overflow-y-auto custom-scrollbar flex flex-col relative max-h-[45vh] lg:max-h-none">
+        {/* LEFT PANEL - INPUT / CHAT */}
+        <div className={`
+          ${projeto 
+            ? (mobileSection === 'modify' ? 'flex w-full h-full flex-1 max-h-none' : 'hidden lg:flex')
+            : 'flex w-full h-full flex-1 lg:flex-initial'
+          }
+          ${isSidebarCollapsed ? 'lg:hidden' : 'lg:w-[400px] xl:w-[460px]'}
+          shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] liquid-glass p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-col relative
+        `}>
           
           {projeto ? (
             <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="flex items-center justify-between mb-8">
+              {/* Mobile Navigation Header: Voltar ao Sistema Gerado */}
+              <div className="lg:hidden flex items-center justify-between pb-3 mb-4 border-b border-white/10 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileSection('result')}
+                  className="flex items-center gap-2 text-xs font-bold text-white bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 rounded-xl transition-all cursor-pointer shadow-sm active:scale-95"
+                >
+                  <ArrowLeft size={14} />
+                  <span>Voltar ao Sistema Gerado</span>
+                </button>
+                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase tracking-wider">
+                  Modo Modificar 100%
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between mb-6">
                 <h2 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                   Modo de Edição Assistida
                 </h2>
                 <button 
-                  onClick={() => setProjeto(null)} 
+                  onClick={() => { setProjeto(null); setMobileSection('result'); }} 
                   className="text-[10px] text-zinc-400 hover:text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   Novo Projeto
                 </button>
               </div>
 
-              <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-5 mb-8 text-sm">
+              <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 sm:p-5 mb-6 text-sm">
                 <h3 className="text-white font-bold text-base mb-1.5">{projeto.titulo}</h3>
                 <p className="text-zinc-400 leading-relaxed text-xs">
                   O projeto já foi sintetizado pela IA. Você pode solicitar ajustes pontuais via chat sem precisar recriar tudo.
@@ -1613,15 +1640,15 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 </div>
               </div>
 
-              <div className="flex-1 flex flex-col justify-end min-h-[300px]">
-                <h3 className="text-zinc-300 font-semibold text-xs uppercase tracking-wider mb-3">O que deseja alterar?</h3>
+              <div className="flex-1 flex flex-col justify-end min-h-[220px]">
+                <h3 className="text-zinc-300 font-semibold text-xs uppercase tracking-wider mb-2.5">O que deseja alterar?</h3>
                 
                 <textarea
                   value={editPrompt}
                   onChange={(e) => setEditPrompt(e.target.value)}
                   disabled={isGenerating}
                   placeholder="Descreva a modificação desejada..."
-                  className="w-full bg-black/40 border border-white/10 focus:border-white/30 rounded-xl p-4 text-xs text-zinc-100 focus:ring-1 focus:ring-white/20 transition-all outline-none resize-none h-32 mb-4 font-sans leading-relaxed custom-scrollbar"
+                  className="w-full bg-black/40 border border-white/10 focus:border-white/30 rounded-xl p-4 text-xs text-zinc-100 focus:ring-1 focus:ring-white/20 transition-all outline-none resize-none h-36 mb-4 font-sans leading-relaxed custom-scrollbar"
                 />
 
                 {errorMsg && <div className="text-rose-400 text-xs mb-4 bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">{errorMsg}</div>}
@@ -1917,7 +1944,10 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       </div>
 
       {/* RIGHT PANEL - OUTPUT */}
-      <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--pv-bg-app)]/80 backdrop-blur-xl overflow-hidden relative transition-colors duration-300">
+      <div className={`
+        ${projeto && mobileSection === 'modify' ? 'hidden lg:flex' : 'flex'}
+        flex-1 min-w-0 h-full flex-col bg-[var(--pv-bg-app)]/80 backdrop-blur-xl overflow-hidden relative transition-colors duration-300
+      `}>
           {!projeto && !isGenerating ? (
             <div className="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-10 flex flex-col items-center justify-center text-center relative">
               {/* Central Ambient Glow */}
@@ -2053,9 +2083,31 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     ));
                   })()}
                 </div>
-                <div className="ml-auto shrink-0 py-1">
+                <div className="ml-auto shrink-0 py-1 flex items-center gap-2">
+                   {/* Mobile: Botão Destacado para Abrir Chat de Modificação em 100% da Tela */}
+                   <button 
+                     type="button"
+                     onClick={() => setMobileSection('modify')} 
+                     className="lg:hidden flex items-center gap-1.5 bg-gradient-to-r from-[#9b59b6]/30 to-[#00d4ff]/20 text-white border border-[#9b59b6]/60 px-3 py-1.5 rounded-xl text-xs font-bold shadow-[0_0_12px_rgba(155,89,182,0.3)] shrink-0 cursor-pointer active:scale-95"
+                     title="Abrir chat e formulário de alteração de projeto em tela cheia"
+                   >
+                     <Sparkles size={13} className="text-[#9b59b6]" /> 
+                     <span>Modificar Projeto</span>
+                   </button>
+
+                   {/* Desktop: Alternar tela ampla / ocultar painel lateral */}
+                   <button 
+                     type="button"
+                     onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)} 
+                     className="hidden lg:flex items-center gap-1.5 text-zinc-400 hover:text-white border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                     title={isSidebarCollapsed ? "Mostrar Painel de Modificação e Chat" : "Expandir Visualizador (Ocultar Painel Lateral)"}
+                   >
+                     <Sliders size={13} className={isSidebarCollapsed ? "text-zinc-500" : "text-[#00ff88]"} />
+                     <span>{isSidebarCollapsed ? "Mostrar Chat de Ajustes" : "Tela Ampla"}</span>
+                   </button>
+
                    <button onClick={downloadProjectZip} className="flex items-center gap-1.5 text-zinc-100 border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap cursor-pointer">
-                     <Download size={13} /> Exportar Projeto (ZIP)
+                     <Download size={13} /> <span className="hidden sm:inline">Exportar Projeto (ZIP)</span><span className="sm:hidden">ZIP</span>
                    </button>
                 </div>
               </div>

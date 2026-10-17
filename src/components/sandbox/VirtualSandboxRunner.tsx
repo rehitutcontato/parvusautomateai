@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Terminal as TerminalIcon, Play, Square, RefreshCw, Download, 
   Copy, Check, FileCode, Folder, FolderOpen, ChevronRight, ChevronDown, 
-  Maximize2, Minimize2, ExternalLink, Globe, Server, CheckCircle2, AlertCircle, Code2, X
+  Maximize2, Minimize2, ExternalLink, Globe, Server, CheckCircle2, AlertCircle, Code2, X, Layout
 } from 'lucide-react';
 import { exportCompleteProjectZip, downloadBlob } from '../../lib/projectExporter';
 
@@ -73,7 +73,7 @@ export function VirtualSandboxRunner({
   const [terminalLogs, setTerminalLogs] = useState<Array<{ text: string; type: 'info' | 'success' | 'warn' | 'error' | 'cmd' }>>([]);
   const [terminalInput, setTerminalInput] = useState('');
   const [activeRightTab, setActiveRightTab] = useState<'preview' | 'terminal'>('preview');
-  const [mobileActiveTab, setMobileActiveTab] = useState<'editor' | 'preview' | 'terminal'>('preview');
+  const [viewMode, setViewMode] = useState<'browser' | 'split' | 'code' | 'terminal'>('browser');
   const [isExporting, setIsExporting] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [isFullscreen, setIsFullscreen] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
@@ -383,38 +383,77 @@ export function VirtualSandboxRunner({
           </div>
         </div>
 
-      {/* Mobile Mode Switcher for Sandbox */}
-      <div className="md:hidden flex items-center justify-between p-1.5 bg-[#08090d] border-b border-white/10 shrink-0 font-mono text-xs gap-1">
-        <button
-          onClick={() => setMobileActiveTab('editor')}
-          className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all ${
-            mobileActiveTab === 'editor' ? 'bg-white/15 text-white shadow-sm' : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          📝 Arquivos & Código
-        </button>
-        <button
-          onClick={() => { setMobileActiveTab('preview'); setActiveRightTab('preview'); }}
-          className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all ${
-            mobileActiveTab === 'preview' ? 'bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/30 shadow-sm' : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          🌐 Navegador
-        </button>
-        <button
-          onClick={() => { setMobileActiveTab('terminal'); setActiveRightTab('terminal'); }}
-          className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all ${
-            mobileActiveTab === 'terminal' ? 'bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/30 shadow-sm' : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          🖥️ Terminal ({terminalLogs.length})
-        </button>
+      {/* Universal Mode Switcher (Desktop & Mobile) */}
+      <div className="flex items-center justify-between px-3 py-1.5 bg-[#08090d] border-b border-white/10 shrink-0 font-mono text-xs gap-1 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => { setViewMode('browser'); setActiveRightTab('preview'); }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'browser' 
+                ? 'bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/40 shadow-[0_0_10px_rgba(0,212,255,0.2)]' 
+                : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
+            title="Visualização pura do navegador (100% da tela, sem barras laterais)"
+          >
+            <Globe size={13} />
+            <span>Navegador (100%)</span>
+          </button>
+
+          <button
+            onClick={() => { setViewMode('split'); setActiveRightTab('preview'); }}
+            className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'split' 
+                ? 'bg-white/20 text-white border border-white/30 shadow-sm' 
+                : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
+            title="Exibir Editor de Código e Navegador lado a lado"
+          >
+            <Layout size={13} />
+            <span>Tela Dividida</span>
+          </button>
+
+          <button
+            onClick={() => setViewMode('code')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'code' 
+                ? 'bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 shadow-[0_0_10px_rgba(0,255,136,0.2)]' 
+                : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
+            title="Exibir editor de código e árvore de arquivos"
+          >
+            <Code2 size={13} />
+            <span>Código-fonte</span>
+          </button>
+
+          <button
+            onClick={() => { setViewMode('terminal'); setActiveRightTab('terminal'); }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'terminal' 
+                ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40 shadow-sm' 
+                : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
+            title="Console do servidor e logs em tempo real"
+          >
+            <TerminalIcon size={13} />
+            <span>Terminal ({terminalLogs.length})</span>
+          </button>
+        </div>
+
+        <div className="hidden sm:flex items-center gap-2 text-[11px] text-gray-500 font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#00ff88] animate-pulse"></span>
+          <span className="text-gray-300 font-medium">http://localhost:3000</span>
+        </div>
       </div>
 
-      {/* Main Workspace Split-View */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+      {/* Main Workspace Layout */}
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         {/* Left Panel: Files Tree & Editor */}
-        <div className={mobileActiveTab === 'editor' ? "w-full md:w-5/12 border-r border-white/10 flex flex-col bg-[#07080c] overflow-hidden h-full" : "hidden md:flex w-full md:w-5/12 border-r border-white/10 flex-col bg-[#07080c] overflow-hidden h-full"}>
+        <div className={`
+          ${viewMode === 'code' ? 'flex w-full h-full flex-1' : ''}
+          ${viewMode === 'split' ? 'flex w-full md:w-5/12 border-b md:border-b-0 md:border-r border-white/10 h-full' : ''}
+          ${viewMode === 'browser' || viewMode === 'terminal' ? 'hidden' : ''}
+          flex-col bg-[#07080c] overflow-hidden
+        `}>
           {/* File Explorer Header & Tabs */}
           <div className="h-9 bg-[#0b0c10] border-b border-white/10 flex items-center px-3 gap-1 overflow-x-auto no-scrollbar shrink-0">
             {files.map(f => (
@@ -459,42 +498,49 @@ export function VirtualSandboxRunner({
         </div>
 
         {/* Right Panel: Browser Live Preview & Virtual Terminal */}
-        <div className={mobileActiveTab !== 'editor' ? "w-full md:w-7/12 flex flex-col bg-[#050608] overflow-hidden h-full" : "hidden md:flex w-full md:w-7/12 flex-col bg-[#050608] overflow-hidden h-full"}>
-          {/* Subtabs Preview vs Terminal */}
-          <div className="h-9 bg-[#0b0c10] border-b border-white/10 flex items-center justify-between px-3 shrink-0">
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setActiveRightTab('preview')}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold font-mono rounded transition-colors ${
-                  activeRightTab === 'preview'
-                    ? 'bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <Globe size={13} />
-                Live Browser Sandbox
-              </button>
-              <button
-                onClick={() => setActiveRightTab('terminal')}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold font-mono rounded transition-colors ${
-                  activeRightTab === 'terminal'
-                    ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <TerminalIcon size={13} />
-                Terminal & API Logs ({terminalLogs.length})
-              </button>
-            </div>
+        <div className={`
+          ${viewMode === 'browser' || viewMode === 'terminal' ? 'flex w-full h-full flex-1' : ''}
+          ${viewMode === 'split' ? 'flex w-full md:w-7/12 h-full' : ''}
+          ${viewMode === 'code' ? 'hidden' : ''}
+          flex-col bg-[#050608] overflow-hidden
+        `}>
+          {/* Subtabs Preview vs Terminal (shown in split mode) */}
+          {viewMode === 'split' && (
+            <div className="h-9 bg-[#0b0c10] border-b border-white/10 flex items-center justify-between px-3 shrink-0">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setActiveRightTab('preview')}
+                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold font-mono rounded transition-colors ${
+                    activeRightTab === 'preview'
+                      ? 'bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <Globe size={13} />
+                  Live Browser Sandbox
+                </button>
+                <button
+                  onClick={() => setActiveRightTab('terminal')}
+                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold font-mono rounded transition-colors ${
+                    activeRightTab === 'terminal'
+                      ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <TerminalIcon size={13} />
+                  Terminal & API Logs ({terminalLogs.length})
+                </button>
+              </div>
 
-            <div className="text-[10px] text-gray-500 font-mono hidden sm:block">
-              http://localhost:3000
+              <div className="text-[10px] text-gray-500 font-mono hidden sm:block">
+                http://localhost:3000
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Right Tab Content */}
           <div className="flex-1 flex flex-col overflow-hidden relative">
-            {activeRightTab === 'preview' ? (
+            {(viewMode === 'browser' || (viewMode === 'split' && activeRightTab === 'preview')) ? (
               <div className="flex-1 w-full h-full relative bg-white">
                 <iframe
                   title="Virtual In-Browser Sandbox"
