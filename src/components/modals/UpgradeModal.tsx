@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { X, MessageCircle, Shield, CheckCircle2, Zap, Sparkles, Star, Download, Cpu, Box } from 'lucide-react';
+import { 
+  X, MessageCircle, Shield, CheckCircle2, Zap, Sparkles, Star, Download, 
+  Cpu, Box, CreditCard, Lock, ArrowRight, Check, Layers, ChevronRight, 
+  HelpCircle, FileCode, Sliders, ExternalLink, RefreshCw, Terminal, Building2,
+  BadgeCheck, Users, Radio, AlertCircle
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { PLANS, PlanDefinition } from '../../lib/plans.config';
+import { PLANS, PLAN_COMPARISON_MATRIX, PlanDefinition } from '../../lib/plans.config';
 import { buildWhatsAppCheckoutUrl } from '../../lib/whatsappCheckout';
 import { PixCheckoutModal } from './PixCheckoutModal';
 
@@ -14,8 +19,14 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [userId, setUserId] = useState('');
+  const [currentUserPlan, setCurrentUserPlan] = useState<string>('free');
 
-  // Estado do Checkout PIX Transparente integrado
+  // Navegação interna do modal
+  const [activeTab, setActiveTab] = useState<'plans' | 'matrix' | 'faq'>('plans');
+  const [billingFilter, setBillingFilter] = useState<'all' | 'subscription' | 'single'>('all');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('pro');
+
+  // Estado do Checkout Transparente Mercado Pago integrado
   const [pixCheckoutConfig, setPixCheckoutConfig] = useState<{
     isOpen: boolean;
     type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
@@ -28,17 +39,30 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
 
   useEffect(() => {
     const getProfile = async () => {
+      // Verifica plano salvo localmente
+      const localPlan = localStorage.getItem('parvus_user_plan');
+      if (localPlan) setCurrentUserPlan(localPlan.toLowerCase());
+
       if (!supabase) return;
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
           setUserEmail(session.user.email || '');
           setUserId(session.user.id || '');
-          const { data } = await supabase.from('profiles').select('nome').eq('id', session.user.id).single();
+          const { data } = await supabase
+            .from('profiles')
+            .select('nome, plano')
+            .eq('id', session.user.id)
+            .single();
+
           if (data?.nome) {
             setUserName(data.nome);
           } else if (session.user.user_metadata?.nome) {
             setUserName(session.user.user_metadata.nome);
+          }
+
+          if (data?.plano) {
+            setCurrentUserPlan(data.plano.toLowerCase());
           }
         }
       } catch (err) {
@@ -48,7 +72,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
     getProfile();
   }, []);
 
-  const handleOpenPixCheckout = (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
+  const handleOpenCheckout = (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
     setPixCheckoutConfig({
       isOpen: true,
       type,
@@ -67,241 +91,605 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
     });
   };
 
+  const selectedPlan = PLANS[selectedPlanId] || PLANS.pro;
+
+  // Filtragem dos cartões principais
+  const displayPlanKeys = ['free', 'single_project', 'pro', 'agency', 'enterprise'].filter(key => {
+    const p = PLANS[key];
+    if (!p) return false;
+    if (billingFilter === 'all') return true;
+    if (billingFilter === 'subscription') return p.type === 'subscription';
+    if (billingFilter === 'single') return p.type === 'single';
+    return true;
+  });
+
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
-        <div className="bg-[#0b0c10] border border-white/15 rounded-3xl max-w-5xl w-full p-6 sm:p-8 shadow-[0_0_80px_rgba(0,255,136,0.12)] relative animate-in fade-in zoom-in duration-200 my-auto max-h-[94vh] flex flex-col">
-          {/* Glow corner */}
-          <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-[#00ff88]/10 via-[#00d4ff]/5 to-transparent rounded-tr-3xl pointer-events-none"></div>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+        <div className="bg-[#090b10] border border-white/15 rounded-3xl max-w-6xl w-full p-5 sm:p-7 shadow-[0_0_80px_rgba(0,255,136,0.14)] relative animate-in fade-in zoom-in-95 duration-200 my-auto max-h-[95vh] flex flex-col text-slate-100">
+          
+          {/* Luz ambiente de destaque institucional */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-emerald-500/10 via-cyan-500/5 to-transparent rounded-tr-3xl pointer-events-none blur-2xl"></div>
+          <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-cyan-500/10 via-transparent to-transparent rounded-bl-3xl pointer-events-none blur-2xl"></div>
 
-          {/* Close Button */}
+          {/* Botão de Fechamento */}
           <button 
             onClick={onClose}
-            className="absolute top-5 right-5 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-full transition-all cursor-pointer"
+            className="absolute top-5 right-5 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-full transition-all cursor-pointer z-20"
             title="Fechar"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
 
-          {/* Header */}
-          <div className="text-center mb-6 shrink-0 relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-[11px] font-bold uppercase tracking-wider mb-3">
-              <Sparkles size={13} />
-              Parvus InTelligence V2.0 • Reestruturação Comercial Oficial
+          {/* Cabeçalho Institucional Oficial */}
+          <div className="text-center mb-5 shrink-0 relative z-10 pt-1">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5 shadow-sm">
+              <Sparkles size={13} className="text-emerald-400" />
+              <span>PARVUS INTELLIGENCE // LICENCIAMENTO & INFRAESTRUTURA</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 tracking-tight font-display">
-              Desbloqueie o Poder Máximo da Engenharia de Automação
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Planos de Acesso & Licenciamento de Software
             </h2>
-            <p className="text-xs sm:text-sm text-gray-400 max-w-2xl mx-auto">
-              Gerações completas de software fullstack, firmware ESP32 C++ para Wokwi e PlatformIO, Docker/Mosquitto e checkout PIX transparente com liberação imediata.
+            <p className="text-xs sm:text-sm text-gray-400 max-w-2xl mx-auto mt-1 leading-relaxed">
+              Desenvolva sistemas fullstack, firmware ESP32 C++ nativo e infraestrutura IoT com compilação autônoma. Liberação automática via checkout Mercado Pago.
             </p>
           </div>
 
-          {/* User identification bar */}
-          <div className="bg-white/[0.02] border border-white/10 rounded-xl px-4 py-2.5 mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></span>
-              <span>Conta: <strong className="text-white font-mono">{userEmail || 'Visitante (Sem Login)'}</strong></span>
+          {/* Barra de Status da Conta do Usuário & Garantia Mercado Pago */}
+          <div className="bg-white/[0.02] border border-white/10 rounded-2xl px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span className="text-gray-400">
+                  Conta: <strong className="text-white font-mono">{userEmail || 'Visitante (Sem Login)'}</strong>
+                </span>
+              </div>
+              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-gray-300">
+                Plano Atual: <strong className="text-emerald-400 uppercase">{currentUserPlan}</strong>
+              </span>
             </div>
-            <div className="text-[11px] text-[#00ff88] flex items-center gap-1.5 font-bold">
-              <Zap size={13} fill="#00ff88" /> Checkout PIX Transparente Ativo com Aprovação em Segundos
-            </div>
-          </div>
 
-          {/* 4 Commercial Tiers Grid */}
-          <div className="overflow-y-auto pr-1 mb-5 space-y-4 flex-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              
-              {/* Opção 1: Free Trial */}
-              <div className="bg-[#101218] border border-white/10 p-5 rounded-2xl flex flex-col justify-between transition-all">
-                <div>
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-bold text-base text-white tracking-tight">{PLANS.free.name}</h3>
-                      <p className="text-[11px] text-gray-400">Degustação inicial</p>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/5 text-gray-400">
-                      1 Geração
-                    </span>
-                  </div>
-                  <div className="my-3">
-                    <div className="text-2xl font-black text-white font-display">
-                      R$ 0
-                      <span className="text-xs font-normal text-gray-400 font-sans">/grátis</span>
-                    </div>
-                  </div>
-                  <ul className="text-xs text-gray-300 space-y-2 mb-5">
-                    {PLANS.free.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 size={14} className="text-gray-500 shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <button
-                  onClick={onClose}
-                  className="w-full text-center bg-white/10 hover:bg-white/20 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all"
-                >
-                  Plano Atual
-                </button>
+            <div className="flex items-center gap-3 text-[11px]">
+              <div className="text-emerald-400 flex items-center gap-1.5 font-mono font-semibold">
+                <Zap size={13} fill="#00ff88" className="text-emerald-400" />
+                <span>Mercado Pago: PIX Instantâneo & Cartão até 12x</span>
               </div>
-
-              {/* Opção 2: Passe Projeto Avulso (R$ 97) */}
-              <div className="bg-[#10141e] border border-[#00d4ff]/40 hover:border-[#00d4ff] p-5 rounded-2xl flex flex-col justify-between transition-all relative group shadow-[0_0_20px_rgba(0,212,255,0.1)]">
-                <div className="absolute -top-2.5 right-4 bg-[#00d4ff] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                  Válida no Mês
-                </div>
-                <div>
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-bold text-base text-white tracking-tight">{PLANS.single_project.name}</h3>
-                      <p className="text-[11px] text-[#00d4ff]">1 Cota Avulsa Mensal</p>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#00d4ff]/15 text-[#00d4ff]">
-                      1 Projeto
-                    </span>
-                  </div>
-                  <div className="my-3">
-                    <div className="text-2xl font-black text-white font-display">
-                      R$ {PLANS.single_project.price}
-                      <span className="text-xs font-normal text-gray-400 font-sans">/cota</span>
-                    </div>
-                  </div>
-                  <ul className="text-xs text-gray-200 space-y-2 mb-5">
-                    {PLANS.single_project.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 size={14} className="text-[#00d4ff] shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <button
-                  onClick={() => handleOpenPixCheckout('single_project_unlock', 'Passe de Projeto Avulso (Válido no Mês)')}
-                  className="w-full text-center bg-[#00d4ff] hover:bg-[#00d4ff]/90 text-black font-extrabold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:scale-[1.02] cursor-pointer"
-                >
-                  <Download size={14} />
-                  Adquirir Cota (R$ 97)
-                </button>
+              <div className="hidden sm:flex items-center gap-1 text-gray-400 font-mono text-[10px] border-l border-white/10 pl-3">
+                <Lock size={11} className="text-cyan-400" />
+                <span>SSL 256-Bit</span>
               </div>
-
-              {/* Opção 3: Plano Pro Maker (R$ 297/mês) - MAIS ESCOLHIDO */}
-              <div className="bg-[#121620] border-2 border-[#00ff88] p-5 rounded-2xl flex flex-col justify-between transition-all relative group shadow-[0_0_35px_rgba(0,255,136,0.2)]">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-black text-[10px] uppercase tracking-wider px-3 py-0.5 rounded-full flex items-center gap-1 shadow-md">
-                  <Star size={11} fill="black" />
-                  Mais Popular • Recomendado
-                </div>
-                <div>
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-bold text-base text-white tracking-tight">{PLANS.pro.name}</h3>
-                      <p className="text-[11px] text-[#00ff88]">Makers & Devs Profissionais</p>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#00ff88]/20 text-[#00ff88] font-bold">
-                      {PLANS.pro.generations} Gerações/mês
-                    </span>
-                  </div>
-                  <div className="my-3">
-                    <div className="text-2xl font-black text-white font-display">
-                      R$ {PLANS.pro.price}
-                      <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
-                    </div>
-                  </div>
-                  <ul className="text-xs text-gray-200 space-y-2 mb-5">
-                    {PLANS.pro.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 size={14} className="text-[#00ff88] shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <button
-                  onClick={() => handleOpenPixCheckout('plan_pro', 'Plano Pro Maker Mensal')}
-                  className="w-full text-center bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-black py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(0,255,136,0.4)] hover:scale-[1.02] cursor-pointer"
-                >
-                  <Zap size={14} fill="black" />
-                  Assinar Pro Maker (R$ 297)
-                </button>
-              </div>
-
-              {/* Opção 4: Plano Agency & B2B (R$ 897/mês) */}
-              <div className="bg-[#101218] border border-[#f1c40f]/40 hover:border-[#f1c40f] p-5 rounded-2xl flex flex-col justify-between transition-all relative group shadow-[0_0_20px_rgba(241,196,15,0.1)]">
-                <div className="absolute -top-2.5 right-4 bg-[#f1c40f] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                  White-label & B2B
-                </div>
-                <div>
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-bold text-base text-white tracking-tight">{PLANS.agency.name}</h3>
-                      <p className="text-[11px] text-[#f1c40f]">Escritórios e Integradores</p>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f1c40f]/15 text-[#f1c40f]">
-                      {PLANS.agency.generations} Gerações/mês
-                    </span>
-                  </div>
-                  <div className="my-3">
-                    <div className="text-2xl font-black text-white font-display">
-                      R$ {PLANS.agency.price}
-                      <span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
-                    </div>
-                  </div>
-                  <ul className="text-xs text-gray-300 space-y-2 mb-5">
-                    {PLANS.agency.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 size={14} className="text-[#f1c40f] shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="space-y-2">
-                  <button
-                    onClick={() => handleOpenPixCheckout('plan_agency', 'Plano Agency & B2B Mensal')}
-                    className="w-full text-center bg-[#f1c40f] hover:bg-[#f1c40f]/90 text-black font-extrabold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
-                  >
-                    <Zap size={14} fill="black" />
-                    Assinar Agency (PIX / Cartão • R$ 897)
-                  </button>
-                  <a
-                    href={handleWhatsAppContact(PLANS.agency.name, PLANS.agency.price)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full text-center bg-white/5 hover:bg-white/10 text-gray-300 font-bold py-2 rounded-xl text-[11px] transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <MessageCircle size={13} className="text-[#25D366]" />
-                    WhatsApp (19 99465-6845)
-                  </a>
-                </div>
-              </div>
-
             </div>
           </div>
 
-          {/* Footer info & WhatsApp direct */}
-          <div className="shrink-0 bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-3 text-gray-400">
-              <Shield className="text-[#00ff88] shrink-0" size={20} />
+          {/* Navegação Superior: Visão Geral / Comparativo / FAQ & Filtro */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 shrink-0 border-b border-white/10 pb-3">
+            
+            {/* Abas Principais */}
+            <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab('plans')}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'plans'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Layers size={13} />
+                <span>Visão dos Planos</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('matrix')}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'matrix'
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Sliders size={13} />
+                <span>Matriz Comparativa</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('faq')}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'faq'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <HelpCircle size={13} />
+                <span>Perguntas Frequentes</span>
+              </button>
+            </div>
+
+            {/* Filtro de Periodicidade / Modalidade (quando em modo 'plans') */}
+            {activeTab === 'plans' && (
+              <div className="flex items-center gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/10 text-xs text-gray-400">
+                <span className="text-[10px] font-mono uppercase px-2 text-gray-400 hidden md:inline">Modalidade:</span>
+                <button
+                  type="button"
+                  onClick={() => setBillingFilter('all')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                    billingFilter === 'all' ? 'bg-white/10 text-white font-bold' : 'hover:text-white'
+                  }`}
+                >
+                  Todos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingFilter('subscription')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                    billingFilter === 'subscription' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'hover:text-white'
+                  }`}
+                >
+                  Assinatura Mensal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingFilter('single')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                    billingFilter === 'single' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'hover:text-white'
+                  }`}
+                >
+                  Passe Avulso
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* CONTEÚDO SCROLLÁVEL */}
+          <div className="overflow-y-auto pr-1 flex-1 space-y-4">
+
+            {/* ============================================================== */}
+            {/* ABA 1: VISÃO GERAL DOS PLANOS (CARDS + PAINEL DETALHADO)       */}
+            {/* ============================================================== */}
+            {activeTab === 'plans' && (
+              <div className="space-y-4">
+                
+                {/* Grid dos Cards de Planos - Com padding e sem sobreposição que corte os badges */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+                  
+                  {displayPlanKeys.map((key) => {
+                    const plan = PLANS[key];
+                    if (!plan) return null;
+
+                    const isSelected = selectedPlanId === key;
+                    const isCurrent = currentUserPlan === key;
+                    const isPro = key === 'pro';
+                    const isSingle = key === 'single_project';
+                    const isAgency = key === 'agency';
+                    const isFree = key === 'free';
+                    const isEnterprise = key === 'enterprise';
+
+                    // Cores temáticas elegantes
+                    const borderClass = isSelected
+                      ? isPro
+                        ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.22)]'
+                        : isSingle
+                          ? 'border-cyan-400 shadow-[0_0_25px_rgba(6,182,212,0.22)]'
+                          : isAgency
+                            ? 'border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.22)]'
+                            : isEnterprise
+                              ? 'border-purple-400 shadow-[0_0_25px_rgba(168,85,247,0.22)]'
+                              : 'border-white/30'
+                      : 'border-white/10 hover:border-white/20';
+
+                    const bgGradient = isPro
+                      ? 'bg-gradient-to-b from-emerald-500/[0.08] via-[#0e111a] to-[#0e111a]'
+                      : isSingle
+                        ? 'bg-gradient-to-b from-cyan-500/[0.06] via-[#0e111a] to-[#0e111a]'
+                        : isAgency
+                          ? 'bg-gradient-to-b from-amber-500/[0.06] via-[#0e111a] to-[#0e111a]'
+                          : isEnterprise
+                            ? 'bg-gradient-to-b from-purple-500/[0.06] via-[#0e111a] to-[#0e111a]'
+                            : 'bg-[#0e111a]';
+
+                    return (
+                      <div
+                        key={key}
+                        onClick={() => setSelectedPlanId(key)}
+                        className={`rounded-2xl border ${borderClass} ${bgGradient} p-4 sm:p-5 flex flex-col justify-between transition-all cursor-pointer relative group`}
+                      >
+                        {/* Faixa / Badge do Topo (Dentro do fluxo seguro, sem cortes) */}
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          {plan.badge ? (
+                            <span className={`text-[10px] font-mono font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                              isPro
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                                : isSingle
+                                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'
+                                  : isAgency
+                                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                                    : 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+                            }`}>
+                              {plan.badge}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-mono text-gray-400 uppercase">
+                              {plan.subtitle}
+                            </span>
+                          )}
+
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-300">
+                            {plan.generations === Number.POSITIVE_INFINITY 
+                              ? 'Ilimitado' 
+                              : `${plan.generations} ${plan.generations === 1 ? 'Cota' : 'Gerações'}`}
+                          </span>
+                        </div>
+
+                        {/* Título & Preço */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <h3 className="font-bold text-base text-white tracking-tight">
+                              {plan.name}
+                            </h3>
+                            {isCurrent && (
+                              <span className="text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
+                                Atual
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-gray-400 mb-3 min-h-[30px] line-clamp-2">
+                            {plan.idealFor}
+                          </p>
+
+                          {/* Valor */}
+                          <div className="my-2 pb-3 border-b border-white/[0.08]">
+                            <div className="flex items-baseline gap-1 font-mono">
+                              <span className="text-xs text-gray-400 font-sans">R$</span>
+                              <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                                isPro ? 'text-emerald-400' : isSingle ? 'text-cyan-400' : isAgency ? 'text-amber-400' : 'text-white'
+                              }`}>
+                                {plan.price === 0 ? '0' : plan.price}
+                              </span>
+                              <span className="text-xs text-gray-400 font-sans">
+                                {plan.price === 0 ? '/grátis' : plan.type === 'single' ? '/cota avulsa' : '/mês'}
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-mono text-gray-400 block mt-0.5">
+                              {plan.type === 'single' ? 'Sem renovação automática' : 'Renovação mensal • Sem fidelidade'}
+                            </span>
+                          </div>
+
+                          {/* Lista resumida de recursos */}
+                          <ul className="text-xs text-gray-300 space-y-2 mb-4 mt-3">
+                            {plan.features.slice(0, 4).map((f, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <CheckCircle2 size={13} className={`shrink-0 mt-0.5 ${
+                                  isPro ? 'text-emerald-400' : isSingle ? 'text-cyan-400' : isAgency ? 'text-amber-400' : 'text-gray-400'
+                                }`} />
+                                <span className="line-clamp-2">{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        {/* Botões de Ação do Card */}
+                        <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+                          {isFree ? (
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); onClose(); }}
+                              className="w-full text-center bg-white/10 hover:bg-white/15 text-white font-semibold py-2 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer"
+                            >
+                              {isCurrent ? 'Plano Atual' : 'Continuar no Free'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (plan.checkoutType) {
+                                  handleOpenCheckout(plan.checkoutType, plan.name);
+                                }
+                              }}
+                              className={`w-full text-center py-2.5 rounded-xl text-xs uppercase tracking-wider font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md ${
+                                isPro
+                                  ? 'bg-emerald-400 hover:bg-emerald-300 text-black shadow-emerald-500/20'
+                                  : isSingle
+                                    ? 'bg-cyan-400 hover:bg-cyan-300 text-black shadow-cyan-500/20'
+                                    : isAgency
+                                      ? 'bg-amber-400 hover:bg-amber-300 text-black shadow-amber-500/20'
+                                      : 'bg-purple-400 hover:bg-purple-300 text-black'
+                              }`}
+                            >
+                              <Zap size={13} fill="currentColor" />
+                              <span>{isSingle ? 'Comprar Cota' : 'Assinar Plano'}</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPlanId(key)}
+                            className={`w-full text-center py-1.5 rounded-lg text-[11px] font-mono transition-all flex items-center justify-center gap-1 ${
+                              isSelected 
+                                ? 'text-white bg-white/10 font-bold' 
+                                : 'text-gray-400 hover:text-white hover:bg-white/5'
+                            }`}
+                          >
+                            <span>{isSelected ? '✓ Detalhes exibidos abaixo' : 'Ver ficha técnica completa'}</span>
+                            <ChevronRight size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* PAINEL DE DETALHAMENTO COMPLETO DO PLANO SELECIONADO ("Ao clicar, o usuário poderá ver tudo bem detalhadinho") */}
+                <div className="bg-[#0f121d] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden mt-4 animate-in fade-in duration-200">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4 mb-5">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">
+                          FICHA TÉCNICA INSTITUCIONAL //
+                        </span>
+                        <span className="text-xs font-mono text-gray-400">
+                          {selectedPlan.badge || selectedPlan.subtitle}
+                        </span>
+                      </div>
+                      <h4 className="text-xl sm:text-2xl font-extrabold text-white">
+                        {selectedPlan.name} — R$ {selectedPlan.price} {selectedPlan.price === 0 ? '' : selectedPlan.type === 'single' ? '/cota' : '/mês'}
+                      </h4>
+                      <p className="text-xs text-gray-300 mt-1 max-w-xl">
+                        {selectedPlan.idealFor}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {selectedPlan.checkoutType && (
+                        <button
+                          type="button"
+                          onClick={() => selectedPlan.checkoutType && handleOpenCheckout(selectedPlan.checkoutType, selectedPlan.name)}
+                          className="bg-gradient-to-r from-emerald-400 to-cyan-400 hover:opacity-95 text-black font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.3)] cursor-pointer"
+                        >
+                          <CreditCard size={14} />
+                          <span>Contratar via Mercado Pago (PIX / Cartão)</span>
+                        </button>
+                      )}
+
+                      <a
+                        href={handleWhatsAppContact(selectedPlan.name, selectedPlan.price)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 font-bold px-3.5 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2 cursor-pointer"
+                      >
+                        <MessageCircle size={14} className="text-[#25D366]" />
+                        <span>Falar com Engenheiro</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* 3 Colunas de Detalhamento Técnico */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+                    
+                    {/* Coluna 1: Entregáveis do Projeto */}
+                    <div className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center gap-2 font-bold text-emerald-400 border-b border-white/10 pb-2">
+                        <Box size={15} />
+                        <span>Entregáveis no Pacote ZIP</span>
+                      </div>
+                      <div className="space-y-2.5">
+                        {selectedPlan.deliverables && selectedPlan.deliverables.length > 0 ? (
+                          selectedPlan.deliverables.map((item, i) => (
+                            <div key={i} className="space-y-0.5">
+                              <p className="font-semibold text-white flex items-center gap-1.5">
+                                <Check size={12} className="text-emerald-400 shrink-0" />
+                                <span>{item.title}</span>
+                              </p>
+                              <p className="text-[11px] text-gray-400 pl-4 leading-relaxed">
+                                {item.desc}
+                              </p>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-gray-400 text-[11px]">Consulte as especificações detalhadas.</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Coluna 2: Especificações Técnicas & Inteligência Artificial */}
+                    <div className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center gap-2 font-bold text-cyan-400 border-b border-white/10 pb-2">
+                        <Cpu size={15} />
+                        <span>Cluster de IA & Infraestrutura</span>
+                      </div>
+                      <div className="space-y-2 text-[11px]">
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Modelos Alocados:</span>
+                          <span className="text-white font-medium">{selectedPlan.specs?.aiModels || 'Cluster Gemini / NVIDIA'}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Hardware & ESP32:</span>
+                          <span className="text-white font-medium">
+                            {selectedPlan.specs?.esp32Support ? 'Firmware PlatformIO C++ + Wokwi JSON' : 'Apenas degustação inicial'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Containers & Deploy:</span>
+                          <span className="text-white font-medium">
+                            {selectedPlan.specs?.dockerSupport ? 'Docker Compose + Mosquitto MQTT nativo' : 'Não incluso'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Ativação do Acesso:</span>
+                          <span className="text-emerald-400 font-mono font-bold">{selectedPlan.specs?.activationTime}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Coluna 3: Segurança Jurídica, Garantia & Mercado Pago */}
+                    <div className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center gap-2 font-bold text-amber-400 border-b border-white/10 pb-2">
+                        <Shield size={15} />
+                        <span>Licença & Segurança Mercado Pago</span>
+                      </div>
+                      <div className="space-y-2 text-[11px]">
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Propriedade Intelectual:</span>
+                          <span className="text-white font-medium">{selectedPlan.specs?.commercialRights}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Modalidade de Cobrança:</span>
+                          <span className="text-white font-medium">{selectedPlan.specs?.billingType}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Suporte Técnico:</span>
+                          <span className="text-white font-medium">{selectedPlan.specs?.supportLevel}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block font-mono uppercase text-[10px]">Proteção INPI & Legislação:</span>
+                          <span className="text-gray-300">Software registrado sob a Lei nº 9.609/1998</span>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* ============================================================== */}
+            {/* ABA 2: MATRIZ COMPARATIVA COMPLETA                             */}
+            {/* ============================================================== */}
+            {activeTab === 'matrix' && (
+              <div className="bg-[#0e111a] border border-white/10 rounded-2xl p-4 sm:p-5 overflow-x-auto animate-in fade-in duration-200">
+                <div className="mb-4">
+                  <h4 className="text-base font-bold text-white flex items-center gap-2">
+                    <Sliders size={16} className="text-cyan-400" />
+                    Comparativo Técnico Completo de Recursos
+                  </h4>
+                  <p className="text-xs text-gray-400">
+                    Compare lado a lado todas as capacidades da plataforma em cada modalidade de contratação.
+                  </p>
+                </div>
+
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-white/15 text-gray-400 font-mono text-[11px]">
+                      <th className="py-2.5 px-3">Recurso / Capacidade</th>
+                      <th className="py-2.5 px-3">Free</th>
+                      <th className="py-2.5 px-3 text-cyan-400">Passe Avulso</th>
+                      <th className="py-2.5 px-3 text-emerald-400">Pro Maker</th>
+                      <th className="py-2.5 px-3 text-amber-400">Agency B2B</th>
+                      <th className="py-2.5 px-3 text-purple-400">Enterprise</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {PLAN_COMPARISON_MATRIX.map((row, idx) => {
+                      const renderCell = (val: string | boolean) => {
+                        if (typeof val === 'boolean') {
+                          return val ? (
+                            <CheckCircle2 size={15} className="text-emerald-400" />
+                          ) : (
+                            <span className="text-gray-600">—</span>
+                          );
+                        }
+                        return <span className="font-medium text-gray-200">{val}</span>;
+                      };
+
+                      return (
+                        <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="py-2.5 px-3 font-semibold text-white">
+                            <span>{row.feature}</span>
+                            <span className="block text-[10px] font-mono text-gray-400 font-normal">{row.category}</span>
+                          </td>
+                          <td className="py-2.5 px-3">{renderCell(row.free)}</td>
+                          <td className="py-2.5 px-3 text-cyan-300">{renderCell(row.single_project)}</td>
+                          <td className="py-2.5 px-3 text-emerald-300">{renderCell(row.pro)}</td>
+                          <td className="py-2.5 px-3 text-amber-300">{renderCell(row.agency)}</td>
+                          <td className="py-2.5 px-3 text-purple-300">{renderCell(row.enterprise)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* ============================================================== */}
+            {/* ABA 3: PERGUNTAS FREQUENTES & FAQ INSTITUCIONAL                */}
+            {/* ============================================================== */}
+            {activeTab === 'faq' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200">
+                
+                <div className="bg-[#0e111a] border border-white/10 rounded-2xl p-4 space-y-1.5">
+                  <h5 className="font-bold text-white text-xs flex items-center gap-1.5 text-emerald-400">
+                    <CheckCircle2 size={14} />
+                    Como funciona o checkout do Mercado Pago?
+                  </h5>
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    Você pode escolher pagar instantaneamente por <strong>PIX</strong> (QR Code dinâmico gerado pelo Mercado Pago) ou <strong>Cartão de Crédito</strong>. O servidor autentica e libera suas cotas e downloads em poucos segundos de forma 100% automatizada.
+                  </p>
+                </div>
+
+                <div className="bg-[#0e111a] border border-white/10 rounded-2xl p-4 space-y-1.5">
+                  <h5 className="font-bold text-white text-xs flex items-center gap-1.5 text-cyan-400">
+                    <CheckCircle2 size={14} />
+                    O código-fonte gerado pertence a quem?
+                  </h5>
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    Pertence 100% a você ou sua empresa! Uma vez adquirido o projeto avulso ou assinado o plano, você pode hospedar, modificar, comercializar para clientes finais e publicar sem royalties.
+                  </p>
+                </div>
+
+                <div className="bg-[#0e111a] border border-white/10 rounded-2xl p-4 space-y-1.5">
+                  <h5 className="font-bold text-white text-xs flex items-center gap-1.5 text-amber-400">
+                    <CheckCircle2 size={14} />
+                    Posso cancelar a assinatura mensal quando quiser?
+                  </h5>
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    Sim! Não existe cláusula de fidelidade. Você pode solicitar o encerramento do ciclo a qualquer momento diretamente no painel ou via WhatsApp com nossa equipe.
+                  </p>
+                </div>
+
+                <div className="bg-[#0e111a] border border-white/10 rounded-2xl p-4 space-y-1.5">
+                  <h5 className="font-bold text-white text-xs flex items-center gap-1.5 text-purple-400">
+                    <CheckCircle2 size={14} />
+                    Emite Nota Fiscal para empresas (PJ)?
+                  </h5>
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    Sim! O faturamento pode ser emitido em nome de sua Pessoa Jurídica com Nota Fiscal de Serviços eletrônica (NFS-e) para abatimento contábil.
+                  </p>
+                </div>
+
+              </div>
+            )}
+
+          </div>
+
+          {/* Rodapé Institucional com Suporte WhatsApp e Garantia */}
+          <div className="mt-4 pt-3.5 border-t border-white/10 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs bg-black/20 rounded-2xl p-3">
+            <div className="flex items-center gap-2.5 text-gray-400">
+              <ShieldCheck className="text-emerald-400 shrink-0" size={18} />
               <div>
-                <p className="text-white font-medium">Checkout Transparente Mercado Pago (PIX & Cartão)</p>
-                <p className="text-[11px] text-gray-500">Pagamento à vista no cartão de crédito ou PIX instantâneo com liberação imediata.</p>
+                <p className="text-white font-medium text-xs">Checkout Oficial Mercado Pago • Conexão Segura</p>
+                <p className="text-[11px] text-gray-400">Aprovação imediata de cotas via PIX instantâneo ou Cartão de Crédito.</p>
               </div>
             </div>
-            <a
-              href={handleWhatsAppContact('Dúvidas Comerciais e Upgrade', 0)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebd58] text-white font-bold py-2.5 px-5 rounded-xl transition-all whitespace-nowrap uppercase text-xs tracking-wider shrink-0"
-            >
-              <MessageCircle size={16} />
-              Falar com Pablo (19 99465-6845)
-            </a>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <a
+                href={handleWhatsAppContact('Dúvidas Comerciais & Planos', 0)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-[#1ebd58] text-white font-bold py-2 px-4 rounded-xl transition-all text-xs uppercase tracking-wider shrink-0 cursor-pointer shadow-sm"
+              >
+                <MessageCircle size={15} />
+                <span>Atendimento WhatsApp (19 99465-6845)</span>
+              </a>
+            </div>
           </div>
+
         </div>
       </div>
 
-      {/* Modal PIX Integrado */}
+      {/* Modal de Checkout Mercado Pago Integrado (PIX e Cartão) */}
       <PixCheckoutModal
         isOpen={pixCheckoutConfig.isOpen}
         onClose={() => setPixCheckoutConfig(prev => ({ ...prev, isOpen: false }))}

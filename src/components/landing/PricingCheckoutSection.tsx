@@ -51,7 +51,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
         </div>
 
         {/* 4 Cards Grid Side-by-Side on Desktop */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch pt-4">
           
           {/* ================================================================= */}
           {/* CARD 1: FREE TRIAL                                                */}

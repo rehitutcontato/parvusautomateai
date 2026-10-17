@@ -733,7 +733,7 @@ export function PixCheckoutModal({
             <ShieldCheck size={13} />
             Checkout Seguro Mercado Pago • Parvus InTelligence
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             {paymentStatus === 'approved' 
               ? 'Pagamento Confirmado com Sucesso!' 
               : !currentUser 
@@ -919,7 +919,7 @@ export function PixCheckoutModal({
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-mono uppercase text-gray-400 tracking-wider">Total a Pagar</span>
-                <div className="text-2xl font-black text-[#00ff88] font-display">
+                <div className="text-2xl font-black text-[#00ff88] font-mono">
                   R$ {currentAmount.toFixed(2).replace('.', ',')}
                 </div>
               </div>
