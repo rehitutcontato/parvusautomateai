@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  X, MessageCircle, Shield, CheckCircle2, Zap, Sparkles, Star, Download, 
+  X, MessageCircle, Shield, ShieldCheck, CheckCircle2, Zap, Sparkles, Star, Download, 
   Cpu, Box, CreditCard, Lock, ArrowRight, Check, Layers, ChevronRight, 
   HelpCircle, FileCode, Sliders, ExternalLink, RefreshCw, Terminal, Building2,
   BadgeCheck, Users, Radio, AlertCircle
@@ -39,14 +39,14 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
 
   useEffect(() => {
     const getProfile = async () => {
-      // Verifica plano salvo localmente
-      const localPlan = localStorage.getItem('parvus_user_plan');
-      if (localPlan) setCurrentUserPlan(localPlan.toLowerCase());
-
-      if (!supabase) return;
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
+        const localPlan = localStorage.getItem('parvus_user_plan');
+        if (localPlan) setCurrentUserPlan(localPlan.toLowerCase());
+
+        if (!supabase) return;
+        const res = await supabase.auth.getSession();
+        const session = res?.data?.session;
+        if (session?.user) {
           setUserEmail(session.user.email || '');
           setUserId(session.user.id || '');
           const { data } = await supabase
