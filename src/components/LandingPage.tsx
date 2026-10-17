@@ -81,47 +81,51 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <div className="relative z-10 max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center">
           
           {/* Top Monospace Badge with Pulsing Green Dot */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/60 border border-white/10 backdrop-blur-xl text-xs font-mono tracking-wider text-emerald-400 mb-6 w-fit shadow-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full bg-black/60 border border-white/10 backdrop-blur-xl text-[10px] sm:text-xs font-mono tracking-wider text-emerald-400 mb-5 w-fit shadow-2xl">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
             <span className="truncate">
               RVUS // ANTIGO PARVUS INTELLIGENCE 4.0 // LIQUID GLASS NEURAL CORE // READY
             </span>
           </div>
 
-          {/* Monumental Headline with Extreme Typographic Contrast */}
-          <div className="max-w-5xl mb-6">
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.06] font-display">
-              Parvus Intelligence, agora <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-200">Rvus</span>, o novo para o mundo. <br className="hidden sm:inline" />
-              <span className="text-zinc-200">
-                Do seu briefing ao seu sistema. Engenharia de Software & IoT Autônoma.
+          {/* Monumental Headline with Balanced Scale & Extreme Impact */}
+          <div className="max-w-4xl mb-5">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.18] font-display">
+              Parvus Intelligence, agora{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-200 drop-shadow-[0_0_30px_rgba(245,158,11,0.5)]">
+                Rvus
+              </span>
+              , o novo para o mundo.
+              <span className="block text-zinc-200 font-semibold text-lg sm:text-2xl lg:text-3xl mt-2 sm:mt-3 leading-snug">
+                Do seu briefing ao seu sistema. Engenharia de Software &amp; IoT Autônoma.
               </span>
             </h1>
           </div>
 
           {/* Explanatory Subheadline */}
-          <div className="max-w-3xl mb-10">
-            <p className="text-base sm:text-xl text-zinc-300 leading-relaxed font-sans font-normal">
+          <div className="max-w-2xl mb-8">
+            <p className="text-xs sm:text-base text-zinc-300/90 leading-relaxed font-sans font-normal">
               Converta requisitos técnicos em <strong>Single Page Applications reativas</strong>, microsserviços Node.js com banco de dados nativo e <strong>firmware C++ mecatrônico para ESP32 em menos de 2 minutos</strong>. Projetado para engenheiros, estudantes e mentes inquietas que recusam código genérico e exigem soberania total.
             </p>
           </div>
 
           {/* Hero Imposing Action Buttons */}
-          <div className="flex flex-wrap items-center gap-4 mb-12">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 mb-10">
             <button
               onClick={() => scrollToSection('planos')}
-              className="px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center gap-3 shadow-[0_0_35px_rgba(245,158,11,0.4)] hover:shadow-[0_0_50px_rgba(245,158,11,0.6)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
+              className="px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2.5 shadow-[0_0_35px_rgba(245,158,11,0.4)] hover:shadow-[0_0_50px_rgba(245,158,11,0.6)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
             >
-              <Zap size={18} fill="currentColor" />
+              <Zap size={16} fill="currentColor" />
               INICIAR AUDITORIA TÉCNICA DE PROJETO
             </button>
 
             <button
               onClick={() => scrollToSection('simulador-esp32')}
-              className="px-7 py-4 rounded-2xl bg-[#0C0D14]/80 hover:bg-white/10 text-white font-mono text-xs sm:text-sm font-bold border border-white/15 backdrop-blur-xl flex items-center gap-2.5 transition-all cursor-pointer"
+              className="px-5 sm:px-7 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl bg-[#0C0D14]/80 hover:bg-white/10 text-white font-mono text-xs sm:text-sm font-bold border border-white/15 backdrop-blur-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              <Cpu size={16} className="text-cyan-400" />
+              <Cpu size={15} className="text-cyan-400" />
               EXPLORAR ECOSSISTEMA HARDWARE
-              <ArrowRight size={15} />
+              <ArrowRight size={14} />
             </button>
 
             <a
