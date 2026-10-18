@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirme seu Cadastro - Parvus Intelligence</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #08090d;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #e4e4e7;
+      -webkit-font-smoothing: antialiased;
+    }
+    .email-wrapper {
+      width: 100%;
+      background-color: #08090d;
+      padding: 40px 16px;
+    }
+    .email-container {
+      max-width: 540px;
+      margin: 0 auto;
+      background-color: #0f1118;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+    .email-header {
+      padding: 36px 32px 24px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at top, rgba(0, 255, 136, 0.08), transparent 70%);
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #ffffff;
+      margin: 12px 0 0;
+      text-transform: uppercase;
+    }
+    .brand-subtitle {
+      font-size: 11px;
+      color: #71717a;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .email-body {
+      padding: 32px;
+      text-align: left;
+    }
+    .greeting {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+    .text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #a1a1aa;
+      margin-bottom: 24px;
+    }
+    .button-wrapper {
+      text-align: center;
+      margin: 32px 0;
+    }
+    .cta-button {
+      display: inline-block;
+      background: #00ff88;
+      color: #000000 !important;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 14px 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 255, 136, 0.3);
+    }
+    .security-notice {
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 24px;
+    }
+    .security-notice p {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #71717a;
+      margin: 0;
+    }
+    .fallback-link {
+      margin-top: 20px;
+      font-size: 11px;
+      color: #52525b;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+    .fallback-link a {
+      color: #a1a1aa;
+      text-decoration: underline;
+    }
+    .email-footer {
+      padding: 24px 32px;
+      background-color: #0a0b10;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      text-align: center;
+      font-size: 11px;
+      color: #52525b;
+      line-height: 1.6;
+    }
+    .footer-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      background-color: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      color: #71717a;
+      font-size: 10px;
+      margin-bottom: 8px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="email-wrapper">
+    <div class="email-container">
+      
+      <!-- Cabeçalho -->
+      <div class="email-header">
+        <div style="font-size: 28px; line-height: 1;">⚡</div>
+        <div class="brand-title">PARVUS INTELLIGENCE</div>
+        <div class="brand-subtitle">Ativação de Conta</div>
+      </div>
+
+      <!-- Conteúdo Principal -->
+      <div class="email-body">
+        <div class="greeting">Bem-vindo(a) ao Parvus Intelligence!</div>
+        <p class="text">
+          Sua conta foi criada com sucesso. Para começar a gerenciar seus sistemas e gerar arquiteturas completas de software e hardware, confirme seu e-mail clicando no botão abaixo:
+        </p>
+
+        <!-- Botão CTA Principal -->
+        <div class="button-wrapper">
+          <a href="{{ .ConfirmationURL }}" class="cta-button" target="_blank" rel="noopener noreferrer">
+            Confirmar Meu Acesso
+          </a>
+        </div>
+
+        <div class="security-notice">
+          <p>
+            🛡️ <strong>Segurança:</strong> Se você não reconhece esta solicitação de cadastro, basta ignorar este e-mail.
+          </p>
+        </div>
+
+        <!-- Link Alternativo -->
+        <div class="fallback-link">
+          Se o botão não abrir, copie e cole o link a seguir no seu navegador:<br>
+          <a href="{{ .ConfirmationURL }}">{{ .ConfirmationURL }}</a>
+        </div>
+      </div>
+
+      <!-- Rodapé -->
+      <div class="email-footer">
+        <div class="footer-badge">SISTEMA REGISTRADO NO INPI • LEI 9.609/98</div>
+        <br>
+        © 2026 Parvus Intelligence. Todos os direitos reservados.<br>
+        <a href="https://www.parvusintelligence.com" style="color: #71717a; text-decoration: none;">www.parvusintelligence.com</a>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>
