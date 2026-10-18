@@ -116,46 +116,50 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
             <div>
               <div className="flex items-center justify-between mb-3">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                  1 Projeto // Válida no Mês
+                  PAGAMENTO ÚNICO • SEM MENSALIDADE
                 </span>
-                <span className="text-xs font-mono text-cyan-400">Avulso</span>
+                <span className="text-xs font-mono text-cyan-400 font-bold">Avulso</span>
               </div>
 
               <h3 className="text-xl font-bold font-display text-white mb-1">
                 Passe Projeto Avulso
               </h3>
               <p className="text-xs text-zinc-400 mb-6 font-sans">
-                Para quem precisa entregar um sistema ou hardware pontual.
+                Para entregar um sistema ou hardware pontual sem assinatura recorrente.
               </p>
 
               <div className="mb-6 pb-6 border-b border-white/[0.06]">
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-extrabold font-mono text-cyan-400">R$ 97</span>
-                  <span className="text-xs text-zinc-400 font-mono">/cota</span>
+                  <span className="text-xs text-zinc-400 font-mono">/único</span>
                 </div>
-                <span className="text-[10px] font-mono text-cyan-500">Cota válida no mês de aquisição</span>
+                <span className="text-[10px] font-mono text-emerald-400">Código e ZIP desbloqueados para sempre</span>
               </div>
 
               <ul className="space-y-3 text-xs text-zinc-300 font-sans mb-8">
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-cyan-400 shrink-0 mt-0.5" />
-                  <span>1 cota de geração/desbloqueio válida no mês vigente</span>
+                  <span><strong>Download do código-fonte 100% completo</strong> (sem paywall)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-cyan-400 shrink-0 mt-0.5" />
-                  <span>Download do código-fonte completo (sem paywall)</span>
+                  <span><strong>Firmware ESP32 C++ nativo</strong> + Diagrama Wokwi JSON</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-cyan-400 shrink-0 mt-0.5" />
-                  <span>Firmware ESP32 C++ completo + Wokwi JSON</span>
+                  <span>Backend Node.js, Broker MQTT, Docker e Banco SQL DDL</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-cyan-400 shrink-0 mt-0.5" />
-                  <span>Arquivos Docker & Mosquitto inclusos</span>
+                  <span>Lançador executável 1-clique para Windows (.bat) e Linux</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-cyan-400 shrink-0 mt-0.5" />
-                  <span>Instalador .bat 1-clique para Windows e Linux</span>
+                  <span>1 cota para nova geração válida dentro do mês de aquisição</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={14} className="text-cyan-400 shrink-0 mt-0.5" />
+                  <span><strong>100% seus direitos comerciais:</strong> venda ou licencie sem royalties</span>
                 </li>
               </ul>
             </div>

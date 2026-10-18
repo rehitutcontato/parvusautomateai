@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { apiUrl } from '../../lib/apiConfig';
+import { trackInitiateCheckout, trackLead, trackPurchase } from '../../lib/metaPixel';
 
 interface PixCheckoutModalProps {
   isOpen: boolean;
@@ -137,6 +138,7 @@ export function PixCheckoutModal({
     setAuthError(null);
     setPaymentStatus('pending');
     setDownloadStarted(false);
+    trackInitiateCheckout(itemTitle, currentAmount);
 
     const checkUserSession = async () => {
       try {
@@ -298,6 +300,7 @@ export function PixCheckoutModal({
           }
           localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
           setCurrentUser(userObj);
+          trackLead(userObj.email);
           if (onSessionUpdate) {
             onSessionUpdate({
               user: {
@@ -338,6 +341,7 @@ export function PixCheckoutModal({
           }
         });
         if (error) throw error;
+        trackLead(authEmail);
         if (data.session?.user) {
           const u = {
             id: data.session.user.id,
@@ -593,6 +597,9 @@ export function PixCheckoutModal({
   };
 
   const handleSuccessfulPayment = () => {
+    const paymentIdentifier = checkoutData?.payment_id || String(projectId || 'pay_' + Date.now());
+    trackPurchase(paymentIdentifier, itemTitle, currentAmount);
+
     const syncFromSupabase = async () => {
       if (supabase && currentUser?.id) {
         try {

@@ -248,6 +248,14 @@ export default function App() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [session, setSession] = useState<any>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [isResettingPassword, setIsResettingPassword] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash || '';
+      const search = window.location.search || '';
+      return hash.includes('type=recovery') || search.includes('type=recovery');
+    }
+    return false;
+  });
   
   const [phase, setPhase] = useState<Phase>('input');
   const [entryFlow, setEntryFlow] = useState<'selection' | 'ai' | 'templates' | 'briefing'>('selection');
@@ -813,6 +821,12 @@ export default function App() {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsResettingPassword(true);
+        setShowLanding(false);
+        setSession(session);
+        return;
+      }
       if (event === 'SIGNED_OUT' || !session) {
         clearCachedUserEntitlements();
         setSession(null);
@@ -2786,7 +2800,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     );
   }
 
-  if (showLanding) {
+  if (showLanding && !isResettingPassword) {
     return (
       <LandingPage onEnter={() => {
         setShowLanding(false);
@@ -2798,15 +2812,24 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   // BARREIRA DE AUTENTICAÇÃO OBRIGATÓRIA
   // Ao sair da apresentação pública e acessar a aplicação, exige obrigatoriamente login ou criação de conta.
   // Nenhum recurso interno pode ser renderizado para visitantes anônimos.
-  if (!session) {
+  // Se o usuário está em fluxo de recuperação/redefinição de senha, exibe a tela de definição de nova senha
+  if (!session || isResettingPassword) {
     return (
       <Auth 
+        initialMode={isResettingPassword ? 'reset_password' : 'login'}
         onSession={(sess) => {
           setSession(sess);
           if (sess?.user?.id) {
             checkAdmin(sess.user.id);
           }
         }} 
+        onPasswordResetComplete={() => {
+          setIsResettingPassword(false);
+          if (typeof window !== 'undefined' && window.location.hash.includes('recovery')) {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+          showToast('Senha alterada com sucesso! Faça login com a sua nova senha.', 'success');
+        }}
         onBackToLanding={() => setShowLanding(true)}
       />
     );
@@ -2921,18 +2944,21 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   </span>
                 </button>
 
-                {/* 4. HARDWARE/IOT (BLOQUEADO FREE) */}
+                {/* 4. HARDWARE/IOT */}
                 <button
                   onClick={() => {
-                    showToast('O gerador de Hardware e IoT é exclusivo para planos Pro/Agency. Escolha um plano para liberar!', 'info');
-                    setShowUpgradeModal(true);
+                    setCurrentView('iot-generator');
                   }}
-                  className="group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer text-[var(--pv-text-subtle)] hover:text-[var(--pv-text-muted)] hover:bg-white/5 border border-transparent hover:border-[var(--pv-border-subtle)]"
-                  title="Hardware & Firmware IoT (Plano Pro)"
+                  className={`group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
+                    currentView === 'iot-generator' || currentView === 'iot'
+                      ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
+                      : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
+                  }`}
+                  title="Hardware & Firmware IoT (ESP32)"
                 >
-                  <Cpu size={16} className="shrink-0 text-amber-500/70 group-hover:text-amber-500 transition-colors" />
+                  <Cpu size={16} className="shrink-0 text-amber-500 transition-colors" />
                   <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs flex items-center gap-1">
-                    Hardware IoT <Lock size={10} className="text-amber-500" />
+                    Hardware IoT
                   </span>
                 </button>
               </>
@@ -5356,35 +5382,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       <main className="flex flex-col md:flex-row flex-1 overflow-hidden relative z-10 w-full min-h-0 pb-14 md:pb-0">
         {/* Persistent IoT Monitor container so switching tabs doesn't destroy state */}
         <div className={currentView === 'iot-generator' || currentView === 'iot' ? "flex-1 flex flex-col overflow-hidden w-full h-full" : "hidden"}>
-          {isFreePlan ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] text-center min-h-[400px]">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
-                <Cpu size={32} />
-              </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs mb-3">
-                <Lock size={12} /> RECURSO EXCLUSIVO PARA PLANOS PAGOS
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-2 font-display">Geração de Hardware & Firmware IoT</h3>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mb-6 leading-relaxed font-light">
-                O gerador completo de esquemáticos ESP32, pinout Wokwi, firmware C++ e telemetria industrial está disponível nos planos pagos ou cota avulsa. Assine para criar seus hardwares!
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  onClick={() => setShowUpgradeModal(true)}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black text-xs font-mono font-black uppercase tracking-wider hover:scale-105 transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)] cursor-pointer"
-                >
-                  Ver Planos & Assinar →
-                </button>
-                <button
-                  onClick={() => setCurrentView('showroom')}
-                  className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold transition-all cursor-pointer"
-                >
-                  Explorar Projetos no Showroom
-                </button>
-              </div>
-            </div>
-          ) : (
-            <IotMonitor 
+          <IotMonitor 
               onBack={() => setCurrentView('app')} 
               initialProject={activeIotProject}
               userSession={session}
@@ -5489,7 +5487,6 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               showToast(`Falha na síntese IoT: ${err}`, 'error');
             }}
           />
-          )}
         </div>
 
         {currentView === 'app' ? (
@@ -5858,18 +5855,25 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             >
               <X size={18} />
             </button>
-            <Auth onSession={(s) => { 
-              setSession(s); 
-              setShowLoginModal(false); 
-              generationLimit.refreshLimit();
-              if (pendingCheckoutConfig) {
-                setPixCheckoutConfig({
-                  isOpen: true,
-                  ...pendingCheckoutConfig
-                });
-                setPendingCheckoutConfig(null);
-              }
-            }} />
+            <Auth 
+              initialMode="login"
+              onSession={(s) => { 
+                setSession(s); 
+                setShowLoginModal(false); 
+                generationLimit.refreshLimit();
+                if (pendingCheckoutConfig) {
+                  setPixCheckoutConfig({
+                    isOpen: true,
+                    ...pendingCheckoutConfig
+                  });
+                  setPendingCheckoutConfig(null);
+                }
+              }} 
+              onPasswordResetComplete={() => {
+                setShowLoginModal(false);
+                showToast('Senha alterada com sucesso! Faça login com a sua nova senha.', 'success');
+              }}
+            />
           </div>
         </div>
       )}

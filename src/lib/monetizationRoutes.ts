@@ -121,7 +121,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
   }
 
   if (alreadyProcessedInMemory) {
-    return { projectId, userId, tipo, duplicate: true };
+    return { success: true, projectId, userId, tipo, duplicate: true };
   }
 
   if (userId) {
@@ -263,7 +263,77 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
       console.error('[MP] Erro ao persistir aprovação no Supabase:', dbErr);
     }
   }
-  return { projectId, userId, tipo };
+  return { success: true, projectId, userId, tipo };
+}
+
+/** Revoga aprovação de pagamento (estorno, cancelamento, contestação) de forma idempotente */
+export async function applyPaymentRevocation(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string }) {
+  const txn = inMemoryTransactions.get(paymentId);
+  const projectId = info.projectId || txn?.project_id;
+  const userId = info.userId || txn?.user_id;
+  const tipo = info.tipo || txn?.tipo;
+
+  processedApprovedPayments.delete(String(paymentId));
+
+  if (txn) {
+    txn.status = 'cancelled';
+    txn.updated_at = new Date().toISOString();
+  }
+
+  if (projectId && inMemoryProjects.has(projectId)) {
+    const p = inMemoryProjects.get(projectId)!;
+    p.is_unlocked = false;
+    p.updated_at = new Date().toISOString();
+  }
+
+  if (userId && inMemoryProfiles.has(userId)) {
+    const prof = inMemoryProfiles.get(userId)!;
+    if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+      prof.geracoes_limite = Math.max(1, (prof.geracoes_limite || 1) - 1);
+    } else if (tipo === 'plan_pro' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
+      prof.plano = 'free';
+      prof.geracoes_limite = 1;
+    }
+    prof.updated_at = new Date().toISOString();
+  }
+
+  const sb = await getSupabaseAdmin();
+  if (sb) {
+    try {
+      await sb
+        .from('transactions')
+        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+        .eq('mp_payment_id', String(paymentId));
+
+      if (projectId) {
+        await sb
+          .from('projects')
+          .update({ is_unlocked: false, updated_at: new Date().toISOString() })
+          .eq('id', projectId);
+      }
+
+      if (userId && !String(userId).startsWith('anon_')) {
+        if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+          const { data: prof } = await sb.from('profiles').select('geracoes_limite').eq('id', userId).maybeSingle();
+          if (prof) {
+            await sb.from('profiles').update({
+              geracoes_limite: Math.max(1, (prof.geracoes_limite || 1) - 1),
+              updated_at: new Date().toISOString()
+            }).eq('id', userId);
+          }
+        } else if (tipo === 'plan_pro' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
+          await sb.from('profiles').update({
+            plano: 'free',
+            geracoes_limite: 1,
+            updated_at: new Date().toISOString()
+          }).eq('id', userId);
+        }
+      }
+    } catch (e) {
+      console.error('[MP] Erro ao revogar pagamento no Supabase:', e);
+    }
+  }
+  return { projectId, userId, tipo, status: 'cancelled' };
 }
 
 // ----------------------------------------------------------------------------
@@ -617,7 +687,14 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
       statusDetail = mpData.status_detail || mpData.status;
       console.log(`[CHECKOUT CARD ${reqId}] Pagamento ${paymentId} => ${mpData.status} (${statusDetail})`);
     } else {
-      // Sem credenciais: modo simulação para desenvolvimento
+      // Sem credenciais: simulação é ESTRITAMENTE bloqueada em produção
+      if (process.env.NODE_ENV === 'production') {
+        console.error(`[CHECKOUT CARD ${reqId}] Tentativa de simulação em produção bloqueada (sem credenciais MP).`);
+        return res.status(503).json({
+          success: false,
+          error: 'Processamento de cartão temporariamente indisponível no ambiente de produção. Utilize o pagamento via PIX ou contate o suporte.'
+        });
+      }
       isMock = true;
       paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
       status = 'approved';
@@ -916,6 +993,35 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
         projectId: applied.projectId,
         tipo: applied.tipo
       });
+    } else if (realMode) {
+      const paymentData = await fetchMpPayment(String(paymentId));
+      if (paymentData && ['refunded', 'cancelled', 'charged_back'].includes(paymentData.status)) {
+        await applyPaymentRevocation(String(paymentId), {
+          projectId: metadata.project_id,
+          userId: metadata.user_id,
+          tipo: metadata.tipo
+        });
+        webhookRecord.status = paymentData.status;
+        await logSecurityEvent('PAYMENT_REVOKED_WEBHOOK', metadata.user_id, req.ip, req.headers['user-agent'], {
+          paymentId,
+          status: paymentData.status,
+          projectId: metadata.project_id,
+          tipo: metadata.tipo
+        });
+      }
+    } else if (process.env.NODE_ENV !== 'production' && body.status && ['refunded', 'cancelled', 'charged_back'].includes(body.status)) {
+      await applyPaymentRevocation(String(paymentId), {
+        projectId: metadata.project_id,
+        userId: metadata.user_id,
+        tipo: metadata.tipo
+      });
+      webhookRecord.status = body.status;
+      await logSecurityEvent('PAYMENT_REVOKED_WEBHOOK', metadata.user_id, req.ip, req.headers['user-agent'], {
+        paymentId,
+        status: body.status,
+        projectId: metadata.project_id,
+        tipo: metadata.tipo
+      });
     }
 
     res.status(200).json({ success: true, processed: true });
@@ -928,40 +1034,126 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
 // ----------------------------------------------------------------------------
 // BLINDAGEM DE AUTORIZAÇÃO SERVER-SIDE (ZERO CONFIANÇA NO CLIENTE)
 // ----------------------------------------------------------------------------
-async function verifyUserAuthorization(userId?: string, userEmail?: string): Promise<{ isPaid: boolean; isAdmin: boolean }> {
-  if (!userId && !userEmail) return { isPaid: false, isAdmin: false };
+export interface RequestIdentity {
+  userId?: string;
+  email?: string;
+  isPaid: boolean;
+  isAdmin: boolean;
+  isAuthenticated: boolean;
+}
 
-  // 1. Checa memória
-  if (userId && inMemoryProfiles.has(userId)) {
-    const prof = inMemoryProfiles.get(userId)!;
-    const isAdmin = (prof.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
-    const isPaid = isAdmin || ['pro', 'agency', 'enterprise', 'single_project'].includes(prof.plano?.toLowerCase());
-    return { isPaid, isAdmin };
+export async function resolveRequestIdentity(req: express.Request): Promise<RequestIdentity> {
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  const rawAdminKey = String(req.headers['x-admin-key'] || req.query.admin_key || '').trim();
+  const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim();
+
+  // 1. Chave de automação administrativa forte (apenas se >= 24 chars e diferente do segredo revogado)
+  if (
+    configuredSecret &&
+    configuredSecret !== 'parvus_admin_secret_2026' &&
+    configuredSecret.length >= 24 &&
+    rawAdminKey &&
+    rawAdminKey === configuredSecret
+  ) {
+    return {
+      userId: 'master_admin',
+      email: MASTER_ADMIN_EMAIL,
+      isPaid: true,
+      isAdmin: true,
+      isAuthenticated: true
+    };
   }
 
-  // 2. Checa Supabase de forma estrita no servidor
-  const sb = await getSupabaseAdmin();
-  if (sb) {
-    try {
-      let query = sb.from('profiles').select('email, plano, role, is_admin');
-      if (userId && !String(userId).startsWith('anon_')) {
-        query = query.eq('id', userId);
-      } else if (userEmail) {
-        query = query.eq('email', userEmail);
-      } else {
-        return { isPaid: false, isAdmin: false };
+  // 2. Validação criptográfica via JWT Bearer Token do Supabase
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      const sb = await getSupabaseAdmin();
+      if (sb) {
+        try {
+          const { data: { user }, error } = await sb.auth.getUser(token);
+          if (user && !error) {
+            const userEmail = (user.email || '').trim().toLowerCase();
+            const isAdmin = userEmail === MASTER_ADMIN_EMAIL;
+            let isPaid = isAdmin;
+
+            try {
+              const { data: profile } = await sb
+                .from('profiles')
+                .select('plano, role, is_admin')
+                .eq('id', user.id)
+                .single();
+              if (profile) {
+                const plan = (profile.plano || '').toLowerCase();
+                if (['pro', 'agency', 'enterprise', 'single_project'].includes(plan)) {
+                  isPaid = true;
+                }
+              }
+            } catch {
+              // fallback seguro
+            }
+
+            return {
+              userId: user.id,
+              email: userEmail,
+              isPaid,
+              isAdmin,
+              isAuthenticated: true
+            };
+          }
+        } catch {
+          // Token inválido ou expirado
+        }
       }
-      const { data } = await query.single();
-      if (data) {
-        const isAdmin = (data.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
-        const isPaid = isAdmin || ['pro', 'agency', 'enterprise', 'single_project'].includes(data.plano?.toLowerCase());
-        return { isPaid, isAdmin };
-      }
-    } catch {
-      // ignore
     }
   }
 
+  // 3. Fallback de teste local (NODE_ENV !== 'production') estritamente para perfis em memória
+  // NUNCA aceita 'rehitutcontato@gmail.com' ou 'master_admin' via header spoofing sem JWT/secret
+  if (process.env.NODE_ENV !== 'production') {
+    const testUserId = req.headers['x-user-id'] as string;
+    const testUserEmail = String(req.headers['x-user-email'] || '').trim().toLowerCase();
+
+    // Bloqueia tentativa de spoofing de admin por header
+    if (testUserEmail === MASTER_ADMIN_EMAIL || testUserId === 'master_admin') {
+      return {
+        userId: testUserId,
+        email: testUserEmail,
+        isPaid: false,
+        isAdmin: false,
+        isAuthenticated: false
+      };
+    }
+
+    if (testUserId && inMemoryProfiles.has(testUserId)) {
+      const prof = inMemoryProfiles.get(testUserId)!;
+      const profEmail = (prof.email || '').trim().toLowerCase();
+      const isAdmin = profEmail === MASTER_ADMIN_EMAIL;
+      const isPaid = isAdmin || ['pro', 'agency', 'enterprise', 'single_project'].includes((prof.plano || '').toLowerCase());
+      return {
+        userId: prof.id || testUserId,
+        email: profEmail,
+        isPaid,
+        isAdmin,
+        isAuthenticated: true
+      };
+    }
+  }
+
+  return {
+    isPaid: false,
+    isAdmin: false,
+    isAuthenticated: false
+  };
+}
+
+export async function verifyUserAuthorization(userId?: string, userEmail?: string): Promise<{ isPaid: boolean; isAdmin: boolean }> {
+  if (!userId) return { isPaid: false, isAdmin: false };
+  if (userId && inMemoryProfiles.has(userId)) {
+    const prof = inMemoryProfiles.get(userId)!;
+    const isPaid = ['pro', 'agency', 'enterprise', 'single_project'].includes((prof.plano || '').toLowerCase());
+    return { isPaid, isAdmin: false };
+  }
   return { isPaid: false, isAdmin: false };
 }
 
@@ -1012,16 +1204,12 @@ export async function requireAdminAuth(req: express.Request, res: express.Respon
 }
 
 // ----------------------------------------------------------------------------
-// 5. SERVER-SIDE PAYWALL: DETALHES DE PROJETO (TRUNCA CÓDIGO SE FREE E BLOQUEADO)
+// 5. SERVER-SIDE PAYWALL: DETALHES DE PROJETO (ISOLAMENTO MULTI-TENANT & IDOR GUARD)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/projects/:id", async (req, res) => {
   try {
     const projectId = req.params.id;
-    const userId = req.headers['x-user-id'] as string;
-    const userEmail = req.headers['x-user-email'] as string;
-
-    // Autenticação e validação estrita no banco (sem confiar em headers forjados de plano)
-    const { isPaid: isPaidPlan, isAdmin } = await verifyUserAuthorization(userId, userEmail);
+    const identity = await resolveRequestIdentity(req);
 
     let project = inMemoryProjects.get(projectId);
 
@@ -1054,8 +1242,8 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
       if (curated) {
         project = {
           ...curated,
-          created_at: curated.created_at || curated.data || new Date().toISOString(),
-          updated_at: curated.updated_at || curated.data || new Date().toISOString()
+          created_at: curated.created_at || (curated as any).data || new Date().toISOString(),
+          updated_at: curated.updated_at || (curated as any).data || new Date().toISOString()
         } as ProjectRecord;
       }
     }
@@ -1082,8 +1270,8 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
     }
 
     const isShowroom = Boolean(project.is_showroom);
-    const isOwner = Boolean(userId && project.user_id === userId);
-    const isUnlocked = Boolean(project.is_unlocked || isPaidPlan || isAdmin);
+    const isOwner = Boolean(identity.isAuthenticated && identity.userId && project.user_id === identity.userId);
+    const isUnlocked = Boolean(project.is_unlocked || identity.isPaid || identity.isAdmin);
 
     // MODO SHOWROOM (DIRETRIZ ARQUITETURAL):
     // Inspeção total liberada (leitura de código, nós, simulador e telemetria)
@@ -1095,9 +1283,32 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
           ...project,
           is_unlocked: isUnlocked,
           is_showroom: true,
-          read_only: !isAdmin && !isOwner,
+          read_only: !identity.isAdmin && !isOwner,
           paywall_active: false
         }
+      });
+    }
+
+    // PROJETO PRIVADO (NÃO-SHOWROOM):
+    // IDOR / BOLA GUARD: Rejeita usuários não-autenticados ou que não sejam donos nem Master Admin
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({
+        success: false,
+        code: 'UNAUTHORIZED',
+        error: "Autenticação necessária para acessar projetos privados."
+      });
+    }
+
+    if (!isOwner && !identity.isAdmin) {
+      await logSecurityEvent('BOLA_ATTEMPT_PROJECT_ACCESS', identity.userId, req.ip, req.headers['user-agent'], {
+        projectId,
+        targetOwner: project.user_id,
+        requesterId: identity.userId
+      });
+      return res.status(403).json({
+        success: false,
+        code: 'ACCESS_DENIED_NOT_OWNER',
+        error: "Acesso negado: este projeto pertence a outro usuário."
       });
     }
 
@@ -1142,9 +1353,20 @@ monetizationRouter.get("/api/projects/:id", async (req, res) => {
   }
 });
 
-// Salvar / atualizar projeto
+// Salvar / atualizar projeto (Blindagem contra Overwrite e Tampering de Showroom/Unlocked)
 monetizationRouter.post("/api/projects", async (req, res) => {
   try {
+    const identity = await resolveRequestIdentity(req);
+
+    // Autenticação obrigatória (impede criação anônima descontrolada ou spoofing de user_id)
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({
+        success: false,
+        code: 'UNAUTHORIZED',
+        error: "Autenticação obrigatória para salvar ou atualizar projetos."
+      });
+    }
+
     const {
       id = 'proj_' + crypto.randomUUID().substring(0, 8),
       titulo = 'Automação Parvus Space',
@@ -1154,11 +1376,52 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       nodeGerado,
       preview_metadata,
       full_source_payload,
-      userId = 'anon_user',
-      isUnlocked = false,
       is_showroom = false,
       isShowroom = false
     } = req.body || {};
+
+    // Verifica se projeto já existe para impedir sobrescrita por terceiros (IDOR/Overwriting)
+    let existingProject = inMemoryProjects.get(id);
+    if (!existingProject) {
+      const sb = await getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb.from('projects').select('id, user_id, is_unlocked, is_showroom, created_at').eq('id', id).single();
+        if (data) existingProject = data as any;
+      }
+    }
+
+    if (existingProject) {
+      const isOwner = existingProject.user_id === identity.userId;
+      if (!isOwner && !identity.isAdmin) {
+        await logSecurityEvent('PROJECT_TAMPERING_ATTEMPT', identity.userId, req.ip, req.headers['user-agent'], {
+          projectId: id,
+          existingOwner: existingProject.user_id,
+          requesterId: identity.userId
+        });
+        return res.status(403).json({
+          success: false,
+          code: 'ACCESS_DENIED_NOT_OWNER',
+          error: "Acesso negado: você não tem permissão para modificar projetos de outro usuário."
+        });
+      }
+    }
+
+    // Regras estritas de integridade:
+    // 1. O proprietário do registro é SEMPRE a identidade autenticada
+    const effectiveUserId = identity.userId;
+
+    // 2. Apenas o Master Admin tem permissão para publicar projetos no Showroom
+    const targetShowroom = identity.isAdmin
+      ? Boolean(is_showroom || isShowroom)
+      : (existingProject ? Boolean(existingProject.is_showroom) : false);
+
+    // 3. is_unlocked não pode ser forjado pelo cliente: concedido somente por plano pago, compra prévia ou admin
+    let targetUnlocked = false;
+    if (existingProject && existingProject.is_unlocked) {
+      targetUnlocked = true;
+    } else if (identity.isPaid || identity.isAdmin) {
+      targetUnlocked = true;
+    }
 
     const fullSource = full_source_payload || { htmlGerado, nodeGerado };
     const previewMeta = preview_metadata || {
@@ -1168,40 +1431,39 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       has_firmware: Boolean(nodeGerado?.codigo_placa)
     };
 
-    const targetShowroom = Boolean(is_showroom || isShowroom);
-
     const project: ProjectRecord = {
       id,
-      user_id: userId,
+      user_id: effectiveUserId,
       titulo,
       tipo,
       complexidade,
       preview_metadata: previewMeta,
       full_source_payload: fullSource,
-      is_unlocked: Boolean(isUnlocked),
+      is_unlocked: targetUnlocked,
       is_showroom: targetShowroom,
-      created_at: new Date().toISOString(),
+      created_at: existingProject?.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
 
     inMemoryProjects.set(id, project);
 
     const sb = await getSupabaseAdmin();
-    if (sb && !userId.startsWith('anon_')) {
+    if (sb && !effectiveUserId.startsWith('anon_')) {
       try {
         await sb.from('projects').upsert({
           id,
-          user_id: userId,
+          user_id: effectiveUserId,
           titulo,
           tipo,
           complexidade,
           preview_metadata: previewMeta,
           full_source_payload: fullSource,
-          is_unlocked: Boolean(isUnlocked),
-          is_showroom: targetShowroom
+          is_unlocked: targetUnlocked,
+          is_showroom: targetShowroom,
+          updated_at: new Date().toISOString()
         });
       } catch (dbErr) {
-        // Falha silenciosa
+        // Falha tratada
       }
     }
 
@@ -1212,16 +1474,12 @@ monetizationRouter.post("/api/projects", async (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
-// 6. SERVER-SIDE PAYWALL: EXPORTAÇÃO ZIP (VALIDA DESBLOQUEIO RIGOROSAMENTE)
+// 6. SERVER-SIDE PAYWALL: EXPORTAÇÃO ZIP (ISOLAMENTO MULTI-TENANT & IDOR GUARD)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
   try {
     const projectId = req.params.id;
-    const userId = req.headers['x-user-id'] as string;
-    const userEmail = req.headers['x-user-email'] as string;
-
-    // Autenticação e validação estrita no banco (sem confiar em headers forjados de plano)
-    const { isPaid: isPaidPlan, isAdmin } = await verifyUserAuthorization(userId, userEmail);
+    const identity = await resolveRequestIdentity(req);
 
     let project = inMemoryProjects.get(projectId);
 
@@ -1254,8 +1512,8 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
       if (curated) {
         project = {
           ...curated,
-          created_at: curated.created_at || curated.data || new Date().toISOString(),
-          updated_at: curated.updated_at || curated.data || new Date().toISOString()
+          created_at: curated.created_at || (curated as any).data || new Date().toISOString(),
+          updated_at: curated.updated_at || (curated as any).data || new Date().toISOString()
         } as ProjectRecord;
       }
     }
@@ -1264,20 +1522,46 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
       return res.status(404).json({ success: false, error: "Projeto não encontrado para exportação." });
     }
 
-    const isAuthorized = Boolean(project.is_unlocked || isPaidPlan || isAdmin);
+    const isShowroom = Boolean(project.is_showroom);
+    const isOwner = Boolean(identity.isAuthenticated && identity.userId && project.user_id === identity.userId);
+
+    // Se NÃO for showroom, exige autenticação e titularidade do projeto (ou Master Admin)
+    if (!isShowroom) {
+      if (!identity.isAuthenticated || !identity.userId) {
+        return res.status(401).json({
+          success: false,
+          code: 'UNAUTHORIZED',
+          error: "Autenticação necessária para exportar projetos privados."
+        });
+      }
+      if (!isOwner && !identity.isAdmin) {
+        await logSecurityEvent('BOLA_ATTEMPT_PROJECT_EXPORT', identity.userId, req.ip, req.headers['user-agent'], {
+          projectId,
+          targetOwner: project.user_id,
+          requesterId: identity.userId
+        });
+        return res.status(403).json({
+          success: false,
+          code: 'ACCESS_DENIED_NOT_OWNER',
+          error: "Acesso negado: você não é o proprietário deste projeto."
+        });
+      }
+    }
+
+    const isAuthorized = Boolean(project.is_unlocked || identity.isPaid || identity.isAdmin);
 
     if (!isAuthorized) {
       await logSecurityEvent('PAYWALL_BLOCKED_EXPORT', project.user_id, req.ip, req.headers['user-agent'], {
         projectId,
-        userId,
-        userEmail,
-        isShowroom: Boolean(project.is_showroom)
+        userId: identity.userId,
+        email: identity.email,
+        isShowroom
       });
 
       return res.status(403).json({
         success: false,
-        code: project.is_showroom ? 'SHOWROOM_EXPORT_LOCKED' : 'PAYWALL_RESTRICTION',
-        error: project.is_showroom
+        code: isShowroom ? 'SHOWROOM_EXPORT_LOCKED' : 'PAYWALL_RESTRICTION',
+        error: isShowroom
           ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e fazer download do código-fonte, adquira um Passe Avulso (R$ 97,00) ou assine o Plano Pro Maker."
           : "Acesso bloqueado: Este projeto requer o Passe de Desbloqueio Avulso (R$ 97,00) ou Plano Pro Maker ativo para download do código-fonte completo."
       });
@@ -1682,6 +1966,26 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
       return res.status(400).json({ success: false, error: "userId é obrigatório." });
     }
 
+    // Proteção estrita do papel Admin: exclusivo do MASTER_ADMIN_EMAIL
+    if (plano === 'admin') {
+      let targetEmail = '';
+      const memUser = inMemoryProfiles.get(userId);
+      if (memUser) targetEmail = memUser.email || '';
+      if (!targetEmail) {
+        const sb = await getSupabaseAdmin();
+        if (sb) {
+          const { data } = await sb.from('profiles').select('email').eq('id', userId).single();
+          if (data) targetEmail = data.email || '';
+        }
+      }
+      if (targetEmail.trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
+        return res.status(400).json({
+          success: false,
+          error: `O plano e privilégios de Admin são exclusivos do email oficial ${MASTER_ADMIN_EMAIL}.`
+        });
+      }
+    }
+
     const limits: Record<string, number> = {
       free: 1,
       single_project: 1,
@@ -1752,6 +2056,26 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
     const { userId, plano, limite, nome, whatsapp_contato } = req.body || {};
     if (!userId) {
       return res.status(400).json({ success: false, error: "userId é obrigatório." });
+    }
+
+    // Proteção estrita do papel Admin: exclusivo do MASTER_ADMIN_EMAIL
+    if (plano === 'admin' || req.body?.is_admin === true) {
+      let targetEmail = '';
+      const memUser = inMemoryProfiles.get(userId);
+      if (memUser) targetEmail = memUser.email || '';
+      if (!targetEmail) {
+        const sb = await getSupabaseAdmin();
+        if (sb) {
+          const { data } = await sb.from('profiles').select('email').eq('id', userId).single();
+          if (data) targetEmail = data.email || '';
+        }
+      }
+      if (targetEmail.trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
+        return res.status(400).json({
+          success: false,
+          error: `O papel e privilégios de Administrador são exclusivos do email oficial ${MASTER_ADMIN_EMAIL}.`
+        });
+      }
     }
 
     const memUser = inMemoryProfiles.get(userId);

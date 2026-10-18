@@ -2,22 +2,22 @@ import React, { useState, useMemo } from 'react';
 import { Send, Building, DollarSign, MapPin, Clock, Calendar, MessageCircle, Copy, Check, Sparkles, Handshake } from 'lucide-react';
 
 export const InvestorProposalTerminal: React.FC = () => {
-  const [empresa, setEmpresa] = useState('Microsoft / Fundo VC');
-  const [orcamento, setOrcamento] = useState('US$ 1.5M');
-  const [regiao, setRegiao] = useState('São Paulo / Vale do Silício');
-  const [horario, setHorario] = useState('15:00 BRT');
-  const [dias, setDias] = useState('terça e quarta');
+  const [empresa, setEmpresa] = useState('');
+  const [orcamento, setOrcamento] = useState('');
+  const [regiao, setRegiao] = useState('');
+  const [horario, setHorario] = useState('');
+  const [dias, setDias] = useState('');
   const [copied, setCopied] = useState(false);
 
   // Formatted exact message required by the specification
   const formattedMessage = useMemo(() => {
-    const safeEmpresa = empresa.trim() || 'minha empresa';
-    const safeOrcamento = orcamento.trim() || 'orçamento a definir';
-    const safeRegiao = regiao.trim() || 'minha região';
-    const safeHorario = horario.trim() || '15h';
-    const safeDias = dias.trim() || 'próximos dias';
+    const safeEmpresa = empresa.trim() || '[Sua Empresa/Fundo]';
+    const safeOrcamento = orcamento.trim() || '[Orçamento Estimado]';
+    const safeRegiao = regiao.trim() || '[Sua Região]';
+    const safeHorario = horario.trim() || '[Horário]';
+    const safeDias = dias.trim() || '[Dias]';
 
-    return `Olá! Sou da ${safeEmpresa} e me interessei pelo projeto. Tenho um orçamento de ${safeOrcamento} para investir em você. Sou da região de ${safeRegiao}, podemos marcar uma reunião para conversarmos melhor? O meu melhor horário é ${safeHorario} nos dias ${safeDias}.`;
+    return `Olá! Sou da ${safeEmpresa} e me interessei pelo RVUS / Parvus Intelligence. Tenho um orçamento de ${safeOrcamento} para investimento ou projeto corporativo. Sou da região de ${safeRegiao}, podemos agendar uma reunião? Meu melhor horário é ${safeHorario} nos dias ${safeDias}.`;
   }, [empresa, orcamento, regiao, horario, dias]);
 
   const handleSendWhatsApp = () => {
@@ -43,13 +43,13 @@ export const InvestorProposalTerminal: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto mb-14">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-4">
             <Handshake size={14} />
-            MESA DE CAPTAÇÃO // PARCERIAS ESTRATÉGICAS B2B & VC
+            MESA INSTITUCIONAL // PARCERIAS ESTRATÉGICAS B2B & INVESTIDORES
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            Terminal Interativo de Investimento & Parcerias
+            Canal Direto de Parcerias & Investimento
           </h2>
           <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans">
-            A Rvus está aberta para <strong>rodadas estratégicas de investimento e parcerias tecnológicas</strong> com líderes globais como <strong>Microsoft, Azure, Google e Arduino</strong>, visando integrar o motor autônomo e de simulação física diretamente em suas infraestruturas e ecossistemas.
+            A Parvus Intelligence está aberta para <strong>rodadas estratégicas de investimento, pilotos corporativos e parcerias tecnológicas</strong> voltadas a ecossistemas IoT, automação industrial e hardware embarcado.
           </p>
         </div>
 
@@ -75,13 +75,13 @@ export const InvestorProposalTerminal: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
                 <Building size={13} className="text-amber-400" />
-                Empresa / Fundo VC:
+                Empresa / Organização:
               </label>
               <input
                 type="text"
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                placeholder="Ex: Microsoft, Fundo VC, Anjo"
+                placeholder="Ex: Sua Empresa, Fundo, Anjo"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-amber-400 transition-colors"
               />
             </div>
@@ -90,13 +90,13 @@ export const InvestorProposalTerminal: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
                 <DollarSign size={13} className="text-emerald-400" />
-                Tamanho do Orçamento:
+                Orçamento Estimado:
               </label>
               <input
                 type="text"
                 value={orcamento}
                 onChange={(e) => setOrcamento(e.target.value)}
-                placeholder="Ex: R$ 500k, US$ 2M, A definir"
+                placeholder="Ex: R$ 50k, R$ 500k, A definir"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-emerald-400 transition-colors"
               />
             </div>
@@ -111,7 +111,7 @@ export const InvestorProposalTerminal: React.FC = () => {
                 type="text"
                 value={regiao}
                 onChange={(e) => setRegiao(e.target.value)}
-                placeholder="Ex: São Paulo, Vale do Silício, Europa"
+                placeholder="Ex: São Paulo, Campinas, Remoto"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-cyan-400 transition-colors"
               />
             </div>
