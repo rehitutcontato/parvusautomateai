@@ -206,7 +206,12 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         }
       }
     } catch (err: any) {
-      setError(err.message || 'Ocorreu um erro na autenticação.');
+      const rawMsg = (err.message || '').toLowerCase();
+      if (rawMsg.includes('rate limit') || rawMsg.includes('email rate limit exceeded')) {
+        setError('Limite de envio de e-mails do servidor atingido (cota do Supabase excedida). Aguarde alguns minutos antes de tentar novamente ou configure um SMTP próprio no painel.');
+      } else {
+        setError(err.message || 'Ocorreu um erro na autenticação.');
+      }
     } finally {
       setLoading(false);
     }
