@@ -5,9 +5,10 @@
  * ============================================================================
  */
 
+process.env.SKIP_LISTEN = 'true';
+
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { maskSensitiveLog } from '../server';
 
 interface LocalUser {
   id: string;
@@ -338,6 +339,7 @@ async function runPasswordRecoveryTestSuite() {
   // TESTE 10: Sanitização Rigorosa de Logs e Proteção de Segredos
   // ---------------------------------------------------------------------------
   console.log('\n▶ [10/10] Testando sanitização de senhas, tokens de recuperação e bearer em logs...');
+  const { maskSensitiveLog } = await import('../server');
   const testPayloadWithSecrets = JSON.stringify({
     email: 'vitima@parvus.com',
     password: 'SuperSenhaSecreta999!',
