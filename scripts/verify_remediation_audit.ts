@@ -12,7 +12,7 @@ import {
   inMemoryProjects,
   inMemoryTransactions,
   ProjectRecord,
-  UserProfile
+  UserProfileRecord
 } from '../src/lib/monetizationService';
 import {
   applyPaymentApproval,
@@ -98,9 +98,10 @@ async function runRemediationAuditSuite() {
 
   try {
     // SETUP DE USUÁRIOS DE TESTE EM MEMÓRIA
-    const userAlice: UserProfile = {
+    const userAlice: UserProfileRecord = {
       id: 'usr_alice_free',
       email: 'alice@example.com',
+      nome: 'Alice Silva',
       plano: 'free',
       geracoes_limite: 1,
       geracoes_usadas_mes: 0,
@@ -109,9 +110,10 @@ async function runRemediationAuditSuite() {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
-    const userBob: UserProfile = {
+    const userBob: UserProfileRecord = {
       id: 'usr_bob_pro',
       email: 'bob@example.com',
+      nome: 'Bob Souza',
       plano: 'pro',
       geracoes_limite: 25,
       geracoes_usadas_mes: 0,
@@ -120,9 +122,10 @@ async function runRemediationAuditSuite() {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
-    const userCharlie: UserProfile = {
+    const userCharlie: UserProfileRecord = {
       id: 'usr_charlie_free',
       email: 'charlie@example.com',
+      nome: 'Charlie Dias',
       plano: 'free',
       geracoes_limite: 1,
       geracoes_usadas_mes: 0,
@@ -290,6 +293,7 @@ async function runRemediationAuditSuite() {
         user_id: 'usr_bob_pro',
         titulo: 'Projeto Bob Pro Desbloqueado',
         tipo: 'SOFTWARE',
+        preview_metadata: {},
         full_source_payload: {
           htmlGerado: '<html><body>Bob Project</body></html>'
         },
@@ -311,9 +315,10 @@ async function runRemediationAuditSuite() {
     // -------------------------------------------------------------------------
     await test('Cenário 11: Webhook MP de aprovação concede cotas de forma estrita e idempotente', async () => {
       const buyerId = 'usr_test_buyer_wh';
-      const userBuyer: UserProfile = {
+      const userBuyer: UserProfileRecord = {
         id: buyerId,
         email: 'buyer@example.com',
+        nome: 'Buyer Test',
         plano: 'free',
         geracoes_limite: 1,
         geracoes_usadas_mes: 0,
@@ -352,6 +357,7 @@ async function runRemediationAuditSuite() {
       inMemoryProfiles.set(victimId, {
         id: victimId,
         email: 'refund@example.com',
+        nome: 'Refund Target',
         plano: 'pro',
         geracoes_limite: 25,
         geracoes_usadas_mes: 2,
@@ -366,6 +372,8 @@ async function runRemediationAuditSuite() {
         user_id: victimId,
         titulo: 'Projeto Alvo de Reembolso',
         tipo: 'SOFTWARE',
+        preview_metadata: {},
+        full_source_payload: {},
         is_unlocked: true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -416,9 +424,10 @@ async function runRemediationAuditSuite() {
     // CENÁRIO 14: Consumo automático de cota na geração sem header x-consume-credit
     // -------------------------------------------------------------------------
     await test('Cenário 14: Geração sem header x-consume-credit consome cota do usuário automaticamente', async () => {
-      const quotaUser: UserProfile = {
+      const quotaUser: UserProfileRecord = {
         id: 'usr_quota_test_auto',
         email: 'quota_auto@example.com',
+        nome: 'Quota Auto',
         plano: 'free',
         geracoes_limite: 1,
         geracoes_usadas_mes: 0,
