@@ -183,6 +183,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/` : undefined,
             data: { 
               nome: name,
               terms_accepted: true,
