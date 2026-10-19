@@ -1,6 +1,6 @@
 /**
  * Helper seguro e defensivo para disparo de eventos do Meta Pixel (Facebook & Instagram Ads)
- * Pixel ID Oficial: 1622113782732102
+ * Pixel ID Oficial: 900863419659581
  */
 
 declare global {

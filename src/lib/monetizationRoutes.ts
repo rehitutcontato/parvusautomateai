@@ -1157,6 +1157,14 @@ export async function verifyUserAuthorization(userId?: string, userEmail?: strin
   return { isPaid: false, isAdmin: false };
 }
 
+export function extractBearerToken(req: express.Request): string | undefined {
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return (req as any).adminToken || undefined;
+}
+
 export async function requireAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim();
   const providedKey = String(req.headers['x-admin-key'] || req.query.admin_key || '').trim();
@@ -1173,11 +1181,13 @@ export async function requireAdminAuth(req: express.Request, res: express.Respon
   // 1. Validação por JWT Bearer Token real do Supabase (exclusivo para MASTER_ADMIN_EMAIL)
   if (authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim();
-    const sb = await getSupabaseAdmin();
+    const sb = await getSupabaseAdmin(false, token);
     if (sb && token) {
       try {
         const { data: { user } } = await sb.auth.getUser(token);
         if (user && (user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
+          (req as any).adminToken = token;
+          (req as any).adminUser = user;
           return next();
         }
       } catch {
@@ -1750,7 +1760,8 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
     }
 
     // MODO NUVEM FUNCIONAL (100% DADOS REAIS DO BANCO DE PRODUÇÃO SUPABASE)
-    const sb = await getSupabaseAdmin();
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
     let dbTxns: any[] = [];
     let dbProjects: any[] = [];
     let dbProfiles: any[] = [];
@@ -1966,16 +1977,22 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
       return res.status(400).json({ success: false, error: "userId é obrigatório." });
     }
 
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
+
     // Proteção estrita do papel Admin: exclusivo do MASTER_ADMIN_EMAIL
     if (plano === 'admin') {
       let targetEmail = '';
       const memUser = inMemoryProfiles.get(userId);
       if (memUser) targetEmail = memUser.email || '';
-      if (!targetEmail) {
-        const sb = await getSupabaseAdmin();
-        if (sb) {
-          const { data } = await sb.from('profiles').select('email').eq('id', userId).single();
-          if (data) targetEmail = data.email || '';
+      if (!targetEmail && sb) {
+        const { data } = await sb.from('profiles').select('email').eq('id', userId).maybeSingle();
+        if (data) targetEmail = data.email || '';
+        if (!targetEmail && sb.auth?.admin) {
+          try {
+            const { data: authUser } = await sb.auth.admin.getUserById(userId);
+            if (authUser?.user?.email) targetEmail = authUser.user.email;
+          } catch {}
         }
       }
       if (targetEmail.trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
@@ -2005,14 +2022,48 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
       memUser.updated_at = new Date().toISOString();
     }
 
-    const sb = await getSupabaseAdmin();
     if (sb) {
-      await sb.from('profiles').update({
-        plano,
-        geracoes_limite: newLimit,
-        is_admin: plano === 'admin',
-        updated_at: new Date().toISOString()
-      }).eq('id', userId);
+      const { data: existingProf } = await sb.from('profiles').select('id, email, nome').eq('id', userId).maybeSingle();
+      if (!existingProf) {
+        let email = '';
+        let nome = '';
+        if (sb.auth?.admin) {
+          try {
+            const { data: authUser } = await sb.auth.admin.getUserById(userId);
+            if (authUser?.user) {
+              email = authUser.user.email || '';
+              nome = authUser.user.user_metadata?.nome || authUser.user.user_metadata?.name || email.split('@')[0];
+            }
+          } catch {}
+        }
+        const { error: upsertErr } = await sb.from('profiles').upsert({
+          id: userId,
+          email: email || undefined,
+          nome: nome || undefined,
+          plano,
+          geracoes_limite: newLimit,
+          geracoes_usadas_mes: 0,
+          is_admin: plano === 'admin',
+          role: plano === 'admin' ? 'admin' : 'user',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+        if (upsertErr) {
+          console.error('[ADMIN VIP UNLOCK UPSERT ERROR]', upsertErr);
+          return res.status(500).json({ success: false, error: upsertErr.message });
+        }
+      } else {
+        const { error: updateErr } = await sb.from('profiles').update({
+          plano,
+          geracoes_limite: newLimit,
+          is_admin: plano === 'admin',
+          role: plano === 'admin' ? 'admin' : 'user',
+          updated_at: new Date().toISOString()
+        }).eq('id', userId);
+        if (updateErr) {
+          console.error('[ADMIN VIP UNLOCK UPDATE ERROR]', updateErr);
+          return res.status(500).json({ success: false, error: updateErr.message });
+        }
+      }
     }
 
     await logSecurityEvent('ADMIN_VIP_OVERRIDE', userId, req.ip, req.headers['user-agent'], {
@@ -2030,20 +2081,91 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
 });
 
 // ----------------------------------------------------------------------------
-// 8.1 LISTAGEM DE USUÁRIOS ADMIN (SOMENTE DADOS REAIS DO SUPABASE)
+// 8.1 LISTAGEM DE USUÁRIOS ADMIN (DADOS REAIS DO SUPABASE COM CONSOLIDAÇÃO TOTAL)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/admin/users", requireAdminAuth, async (req, res) => {
   try {
-    const sb = await getSupabaseAdmin();
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
+    let allUsers: any[] = [];
+    const userMap = new Map<string, any>();
+
     if (sb) {
-      const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) {
-        const realUsers = data.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
-        return res.json({ success: true, users: realUsers, source: 'supabase' });
+      // 1. Busca perfis na tabela public.profiles
+      try {
+        const { data: profiles, error: profError } = await sb
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!profError && Array.isArray(profiles)) {
+          for (const p of profiles) {
+            userMap.set(p.id, p);
+          }
+        } else if (profError) {
+          console.warn('[ADMIN USERS] Erro ao buscar profiles com ordenação:', profError);
+          const { data: fallbackProfiles } = await sb.from('profiles').select('*');
+          if (Array.isArray(fallbackProfiles)) {
+            for (const p of fallbackProfiles) {
+              userMap.set(p.id, p);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[ADMIN USERS] Exceção ao consultar tabela profiles:', e);
       }
+
+      // 2. Se service role estiver ativo, busca também de auth.users para garantir que cadastros sem profile apareçam
+      if (sb.auth?.admin?.listUsers) {
+        try {
+          const { data: authData, error: authError } = await sb.auth.admin.listUsers();
+          if (!authError && authData && Array.isArray(authData.users)) {
+            for (const au of authData.users) {
+              if (!userMap.has(au.id)) {
+                const isMaster = (au.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+                const synProfile = {
+                  id: au.id,
+                  email: au.email || '',
+                  nome: au.user_metadata?.nome || au.user_metadata?.name || (au.email ? au.email.split('@')[0] : 'Usuário'),
+                  whatsapp_contato: au.user_metadata?.phone || au.user_metadata?.whatsapp || '',
+                  plano: isMaster ? 'admin' : 'free',
+                  role: isMaster ? 'admin' : 'user',
+                  geracoes_limite: isMaster ? 999999 : 1,
+                  geracoes_usadas_mes: 0,
+                  is_admin: isMaster,
+                  created_at: au.created_at || new Date().toISOString(),
+                  updated_at: au.updated_at || new Date().toISOString()
+                };
+                try {
+                  await sb.from('profiles').upsert(synProfile, { onConflict: 'id' });
+                } catch {}
+                userMap.set(au.id, synProfile);
+              } else {
+                const existing = userMap.get(au.id);
+                if (!existing.email && au.email) existing.email = au.email;
+                if (!existing.nome && (au.user_metadata?.nome || au.user_metadata?.name)) {
+                  existing.nome = au.user_metadata?.nome || au.user_metadata?.name;
+                }
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('[ADMIN USERS] auth.admin.listUsers não disponível:', e);
+        }
+      }
+
+      allUsers = Array.from(userMap.values());
     }
-    return res.json({ success: true, users: [], source: 'supabase_empty' });
+
+    // 3. Fallback em memória (para testes e ambiente local)
+    if (allUsers.length === 0 && inMemoryProfiles.size > 0) {
+      allUsers = Array.from(inMemoryProfiles.values());
+    }
+
+    const realUsers = allUsers.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+    return res.json({ success: true, users: realUsers, source: sb ? 'supabase' : 'memory' });
   } catch (error: any) {
+    console.error('[ADMIN USERS CRITICAL ERROR]', error);
     return res.status(500).json({ success: false, users: [], error: error.message });
   }
 });
@@ -2058,16 +2180,22 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
       return res.status(400).json({ success: false, error: "userId é obrigatório." });
     }
 
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
+
     // Proteção estrita do papel Admin: exclusivo do MASTER_ADMIN_EMAIL
     if (plano === 'admin' || req.body?.is_admin === true) {
       let targetEmail = '';
       const memUser = inMemoryProfiles.get(userId);
       if (memUser) targetEmail = memUser.email || '';
-      if (!targetEmail) {
-        const sb = await getSupabaseAdmin();
-        if (sb) {
-          const { data } = await sb.from('profiles').select('email').eq('id', userId).single();
-          if (data) targetEmail = data.email || '';
+      if (!targetEmail && sb) {
+        const { data } = await sb.from('profiles').select('email').eq('id', userId).maybeSingle();
+        if (data) targetEmail = data.email || '';
+        if (!targetEmail && sb.auth?.admin) {
+          try {
+            const { data: authUser } = await sb.auth.admin.getUserById(userId);
+            if (authUser?.user?.email) targetEmail = authUser.user.email;
+          } catch {}
         }
       }
       if (targetEmail.trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
@@ -2083,14 +2211,15 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
       if (plano) memUser.plano = plano;
       if (limite !== undefined) memUser.geracoes_limite = limite;
       if (nome) memUser.nome = nome;
-      if (whatsapp_contato) memUser.whatsapp_contato = whatsapp_contato;
+      if (whatsapp_contato !== undefined) memUser.whatsapp_contato = whatsapp_contato;
       memUser.is_admin = plano === 'admin';
       memUser.role = plano === 'admin' ? 'admin' : 'user';
       memUser.updated_at = new Date().toISOString();
     }
 
-    const sb = await getSupabaseAdmin();
     if (sb) {
+      const { data: existingProf } = await sb.from('profiles').select('id, email, nome').eq('id', userId).maybeSingle();
+
       const updateData: any = {
         updated_at: new Date().toISOString()
       };
@@ -2101,9 +2230,44 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
       }
       if (limite !== undefined) updateData.geracoes_limite = limite;
       if (nome) updateData.nome = nome;
-      if (whatsapp_contato) updateData.whatsapp_contato = whatsapp_contato;
+      if (whatsapp_contato !== undefined) updateData.whatsapp_contato = whatsapp_contato;
 
-      await sb.from('profiles').update(updateData).eq('id', userId);
+      if (!existingProf) {
+        let email = '';
+        let fetchedNome = '';
+        if (sb.auth?.admin) {
+          try {
+            const { data: authUser } = await sb.auth.admin.getUserById(userId);
+            if (authUser?.user) {
+              email = authUser.user.email || '';
+              fetchedNome = authUser.user.user_metadata?.nome || authUser.user.user_metadata?.name || email.split('@')[0];
+            }
+          } catch {}
+        }
+        const insertData = {
+          id: userId,
+          email: email || undefined,
+          nome: nome || fetchedNome || 'Usuário',
+          plano: plano || 'free',
+          geracoes_limite: limite !== undefined ? limite : 1,
+          geracoes_usadas_mes: 0,
+          is_admin: plano === 'admin',
+          role: plano === 'admin' ? 'admin' : 'user',
+          whatsapp_contato: whatsapp_contato || undefined,
+          updated_at: new Date().toISOString()
+        };
+        const { error: insertErr } = await sb.from('profiles').upsert(insertData, { onConflict: 'id' });
+        if (insertErr) {
+          console.error('[ADMIN UPDATE USER INSERT ERROR]', insertErr);
+          return res.status(500).json({ success: false, error: insertErr.message });
+        }
+      } else {
+        const { error: updateErr } = await sb.from('profiles').update(updateData).eq('id', userId);
+        if (updateErr) {
+          console.error('[ADMIN UPDATE USER UPDATE ERROR]', updateErr);
+          return res.status(500).json({ success: false, error: updateErr.message });
+        }
+      }
     }
 
     await logSecurityEvent('ADMIN_USER_UPDATED', userId, req.ip, req.headers['user-agent'], {
@@ -2133,7 +2297,8 @@ monetizationRouter.post("/api/admin/unlock-project", requireAdminAuth, async (re
       proj.unlocked_at = new Date().toISOString();
     }
 
-    const sb = await getSupabaseAdmin();
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
     if (sb) {
       await sb.from('projects').update({
         is_unlocked: true,
@@ -2197,7 +2362,8 @@ monetizationRouter.get("/api/showroom", async (req, res) => {
 
 monetizationRouter.get("/api/admin/showroom-projects", requireAdminAuth, async (req, res) => {
   try {
-    const sb = await getSupabaseAdmin();
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
     let allProjects: any[] = [];
     if (sb) {
       const { data, error } = await sb.from('projects').select('*').order('created_at', { ascending: false });
@@ -2259,7 +2425,8 @@ monetizationRouter.post("/api/admin/toggle-showroom", requireAdminAuth, async (r
       }
     }
 
-    const sb = await getSupabaseAdmin();
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
     if (sb) {
       await sb.from('projects').update({
         is_showroom: targetShowroom,

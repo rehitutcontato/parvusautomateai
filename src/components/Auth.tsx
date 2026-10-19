@@ -177,7 +177,28 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         if (signInError) {
           throw new Error('E-mail ou senha incorretos. Verifique suas credenciais ou recupere seu acesso.');
         }
-        if (data.session) onSession(data.session);
+        if (data.session) {
+          try {
+            const isMaster = (email.trim().toLowerCase() === 'rehitutcontato@gmail.com');
+            const { data: profExists } = await supabase.from('profiles').select('id').eq('id', data.session.user.id).maybeSingle();
+            if (!profExists) {
+              await supabase.from('profiles').upsert({
+                id: data.session.user.id,
+                email: email.trim(),
+                nome: data.session.user.user_metadata?.nome || email.trim().split('@')[0],
+                plano: isMaster ? 'admin' : 'free',
+                role: isMaster ? 'admin' : 'user',
+                geracoes_limite: isMaster ? 999999 : 1,
+                geracoes_usadas_mes: 0,
+                is_admin: isMaster,
+                created_at: new Date().toISOString()
+              }, { onConflict: 'id' });
+            }
+          } catch (e) {
+            console.warn('Aviso ao sincronizar perfil do usuário no login:', e);
+          }
+          onSession(data.session);
+        }
       } else {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
@@ -194,6 +215,25 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         });
         if (signUpError) throw signUpError;
         trackLead(email.trim());
+        const userId = data.session?.user?.id || data.user?.id;
+        if (userId) {
+          try {
+            const isMaster = (email.trim().toLowerCase() === 'rehitutcontato@gmail.com');
+            await supabase.from('profiles').upsert({
+              id: userId,
+              email: email.trim(),
+              nome: name || email.trim().split('@')[0],
+              plano: isMaster ? 'admin' : 'free',
+              role: isMaster ? 'admin' : 'user',
+              geracoes_limite: isMaster ? 999999 : 1,
+              geracoes_usadas_mes: 0,
+              is_admin: isMaster,
+              created_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+          } catch (e) {
+            console.warn('Aviso ao sincronizar perfil do usuário no cadastro:', e);
+          }
+        }
         if (data.session) {
           await recordLegalConsent(data.session.user.id, email.trim(), name);
           onSession(data.session);

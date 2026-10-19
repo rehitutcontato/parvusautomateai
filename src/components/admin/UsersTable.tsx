@@ -26,23 +26,70 @@ export function UsersTable() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      // Consulta exclusivamente a rota administrativa segura do servidor via Service Role
       const headers = await getAuthHeaders();
-      const res = await fetch(apiUrl('/api/admin/users'), { headers });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.users)) {
-          const realUsers = data.users.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
-          setUsers(realUsers);
-          setFilteredUsers(realUsers);
-          setLoading(false);
-          return;
+      let loadedUsers: any[] = [];
+
+      // 1. Consulta prioritária na rota administrativa segura do servidor via Service Role / JWT
+      try {
+        const res = await fetch(apiUrl('/api/admin/users'), { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.users) && data.users.length > 0) {
+            loadedUsers = data.users.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+          }
+        }
+      } catch (e) {
+        console.warn("Aviso ao carregar usuários da rota admin:", e);
+      }
+
+      // 2. Fallback direto no Supabase se o backend não retornou dados (usando a sessão oficial do Master Admin)
+      if (loadedUsers.length === 0 && supabase) {
+        try {
+          const { data: dbProfiles, error: profErr } = await supabase
+            .from('profiles')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+          if (!profErr && Array.isArray(dbProfiles) && dbProfiles.length > 0) {
+            loadedUsers = dbProfiles.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+          } else {
+            // Tenta sem ordenação caso o banco não tenha índice em created_at
+            const { data: rawProfiles } = await supabase.from('profiles').select('*');
+            if (Array.isArray(rawProfiles) && rawProfiles.length > 0) {
+              loadedUsers = rawProfiles.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+            }
+          }
+        } catch (e) {
+          console.warn("Aviso no fallback direto do Supabase:", e);
         }
       }
-      setUsers([]);
-      setFilteredUsers([]);
+
+      // 3. Fallback em ambiente local/offline se nenhum usuário do Supabase foi obtido
+      if (loadedUsers.length === 0 && !supabase) {
+        try {
+          const raw = localStorage.getItem('parvus_registered_users');
+          if (raw) {
+            const localUsers = JSON.parse(raw);
+            if (Array.isArray(localUsers)) {
+              loadedUsers = localUsers.map((u: any) => ({
+                id: u.id,
+                email: u.email,
+                nome: u.name || u.nome || u.email?.split('@')[0],
+                plano: u.plano || (u.email?.trim().toLowerCase() === 'rehitutcontato@gmail.com' ? 'admin' : 'free'),
+                geracoes_limite: u.geracoes_limite || (u.email?.trim().toLowerCase() === 'rehitutcontato@gmail.com' ? 999999 : 1),
+                geracoes_usadas_mes: u.geracoes_usadas_mes || 0,
+                whatsapp_contato: u.whatsapp_contato || '',
+                is_admin: u.email?.trim().toLowerCase() === 'rehitutcontato@gmail.com'
+              }));
+            }
+          }
+        } catch {}
+      }
+
+      setUsers(loadedUsers);
+      setFilteredUsers(loadedUsers);
     } catch (e) {
-      console.warn("Aviso ao carregar usuários admin:", e);
+      console.warn("Aviso geral ao carregar usuários admin:", e);
       setUsers([]);
       setFilteredUsers([]);
     } finally {
@@ -67,12 +114,54 @@ export function UsersTable() {
   const handleQuickVipPromote = async (targetUserId: string, novoPlano: 'pro' | 'agency') => {
     try {
       const headers = await getAuthHeaders();
-      await fetch(apiUrl('/api/admin/vip-unlock'), {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ userId: targetUserId, plano: novoPlano })
-      });
-      fetchUsers();
+      let promotedOnServer = false;
+
+      try {
+        const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ userId: targetUserId, plano: novoPlano })
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success) {
+          promotedOnServer = true;
+        }
+      } catch (e) {
+        console.warn('Falha na chamada de vip-unlock no servidor:', e);
+      }
+
+      // Se o servidor não concluiu ou não retornou sucesso, executa fallback direto no Supabase
+      if (!promotedOnServer && supabase) {
+        const limits: Record<string, number> = { pro: 25, agency: 75 };
+        await supabase
+          .from('profiles')
+          .update({
+            plano: novoPlano,
+            geracoes_limite: limits[novoPlano] || 25,
+            is_admin: false,
+            role: 'user',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', targetUserId);
+      } else if (!promotedOnServer && !supabase) {
+        // Fallback local
+        const registeredUsersKey = 'parvus_registered_users';
+        try {
+          const raw = localStorage.getItem(registeredUsersKey);
+          if (raw) {
+            const list = JSON.parse(raw);
+            const idx = list.findIndex((u: any) => u.id === targetUserId);
+            if (idx !== -1) {
+              const limits: Record<string, number> = { pro: 25, agency: 75 };
+              list[idx].plano = novoPlano;
+              list[idx].geracoes_limite = limits[novoPlano] || 25;
+              localStorage.setItem(registeredUsersKey, JSON.stringify(list));
+            }
+          }
+        } catch {}
+      }
+
+      await fetchUsers();
     } catch (e) {
       console.error('Erro ao promover usuário:', e);
     }

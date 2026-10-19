@@ -37,6 +37,12 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     setSaving(true);
     setError('');
 
+    if (plano === 'admin' && (user.email || '').trim().toLowerCase() !== 'rehitutcontato@gmail.com') {
+      setError('O papel de Administrador é exclusivo do e-mail oficial rehitutcontato@gmail.com.');
+      setSaving(false);
+      return;
+    }
+
     try {
       let authHeaders: Record<string, string> = {
         'Content-Type': 'application/json'
@@ -50,36 +56,62 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         if (session?.user?.email) authHeaders['x-user-email'] = session.user.email;
       }
 
-      const res = await fetch(apiUrl('/api/admin/update-user'), {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          userId: user.id,
-          plano,
-          limite
-        })
-      });
+      let updatedOnServer = false;
+      let serverError = '';
 
-      if (!res.ok) {
-        if (supabase) {
-          const mesAtual = new Date().toISOString().slice(0, 7);
-          const { error: updateError } = await supabase
-            .from('profiles')
-            .update({
-              plano: plano,
-              geracoes_limite: limite,
-              geracoes_usadas_mes: 0,
-              mes_referencia: mesAtual,
-              is_admin: plano === 'admin',
-              role: plano === 'admin' ? 'admin' : 'user',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', user.id);
+      try {
+        const res = await fetch(apiUrl('/api/admin/update-user'), {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            userId: user.id,
+            plano,
+            limite
+          })
+        });
 
-          if (updateError) throw updateError;
+        const resData = await res.json().catch(() => null);
+        if (res.ok && resData?.success) {
+          updatedOnServer = true;
         } else {
-          throw new Error("Falha ao salvar alterações no servidor.");
+          serverError = resData?.error || 'Falha na resposta do servidor.';
         }
+      } catch (err: any) {
+        serverError = err.message || 'Erro de rede ao conectar ao servidor.';
+      }
+
+      // Se o servidor não concluiu ou deu erro, executa fallback direto no Supabase (sessão Master Admin)
+      if (!updatedOnServer && supabase) {
+        const isMaster = plano === 'admin' && (user.email || '').trim().toLowerCase() === 'rehitutcontato@gmail.com';
+        const { error: updateError } = await supabase
+          .from('profiles')
+          .update({
+            plano: plano,
+            geracoes_limite: limite,
+            is_admin: isMaster,
+            role: isMaster ? 'admin' : 'user',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', user.id);
+
+        if (updateError) {
+          throw new Error(serverError || updateError.message || "Falha ao salvar alterações no banco de dados.");
+        }
+      } else if (!updatedOnServer && !supabase) {
+        // Fallback para desenvolvimento local sem Supabase
+        const registeredUsersKey = 'parvus_registered_users';
+        try {
+          const raw = localStorage.getItem(registeredUsersKey);
+          if (raw) {
+            const list = JSON.parse(raw);
+            const idx = list.findIndex((u: any) => u.id === user.id);
+            if (idx !== -1) {
+              list[idx].plano = plano;
+              list[idx].geracoes_limite = limite;
+              localStorage.setItem(registeredUsersKey, JSON.stringify(list));
+            }
+          }
+        } catch {}
       }
 
       onSave();
