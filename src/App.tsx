@@ -806,11 +806,30 @@ export default function App() {
       return () => window.removeEventListener('parvus_auth_change', handleAuthChange);
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
         setSession(session);
         fetchProjects();
         checkAdmin(session.user.id);
+        try {
+          const isMaster = (session.user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+          const { data: profExists } = await supabase.from('profiles').select('id').eq('id', session.user.id).maybeSingle();
+          if (!profExists) {
+            await supabase.from('profiles').upsert({
+              id: session.user.id,
+              email: session.user.email,
+              nome: session.user.user_metadata?.nome || session.user.user_metadata?.name || session.user.email?.split('@')[0],
+              plano: isMaster ? 'admin' : 'free',
+              role: isMaster ? 'admin' : 'user',
+              geracoes_limite: isMaster ? 999999 : 1,
+              geracoes_usadas_mes: 0,
+              is_admin: isMaster,
+              created_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+          }
+        } catch (e) {
+          console.warn('Aviso ao sincronizar perfil do usuário na sessão:', e);
+        }
       } else {
         clearCachedUserEntitlements();
         setSession(null);
