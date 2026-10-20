@@ -171,7 +171,7 @@ const callGeminiApi = async (model: string, contents: string, config?: any) => {
   if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
   let response;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 240000); // 240 sec timeout (acomoda síntese densa e contingência multi-provedor)
+  const timeoutId = setTimeout(() => controller.abort(), 600000); // 600 sec (10 min) timeout para síntese densa de IA
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

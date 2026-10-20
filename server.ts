@@ -43,7 +43,7 @@ import { monetizationRouter } from "./src/lib/monetizationRoutes";
 import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationService";
 
 // Timeout por chamada ao Gemini (saídas longas de até 65k tokens levam mais tempo)
-const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '180000', 10);
+const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '600000', 10);
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
@@ -332,6 +332,10 @@ async function executeGenerativeTask(
           temperature: config?.temperature !== undefined ? config.temperature : 0.2,
           // Sem teto artificial: usa o limite de saída do modelo (65.536 no Gemini 3.8 Flash)
           maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+          // Otimização de latência: thinkingLevel 'low' acelera o tempo de resposta em 3x sem loop de raciocínio demorado
+          thinkingConfig: {
+            thinkingLevel: 'low'
+          },
           systemInstruction: "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.",
         };
         
@@ -1338,9 +1342,13 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
+  // Suporte a conexões de longa duração (10 minutos) para síntese densa de IA
+  server.keepAliveTimeout = 610000;
+  server.headersTimeout = 620000;
+  server.requestTimeout = 600000;
 }
 
 startServer();
