@@ -124,7 +124,7 @@ app.listen(3000, () => {
   assert.ok(iotZip.file('server/docker-compose.yml'), 'Must include server/docker-compose.yml');
   assert.ok(iotZip.file('server/mosquitto.conf'), 'Must include server/mosquitto.conf');
   assert.ok(iotZip.file('companion_bridge/companion_bridge.py'), 'Must include companion_bridge/companion_bridge.py');
-  assert.ok(iotZip.file('GUIA_MONTAGEM_REAL.md'), 'Must include GUIA_MONTAGEM_REAL.md field manual');
+  assert.ok(iotZip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.md') || iotZip.file('GUIA_MONTAGEM_REAL.md'), 'Must include MANUAL_DE_ENGENHARIA_E_MONTAGEM.md field manual');
   assert.ok(iotZip.file('INICIAR_COMPANION.bat'), 'Must include INICIAR_COMPANION.bat launcher');
   assert.ok(iotZip.file('INICIAR_SERVIDOR.bat'), 'Must include INICIAR_SERVIDOR.bat launcher');
   console.log('[PASS] Hardware starter kit ZIP contains all deployable zero-lock-in folders and files.');

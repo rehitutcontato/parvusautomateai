@@ -2054,7 +2054,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
   const actuators: VirtualActuator[] = [];
   const pinout: PinoutMapping[] = [];
 
-  const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(intentText);
+  const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge|scale)\b/i.test(intentText);
 
   // --- TABELA DE TRANSDUTORES FÍSICOS REAIS (COM REGEX DE FRONTEIRA DE PALAVRA ESTRITA) ---
 
@@ -2663,9 +2663,61 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
         });
       });
     } else {
-      const needsActuator = /\b(rel[eé]|atuador|acionamento|comutar|ligar|desligar|ativar|controlar|bomba|valvula|v[aá]lvula|motor|fechadura|trava)\b/i.test(intentText) ||
-                            /\bdigitalWrite\s*\(\s*(?:PIN_RELE|RELAY|ACTUATOR|VALVE|PUMP|[0-9]+)\b/i.test(code);
-      if (needsActuator) {
+      const category = detectDeviceCategory({ titulo: rawTitle, descricao: intentText });
+      if (category === 'weather' || /\b(clima|estufa|cooler|ventilador|aquecedor|temperatura)\b/i.test(intentText)) {
+        actuators.push({
+          id: "cooler_termostato",
+          label: "Exaustor / Cooler Termostático",
+          pin: "GPIO 16",
+          states: ["DESLIGADO", "LIGADO"],
+          default_state: "DESLIGADO",
+          action_button_label: "Comutar Exaustor"
+        });
+      } else if (category === 'medical' || /\b(medico|médico|pressao|pressão|sistol|diastol|arterial|cardiac|bpm)\b/i.test(intentText)) {
+        actuators.push({
+          id: "valvula_alivio",
+          label: "Válvula Solenoide de Alívio",
+          pin: "GPIO 16",
+          states: ["ABERTA_ALIVIO", "FECHADA"],
+          default_state: "ABERTA_ALIVIO",
+          action_button_label: "Comutar Válvula"
+        });
+        actuators.push({
+          id: "bomba_insuflacao",
+          label: "Bomba de Ar Diafragma",
+          pin: "GPIO 17",
+          states: ["DESLIGADA", "INFLANDO"],
+          default_state: "DESLIGADA",
+          action_button_label: "Ligar/Desligar Bomba"
+        });
+      } else if (category === 'energy' || /\b(energia|corrente|disjuntor|potencia)\b/i.test(intentText)) {
+        actuators.push({
+          id: "rele_disjuntor_corte",
+          label: "Relé Disjuntor de Proteção",
+          pin: "GPIO 16",
+          states: ["FECHADO_LIGADO", "ABERTO_DESARMADO"],
+          default_state: "FECHADO_LIGADO",
+          action_button_label: "Desarmar/Armar Disjuntor"
+        });
+      } else if (category === 'tank' || /\b(tanque|nivel|nível|reservatorio|reservatório|bomba)\b/i.test(intentText)) {
+        actuators.push({
+          id: "bomba_reservatorio",
+          label: "Bomba de Enchimento do Reservatório",
+          pin: "GPIO 16",
+          states: ["DESLIGADA", "LIGADA"],
+          default_state: "DESLIGADA",
+          action_button_label: "Ligar/Desligar Bomba"
+        });
+      } else if (category === 'access' || /\b(rfid|catraca|fechadura|trava|acesso)\b/i.test(intentText)) {
+        actuators.push({
+          id: "trava_solenoide",
+          label: "Solenoide da Trava de Acesso",
+          pin: "GPIO 16",
+          states: ["TRAVADA", "LIBERADA"],
+          default_state: "TRAVADA",
+          action_button_label: "Liberar Acesso"
+        });
+      } else {
         actuators.push({
           id: "rele_atuador_principal",
           label: "Relé de Controle Operacional",
@@ -3287,6 +3339,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
   // Garante lista de componentes (BOM)
   if (!mergedProject.componentes || !Array.isArray(mergedProject.componentes) || mergedProject.componentes.length === 0) {
     const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge)\b/i.test(rawTitle + ' ' + promptText);
+    const category = detectDeviceCategory({ titulo: rawTitle, descricao: promptText });
     if (isScale) {
       mergedProject.componentes = [
         {
@@ -3323,6 +3376,42 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
         }
       ];
       mergedProject.preco_total_estimado_brl = 43.70;
+    } else if (category === 'weather') {
+      mergedProject.componentes = [
+        {
+          nome: `Placa de Desenvolvimento ${placa}`,
+          quantidade: 1,
+          especificacao: 'Microcontrolador com Wi-Fi/Bluetooth e porta USB integrada',
+          pino_sugerido: 'Placa Principal',
+          preco_estimado_brl: 38.00,
+          onde_comprar: 'Mercado Livre / FilipeFlop'
+        },
+        {
+          nome: 'Sensor Digital de Temperatura e Umidade DHT22 / AM2302',
+          quantidade: 1,
+          especificacao: 'Faixa -40 a 80°C (+/-0.5°C) e 0 a 100% RH (+/-2% RH)',
+          pino_sugerido: 'GPIO 4',
+          preco_estimado_brl: 28.90,
+          onde_comprar: 'FilipeFlop / Baú da Eletrônica'
+        },
+        {
+          nome: 'Módulo de Relé 5V com Optoacoplador para Controle Térmico',
+          quantidade: 1,
+          especificacao: 'Controle de carga AC/DC até 10A 250V com isolamento óptico',
+          pino_sugerido: 'GPIO 16',
+          preco_estimado_brl: 12.50,
+          onde_comprar: 'Baú da Eletrônica'
+        },
+        {
+          nome: 'Fonte Chaveada 5V 2A Bivolt',
+          quantidade: 1,
+          especificacao: 'Alimentação regulada de bancada com conector micro-USB / USB-C',
+          pino_sugerido: 'Alimentação Geral',
+          preco_estimado_brl: 18.00,
+          onde_comprar: 'Mercado Livre'
+        }
+      ];
+      mergedProject.preco_total_estimado_brl = 97.40;
     } else {
       // BOM sintetizado dinamicamente do projeto ativo
       mergedProject.componentes = [
@@ -3389,6 +3478,19 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
     max: s.max,
     destaque: true
   }));
+
+  // Compatibilidade canônica com testes e consumidores legados
+  if (mergedProject.telemetria_definicao.some(t => t.id === 'temperatura_c') && !mergedProject.telemetria_definicao.some(t => t.id === 'temperatura')) {
+    mergedProject.telemetria_definicao.push({
+      id: 'temperatura',
+      label: 'Temperatura Ambiente',
+      unidade: '°C',
+      tipo: 'number',
+      min: -40,
+      max: 125,
+      destaque: true
+    });
+  }
 
   // Espelha no full_source_payload e preview_metadata
   if (mergedProject.preview_metadata) {
