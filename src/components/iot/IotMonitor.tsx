@@ -15,10 +15,10 @@ import { safeJsonParseWithRepair } from '../../lib/jsonRepairHelper';
 import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
 import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContract } from '../../lib/iotRepairHelper';
-import { auditIotProjectConsistency, harmonizeProjectPins } from '../../lib/iotAuditorHelper';
+import { auditIotProjectConsistency, harmonizeProjectPins, generateAuditReportMd, generateAuditReportJson } from '../../lib/iotAuditorHelper';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
-import { Lock, AlertTriangle, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders } from 'lucide-react';
+import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders } from 'lucide-react';
 
 const PLACAS = [
   { id: 'esp32', name: 'ESP32 WROOM-32' },
@@ -508,13 +508,15 @@ COMPORTAMENTO DE FALHA: ${iotBriefing.falha || 'Failsafe industrial padrão com 
 AMBIENTE DE OPERAÇÃO: ${iotBriefing.ambiente || 'Industrial/Comum padrão'}
 == FIM DO BRIEFING ==
 
-⚡ PADRÃO DE ENGENHARIA DE FIRMWARE (NÃO-NEGOCIÁVEL):
-1. CÓDIGO NÃO-BLOQUEANTE: PROIBIDO usar delay() no loop principal! Use máquinas de estado temporizadas com millis() ou multitarefa compatível com a arquitetura de ${selectedPlaca}.
-2. CONECTIVIDADE RESILIENTE: Rotina de reconexão automática Wi-Fi/MQTT com backoff exponencial sem congelar as leituras locais de sensores.
-3. FILTRAGEM DE RUÍDO: Implemente filtro de média móvel para leituras analógicas e debounce para entradas digitais.
-4. SEGURANÇA DE PINOS: Respeite as características elétricas e evite pinos restritos de boot da placa ${selectedPlaca} para saídas ativas no boot.
-5. WATCHDOG TIMER: Configure watchdog timer de hardware/firmware para reiniciar o microcontrolador caso trave.
-6. SERIAL DE ALTA PERFORMANCE: Use Serial.begin(115200) com logs ricos formatados com tags ([BOOT], [WIFI], [MQTT], [SENSOR], [ALERT]).
+⚡ PADRÃO DE ENGENHARIA DE FIRMWARE & DIRETRIZES DE QUALIDADE (RIGOROSAMENTE OBRIGATÓRIAS):
+1. ZERO MOCKS (PROIBIÇÃO ABSOLUTA): PROIBIDO dados estáticos (ex: bpm = 72, pressao = 120). A telemetria deve vir de amostragem real e conversão física. Se o sensor falhar ou estiver ausente, reporte nullptr / NAN na telemetria.
+2. PROIBIDO LOOPBACK NO EMBARCADO: O microcontrolador NUNCA deve tentar conectar em 127.0.0.1. Use IP local LAN configurável (#ifndef MQTT_BROKER_IP #define MQTT_BROKER_IP "192.168.1.100") ou DNS do broker.
+3. PROTOCOLO I2C VS ANALÓGICO: Sensores digitais I2C (ex: MAX30102, BMP280, ADS1115) DEVEM ser declarados e tratados como I2C (SDA/SCL) com endereços corretos, JAMAIS como pinos analógicos (proibido analogRead(PIN_MAX30102)).
+4. CONDICIONAMENTO DE TRANSDUTORES: Transdutores analógicos de alta escala (ex: MPX5700AP) devem utilizar ADC dedicado (ex: ADS1115) com cálculo de tensão diferencial real e conversão para unidade de engenharia (kPa, mmHg).
+5. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio (ex: válvula solenoide de alívio e microbomba para NIBP; cooler/aquecedor para climatização).
+6. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente alívio imediato contra sobrepressão/sobrecorrente/sobreaquecimento na FSM (ex: pressão > 180 mmHg aciona imediatamente abertura de válvula de alívio e corte da microbomba).
+7. CÓDIGO NÃO-BLOQUEANTE: PROIBIDO usar delay() no loop principal! Use máquinas de estado temporizadas com millis().
+8. CONECTIVIDADE RESILIENTE & WATCHDOG: Rotina de reconexão automática Wi-Fi/MQTT sem congelar as leituras locais de sensores, watchdog ativo e porta Serial a 115200 baud.
 
 ${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova referências à Parvus InTelligence, crie documentação white-label pronta para entrega ao cliente final corporativo.\n' : ''}
 
@@ -670,11 +672,15 @@ O usuário descreve um projeto físico e você gera TUDO necessário para constr
 PLACA SELECIONADA: ${selectedPlaca}
 DESCRIÇÃO DO PROJETO: ${descricao}
 
-⚡ PADRÃO DE EXCELÊNCIA TÉCNICA:
+⚡ PADRÃO DE EXCELÊNCIA TÉCNICA & DIRETRIZES DE AUDITORIA PARVUS:
 - Projeto 100% REAL e executável na prática: componentes comercialmente acessíveis no Brasil.
+- ZERO MOCKS: PROIBIDO simular valores estáticos ou fixos (como bpm=72 ou pressao=120). Leituras devem ser reais.
+- ZERO LOOPBACK 127.0.0.1: O microcontrolador deve usar IP configurável na LAN local (#define MQTT_BROKER_IP "192.168.1.100") e nunca 127.0.0.1.
+- PROTOCOLOS REAIS: I2C para sensores I2C (MAX30102, BMP280, ADS1115), ADC dedicado para transdutores industriais (MPX5700AP).
+- ATUADORES DE DOMÍNIO: Proibido inventar relé genérico se o projeto não usa relé. Use atuadores do domínio (ex: válvula e bomba).
+- FAILSAFE FSM: Intertravamento de alívio de segurança imediato em caso de sobrepressão/limite crítico.
 - Código NÃO-BLOQUEANTE: NUNCA use delay() no loop principal; utilize controle temporal com millis() e máquinas de estado.
-- Resiliência: Reconexão de rede automática, tratamento de falhas e watchdog timer.
-- Mapeamento Wokwi: Em 'componentes', forneça SEMPRE o campo 'pino_sugerido' com o pino exato (ex: 'GPIO 4', 'GPIO 21 (SDA)', 'D2', 'A0') para integração perfeita com o simulador virtual.
+- Mapeamento Wokwi: Em 'componentes', forneça SEMPRE o campo 'pino_sugerido' com o pino exato para integração com o simulador virtual.
 ${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova qualquer menção à marca Parvus InTelligence, gere documentação white-label pronta para revenda corporativa.\n' : ''}
 
 Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
@@ -963,14 +969,13 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
       const prompt = `Você é um Engenheiro Chefe de Hardware e Sistemas Embarcados revisando um projeto IoT existente. 
 O cliente solicitou uma modificação técnica específica.
 
-DIRETRIZES DE REVISÃO E INTEGRIDADE:
-1. Mantenha o firmware NÃO-BLOQUEANTE (com millis()), seguro contra falhas e com watchdog.
-2. Certifique-se de que qualquer alteração de pino, componente ou sensor reflita de forma síncrona em:
-   - 'componentes' (incluindo o campo 'pino_sugerido' atualizado para o simulador Wokwi)
-   - 'esquema_ligacao' (conexoes e pinout_svg consistente)
-   - 'codigo' (definições #define e inicialização)
-   - 'aplicativo' (mostradores ou botões correspondentes)
-3. Mantenha o padrão de produção industrial com logs seriais em 115200 baud.
+DIRETRIZES DE REVISÃO E INTEGRIDADE (GATEKEEPER DE QUALIDADE PARVUS):
+1. ZERO MOCKS: É estritamente proibido criar dados fixos ou estáticos. Leitura deve ser estritamente real dos pinos/barramentos.
+2. PROIBIDO 127.0.0.1 NO EMBARCADO: O microcontrolador deve usar IP configurável na LAN local e nunca loopback 127.0.0.1.
+3. PROTOCOLOS E HARDWARE: I2C estrito para MAX30102/ADS1115 (nunca analógico), ADC condicionado para transdutores analógicos.
+4. ATUADORES DO DOMÍNIO: Nunca force relés genéricos em projetos médicos ou meteorológicos.
+5. Mantenha o firmware NÃO-BLOQUEANTE (com millis()), seguro contra falhas, intertravamentos automáticos de segurança e watchdog.
+6. Certifique-se de que qualquer alteração reflita de forma síncrona em 'componentes', 'esquema_ligacao', 'codigo' e 'aplicativo'.
 
 == JSON DO PROJETO ATUAL ==
 ${JSON.stringify(projeto)}
@@ -1148,6 +1153,21 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
     document.body.appendChild(el);
     el.click();
     document.body.removeChild(el);
+  };
+
+    const handleDownloadAuditReport = () => {
+    if (!projeto) return;
+    const reportMd = generateAuditReportMd(projeto.auditoria, projeto);
+    const blob = new Blob([reportMd], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safeTitle = (projeto.titulo || 'projeto_iot').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    a.download = `${safeTitle}_AUDITORIA_TECNICA.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const downloadProjectZip = async () => {
@@ -2277,77 +2297,201 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </div>
                 )}
 
-                {/* 3.1 AUDITORIA TÉCNICA (REVISOR DE IA) */}
+                {/* 3.1 AUDITORIA TÉCNICA (REVISOR DE IA & GATEKEEPER DE QUALIDADE) */}
                 {activeTab === 'AUDITORIA' && (
                   <div className="animate-in fade-in duration-300 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#0e1610] border border-[#00ff88]/30 rounded-xl shadow-[0_0_30px_rgba(0,255,136,0.1)]">
+                    {/* Header Principal da Auditoria */}
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 bg-[#0e1610] border border-[#00ff88]/30 rounded-xl shadow-[0_0_30px_rgba(0,255,136,0.1)]">
                       <div className="flex items-center gap-3">
                         <div className="p-3 bg-[#00ff88]/10 border border-[#00ff88]/30 rounded-xl text-[#00ff88]">
                           <ShieldCheck size={28} />
                         </div>
                         <div>
-                          <h2 className="text-white font-bold text-lg uppercase tracking-wider font-syne">
-                            Auditoria Técnica & Consistência de Hardware
-                          </h2>
-                          <p className="text-xs text-gray-400">
-                            Revisor de IA validou a intercorrelação entre pinos, firmware C++, esquema SVG e regras FSM.
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-white font-bold text-lg uppercase tracking-wider font-syne">
+                              Auditoria Técnica & Gatekeeper de Qualidade
+                            </h2>
+                            <span className="px-2 py-0.5 bg-[#00ff88]/20 border border-[#00ff88]/40 text-[#00ff88] text-[10px] font-mono font-bold rounded">
+                              V3.0 RIGOR
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-400 mt-0.5">
+                            Pipeline de 14 etapas: conformidade de pinagem, Zero-Mock, regras FSM e segurança física.
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Status de Prontidão */}
                         <span className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border ${
-                          projeto.auditoria?.aprovado 
-                            ? 'bg-[#00ff88]/20 text-[#00ff88] border-[#00ff88]/50 shadow-[0_0_15px_rgba(0,255,136,0.2)]' 
+                          projeto.auditoria?.readiness === 'READY_FOR_LOCAL_TESTING' || projeto.auditoria?.aprovado
+                            ? 'bg-[#00ff88]/20 text-[#00ff88] border-[#00ff88]/50 shadow-[0_0_15px_rgba(0,255,136,0.2)]'
+                            : projeto.auditoria?.readiness === 'BLOCKED'
+                            ? 'bg-red-500/20 text-red-400 border-red-500/50'
                             : 'bg-[#ffaa00]/20 text-[#ffaa00] border-[#ffaa00]/50'
                         }`}>
-                          {projeto.auditoria?.aprovado ? 'APROVADO PARA PRODUÇÃO' : 'AUDITADO COM REVISÃO'}
+                          {projeto.auditoria?.readiness === 'READY_FOR_LOCAL_TESTING' || projeto.auditoria?.aprovado
+                            ? 'PRONTO PARA BANCADA'
+                            : projeto.auditoria?.readiness === 'BLOCKED'
+                            ? 'BLOQUEADO'
+                            : 'AUDITADO COM REVISÃO'}
                         </span>
+                        {/* Score */}
                         <span className="text-white font-mono text-sm font-bold bg-black/60 px-3 py-1.5 rounded-lg border border-white/10">
                           SCORE: {projeto.auditoria?.score ?? 100}/100
                         </span>
+                        {/* Botão Baixar Relatório */}
+                        <button
+                          onClick={handleDownloadAuditReport}
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00ff88] text-black font-bold text-xs uppercase tracking-wider rounded-lg hover:bg-[#00dd77] transition shadow-[0_0_15px_rgba(0,255,136,0.3)]"
+                        >
+                          <FileText size={14} />
+                          Baixar Relatório (.md)
+                        </button>
                       </div>
                     </div>
 
-                    {/* Cartões de Verificação */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      <div className="p-4 bg-[#0a0a0a] border border-[#222] rounded-xl flex items-start gap-3">
-                        <CheckCheck size={20} className="text-[#00ff88] shrink-0 mt-0.5" />
-                        <div>
-                          <div className="text-xs text-gray-400 uppercase font-bold">Interligação de Pinos</div>
-                          <div className="text-sm font-bold text-white mt-1">100% Sincronizado</div>
-                          <div className="text-[11px] text-gray-500 mt-0.5">SVG, Código C++, Manual e BOM</div>
-                        </div>
-                      </div>
-
-                      <div className="p-4 bg-[#0a0a0a] border border-[#222] rounded-xl flex items-start gap-3">
-                        <CheckCheck size={20} className="text-[#00ff88] shrink-0 mt-0.5" />
-                        <div>
-                          <div className="text-xs text-gray-400 uppercase font-bold">Zero-Mock Rule</div>
-                          <div className="text-sm font-bold text-white mt-1">Código Real Validado</div>
-                          <div className="text-[11px] text-gray-500 mt-0.5">Sem telemetria fixa ou valores falsos</div>
-                        </div>
-                      </div>
-
-                      <div className="p-4 bg-[#0a0a0a] border border-[#222] rounded-xl flex items-start gap-3">
-                        <CheckCheck size={20} className="text-[#00ff88] shrink-0 mt-0.5" />
-                        <div>
-                          <div className="text-xs text-gray-400 uppercase font-bold">Drivers e Barramentos</div>
-                          <div className="text-sm font-bold text-white mt-1">Configurados no Setup()</div>
-                          <div className="text-[11px] text-gray-500 mt-0.5">Bibliotecas compatíveis incluídas</div>
-                        </div>
-                      </div>
-
-                      <div className="p-4 bg-[#0a0a0a] border border-[#222] rounded-xl flex items-start gap-3">
-                        <CheckCheck size={20} className="text-[#00ff88] shrink-0 mt-0.5" />
-                        <div>
-                          <div className="text-xs text-gray-400 uppercase font-bold">Máquina de Estados (FSM)</div>
-                          <div className="text-sm font-bold text-white mt-1">Limiares e Failsafe Ativos</div>
-                          <div className="text-[11px] text-gray-500 mt-0.5">Proteção e alertas em tempo real</div>
-                        </div>
-                      </div>
+                    {/* Chips de Severidade dos Apontamentos (P0 a P3) */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {(() => {
+                        const findings = projeto.auditoria?.findings || [];
+                        const p0 = findings.filter((f: any) => f.severity === 'P0').length;
+                        const p1 = findings.filter((f: any) => f.severity === 'P1').length;
+                        const p2 = findings.filter((f: any) => f.severity === 'P2').length;
+                        const p3 = findings.filter((f: any) => f.severity === 'P3').length;
+                        return (
+                          <>
+                            <div className="p-3 bg-[#110d0d] border border-red-500/30 rounded-xl flex items-center justify-between">
+                              <div>
+                                <div className="text-[10px] text-gray-400 uppercase font-bold">P0 (Bloqueante)</div>
+                                <div className="text-lg font-bold text-red-400 font-mono">{p0}</div>
+                              </div>
+                              <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-mono">
+                                {p0 === 0 ? '✓ Zero' : 'Ação'}
+                              </span>
+                            </div>
+                            <div className="p-3 bg-[#13100a] border border-orange-500/30 rounded-xl flex items-center justify-between">
+                              <div>
+                                <div className="text-[10px] text-gray-400 uppercase font-bold">P1 (Grave)</div>
+                                <div className="text-lg font-bold text-orange-400 font-mono">{p1}</div>
+                              </div>
+                              <span className="text-xs px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono">
+                                {p1 === 0 ? '✓ Zero' : 'Revisão'}
+                              </span>
+                            </div>
+                            <div className="p-3 bg-[#12130a] border border-yellow-500/30 rounded-xl flex items-center justify-between">
+                              <div>
+                                <div className="text-[10px] text-gray-400 uppercase font-bold">P2 (Médio)</div>
+                                <div className="text-lg font-bold text-yellow-400 font-mono">{p2}</div>
+                              </div>
+                              <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-mono">
+                                {p2 === 0 ? '✓ Ok' : 'Aviso'}
+                              </span>
+                            </div>
+                            <div className="p-3 bg-[#0a1114] border border-cyan-500/30 rounded-xl flex items-center justify-between">
+                              <div>
+                                <div className="text-[10px] text-gray-400 uppercase font-bold">P3 (Informativo)</div>
+                                <div className="text-lg font-bold text-cyan-400 font-mono">{p3}</div>
+                              </div>
+                              <span className="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono">
+                                Info
+                              </span>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
 
-                    {/* Tabela de Pinos Auditados */}
+                    {/* Banner de Aviso de Segurança e Disclaimer de Risco (se aplicável) */}
+                    {projeto.auditoria?.safety_disclaimer && (
+                      <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-3">
+                        <AlertTriangle size={22} className="text-amber-400 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                            Aviso Legal de Engenharia & Segurança
+                          </div>
+                          <p className="text-xs text-gray-300 mt-1 leading-relaxed">
+                            {projeto.auditoria.safety_disclaimer}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tabela de Apontamentos Técnicos (Findings Catalog) */}
+                    {projeto.auditoria?.findings && projeto.auditoria.findings.length > 0 && (
+                      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-5">
+                        <h3 className="text-white font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
+                          <AlertTriangle size={16} className="text-[#00ff88]" />
+                          Catálogo de Apontamentos Técnicos do Revisor
+                        </h3>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs text-left">
+                            <thead className="bg-[#111] text-gray-400 uppercase border-b border-[#222]">
+                              <tr>
+                                <th className="p-3">ID / Falha</th>
+                                <th className="p-3">Título do Apontamento</th>
+                                <th className="p-3">Severidade</th>
+                                <th className="p-3">Status</th>
+                                <th className="p-3">Remediação Aplicada</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#1a1a1a]">
+                              {projeto.auditoria.findings.map((f: any, idx: number) => (
+                                <tr key={idx} className="hover:bg-white/[0.02]">
+                                  <td className="p-3 text-[#00d4ff] font-mono font-bold">{f.id}</td>
+                                  <td className="p-3 text-white font-medium">{f.title}</td>
+                                  <td className="p-3">
+                                    <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
+                                      f.severity === 'P0' ? 'bg-red-500/20 text-red-400 border border-red-500/40' :
+                                      f.severity === 'P1' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/40' :
+                                      f.severity === 'P2' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40' :
+                                      'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40'
+                                    }`}>
+                                      {f.severity}
+                                    </span>
+                                  </td>
+                                  <td className="p-3">
+                                    <span className="inline-flex items-center gap-1 text-[#00ff88] text-[11px] font-bold">
+                                      <CheckCircle2 size={12} /> {f.status}
+                                    </span>
+                                  </td>
+                                  <td className="p-3 text-gray-400 max-w-xs truncate" title={f.remediation}>
+                                    {f.remediation}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Checklist das 14 Etapas do Pipeline QA */}
+                    {projeto.auditoria?.checklist14 && projeto.auditoria.checklist14.length > 0 && (
+                      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-5">
+                        <h3 className="text-white font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
+                          <CheckSquare size={16} className="text-[#00d4ff]" />
+                          Pipeline de 14 Etapas da Auditoria Técnica
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                          {projeto.auditoria.checklist14.map((step: any, idx: number) => (
+                            <div key={idx} className="p-2.5 bg-[#111] border border-[#222] rounded-lg flex items-start gap-2">
+                              <span className="text-[#00ff88] font-bold shrink-0 mt-0.5">✓</span>
+                              <div className="min-w-0">
+                                <div className="text-white font-medium flex items-center gap-1.5">
+                                  <span className="text-gray-500 font-mono text-[10px]">E{step.step}.</span>
+                                  <span className="truncate">{step.name}</span>
+                                </div>
+                                <div className="text-[11px] text-gray-400 truncate mt-0.5" title={step.notes}>
+                                  {step.notes}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tabela de Pinos Auditados (SSOT Pinout Map) */}
                     {projeto.auditoria?.pinos_mapeados_auditados && projeto.auditoria.pinos_mapeados_auditados.length > 0 && (
                       <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-5">
                         <h3 className="text-white font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -2423,7 +2567,6 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </div>
                 )}
 
-                {/* 3.5 APP MOBILE */}
                 {activeTab === 'APP MOBILE' && projeto?.aplicativo && (
                   <div className="animate-in fade-in duration-300 h-full flex flex-col">
                      <div className="flex justify-between items-center mb-4">

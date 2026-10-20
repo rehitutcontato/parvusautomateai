@@ -395,7 +395,7 @@ async function executeGenerativeTask(
         timeout: 60000 
       });
       
-      const SYSTEM_ENGINEERING_INSTRUCTION = "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.";
+      const SYSTEM_ENGINEERING_INSTRUCTION = "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. If generating hardware/firmware, enforce the 12 Parvus Golden Rules: zero-mock physical sensor sampling (no hardcoded 72 BPM or 120 mmHg), no embedded 127.0.0.1 loopback IP in firmware, strict I2C protocol compliance for optical/bus sensors like MAX30102 and ADS1115 (never treat I2C as analog pins), ADC transducer conditioning (ADS1115 for MPX5700AP), domain-specific actuators (no ghost generic relays), overpressure/overload automatic relief failsafes, non-blocking millis() FSM, resilient dual-link USB Serial and MQTT, and academic/prototype safety disclaimers. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.";
       
       let messages: any[] = [
         { role: "system", content: SYSTEM_ENGINEERING_INSTRUCTION },
@@ -826,13 +826,19 @@ ${fsmList || 'Implemente proteção contra falhas e estados operacionais.'}
 == TELEMETRIA E VARIÁVEIS FÍSICAS REAIS ==
 ${telemList}
 
-⚡ DIRETRIZES DE ENGENHARIA DE FIRMWARE (RIGOROSAMENTE OBRIGATÓRIAS):
-1. PESQUISA DE BIBLIOTECAS: Pesquise e inclua (#include) as bibliotecas C++/PlatformIO/Arduino consolidadas, ativas e compatíveis com a arquitetura de ${targetPlaca} e com os componentes listados.
-2. BARRAMENTOS E DRIVERS: Inicialize os barramentos utilizados (I2C, SPI, UART, ADC) e configure cada pino mapeado com seu pinMode() e modo elétrico correto.
-3. ZERO MOCKS: É ESTRITAMENTE PROIBIDO atribuir números fixos ou estáticos nas variáveis de telemetria (ex: doc["x"] = 120;). As variáveis transmitidas DEVEM vir de rotinas reais de leitura física, amostragem e conversão matemática a partir dos pinos ou barramentos.
-4. ATUADORES REAIS: Implemente o acionamento físico dos atuadores (PWM, relés, válvulas, motores, buzzers) nos pinos mapeados.
-5. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal. Implemente a máquina de estados completa tratando limiares de segurança, alertas e failsafes.
-6. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial (115200 baud) e via Wi-Fi/MQTT resiliente.
+⚡ DIRETRIZES DE ENGENHARIA DE FIRMWARE (RIGOROSAMENTE OBRIGATÓRIAS - PADRÃO PARVUS INTELLIGENCE):
+1. PESQUISA DE BIBLIOTECAS E DRIVERS: Pesquise e inclua (#include) as bibliotecas C++/PlatformIO/Arduino consolidadas e ativas compatíveis com a arquitetura de ${targetPlaca} e com os componentes listados (ex: MAX30105.h para MAX30102, Adafruit_ADS1X15.h para ADS1115, etc.).
+2. BARRAMENTOS E DRIVERS: Inicialize os barramentos utilizados (I2C via Wire.begin(SDA, SCL), SPI, UART, ADC) e configure cada pino mapeado com seu pinMode() e modo elétrico correto no setup().
+3. ZERO MOCKS (PROIBIÇÃO ABSOLUTA): É ESTRITAMENTE PROIBIDO atribuir números fixos ou estáticos nas variáveis de telemetria (ex: doc["bpm"] = 72; doc["pressao"] = 120;). As variáveis transmitidas DEVEM vir de rotinas reais de leitura física, amostragem e conversão matemática a partir dos pinos ou barramentos. Se o sensor falhar ou estiver desconectado, reporte nullptr / NAN na telemetria.
+4. PROIBIDO LOOPBACK NO EMBARCADO: O microcontrolador NUNCA deve tentar conectar em 127.0.0.1. Use sempre IP configurável na rede local LAN (#ifndef MQTT_BROKER_IP #define MQTT_BROKER_IP "192.168.1.100") ou DNS do broker.
+5. PROTOCOLO I2C VS ANALÓGICO: Sensores digitais I2C (ex: MAX30102, BMP280, ADS1115) DEVEM ser mapeados estritamente como digitais I2C nos pinos SDA/SCL com seus endereços hexadecimais, JAMAIS como pinos analógicos (proibido analogRead(PIN_MAX30102)).
+6. CONDICIONAMENTO DE TRANSDUTORES: Transdutores analógicos com escala incompatível (ex: MPX5700AP) devem utilizar ADC dedicado (ex: ADS1115) com cálculo de tensão diferencial real e conversão para unidade de engenharia (kPa, mmHg).
+7. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio (ex: válvula solenoide de desinsuflação e microbomba para NIBP; cooler/aquecedor para climatização).
+8. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente proteção física por software na FSM (ex: se pressão arterial ultrapassar 180 mmHg, acione imediatamente a abertura total da válvula de alívio e desligamento imediato da microbomba).
+9. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal. Implemente a máquina de estados completa tratando limiares de segurança, alertas e failsafes.
+10. MULTI-PLATAFORMA E GUARDS: Use guards de compilação (#if defined(ESP32) ... #endif) para suporte multi-arquitetura.
+11. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial USB (115200 baud) e via Wi-Fi/MQTT resiliente.
+12. AVISO LEGAL E DE SEGURANÇA: Todo projeto de risco médico ou alta tensão deve conter cabeçalho declarando finalidade de bancada/acadêmica sem certificação clínica.
 
 Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos fora do código).`;
 
