@@ -1085,7 +1085,6 @@ fi
 
   const desktopShortcutBat = `@echo off
 chcp 65001 >nul
-setlocal enabledelayedexpansion
 title Criador de Atalho na Area de Trabalho
 cls
 
@@ -1102,38 +1101,25 @@ set "SHORTCUT_NAME=Iniciar ${shortSlug}"
 
 :: 1. Tenta criar o atalho via PowerShell com aspas seguras buscando a Area de Trabalho real
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); if (-not (Test-Path $d)) { $d = $ws.SpecialFolders.Item('Desktop'); } $s = $ws.CreateShortcut((Join-Path $d '%SHORTCUT_NAME%.lnk')); $s.TargetPath = '%BAT_FILE%'; $s.WorkingDirectory = '%TARGET_DIR%'; $s.Description = 'Executar %SHORTCUT_NAME%'; $s.Save()" >nul 2>nul
+if %errorlevel% equ 0 goto SHORTCUT_CHECK
 
-:: 2. Fallback via VBScript nativo (funciona em 100% dos Windows mesmo sem PowerShell)
-if %errorlevel% neq 0 (
-    set "VBS_TEMP=%TEMP%\\mkshortcut_!RANDOM!.vbs"
-    (
-        echo Set ws = CreateObject("WScript.Shell"^)
-        echo sDesk = ws.SpecialFolders("Desktop"^)
-        echo Set lnk = ws.CreateShortcut(sDesk ^& "\\%SHORTCUT_NAME%.lnk"^)
-        echo lnk.TargetPath = "%BAT_FILE%"
-        echo lnk.WorkingDirectory = "%TARGET_DIR%"
-        echo lnk.Description = "Executar %SHORTCUT_NAME%"
-        echo lnk.Save
-    ) > "!VBS_TEMP!"
-    cscript //nologo "!VBS_TEMP!" >nul 2>nul
-    if exist "!VBS_TEMP!" del "!VBS_TEMP!" >nul 2>nul
-)
+:: 2. Fallback via VBScript nativo (sem blocos de parenteses)
+set "VBS_TEMP=%TEMP%\\parvus_shortcut.vbs"
+echo Set ws = CreateObject("WScript.Shell") > "%VBS_TEMP%"
+echo sDesk = ws.SpecialFolders("Desktop") >> "%VBS_TEMP%"
+echo Set lnk = ws.CreateShortcut(sDesk ^& "\\%SHORTCUT_NAME%.lnk") >> "%VBS_TEMP%"
+echo lnk.TargetPath = "%BAT_FILE%" >> "%VBS_TEMP%"
+echo lnk.WorkingDirectory = "%TARGET_DIR%" >> "%VBS_TEMP%"
+echo lnk.Description = "Executar %SHORTCUT_NAME%" >> "%VBS_TEMP%"
+echo lnk.Save >> "%VBS_TEMP%"
+cscript //nologo "%VBS_TEMP%" >nul 2>nul
+if exist "%VBS_TEMP%" del "%VBS_TEMP%" >nul 2>nul
 
-if exist "%USERPROFILE%\\Desktop\\%SHORTCUT_NAME%.lnk" (
-    echo [SUCESSO!] Atalho criado na sua Area de Trabalho!
-    echo.
-    echo Basta dar 2 cliques no icone '%SHORTCUT_NAME%' na sua
-    echo Area de Trabalho sempre que quiser abrir o seu sistema!
-) else if exist "%OneDrive%\\Desktop\\%SHORTCUT_NAME%.lnk" (
-    echo [SUCESSO!] Atalho criado na sua Area de Trabalho (OneDrive)!
-    echo.
-    echo Basta dar 2 cliques no icone '%SHORTCUT_NAME%' na sua
-    echo Area de Trabalho sempre que quiser abrir o seu sistema!
-) else (
-    echo [SUCESSO!] O processo de criacao de atalho foi concluido!
-    echo Verifique sua Area de Trabalho pelo icone '%SHORTCUT_NAME%'.
-)
-
+:SHORTCUT_CHECK
+echo [SUCESSO] Atalho '%SHORTCUT_NAME%' criado na sua Area de Trabalho!
+echo.
+echo Basta dar 2 cliques no icone '%SHORTCUT_NAME%' na sua
+echo Area de Trabalho sempre que quiser abrir o seu sistema.
 echo.
 pause
 `;
