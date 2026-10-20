@@ -46,6 +46,8 @@ import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationServic
 const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '600000', 10);
 
 const app = express();
+// Configuração essencial para ambientes como Render / Cloudflare lerem IP e manterem conexão estável
+app.set('trust proxy', 1);
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 
 // Lista de origens permitidas (CORS Restrito)
@@ -759,13 +761,8 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
       model: req.body?.model || DEFAULT_GEMINI_MODEL
     };
 
-    res.setHeader('Content-Type', 'application/json');
-    res.write(' ');
-    const heartbeat = setInterval(() => { res.write(' '); }, 15000);
-
     try {
       const aiText = await executeGenerativeTask(prompt, config, keyContext, reqId);
-      clearInterval(heartbeat);
       const cleanedText = extractJsonSubstring(aiText);
       
       console.log(`[REQ ${reqId}] Sucesso na geração IoT usando broker unificado. Tamanho: ${cleanedText.length}`);
@@ -887,14 +884,11 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
       parsedJson.auditoria = audit;
       console.log(`[REQ ${reqId}] Conclusão da auditoria pré-entrega: Score=${audit.score}, Aprovado=${audit.aprovado}`);
 
-      res.write(JSON.stringify(parsedJson));
-      res.end();
+      return res.json(parsedJson);
     } catch (error: any) {
-      clearInterval(heartbeat);
       const safeErrMsg = maskSensitiveLog(error.message);
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
-      res.write(JSON.stringify({ error: safeErrMsg }));
-      res.end();
+      return res.status(500).json({ error: safeErrMsg });
     }
   } catch (error: any) {
     const safeErrMsg = maskSensitiveLog(error.message);
@@ -1113,10 +1107,6 @@ DIRETRIZES DE EMULAÇÃO DE ALTA FIDELIDADE:
 FORMATO DE RETORNO:
 Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não inclua blocos markdown (\`\`\`), explicações ou JSON. Apenas a saída bruta do terminal.`;
 
-    res.setHeader('Content-Type', 'application/json');
-    res.write(' ');
-    const heartbeat = setInterval(() => { res.write(' '); }, 15000);
-
     try {
       const aiText = await executeGenerativeTask(
         prompt,
@@ -1124,16 +1114,12 @@ Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não incl
         keyContext,
         reqId
       );
-      clearInterval(heartbeat);
       console.log(`[REQ ${reqId}] Sucesso na simulação IoT usando broker unificado. Tamanho do payload: ${aiText.length} chars.`);
-      res.write(JSON.stringify({ output: aiText }));
-      res.end();
+      return res.json({ output: aiText });
     } catch (error: any) {
-      clearInterval(heartbeat);
       const safeErrMsg = maskSensitiveLog(error.message);
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
-      res.write(JSON.stringify({ error: safeErrMsg }));
-      res.end();
+      return res.status(500).json({ error: safeErrMsg });
     }
   } catch (error: any) {
     const safeErrMsg = maskSensitiveLog(error.message);
@@ -1183,14 +1169,6 @@ app.post("/api/ai/generate", async (req, res) => {
     }
 
     console.log(`[REQ ${reqId}] POST /api/ai/generate - Recebendo pedido geral de IA (IP: ${clientIp}).`);
-    
-    // Configura o heartbeat anti-timeout para plataformas Serverless/Render:
-    res.setHeader('Content-Type', 'application/json');
-    res.write(' '); // Força o envio imediato dos headers para não dar timeout de Header
-
-    const heartbeat = setInterval(() => {
-      res.write(' '); // chunks de espaço não quebram o parser JSON.parse do cliente
-    }, 15000);
 
     try {
       const effectiveConfig = {
@@ -1198,16 +1176,12 @@ app.post("/api/ai/generate", async (req, res) => {
         model: model || config?.model || DEFAULT_GEMINI_MODEL
       };
       const aiText = await executeGenerativeTask(contents, effectiveConfig, keyContext, reqId);
-      clearInterval(heartbeat);
       console.log(`[REQ ${reqId}] Sucesso na geração geral usando broker de IA. Tamanho: ${aiText.length} chars.`);
-      res.write(JSON.stringify({ text: aiText }));
-      res.end();
+      return res.json({ text: aiText });
     } catch (error: any) {
-      clearInterval(heartbeat);
       const safeErrMsg = maskSensitiveLog(error.message || String(error));
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
-      res.write(JSON.stringify({ error: safeErrMsg }));
-      res.end();
+      return res.status(500).json({ error: safeErrMsg });
     }
   } catch (error: any) {
     const safeErrMsg = maskSensitiveLog(error.message || String(error));
