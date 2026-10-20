@@ -228,6 +228,12 @@ async function runAllTests() {
   assert.ok(zip.file('companion_bridge/INICIAR_COMPANION.bat'), 'Must have companion_bridge/INICIAR_COMPANION.bat');
   assert.ok(zip.file('INICIAR_COMPANION.bat'), 'Must have INICIAR_COMPANION.bat in root');
   assert.ok(zip.file('INICIAR_SERVIDOR.bat'), 'Must have INICIAR_SERVIDOR.bat in root');
+  assert.ok(zip.file('ABRIR_DASHBOARD.bat'), 'Must have ABRIR_DASHBOARD.bat');
+  assert.ok(zip.file('ABRIR_MANUAL.bat'), 'Must have ABRIR_MANUAL.bat');
+  assert.ok(zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat'), 'Must have CRIAR_ATALHO_AREA_DE_TRABALHO.bat');
+  assert.ok(zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf'), 'Must have MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf');
+  assert.ok(zip.file('DOCUMENTACAO_DO_SISTEMA.pdf'), 'Must have DOCUMENTACAO_DO_SISTEMA.pdf');
+  assert.ok(zip.file('AUDITORIA_TECNICA.pdf'), 'Must have AUDITORIA_TECNICA.pdf');
   assert.ok(zip.file('README.md'), 'Must have README.md');
   assert.ok(zip.file('projeto.json'), 'Must have projeto.json');
 
@@ -238,6 +244,8 @@ async function runAllTests() {
   const serverJsText = await zip.file('server/server.js')?.async('text');
   assert.ok(serverJsText?.includes('/api/v1/telemetry'), 'server.js has telemetry ingestion endpoint');
   assert.ok(serverJsText?.includes('mqtt.connect'), 'server.js has integrated MQTT subscriber');
+  assert.ok(serverJsText?.includes('openDefaultBrowser'), 'server.js has auto-open browser routine');
+  assert.ok(serverJsText?.includes('dashboard_web'), 'server.js hosts dashboard_web static assets');
 
   const companionJsText = await zip.file('companion_bridge/companion_bridge.js')?.async('text');
   assert.ok(companionJsText?.includes('@serialport/parser-readline'), 'companion_bridge.js uses readline parser');

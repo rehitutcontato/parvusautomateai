@@ -16,6 +16,8 @@ export function formatProjectShortSlug(name?: string, defaultPrefix: string = 'p
   return slug || defaultPrefix;
 }
 
+export const toShortProjectSlug = formatProjectShortSlug;
+
 export interface LauncherFiles {
   batLauncher: string;
   shLauncher: string;

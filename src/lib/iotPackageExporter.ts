@@ -21,6 +21,8 @@ import {
   generateAuditReportMd, 
   generateAuditReportJson 
 } from './iotAuditorHelper';
+import { generateSystemDocumentationPdf } from './pdfDocumentationHelper';
+import { toShortProjectSlug, formatProjectShortSlug } from './serverSanitizer';
 
 export interface IotPackageExportResult {
   zipBlob: Blob;
@@ -155,6 +157,24 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   zip.file('AUDITORIA_TECNICA.md', auditMd);
   zip.file('auditoria.json', auditJson);
 
+  // 5.3 DOCUMENTAÇÃO EM PDF PROFISSIONAL (MANUAIS CONVERTIDOS)
+  try {
+    const pdfBytes = generateSystemDocumentationPdf({
+      title: titulo,
+      subtitle: 'Manual de Engenharia, Montagem e Auditoria de Qualidade de Hardware',
+      version: '3.0.0',
+      markdownContents: [
+        { title: 'MANUAL DE ENGENHARIA E MONTAGEM', markdown: fieldManual },
+        { title: 'AUDITORIA TÉCNICA E GATEKEEPER', markdown: auditMd }
+      ]
+    });
+    zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf', pdfBytes);
+    zip.file('DOCUMENTACAO_DO_SISTEMA.pdf', pdfBytes);
+    zip.file('AUDITORIA_TECNICA.pdf', pdfBytes);
+  } catch (pdfErr) {
+    console.warn('[PDF EXPORTER] Falha ao gerar PDF de hardware, mantendo apenas Markdown:', pdfErr);
+  }
+
   // 5.5 MANUAL INTERATIVO OFFLINE (HTML com Blueprint SVG e Tabela Filtrável)
   const interactiveManualHtml = generateInteractiveManualHtml(project);
   zip.file('MANUAL_INTERATIVO.html', interactiveManualHtml);
@@ -164,6 +184,9 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   zip.file('iniciar_companion.sh', companionSh);
   zip.file('INICIAR_SERVIDOR.bat', generateServerBat());
   zip.file('iniciar_servidor.sh', generateServerSh());
+  zip.file('ABRIR_DASHBOARD.bat', generateOpenDashboardBat());
+  zip.file('ABRIR_MANUAL.bat', generateOpenManualBat());
+  zip.file('CRIAR_ATALHO_AREA_DE_TRABALHO.bat', generateIotDesktopShortcutBat(titulo));
 
   // 7. INFORMAÇÕES DO PROJETO & README.md
   zip.file('projeto.json', JSON.stringify(project, null, 2));
@@ -271,6 +294,35 @@ const DB_FILE = path.join(__dirname, 'telemetry_store.json');
 app.use(cors());
 app.use(express.json());
 
+// 0. Servir o Dashboard WebSerial e o Manual Interativo
+const dashboardCandidates = [
+  path.join(__dirname, '..', 'dashboard_web'),
+  path.join(__dirname, 'dashboard_web'),
+  path.join(process.cwd(), 'dashboard_web'),
+  path.join(process.cwd(), '..', 'dashboard_web')
+];
+let servedDashboard = false;
+for (const cand of dashboardCandidates) {
+  if (fs.existsSync(cand)) {
+    app.use(express.static(cand));
+    servedDashboard = true;
+    break;
+  }
+}
+
+const manualCandidates = [
+  path.join(__dirname, '..', 'MANUAL_INTERATIVO.html'),
+  path.join(__dirname, 'MANUAL_INTERATIVO.html'),
+  path.join(process.cwd(), 'MANUAL_INTERATIVO.html'),
+  path.join(process.cwd(), '..', 'MANUAL_INTERATIVO.html')
+];
+for (const mCand of manualCandidates) {
+  if (fs.existsSync(mCand)) {
+    app.get(['/manual', '/manual.html'], (req, res) => res.sendFile(mCand));
+    break;
+  }
+}
+
 // Inicializa banco de dados JSON local
 if (!fs.existsSync(DB_FILE)) {
   fs.writeFileSync(DB_FILE, JSON.stringify({ devices: {}, history: [] }, null, 2));
@@ -331,6 +383,13 @@ app.get('/health', (req, res) => {
   res.json({ status: 'online', uptime: process.uptime() });
 });
 
+// Fallback caso dashboard_web nao seja estatico
+if (!servedDashboard) {
+  app.get('/', (req, res) => {
+    res.send('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Parvus IoT Server</title><style>body{font-family:sans-serif;background:#0b0f19;color:#fff;padding:40px;text-align:center;}a{color:#00d4ff;}</style></head><body><h1>Parvus IoT Local Telemetry Server</h1><p>Servidor online e recebendo telemetria na porta ' + PORT + '</p><p><a href="/api/v1/telemetry">Ver Dados de Telemetria (JSON)</a> | <a href="/health">Health Check</a></p></body></html>');
+  });
+}
+
 // 4. Ingestão Integrada via Broker MQTT (Mosquitto Local / Docker)
 try {
   const mqtt = require('mqtt');
@@ -362,12 +421,44 @@ try {
   console.log('[MQTT NOTA] Pacote mqtt não carregado, operando via HTTP REST.');
 }
 
-app.listen(PORT, () => {
+// Funcao para abrir navegador padrao no localhost
+function openDefaultBrowser(targetUrl) {
+  try {
+    const { exec } = require('child_process');
+    const platform = process.platform;
+    if (platform === 'win32') {
+      exec('start "" "' + targetUrl + '"');
+    } else if (platform === 'darwin') {
+      exec('open "' + targetUrl + '"');
+    } else {
+      exec('xdg-open "' + targetUrl + '"');
+    }
+  } catch (err) {}
+}
+
+const serverInstance = app.listen(PORT, () => {
   console.log('=======================================================');
   console.log(' PARVUS INTELLIGENCE - SERVIDOR DE TELEMETRIA LOCAL');
-  console.log(' Ouvindo em: http://localhost:' + PORT);
+  console.log(' Painel Web: http://localhost:' + PORT);
   console.log(' Endpoint Ingestão: POST http://localhost:' + PORT + '/api/v1/telemetry');
   console.log('=======================================================');
+  if (process.env.AUTO_OPEN !== 'false') {
+    setTimeout(() => {
+      openDefaultBrowser('http://localhost:' + PORT);
+    }, 600);
+  }
+});
+
+serverInstance.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    const nextPort = Number(PORT) + 1;
+    console.warn('[PORTA OCUPADA] Porta ' + PORT + ' em uso. Tentando porta ' + nextPort + '...');
+    const retryInstance = app.listen(nextPort, () => {
+      console.log('[SUCESSO] Servidor ouvindo na porta ' + nextPort + ': http://localhost:' + nextPort);
+      openDefaultBrowser('http://localhost:' + nextPort);
+    });
+    retryInstance.on('error', () => {});
+  }
 });
 `;
 }
@@ -712,19 +803,63 @@ echo ========================================================
 echo  PARVUS INTELLIGENCE - INICIANDO COMPANION BRIDGE DE BANCADA
 echo  Conecte a placa no cabo USB antes de iniciar...
 echo ========================================================
-python -c "import serial" 2>nul
-if %ERRORLEVEL% NEQ 0 (
-  echo [*] Instalando dependencias do Python (pyserial requests)...
-  pip install pyserial requests 2>nul
+
+rem 1. Testa se o comando python está acessível e funcional
+set "HAS_PYTHON=0"
+where python >nul 2>&1
+if %ERRORLEVEL% EQU 0 (
+  python --version >nul 2>&1
+  if %ERRORLEVEL% EQU 0 (
+    set "HAS_PYTHON=1"
+  )
 )
-if exist "companion_bridge\\companion_bridge.py" (
-  python "companion_bridge\\companion_bridge.py"
-) else if exist "companion_bridge.py" (
-  python "companion_bridge.py"
-) else (
-  if not exist "node_modules\\" (call npm install)
-  node "companion_bridge\\companion_bridge.js"
+
+if "%HAS_PYTHON%"=="1" (
+  echo [*] Ambiente Python detectado.
+  python -c "import serial" >nul 2>&1
+  if %ERRORLEVEL% NEQ 0 (
+    echo [*] Instalando dependencias do Python (pyserial requests)...
+    pip install pyserial requests 2>nul
+  )
+  if exist "companion_bridge\\companion_bridge.py" (
+    python "companion_bridge\\companion_bridge.py"
+    goto :done
+  ) else if exist "companion_bridge.py" (
+    python "companion_bridge.py"
+    goto :done
+  )
 )
+
+rem 2. Fallback resiliente para Node.js se Python nao estiver disponivel
+echo [*] Tentando executar ponte de bancada via Node.js...
+set "HAS_NODE=0"
+where node >nul 2>&1
+if %ERRORLEVEL% EQU 0 (
+  set "HAS_NODE=1"
+)
+
+if "%HAS_NODE%"=="1" (
+  if exist "companion_bridge\\" (cd /d "%~dp0companion_bridge")
+  if not exist "node_modules\\" (
+    echo [*] Instalando dependencias do Node (serialport)...
+    call npm install
+  )
+  if exist "companion_bridge.js" (
+    node "companion_bridge.js"
+    goto :done
+  )
+)
+
+echo.
+echo ========================================================
+echo [ERRO] Nem Python nem Node.js foram encontrados no seu sistema.
+echo Para monitorar o hardware via USB Serial:
+echo  1. Instale o Python (python.org) OU o Node.js (nodejs.org)
+echo  2. Ou abra a pasta 'dashboard_web' no Google Chrome/Edge
+echo     e clique no botao 'CONECTAR WEBSERIAL (USB)' para usar direto pelo navegador!
+echo ========================================================
+
+:done
 pause
 `;
 }
@@ -767,9 +902,14 @@ if %ERRORLEVEL% EQU 0 (
   echo [OK] Servicos iniciados em segundo plano!
   echo Broker Mosquitto MQTT: localhost:1883
   echo API Servidor REST: http://localhost:3000
+  echo Abrindo painel de telemetria no navegador padrao...
+  start "" "http://localhost:3000"
 ) else (
   echo [!] Docker nao detectado. Iniciando servidor Node.js localmente...
-  if not exist "node_modules\\" (call npm install)
+  if not exist "node_modules\\" (
+    echo [*] Instalando dependencias do Node.js...
+    call npm install
+  )
   call node server.js
 )
 pause
@@ -787,10 +927,85 @@ if [ -d "server" ]; then
 fi
 if command -v docker &>/dev/null && [ -f "docker-compose.yml" ]; then
   docker compose up -d
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "http://localhost:3000" 2>/dev/null || true
+  elif command -v open >/dev/null 2>&1; then
+    open "http://localhost:3000" 2>/dev/null || true
+  fi
 else
   [ ! -d "node_modules" ] && npm install
   node server.js
 fi
+`;
+}
+
+function generateOpenDashboardBat(): string {
+  return `@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+title Painel de Telemetria IoT
+if exist "dashboard_web\\index.html" (
+  start "" "dashboard_web\\index.html"
+) else if exist "index.html" (
+  start "" "index.html"
+)
+`;
+}
+
+function generateOpenManualBat(): string {
+  return `@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+title Manual de Engenharia e Montagem
+if exist "MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf" (
+  start "" "MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf"
+) else if exist "MANUAL_INTERATIVO.html" (
+  start "" "MANUAL_INTERATIVO.html"
+) else (
+  start "" "MANUAL_DE_ENGENHARIA_E_MONTAGEM.md"
+)
+`;
+}
+
+function generateIotDesktopShortcutBat(projectName: string): string {
+  const shortSlug = formatProjectShortSlug(projectName);
+  const displayName = projectName.length <= 35 && !projectName.includes('.') ? projectName : shortSlug;
+  return `@echo off
+chcp 65001 >nul
+title Criador de Atalho na Area de Trabalho (IoT)
+cls
+echo ========================================================
+echo   CRIANDO ATALHO NA SUA AREA DE TRABALHO (IOT & HARDWARE)
+echo   Aplicacao: ${displayName}
+echo ========================================================
+echo.
+
+set "TARGET_DIR=%~dp0"
+if "%TARGET_DIR:~-1%"=="\\" set "TARGET_DIR=%TARGET_DIR:~0,-1%"
+set "BAT_FILE=%TARGET_DIR%\\INICIAR_SERVIDOR.bat"
+set "SHORTCUT_NAME=Iniciar Servidor ${shortSlug}"
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); if (-not (Test-Path $d)) { $d = $ws.SpecialFolders.Item('Desktop'); } $s = $ws.CreateShortcut((Join-Path $d '%SHORTCUT_NAME%.lnk')); $s.TargetPath = '%BAT_FILE%'; $s.WorkingDirectory = '%TARGET_DIR%'; $s.Description = 'Executar %SHORTCUT_NAME%'; $s.Save()" >nul 2>nul
+if %errorlevel% equ 0 goto SHORTCUT_CHECK
+
+set "VBS_TEMP=%TEMP%\\parvus_iot_shortcut.vbs"
+echo Set ws = CreateObject("WScript.Shell") > "%VBS_TEMP%"
+echo sDesk = ws.SpecialFolders("Desktop") >> "%VBS_TEMP%"
+echo Set lnk = ws.CreateShortcut(sDesk ^& "\\\%SHORTCUT_NAME%.lnk") >> "%VBS_TEMP%"
+echo lnk.TargetPath = "%BAT_FILE%" >> "%VBS_TEMP%"
+echo lnk.WorkingDirectory = "%TARGET_DIR%" >> "%VBS_TEMP%"
+echo lnk.Description = "Executar %SHORTCUT_NAME%" >> "%VBS_TEMP%"
+echo lnk.Save >> "%VBS_TEMP%"
+cscript //nologo "%VBS_TEMP%" >nul 2>nul
+if exist "%VBS_TEMP%" del "%VBS_TEMP%" >nul 2>nul
+
+:SHORTCUT_CHECK
+echo [SUCESSO] Atalho '%SHORTCUT_NAME%' criado na sua Area de Trabalho!
+echo.
+echo Basta dar 2 cliques no icone '%SHORTCUT_NAME%' na sua
+echo Area de Trabalho sempre que quiser abrir o seu servidor e painel IoT.
+echo.
+pause
 `;
 }
 
