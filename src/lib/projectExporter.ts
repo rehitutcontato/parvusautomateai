@@ -1,3 +1,5 @@
+import { generateSystemDocumentationPdf } from './pdfDocumentationHelper';
+import { formatProjectShortSlug } from './serverSanitizer';
 import JSZip from 'jszip';
 import { generateDockerFiles } from './dockerGenerator';
 import { extractOrGenerateSqlSchema } from './sqlSchemaHelper';
@@ -21,9 +23,13 @@ export interface ProjectExportOptions {
 
 export async function exportCompleteProjectZip(options: ProjectExportOptions): Promise<Blob> {
   const zip = new JSZip();
-  const rawName = options.projectName || options.classification?.resumo || 'parvus-enterprise-app';
+  const rawName = options.projectName || options.classification?.resumo || 'projetoparvus1';
+  const shortSlug = formatProjectShortSlug(rawName);
+  const safeName = shortSlug;
   const projectType = options.projectType || options.classification?.tipo || 'SOFTWARE';
-  const safeName = rawName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-');
+  const displayName = (options.projectName && options.projectName.length <= 30 && !options.projectName.includes('.'))
+    ? options.projectName
+    : shortSlug;
 
   // 1. Sanitizar e blindar o Frontend SPA (Raiz e pastas src/ e public/)
   let processedHtml = options.generatedHtml || '';
@@ -120,7 +126,7 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
 
   // 2. Sanitizar e blindar o Backend Node.js (Garante 100% sintaxe válida e persistência)
   const serverJsContent = sanitizeAndRepairServerJs(options.generatedNode?.server_js, {
-    projectName: rawName
+    projectName: shortSlug
   });
   const packageJsonContent = sanitizeAndRepairPackageJson(
     options.generatedNode?.package_json,
@@ -138,7 +144,7 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   }
 
   // 3. Launchers 1-Clique e Persistência de Dados Local (Windows, Mac/Linux e Atalho de Área de Trabalho)
-  const launchers = generate1ClickLaunchers(rawName);
+  const launchers = generate1ClickLaunchers(displayName);
 
   zip.file('start.bat', launchers.startBat || launchers.batLauncher);
   zip.file('start.sh', launchers.startSh || launchers.shLauncher);
@@ -168,7 +174,7 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   }
 
   // 4. Guia de Inicialização Completo no README.md
-  const readmeContent = `# ${rawName}
+  const readmeContent = `# ${shortSlug}
 > Sistema Full-Stack Gerado pelo **Parvus InTelligence Enterprise** com Launchers 1-Clique e Persistência Local.
 
 ---
@@ -319,6 +325,23 @@ WEBHOOK_SECRET=your-webhook-secret-here
     if (options.generatedNode?.pdf_setup) {
       zip.file('firmware/guia_setup.txt', options.generatedNode.pdf_setup);
     }
+  }
+
+    // 4.1 Gerar Documentação em PDF Profissional a partir dos Manuais Markdown
+  try {
+    const pdfBytes = generateSystemDocumentationPdf({
+      title: shortSlug,
+      subtitle: 'Manual de Execução, Persistência Local e Arquitetura',
+      version: '1.0.0',
+      markdownContents: [
+        { title: 'README', markdown: readmeContent },
+        { title: 'DOCKER', markdown: dockerFiles.readmeDeploy }
+      ]
+    });
+    zip.file('DOCUMENTACAO_DO_SISTEMA.pdf', pdfBytes);
+    zip.file('MANUAL_DO_SISTEMA.pdf', pdfBytes);
+  } catch (err) {
+    console.warn('[PDF EXPORTER] Falha ao gerar PDF, mantendo markdown:', err);
   }
 
   return await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 9 } });

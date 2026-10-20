@@ -5,6 +5,17 @@
  * sirva o frontend na porta 3000 e possua persistência local em arquivo JSON (data/database.json).
  */
 
+export function formatProjectShortSlug(name?: string, defaultPrefix: string = 'projetoparvus1'): string {
+  if (!name) return defaultPrefix;
+  const slug = name.toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug || defaultPrefix;
+}
+
 export interface LauncherFiles {
   batLauncher: string;
   shLauncher: string;
@@ -406,26 +417,110 @@ app.get('*', (req, res, next) => {
   res.send('<h1>Parvus InTelligence</h1><p>Sistema online na porta ' + PORT + '.</p>');
 });
 
-// 7. Inicialização do Servidor
-const server = app.listen(PORT, () => {
-  console.log('====================================================');
-  console.log(\`  🚀 SISTEMA ONLINE: http://localhost:\${PORT}\`);
-  console.log('  📁 Persistência de dados ativa em: ./data/database.json');
-  console.log('====================================================');
+// --- TRADING & FINANCIAL ENDPOINTS (AURA QUANT DESK & PARVUS ENTERPRISE) ---
+app.get('/api/v1/portfolio', (req, res) => {
+  const db = readDb();
+  res.json(db.portfolio || {
+    nav: 1250000.00,
+    dailyPnl: 14250.80,
+    dailyPnlPercent: 1.15,
+    openPositionsCount: (db.orders || []).length,
+    var95: 18400.00,
+    sharpeRatio: 2.45
+  });
 });
 
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    console.error('\\n====================================================');
-    console.error(\`[ERRO CRITICO DE PORTA] A porta \${PORT} ja esta ocupada por outro processo.\`);
-    console.error('Por favor, encerre o processo anterior ou altere a porta em .env (PORT=3001).');
-    console.error('====================================================\\n');
-    process.exit(1);
-  } else {
-    console.error('[ERRO NO SERVIDOR]', err);
-    process.exit(1);
-  }
+app.get('/api/v1/orders', (req, res) => {
+  const db = readDb();
+  res.json(db.orders || []);
 });
+
+app.post('/api/v1/orders', (req, res) => {
+  const db = readDb();
+  if (!Array.isArray(db.orders)) db.orders = [];
+  const order = {
+    id: req.body?.id || 'ord_' + Date.now().toString(36),
+    asset: req.body?.asset || 'PETR4',
+    side: req.body?.side || 'BUY',
+    qty: Number(req.body?.qty) || 100,
+    price: Number(req.body?.price) || 38.50,
+    status: 'FILLED',
+    timestamp: new Date().toISOString()
+  };
+  db.orders.unshift(order);
+  writeDb(db);
+  res.status(201).json(order);
+});
+
+app.delete('/api/v1/orders/:id', (req, res) => {
+  const db = readDb();
+  if (Array.isArray(db.orders)) {
+    db.orders = db.orders.filter(o => String(o.id) !== String(req.params.id));
+    writeDb(db);
+    return res.json({ success: true, message: 'Ordem removida' });
+  }
+  res.status(404).json({ error: 'Ordem não encontrada' });
+});
+
+app.post('/api/v1/risk/breaker', (req, res) => {
+  const db = readDb();
+  if (!db.settings) db.settings = {};
+  db.settings.riskBreakerActive = true;
+  writeDb(db);
+  res.json({ success: true, circuitBreaker: 'TRIGGERED', message: 'Circuit breaker acionado com sucesso' });
+});
+
+app.post('/api/v1/dma/quick-signal', (req, res) => {
+  const signal = {
+    id: 'sig_' + Date.now().toString(36),
+    type: req.body?.type || 'EMA_CROSSOVER',
+    asset: req.body?.asset || 'PETR4',
+    confidence: 0.94,
+    status: 'EXECUTED',
+    timestamp: new Date().toISOString()
+  };
+  res.json({ success: true, signal });
+});
+
+// 7. Inicialização do Servidor com Auto-Abertura de Navegador e Tolerância de Porta
+function openDefaultBrowser(targetUrl) {
+  try {
+    const { exec } = require('child_process');
+    const plat = process.platform;
+    const cmd = plat === 'win32' ? 'start "" "' + targetUrl + '"' : plat === 'darwin' ? 'open "' + targetUrl + '"' : 'xdg-open "' + targetUrl + '"';
+    exec(cmd, () => {});
+  } catch (e) {}
+}
+
+function startListening(portToTry) {
+  const srv = app.listen(portToTry, '0.0.0.0', () => {
+    const actualPort = srv.address().port;
+    console.log('====================================================');
+    console.log('  🚀 SISTEMA ONLINE: http://localhost:' + actualPort);
+    console.log('  🌐 IP Local: http://127.0.0.1:' + actualPort);
+    console.log('  📁 Persistência de dados ativa em: ./data/database.json');
+    console.log('  🧭 Abrindo seu navegador padrão automaticamente...');
+    console.log('====================================================');
+    setTimeout(() => {
+      openDefaultBrowser('http://localhost:' + actualPort);
+    }, 400);
+  });
+
+  srv.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.warn('[AVISO] Porta ' + portToTry + ' ocupada. Tentando porta ' + (portToTry + 1) + '...');
+      startListening(portToTry + 1);
+    } else {
+      console.error('[ERRO NO SERVIDOR]', err);
+      process.exit(1);
+    }
+  });
+
+  return srv;
+}
+
+const requestedPort = parseInt(process.env.PORT, 10) || 3000;
+startListening(requestedPort);
 `;
 }
 
@@ -848,19 +943,22 @@ export function sanitizeAndRepairPackageJson(
  * Gera o conjunto completo de arquivos de launcher (1-clique) para Windows, Linux/macOS
  * e criador de atalho na Área de Trabalho com persistência de dados.
  */
-export function generate1ClickLaunchers(projectName: string = 'parvus-app'): LauncherFiles {
-  const safeName = projectName.replace(/[^a-zA-Z0-9_\-]/g, ' ').trim() || 'Sistema Parvus';
+export function generate1ClickLaunchers(projectName: string = 'projetoparvus1'): LauncherFiles {
+  const shortSlug = formatProjectShortSlug(projectName);
+  const displayName = projectName.length <= 35 && !projectName.includes('.') ? projectName : shortSlug;
+  const safeName = displayName;
 
   const batLauncher = `@echo off
 chcp 65001 >nul
 setlocal enabledelayedexpansion
-title PARVUS INTELLIGENCE - Servidor de Desenvolvimento Local
+title PARVUS INTELLIGENCE - ${displayName}
 color 0A
 
 echo ===================================================
 echo    PARVUS INTELLIGENCE - INICIALIZADOR DE SISTEMA REAL
-echo    Aplicacao: ${safeName}
+echo    Aplicacao: ${displayName}
 echo ===================================================
+echo.
 
 cd /d "%~dp0"
 
@@ -875,14 +973,16 @@ if %errorlevel% neq 0 (
 node -v >nul 2>nul
 
 :: 2. Verificacao de dependencias
-if not exist "node_modules\" (
+if not exist "node_modules\\" (
     echo [INFO] Instalando dependencias do projeto pela primeira vez...
+    echo Isso pode levar alguns segundos...
     call npm install
     if %errorlevel% neq 0 (
         color 0C
         echo [ERRO] Falha ao instalar dependencias com npm install.
         goto PAUSE_EXIT
     )
+    echo [INFO] Dependencias instaladas com sucesso!
 )
 
 :: 3. Verificacao de arquivo de configuracao (.env)
@@ -900,14 +1000,14 @@ if not exist "data" mkdir "data"
 echo [INFO] Iniciando servidor local na porta 3000...
 echo [INFO] Abrindo o navegador automaticamente...
 
-:: Inicia rotina assincrona para abrir o navegador apos subida da porta
+:: Rotina assincrona para abrir o navegador apos subida da porta
 start "" cmd /c "ping -n 3 127.0.0.1 >nul && (start "" "http://localhost:3000" 2>nul || start http://localhost:3000)"
 
 :: Executa o servidor mantendo a janela aberta
-if exist "package.json" (
-    call npm run dev
-) else if exist "server.js" (
+if exist "server.js" (
     node server.js
+) else if exist "package.json" (
+    call npm run dev
 )
 
 :PAUSE_EXIT
@@ -922,7 +1022,7 @@ pause
 
   const shLauncher = `#!/usr/bin/env bash
 # PARVUS INTELLIGENCE - INICIALIZANDO SISTEMA REAL
-# Aplicação: ${safeName}
+# Aplicação: ${displayName}
 
 cd "$(dirname "$0")"
 
@@ -930,7 +1030,7 @@ trap 'echo ""; echo "==================================================="; echo 
 
 echo "==================================================="
 echo "   PARVUS INTELLIGENCE - INICIALIZANDO SISTEMA REAL"
-echo "   Aplicação: ${safeName}"
+echo "   Aplicação: ${displayName}"
 echo "==================================================="
 
 # 1. Verificação de runtime Node.js
@@ -974,10 +1074,10 @@ echo "[INFO] Abrindo o navegador automaticamente..."
     fi
 ) &
 
-if [ -f "package.json" ]; then
-    npm run dev || npm start || node server.js
-elif [ -f "server.js" ]; then
+if [ -f "server.js" ]; then
     node server.js
+elif [ -f "package.json" ]; then
+    npm run dev || npm start || node server.js
 fi
 `;
 
@@ -985,25 +1085,27 @@ fi
 
   const desktopShortcutBat = `@echo off
 chcp 65001 >nul
+setlocal enabledelayedexpansion
 title Criador de Atalho na Area de Trabalho
 cls
 
 echo ========================================================
 echo   CRIANDO ATALHO NA SUA AREA DE TRABALHO
-echo   Aplicacao: ${safeName}
+echo   Aplicacao: ${displayName}
 echo ========================================================
 echo.
 
 set "TARGET_DIR=%~dp0"
-set "BAT_FILE=%TARGET_DIR%INICIAR_SISTEMA.bat"
-set "SHORTCUT_NAME=Iniciar ${safeName}"
+if "%TARGET_DIR:~-1%"=="\\" set "TARGET_DIR=%TARGET_DIR:~0,-1%"
+set "BAT_FILE=%TARGET_DIR%\\INICIAR_SISTEMA.bat"
+set "SHORTCUT_NAME=Iniciar ${shortSlug}"
 
-:: 1. Tenta criar o atalho via PowerShell com aspas seguras
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = $ws.SpecialFolders.Item('Desktop'); $s = $ws.CreateShortcut((Join-Path $d '%SHORTCUT_NAME%.lnk')); $s.TargetPath = '%BAT_FILE%'; $s.WorkingDirectory = '%TARGET_DIR%'; $s.Description = 'Executar %SHORTCUT_NAME%'; $s.Save()" >nul 2>nul
+:: 1. Tenta criar o atalho via PowerShell com aspas seguras buscando a Area de Trabalho real
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); if (-not (Test-Path $d)) { $d = $ws.SpecialFolders.Item('Desktop'); } $s = $ws.CreateShortcut((Join-Path $d '%SHORTCUT_NAME%.lnk')); $s.TargetPath = '%BAT_FILE%'; $s.WorkingDirectory = '%TARGET_DIR%'; $s.Description = 'Executar %SHORTCUT_NAME%'; $s.Save()" >nul 2>nul
 
 :: 2. Fallback via VBScript nativo (funciona em 100% dos Windows mesmo sem PowerShell)
 if %errorlevel% neq 0 (
-    set "VBS_TEMP=%TEMP%\\mkshortcut_%RANDOM%.vbs"
+    set "VBS_TEMP=%TEMP%\\mkshortcut_!RANDOM!.vbs"
     (
         echo Set ws = CreateObject("WScript.Shell"^)
         echo sDesk = ws.SpecialFolders("Desktop"^)
@@ -1012,9 +1114,9 @@ if %errorlevel% neq 0 (
         echo lnk.WorkingDirectory = "%TARGET_DIR%"
         echo lnk.Description = "Executar %SHORTCUT_NAME%"
         echo lnk.Save
-    ) > "%VBS_TEMP%"
-    cscript //nologo "%VBS_TEMP%" >nul 2>nul
-    del "%VBS_TEMP%" >nul 2>nul
+    ) > "!VBS_TEMP!"
+    cscript //nologo "!VBS_TEMP!" >nul 2>nul
+    if exist "!VBS_TEMP!" del "!VBS_TEMP!" >nul 2>nul
 )
 
 if exist "%USERPROFILE%\\Desktop\\%SHORTCUT_NAME%.lnk" (
@@ -1030,9 +1132,6 @@ if exist "%USERPROFILE%\\Desktop\\%SHORTCUT_NAME%.lnk" (
 ) else (
     echo [SUCESSO!] O processo de criacao de atalho foi concluido!
     echo Verifique sua Area de Trabalho pelo icone '%SHORTCUT_NAME%'.
-    echo.
-    echo Voce tambem pode criar manualmente clicando com o botao direito
-    echo em 'INICIAR_SISTEMA.bat' e selecionando 'Enviar para' -^> 'Area de trabalho'.
 )
 
 echo.
@@ -1042,82 +1141,79 @@ pause
   const readmeTxt = `====================================================================
   PARVUS INTELLIGENCE - GUIA RÁPIDO: COMO EXECUTAR SEU SISTEMA LOCALMENTE
 ====================================================================
-Aplicação: ${safeName}
+Aplicação: ${displayName}
 
 Parabéns! Seu sistema completo foi gerado com sucesso.
 Siga os passos abaixo para rodar no seu computador:
 
 --------------------------------------------------------------------
- 🚀 OPÇÃO 1: COM 1 CLIQUE (RECOMENDADO PARA TODOS OS USUÁRIOS)
+1. INICIALIZAÇÃO EM 1 CLIQUE NO WINDOWS:
 --------------------------------------------------------------------
-No Windows:
-1. Extraia o conteúdo deste arquivo ZIP em qualquer pasta da sua máquina.
-2. Dê 2 cliques no arquivo:
-   👉 INICIAR_SISTEMA.bat
+- Dê 2 cliques no arquivo:
+  👉 INICIAR_SISTEMA.bat
 
-3. O sistema fará tudo sozinho:
-   - Verifica se você possui Node.js instalado (se não tiver, avisa e abre o download gratuito).
-   - Instala as bibliotecas automaticamente na primeira vez.
-   - Abre seu navegador padrão em: http://localhost:3000
-   - Mantém todos os seus dados salvos no computador!
+- O sistema instalará dependências automaticamente (se necessário) e abrirá
+  o seu navegador padrão em: http://localhost:3000
 
-⭐ DICA: Quer abrir direto da sua Área de Trabalho?
-   Dê 2 cliques no arquivo:
-   👉 CRIAR_ATALHO_AREA_DE_TRABALHO.bat
-   Ele criará um ícone na sua Área de Trabalho para você abrir sua aplicação sempre que quiser!
-
-No Linux / macOS:
-1. Abra o terminal na pasta extraída.
-2. Dê permissão de execução e rode:
-   chmod +x iniciar.sh
-   ./iniciar.sh
+💡 CRIAR ATALHO NA ÁREA DE TRABALHO:
+- Dê 2 cliques no arquivo:
+  👉 CRIAR_ATALHO_AREA_DE_TRABALHO.bat
+- Um ícone direto será criado na sua Área de Trabalho para você abrir o sistema
+  quando quiser com 1 clique!
 
 --------------------------------------------------------------------
- 💻 OPÇÃO 2: PELO VISUAL STUDIO CODE (PARA PROGRAMADORES)
+2. INICIALIZAÇÃO NO LINUX OU MACOS:
 --------------------------------------------------------------------
-1. Abra a pasta descompactada no VS Code:
-   code .
-2. Abra o terminal integrado (Ctrl + \`).
-3. Execute os comandos:
-   npm install
-   npm run dev
-4. Acesse no navegador: http://localhost:3000
+- Abra o terminal na pasta e execute:
+  chmod +x iniciar.sh
+  ./iniciar.sh
 
 --------------------------------------------------------------------
- 📁 PERSISTÊNCIA DE DADOS
+3. PERSISTÊNCIA DE DADOS:
 --------------------------------------------------------------------
-Todos os registros cadastrados ou modificados no sistema ficam
-salvos permanentemente no arquivo:
-./data/database.json
-
-Você pode fechar o sistema, reiniciar o computador e seus dados
-continuarão salvos e intactos!
-
---------------------------------------------------------------------
- ℹ️ SUPORTE E PRÉ-REQUISITOS
---------------------------------------------------------------------
-- É necessário ter o Node.js instalado (versão LTS recomendada: 18, 20 ou 22).
-  Download gratuito: https://nodejs.org/
+- Todos os registros e alterações são salvos localmente no arquivo:
+  data/database.json
+- Nenhum dado é perdido ao fechar o navegador ou reiniciar o computador!
 `;
 
-  const desktopInstructionsTxt = `=============================================================
-  COMO COLOCAR ESTE SISTEMA NA SUA ÁREA DE TRABALHO
-=============================================================
+  const desktopInstructionsTxt = `====================================================================
+  COMO ADICIONAR O ATALHO DO SISTEMA NA SUA ÁREA DE TRABALHO
+====================================================================
+Opção Automática (Recomendada):
+1. Dê dois cliques em: CRIAR_ATALHO_AREA_DE_TRABALHO.bat
+2. O atalho "Iniciar ${shortSlug}" será criado na sua Área de Trabalho!
 
-Método Automático (Mais Rápido):
-- Dê 2 cliques no arquivo "CRIAR_ATALHO_AREA_DE_TRABALHO.bat".
-- O atalho será criado instantaneamente na sua Área de Trabalho.
-
-Método Manual:
-1. Clique com o BOTÃO DIREITO no arquivo "INICIAR_SISTEMA.bat".
-2. Selecione: "Enviar para" -> "Área de trabalho (criar atalho)".
-3. Um atalho foi criado na sua Área de Trabalho!
-4. Toda vez que clicar nesse atalho, seu sistema abrirá automaticamente
-   no seu navegador com todos os seus dados salvos!
+Opção Manual:
+1. Clique com o botão direito em INICIAR_SISTEMA.bat
+2. Selecione: "Enviar para" -> "Área de trabalho (criar atalho)"
+3. Renomeie o atalho para "Iniciar ${shortSlug}"
 `;
 
-  const initialDbObject = initialDatabaseJson(projectName);
-  const initialDatabaseJsonString = JSON.stringify(initialDbObject, null, 2);
+  const initialDatabaseJson = JSON.stringify({
+    projectName: displayName,
+    __localStorage__: {},
+    portfolio: {
+      nav: 1250000.00,
+      dailyPnl: 14250.80,
+      dailyPnlPercent: 1.15,
+      openPositionsCount: 4,
+      var95: 18400.00,
+      sharpeRatio: 2.45
+    },
+    orders: [
+      { id: "ord_101", asset: "PETR4", side: "BUY", qty: 1000, price: 38.45, status: "FILLED", timestamp: new Date().toISOString() },
+      { id: "ord_102", asset: "VALE3", side: "BUY", qty: 500, price: 62.10, status: "FILLED", timestamp: new Date().toISOString() },
+      { id: "ord_103", asset: "ITUB4", side: "SELL", qty: 800, price: 34.20, status: "FILLED", timestamp: new Date().toISOString() }
+    ],
+    records: [],
+    items: [],
+    settings: {
+      theme: "dark",
+      autoRefresh: true,
+      riskBreakerActive: false
+    },
+    lastUpdated: new Date().toISOString()
+  }, null, 2);
 
   return {
     batLauncher,
@@ -1127,13 +1223,10 @@ Método Manual:
     desktopShortcutBat,
     readmeTxt,
     desktopInstructionsTxt,
-    initialDatabaseJson: initialDatabaseJsonString
+    initialDatabaseJson
   };
 }
 
-/**
- * Gera a estrutura de dados inicial para o arquivo local data/database.json.
- */
 export function initialDatabaseJson(projectName: string = 'parvus-app'): any {
   const safeName = projectName.replace(/[^a-zA-Z0-9_\-]/g, ' ').trim() || 'Sistema Parvus';
   return {

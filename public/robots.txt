@@ -1,57 +1,51 @@
 # ==============================================================================
-# ROBOTS.TXT - PARVUS INTELLIGENCE (parvuspace.com.br)
-# PROPRIETARY SOFTWARE PROTECTED BY INPI (BRAZILIAN LAW 9.609/1998)
-# ALL RIGHTS RESERVED. UNAUTHORIZED SCRAPING, EXTRACTION, OR REVERSE
-# ENGINEERING IS STRICTLY PROHIBITED AND SUBJECT TO LEGAL SANCTIONS.
-# HASH SHA-512: 8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C
+# ROBOTS.TXT - PARVUS INTELLIGENCE (https://parvusintelligence.com)
+# Plataforma de IA para Projetos IoT // Motor RVUS 4.0
 # ==============================================================================
 
-# Block AI crawlers, scrapers, and automated LLM harvesters
-User-agent: GPTBot
-Disallow: /
+# Mecanismos de busca e assistentes de pesquisa pública autorizados:
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
 
 User-agent: ChatGPT-User
-Disallow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
-User-agent: anthropic-ai
-Disallow: /
-
-User-agent: CCBot
-Disallow: /
-
-User-agent: Bytespider
-Disallow: /
+Allow: /
+Disallow: /api/
+Disallow: /admin/
 
 User-agent: PerplexityBot
-Disallow: /
+Allow: /
+Disallow: /api/
+Disallow: /admin/
 
-User-agent: Diffbot
-Disallow: /
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
 
-User-agent: cohere-ai
-Disallow: /
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
 
-User-agent: Google-Extended
-Disallow: /
-
-User-agent: FacebookBot
-Disallow: /
-
-User-agent: Scrapy
-Disallow: /
-
-User-agent: curl
-Disallow: /
-
-User-agent: Wget
-Disallow: /
-
-# General crawlers restriction
+# Regra geral para todos os outros indexadores legítimos
 User-agent: *
+Allow: /
 Disallow: /api/
 Disallow: /admin/
 Disallow: /dist/
 Disallow: /scripts/
+
+# Mapa do site oficial
+Sitemap: https://parvusintelligence.com/sitemap.xml

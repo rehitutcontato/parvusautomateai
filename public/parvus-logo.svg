@@ -1,3 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" fill="currentColor">
-  <path d="M79,15h12v1h-12Z M74,16h22v1h-22Z M70,17h29v1h-29Z M67,18h35v1h-35Z M65,19h39v1h-39Z M63,20h43v1h-43Z M61,21h47v1h-47Z M59,22h51v1h-51Z M58,23h53v1h-53Z M56,24h57v1h-57Z M55,25h59v1h-59Z M54,26h62v1h-62Z M53,27h64v1h-64Z M52,28h9v1h-9Z M80,28h38v1h-38Z M51,29h6v1h-6Z M83,29h35v1h-35Z M50,30h4v1h-4Z M86,30h33v1h-33Z M49,31h3v1h-3Z M89,31h31v1h-31Z M48,32h2v1h-2Z M90,32h31v1h-31Z M47,33h1v1h-1Z M92,33h30v1h-30Z M94,34h29v1h-29Z M96,35h27v1h-27Z M97,36h27v1h-27Z M98,37h27v1h-27Z M99,38h26v1h-26Z M100,39h26v1h-26Z M101,40h26v1h-26Z M54,41h1v1h-1Z M102,41h25v1h-25Z M50,42h4v1h-4Z M103,42h25v1h-25Z M48,43h5v1h-5Z M104,43h24v1h-24Z M45,44h6v1h-6Z M105,44h23v1h-23Z M43,45h7v1h-7Z M106,45h23v1h-23Z M42,46h7v1h-7Z M107,46h22v1h-22Z M40,47h8v1h-8Z M107,47h23v1h-23Z M39,48h8v1h-8Z M108,48h22v1h-22Z M37,49h9v1h-9Z M108,49h22v1h-22Z M36,50h9v1h-9Z M109,50h21v1h-21Z M35,51h9v1h-9Z M109,51h22v1h-22Z M33,52h11v1h-11Z M110,52h21v1h-21Z M32,53h11v1h-11Z M111,53h20v1h-20Z M31,54h11v1h-11Z M111,54h20v1h-20Z M30,55h12v1h-12Z M112,55h19v1h-19Z M30,56h11v1h-11Z M112,56h20v1h-20Z M29,57h12v1h-12Z M112,57h20v1h-20Z M28,58h12v1h-12Z M112,58h20v1h-20Z M27,59h13v1h-13Z M113,59h19v1h-19Z M26,60h13v1h-13Z M113,60h19v1h-19Z M26,61h13v1h-13Z M113,61h19v1h-19Z M25,62h13v1h-13Z M74,62h2v1h-2Z M114,62h18v1h-18Z M24,63h14v1h-14Z M73,63h4v1h-4Z M114,63h18v1h-18Z M24,64h14v1h-14Z M72,64h6v1h-6Z M114,64h18v1h-18Z M23,65h15v1h-15Z M71,65h8v1h-8Z M114,65h18v1h-18Z M23,66h14v1h-14Z M70,66h10v1h-10Z M114,66h18v1h-18Z M22,67h15v1h-15Z M69,67h12v1h-12Z M114,67h18v1h-18Z M22,68h15v1h-15Z M68,68h14v1h-14Z M114,68h18v1h-18Z M21,69h15v1h-15Z M67,69h16v1h-16Z M114,69h17v1h-17Z M21,70h15v1h-15Z M66,70h18v1h-18Z M114,70h17v1h-17Z M21,71h15v1h-15Z M65,71h20v1h-20Z M114,71h17v1h-17Z M20,72h16v1h-16Z M64,72h22v1h-22Z M115,72h16v1h-16Z M20,73h16v1h-16Z M63,73h24v1h-24Z M114,73h17v1h-17Z M20,74h16v1h-16Z M62,74h26v1h-26Z M114,74h16v1h-16Z M20,75h16v1h-16Z M62,75h26v1h-26Z M114,75h16v1h-16Z M19,76h17v1h-17Z M63,76h24v1h-24Z M114,76h16v1h-16Z M19,77h16v1h-16Z M64,77h22v1h-22Z M114,77h16v1h-16Z M19,78h17v1h-17Z M65,78h20v1h-20Z M114,78h15v1h-15Z M19,79h17v1h-17Z M66,79h18v1h-18Z M114,79h15v1h-15Z M19,80h17v1h-17Z M67,80h16v1h-16Z M114,80h15v1h-15Z M18,81h18v1h-18Z M68,81h14v1h-14Z M113,81h15v1h-15Z M18,82h18v1h-18Z M69,82h12v1h-12Z M113,82h15v1h-15Z M18,83h18v1h-18Z M70,83h10v1h-10Z M113,83h14v1h-14Z M18,84h18v1h-18Z M71,84h8v1h-8Z M113,84h14v1h-14Z M18,85h18v1h-18Z M72,85h6v1h-6Z M112,85h14v1h-14Z M18,86h18v1h-18Z M73,86h4v1h-4Z M112,86h14v1h-14Z M18,87h18v1h-18Z M74,87h2v1h-2Z M112,87h13v1h-13Z M18,88h19v1h-19Z M111,88h13v1h-13Z M18,89h19v1h-19Z M111,89h13v1h-13Z M18,90h19v1h-19Z M110,90h13v1h-13Z M18,91h20v1h-20Z M110,91h12v1h-12Z M18,92h20v1h-20Z M109,92h12v1h-12Z M18,93h20v1h-20Z M109,93h12v1h-12Z M19,94h19v1h-19Z M108,94h12v1h-12Z M19,95h20v1h-20Z M108,95h11v1h-11Z M19,96h20v1h-20Z M107,96h10v1h-10Z M19,97h21v1h-21Z M106,97h10v1h-10Z M19,98h22v1h-22Z M105,98h10v1h-10Z M20,99h21v1h-21Z M105,99h9v1h-9Z M20,100h22v1h-22Z M104,100h9v1h-9Z M20,101h22v1h-22Z M103,101h8v1h-8Z M20,102h23v1h-23Z M102,102h8v1h-8Z M21,103h23v1h-23Z M101,103h7v1h-7Z M21,104h23v1h-23Z M100,104h7v1h-7Z M22,105h23v1h-23Z M99,105h6v1h-6Z M22,106h24v1h-24Z M98,106h4v1h-4Z M22,107h25v1h-25Z M96,107h4v1h-4Z M23,108h25v1h-25Z M95,108h1v1h-1Z M23,109h26v1h-26Z M24,110h26v1h-26Z M25,111h26v1h-26Z M25,112h27v1h-27Z M26,113h27v1h-27Z M27,114h27v1h-27Z M27,115h29v1h-29Z M28,116h30v1h-30Z M102,116h1v1h-1Z M29,117h31v1h-31Z M100,117h2v1h-2Z M30,118h31v1h-31Z M98,118h3v1h-3Z M30,119h34v1h-34Z M96,119h4v1h-4Z M31,120h36v1h-36Z M92,120h7v1h-7Z M32,121h38v1h-38Z M89,121h9v1h-9Z M33,122h64v1h-64Z M35,123h61v1h-61Z M36,124h59v1h-59Z M37,125h57v1h-57Z M39,126h53v1h-53Z M40,127h51v1h-51Z M42,128h47v1h-47Z M44,129h43v1h-43Z M46,130h39v1h-39Z M48,131h35v1h-35Z M51,132h29v1h-29Z M54,133h22v1h-22Z M59,134h12v1h-12Z" />
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pv-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#FDE68A" />
+      <stop offset="40%" stopColor="#F59E0B" />
+      <stop offset="100%" stopColor="#D97706" />
+    </linearGradient>
+    <linearGradient id="pv-cyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stopColor="#06B6D4" />
+      <stop offset="100%" stopColor="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="pv-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#1E1B18" />
+      <stop offset="100%" stopColor="#0B0C10" />
+    </linearGradient>
+    <radialGradient id="pv-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.4" />
+      <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Fundo chanfrado hexagonal mecatrônico -->
+  <polygon
+    points="50,6 90,28 90,72 50,94 10,72 10,28"
+    fill="url(#pv-dark)"
+    stroke="url(#pv-amber)"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+
+  <!-- Aura do núcleo -->
+  <circle cx="50" cy="50" r="28" fill="url(#pv-glow)" />
+
+  <!-- Trilhas de circuito de IoT -->
+  <path
+    d="M 50 14 L 50 26 M 82 32 L 72 38 M 82 68 L 72 62 M 50 86 L 50 74 M 18 68 L 28 62 M 18 32 L 28 38"
+    stroke="url(#pv-cyan)"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    opacity="0.85"
+  />
+
+  <!-- Monograma P estilizado mecatrônico -->
+  <path
+    d="M 36 28 L 54 28 C 64 28 70 34 70 43 C 70 52 64 58 54 58 L 46 58 L 46 72 L 36 72 Z"
+    fill="url(#pv-amber)"
+    fill-rule="evenodd"
+  />
+
+  <!-- Recorte interno do monograma P -->
+  <path
+    d="M 46 38 L 53 38 C 57 38 60 40 60 43 C 60 46 57 48 53 48 L 46 48 Z"
+    fill="#0B0C10"
+  />
+
+  <!-- Pontos neurais de iluminação -->
+  <circle cx="54" cy="43" r="2.5" fill="#FFFFFF" />
+  <circle cx="50" cy="94" r="2" fill="#38BDF8" />
+  <circle cx="50" cy="6" r="2" fill="#FDE68A" />
 </svg>

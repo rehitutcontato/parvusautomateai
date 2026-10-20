@@ -63,6 +63,7 @@ import { ShowroomBentoGrid } from './components/ShowroomBentoGrid';
 import { CURATED_SHOWROOM_PROJECTS } from './lib/showroomData';
 import { generateDockerFiles } from './lib/dockerGenerator';
 import { exportCompleteProjectZip, downloadBlob } from './lib/projectExporter';
+import { formatProjectShortSlug } from './lib/serverSanitizer';
 import {
   sanitizeAndRepairServerJs,
   sanitizeAndRepairPackageJson,
@@ -383,8 +384,14 @@ export default function App() {
       if (path === '/admin' || search.includes('admin')) {
         return false;
       }
+      if (search.includes('utm_') || search.includes('landing') || search.includes('fbclid') || search.includes('gclid')) {
+        return true;
+      }
+      if (search.includes('app=true') || search.includes('direct')) {
+        return false;
+      }
     }
-    return !localStorage.getItem('parvus_has_seen_landing');
+    return true;
   });
   const generationLimit = useGenerationLimit();
 
@@ -1724,7 +1731,8 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         generatedHtml: proj.html_gerado,
         generatedNode: proj.node_gerado
       });
-      downloadBlob(blob, `parvus-${nome.replace(/\s+/g, '-').toLowerCase()}.zip`);
+      const shortName = formatProjectShortSlug(nome || 'projetoparvus1');
+downloadBlob(blob, `${shortName}.zip`);
       showToast('Projeto baixado com sucesso!', 'success');
       setShowExecutionGuideModal(true);
     } catch (err: any) {
@@ -1799,7 +1807,8 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         generatedHtml,
         generatedNode
       });
-      downloadBlob(blob, `parvus-automacao-nodejs-${Date.now()}.zip`);
+      const shortName = formatProjectShortSlug(classification?.resumo || 'projetoparvus1');
+downloadBlob(blob, `${shortName}.zip`);
       showToast('Pacote baixado com sucesso!', 'success');
       setShowExecutionGuideModal(true);
     } catch (err: any) {
@@ -1887,7 +1896,8 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         generatedHtml,
         generatedNode
       });
-      downloadBlob(blob, `parvus-enterprise-${Date.now()}.zip`);
+      const shortName = formatProjectShortSlug(classification?.resumo || 'projetoparvus1');
+downloadBlob(blob, `${shortName}.zip`);
       showToast('Pacote empresarial baixado com sucesso!', 'success');
       setShowExecutionGuideModal(true);
     } catch (err: any) {

@@ -1,0 +1,34 @@
+# Parvus Intelligence
+
+> Plataforma de Inteligência Artificial para estruturação técnica de projetos IoT, firmware mecatrônico e arquitetura de software para MVPs.
+
+## Visão Geral
+A **Parvus Intelligence** é o ecossistema tecnológico desenvolvido pela empresa **Parvus Space** (https://parvuspace.com), fundado por Pablo Pereira ("O Parvo"). O produto principal da Parvus Intelligence é o **RVUS 4.0**, uma plataforma assistida por IA que transforma briefings em linguagem natural ou requisitos de componentes em bases técnicas sólidas e estruturadas para o desenvolvimento ágil de projetos mecatrônicos e IoT.
+
+O sistema foi concebido para estudantes (TCC, projetos acadêmicos), makers, engenheiros e desenvolvedores de software, acelerando o tempo inicial de setup e reduzindo semanas de trabalho manual para poucos minutos.
+
+## O que a Plataforma Gera
+Ao processar um projeto, a Parvus Intelligence entrega um pacote estruturado em arquivo `.ZIP` contendo:
+- **Firmware C++ Nativo:** Código para ESP32 e Arduino compatível com PlatformIO e Arduino IDE, incluindo inclusão de bibliotecas, configuração de GPIOs, rotinas de leitura de sensores e controle de atuadores.
+- **Esquema de Conexões (Wokwi):** Arquivo de interconexão esquemática (`wokwi.json` / `diagram.json`) auditado para validação em simulador antes da montagem na bancada física.
+- **Backend de Apoio:** Microsserviço em Node.js (`server.js`) com broker MQTT integrado e API REST para comunicação com dashboards e aplicativos.
+- **Banco de Dados Relacional:** Script SQL DDL (`schema.sql`) para modelagem e persistência das leituras de telemetria.
+- **Lançadores Executáveis:** Scripts locais 1-clique (`INICIAR_SISTEMA.bat` para Windows e `.sh` para Linux/macOS).
+- **Documentação Técnica:** Lista preliminar de componentes (Bill of Materials - BOM) e instruções de compilação.
+
+## Limites e Escopo da Ferramenta
+A Parvus Intelligence acelera a estruturação do MVP, mas não substitui a validação física de bancada, a calibração precisa de sensores, nem os testes de engenharia e segurança elétrica necessários antes do lançamento industrial.
+
+## Soberania de Propriedade Intelectual
+100% da propriedade intelectual e do código-fonte gerado pertence exclusivamente ao usuário, sem cobrança de royalties ou dependência de nuvens proprietárias (zero vendor lock-in).
+
+## Modalidades e Planos
+- **Free Trial:** R$ 0 — 1 geração para testar o fluxo sem exigência de cartão de crédito.
+- **Passe Projeto Avulso:** R$ 97 (pagamento único) — Desbloqueio e download completo do pacote ZIP de 1 projeto com direito de uso comercial irrestrito e vitalício.
+- **Plano Pro Maker:** R$ 297/mês — 25 gerações completas por mês, telemetria em tempo real, Gêmeo Digital e simulador integrado.
+- **Plano Business / Agency & B2B:** R$ 897/mês — 150 gerações/mês para equipes e consultorias com atendimento prioritário.
+
+## Links Oficiais
+- Site Oficial: https://parvusintelligence.com
+- Ecossistema & Empresa-Mãe (Parvus Space): https://parvuspace.com
+- Suporte e Contato Oficial WhatsApp: +55 (19) 99465-6845
