@@ -43,7 +43,7 @@ import { monetizationRouter } from "./src/lib/monetizationRoutes";
 import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationService";
 
 // Timeout por chamada ao Gemini (saídas longas de até 65k tokens levam mais tempo)
-const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '110000', 10);
+const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '180000', 10);
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
@@ -52,10 +52,12 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 const OFFICIAL_ALLOWED_ORIGINS = [
   'https://parvusintelligence.com',
   'https://www.parvusintelligence.com',
-  'https://parvusautomateai.vercel.app'
+  'https://parvusautomateai.vercel.app',
+  'https://parvusautomateai-1.onrender.com'
 ];
 if (process.env.CORS_ALLOWED_ORIGIN) {
-  OFFICIAL_ALLOWED_ORIGINS.push(process.env.CORS_ALLOWED_ORIGIN);
+  const customOrigins = process.env.CORS_ALLOWED_ORIGIN.split(',').map(o => o.trim()).filter(Boolean);
+  OFFICIAL_ALLOWED_ORIGINS.push(...customOrigins);
 }
 
 app.use(cors({
@@ -63,6 +65,13 @@ app.use(cors({
     // Permite requisições sem origin (mobile apps, chamadas internas same-origin)
     if (!origin) return callback(null, true);
     if (OFFICIAL_ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+    // Permite origens de instâncias Render e Vercel
+    if (
+      origin.endsWith('.onrender.com') ||
+      origin.endsWith('.vercel.app')
+    ) {
+      return callback(null, true);
+    }
     if (process.env.NODE_ENV !== 'production') {
       if (
         origin.startsWith('http://localhost:') ||
