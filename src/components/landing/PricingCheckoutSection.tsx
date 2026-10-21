@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, Zap, Sparkles, ShieldCheck, ArrowRight, MessageCircle, Clock, CreditCard, Lock } from 'lucide-react';
+import { trackInitiateCheckout, trackLead, trackContact, trackCustomEvent } from '../../lib/metaPixel';
 
 interface PricingCheckoutSectionProps {
   onSelectFree: () => void;
@@ -101,7 +102,11 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
             </div>
 
             <button
-              onClick={onSelectFree}
+              onClick={() => {
+                trackLead({ category: 'Pricing Free Trial' });
+                trackCustomEvent('ClickFreeTrialCTA', { content_name: 'Free Trial CTA' });
+                onSelectFree();
+              }}
               className="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-xs font-bold border border-white/15 transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               CRIAR CONTA GRÁTIS
@@ -165,7 +170,10 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
             </div>
 
             <button
-              onClick={() => onOpenCheckout('single_project_unlock', 'Passe Projeto Avulso')}
+              onClick={() => {
+                trackInitiateCheckout({ title: 'Passe Projeto Avulso', value: 97, type: 'single_project_unlock' });
+                onOpenCheckout('single_project_unlock', 'Passe Projeto Avulso');
+              }}
               className="w-full py-3 px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black font-mono text-xs font-bold border border-cyan-500/40 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/10"
             >
               ADQUIRIR COTA (R$ 97)
@@ -233,7 +241,10 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
             </div>
 
             <button
-              onClick={() => onOpenCheckout('plan_pro', 'Plano Pro Maker')}
+              onClick={() => {
+                trackInitiateCheckout({ title: 'Plano Pro Maker', value: 297, type: 'plan_pro' });
+                onOpenCheckout('plan_pro', 'Plano Pro Maker');
+              }}
               className="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-xs font-extrabold tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(16,185,129,0.4)]"
             >
               <Zap size={15} fill="currentColor" />
@@ -302,7 +313,10 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
 
             <div className="space-y-2">
               <button
-                onClick={() => onOpenCheckout('plan_agency', 'Plano Business / Agency & B2B')}
+                onClick={() => {
+                  trackInitiateCheckout({ title: 'Plano Business / Agency & B2B', value: 897, type: 'plan_agency' });
+                  onOpenCheckout('plan_agency', 'Plano Business / Agency & B2B');
+                }}
                 className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-mono text-xs font-extrabold tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(245,158,11,0.3)]"
               >
                 ASSINAR BUSINESS (PIX / CARTÃO • R$ 897)
@@ -311,6 +325,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                 href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Gostaria%20de%20assinar%20o%20Plano%20Business%20da%20Rvus%20(R$%20897)%20e%20falar%20diretamente%20com%20voc%C3%AA."
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackContact({ channel: 'WhatsApp', label: 'Plano Business VIP' })}
                 className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white font-mono text-xs font-bold border border-white/10 transition-all flex items-center justify-center gap-2"
               >
                 <MessageCircle size={14} className="text-[#25D366]" />

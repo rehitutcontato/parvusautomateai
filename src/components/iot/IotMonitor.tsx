@@ -189,8 +189,16 @@ export function IotMonitor({
   const [descricao, setDescricao] = useState(() => draftStorage.data.descricao || '');
   const [isGenerating, setIsGenerating] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState('');
+  const [generationProgressPct, setGenerationProgressPct] = useState(15);
+  const [generationLogs, setGenerationLogs] = useState<{ message: string; status: 'pending' | 'done' | 'active' | 'error' }[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
   const [recoveryError, setRecoveryError] = useState<{ message: string; onRetry: () => void } | null>(null);
+
+  // Consultor Multi-Rodadas de Especificação de Bancada (Zero Lacunas)
+  const [showClarificationModal, setShowClarificationModal] = useState(false);
+  const [clarificationAnalysis, setClarificationAnalysis] = useState<HardwareClarificationAnalysis | null>(null);
+  const [clarificationHistory, setClarificationHistory] = useState<Array<{ id?: string; pergunta: string; resposta: string }>>([]);
+  const [currentQuestionAnswers, setCurrentQuestionAnswers] = useState<Record<string, string>>({});
 
   // Edit States
   const [editPrompt, setEditPrompt] = useState('');
@@ -1558,6 +1566,147 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
         </div>
       )}
 
+      {/* MODAL DO CONSULTOR DE ESPECIFICAÇÃO DE BANCADA (MULTI-RODADAS ATÉ ZERO LACUNAS) */}
+      {showClarificationModal && clarificationAnalysis && (
+        <div className="fixed inset-0 z-[110] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="relative w-full max-w-3xl my-auto bg-[#070b14] border border-cyan-500/40 rounded-2xl shadow-[0_0_50px_rgba(6,182,212,0.2)] flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="p-4 sm:p-6 border-b border-cyan-500/20 bg-[#0b1324] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 shrink-0">
+                  <Cpu size={22} />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-white text-sm sm:text-base font-extrabold uppercase tracking-wider">
+                      Consultor de Bancada • Zero Lacunas
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                      Rodada {clarificationAnalysis.rodada_atual} • {clarificationAnalysis.lacunas_restantes} {clarificationAnalysis.lacunas_restantes === 1 ? 'lacuna' : 'lacunas'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-300 mt-0.5">
+                    {clarificationAnalysis.resumo_entendimento}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowClarificationModal(false)}
+                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                title="Fechar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Indicadores das 5 Dimensões Físicas */}
+            <div className="px-4 sm:px-6 py-2.5 bg-black/50 border-b border-white/10 flex flex-wrap items-center gap-2 text-[10px] font-mono">
+              <span className="text-gray-400 uppercase">Checklist de Bancada:</span>
+              {[
+                { key: 'sensores', label: 'Sensores', ok: clarificationAnalysis.dimensoes_cobertas.sensores },
+                { key: 'atuadores', label: 'Atuadores', ok: clarificationAnalysis.dimensoes_cobertas.atuadores },
+                { key: 'alimentacao', label: 'Alimentação', ok: clarificationAnalysis.dimensoes_cobertas.alimentacao },
+                { key: 'ihm', label: 'Display & Rede', ok: clarificationAnalysis.dimensoes_cobertas.ihm_conectividade },
+                { key: 'failsafe', label: 'Failsafe', ok: clarificationAnalysis.dimensoes_cobertas.failsafe }
+              ].map(dim => (
+                <span
+                  key={dim.key}
+                  className={`px-2 py-0.5 rounded border flex items-center gap-1 ${
+                    dim.ok
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-bold'
+                      : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                  }`}
+                >
+                  {dim.ok ? '✓' : '?'} {dim.label}
+                </span>
+              ))}
+            </div>
+
+            {/* Corpo das Perguntas */}
+            <div className="p-4 sm:p-6 space-y-5 max-h-[62vh] overflow-y-auto custom-scrollbar">
+              {clarificationAnalysis.perguntas.map((q, idx) => {
+                const currentVal = currentQuestionAnswers[q.id] || '';
+                return (
+                  <div key={q.id} className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-400 block">
+                          {idx + 1}. {q.titulo_curto}
+                        </span>
+                        <h3 className="text-xs sm:text-sm font-bold text-white mt-0.5">
+                          {q.pergunta}
+                        </h3>
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          {q.por_que_importa}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Opções Rápidas Clicáveis */}
+                    <div className="grid grid-cols-1 gap-2">
+                      {q.opcoes_rapidas.map((opt, oIdx) => {
+                        const isSelected = currentVal === opt;
+                        return (
+                          <button
+                            key={oIdx}
+                            type="button"
+                            onClick={() => setCurrentQuestionAnswers(prev => ({ ...prev, [q.id]: opt }))}
+                            className={`text-left p-2.5 rounded-lg border text-xs transition-all cursor-pointer flex items-start gap-2.5 ${
+                              isSelected
+                                ? 'bg-cyan-500/20 border-cyan-400 text-white font-semibold shadow-[0_0_15px_rgba(6,182,212,0.2)]'
+                                : 'bg-black/40 border-white/10 text-gray-300 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            <span className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5 text-[10px] ${
+                              isSelected ? 'border-cyan-300 bg-cyan-400 text-black font-bold' : 'border-gray-500'
+                            }`}>
+                              {isSelected ? '✓' : ''}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Campo Livre caso o engenheiro queira especificar part number exato */}
+                    <div>
+                      <input
+                        type="text"
+                        value={currentVal}
+                        onChange={(e) => setCurrentQuestionAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        placeholder="Ou digite sua especificação exata (ex: Sensor DS18B20 no GPIO 4 + Relé 12V)..."
+                        className="w-full bg-black/60 border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 sm:p-5 border-t border-cyan-500/20 bg-[#050811] flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleSkipClarificationWithDefaults}
+                className="px-4 py-2.5 rounded-xl border border-white/15 hover:border-white/30 text-gray-300 hover:text-white text-xs font-semibold transition-all cursor-pointer"
+              >
+                Usar Padrões Recomendados & Gerar Direto
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmClarificationRound}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:opacity-95 text-black font-extrabold text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(6,182,212,0.35)] transition-all cursor-pointer flex items-center gap-2"
+              >
+                <CheckCircle2 size={15} />
+                <span>Confirmar Especificações & Projetar Hardware</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* HEADER IoT */}
       <div className="w-full h-14 liquid-glass border-b border-white/[0.08] z-30 flex items-center justify-between px-4 sm:px-6 shrink-0">
          <div className="flex items-center gap-3 sm:gap-4 truncate">
@@ -1608,8 +1757,8 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
         
         {/* LEFT PANEL - INPUT / CHAT */}
         <div className={`
-          ${projeto 
-            ? (mobileSection === 'modify' ? 'flex w-full h-full flex-1 max-h-none' : 'hidden lg:flex')
+          ${(projeto || isGenerating)
+            ? (mobileSection === 'modify' && !isGenerating ? 'flex w-full h-full flex-1 max-h-none' : 'hidden lg:flex')
             : 'flex w-full h-full flex-1 lg:flex-initial'
           }
           ${isSidebarCollapsed ? 'lg:hidden' : 'lg:w-[400px] xl:w-[460px]'}
@@ -1950,14 +2099,36 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
           {errorMsg && <div className="text-rose-400 text-xs mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">{errorMsg}</div>}
 
+          {clarificationHistory.length > 0 && (
+            <div className="mb-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-emerald-300 font-medium flex items-center gap-1.5">
+                <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                {clarificationHistory.length} especificação(ões) técnica(s) validada(s)
+              </span>
+              <button
+                type="button"
+                onClick={() => setClarificationHistory([])}
+                className="text-zinc-400 hover:text-white underline text-[10px] cursor-pointer"
+              >
+                Redefinir
+              </button>
+            </div>
+          )}
+
           <button 
-            onClick={generateProject}
-            disabled={isGenerating}
+            onClick={handleStartHardwareFlow}
+            disabled={isGenerating || isClarifying}
             className={`w-full hover:opacity-90 disabled:opacity-50 text-black font-semibold text-xs uppercase tracking-wider py-3.5 rounded-xl transition-all flex items-center justify-center gap-2.5 shadow-[0_4px_24px_rgba(255,255,255,0.12)] cursor-pointer active:scale-[0.99] ${
               iotConstructionMode === 'agency' ? 'bg-[#9b59b6] text-white' : 'bg-white'
             }`}
           >
-            {isGenerating ? <><Loader2 size={16} className="animate-spin" /> {loadingMsg}</> : <><Cpu size={16} /> {iotConstructionMode === 'agency' ? 'Gerar Especificação de Engenharia' : 'Projetar Circuito & Firmware'}</>}
+            {isClarifying ? (
+              <><Loader2 size={16} className="animate-spin" /> Analisando Lacunas Técnicas...</>
+            ) : isGenerating ? (
+              <><Loader2 size={16} className="animate-spin" /> {loadingMsg}</>
+            ) : (
+              <><Cpu size={16} /> {iotConstructionMode === 'agency' ? 'Gerar Especificação de Engenharia' : 'Projetar Circuito & Firmware'}</>
+            )}
           </button>
         </div>
         )}
@@ -1965,7 +2136,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
       {/* RIGHT PANEL - OUTPUT */}
       <div className={`
-        ${projeto && mobileSection === 'modify' ? 'hidden lg:flex' : 'flex'}
+        ${projeto && mobileSection === 'modify' && !isGenerating ? 'hidden lg:flex' : 'flex'}
         flex-1 min-w-0 h-full flex-col bg-[var(--pv-bg-app)]/80 backdrop-blur-xl overflow-hidden relative transition-colors duration-300
       `}>
           {!projeto && !isGenerating ? (
@@ -2062,15 +2233,13 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
             </div>
           ) : isGenerating ? (
-            <div className="flex-1 flex flex-col items-center justify-center">
-               <div className="relative mb-6">
-                 <Loader2 size={54} className="animate-spin text-white opacity-80" />
-                 <div className="absolute inset-0 blur-2xl bg-white/10"></div>
-               </div>
-               <div className="text-white text-xs uppercase tracking-widest font-mono font-medium animate-pulse">{loadingMsg}</div>
-               <div className="mt-6 flex gap-2">
-                 {[1,2,3].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full bg-white/60 animate-bounce" style={{animationDelay: `${i*150}ms`}}></div>)}
-               </div>
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <GenerationArcadeScreen
+                progress={generationProgressPct}
+                logs={generationLogs}
+                currentPhaseText={loadingMsg}
+                projectType={`HARDWARE • ${selectedPlaca}`}
+              />
             </div>
           ) : projeto && (
             <>

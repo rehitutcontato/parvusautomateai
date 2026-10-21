@@ -1,21 +1,22 @@
 {
-  "name": "Parvus Intelligence",
-  "short_name": "Parvus",
-  "description": "Plataforma de IA para projetos IoT e firmware ESP32",
+  "name": "Parvus Intelligence — O Futuro do Hardware",
+  "short_name": "Parvus AI",
+  "description": "A 1ª IA Geradora de Hardware do mundo. Síntese autônoma de esquemáticos eletrônicos, circuitos e firmware ESP32 C++.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#030305",
-  "theme_color": "#F59E0B",
+  "theme_color": "#030305",
   "icons": [
     {
-      "src": "/favicon-48x48.png",
-      "sizes": "48x48",
-      "type": "image/png"
+      "src": "/parvus-logo.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     },
     {
-      "src": "/favicon-96x96.png",
-      "sizes": "96x96",
-      "type": "image/png"
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     },
     {
       "src": "/favicon-192x192.png",

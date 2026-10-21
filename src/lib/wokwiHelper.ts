@@ -67,52 +67,90 @@ export function generateWokwiDiagram(projeto: any): WokwiBundle {
   const componentes = projeto?.componentes || [];
   let yOffset = -40;
   let xOffset = 380;
+  const usedPins = new Set<string>();
+  const fallbackSafePins = ['4', '16', '17', '5', '18', '19', '23', '25', '26', '27', '32', '33'];
+  const fallbackAdcPins = ['34', '35', '32', '33', '36', '39'];
 
-  componentes.forEach((comp: any, index: number) => {
-    const nome = (comp.nome || '').toLowerCase();
-    const id = `part_${index + 1}`;
+  const getNextSafePin = (isAnalog = false): string => {
+    const pool = isAnalog ? fallbackAdcPins : fallbackSafePins;
+    for (const p of pool) {
+      if (!usedPins.has(p)) {
+        usedPins.add(p);
+        return p;
+      }
+    }
+    return isAnalog ? '34' : '4';
+  };
+
+  let partCounter = 0;
+
+  componentes.forEach((comp: any) => {
+    const nomeRaw = String(comp.nome || '');
+    const specRaw = String(comp.especificacao || '');
+    const pinRaw = String(comp.pino_sugerido || comp.pinout || '');
+    const fullText = `${nomeRaw} ${specRaw}`.toLowerCase();
+    const nome = nomeRaw.toLowerCase();
+
+    // Ignora o próprio microcontrolador ou itens puramente mecânicos/alimentação sem pino lógico
+    if (
+      /\b(esp32|esp8266|nodemcu|arduino|raspberry|stm32|microcontrolador)\b/i.test(nome) ||
+      /placa\s*principal|^n\/a$/i.test(pinRaw.trim()) ||
+      (/\b(tp4056|mt3608|lm2596|ams1117|fonte\s+chaveada|protoboard|jumper|cabo|manguito|bra[cç]adeira|tubo|gabinete|caixa)\b/i.test(fullText) && !/gpio\s*\d+/i.test(pinRaw))
+    ) {
+      return;
+    }
+
+    partCounter++;
+    const id = `part_${partCounter}`;
     let partType = 'wokwi-led';
-    let defaultAttrs: Record<string, any> = {};
+    let defaultAttrs: Record<string, any> = { label: nomeRaw.substring(0, 22) };
+    let needsAnalogPin = false;
 
-    if (nome.includes('hx711') || nome.includes('balan') || nome.includes('peso') || nome.includes('carga') || nome.includes('load cell') || nome.includes('célula')) {
-      partType = 'wokwi-potentiometer'; // Simula a variação de deformação da célula de carga
-      defaultAttrs = { label: 'Célula HX711' };
-    } else if (nome.includes('dht') || nome.includes('temperatura') || nome.includes('umidade')) {
-      partType = 'wokwi-dht22';
-    } else if (nome.includes('bme280') || nome.includes('bmp280')) {
-      partType = 'wokwi-bme280';
-    } else if (nome.includes('mpu') || nome.includes('acelerômetro') || nome.includes('giroscópio')) {
-      partType = 'wokwi-mpu6050';
-    } else if (nome.includes('servo') || nome.includes('motor')) {
-      partType = 'wokwi-servo';
-    } else if (nome.includes('relay') || nome.includes('rele') || nome.includes('relé')) {
-      partType = 'wokwi-relay-module';
-    } else if (nome.includes('oled') || nome.includes('ssd1306') || (nome.includes('display') && nome.includes('i2c'))) {
+    const isScaleCell = /\b(hx711|balan[cç]a|load\s*cell|c[eé]lula\s+de\s+carga|strain\s*gauge)\b/i.test(fullText);
+
+    if (isScaleCell) {
+      partType = 'wokwi-hx711';
+      defaultAttrs = { label: nomeRaw.substring(0, 22) || 'HX711 Load Cell' };
+    } else if (/\b(oled|ssd1306)\b/i.test(fullText)) {
       partType = 'wokwi-ssd1306';
-    } else if (nome.includes('lcd') || nome.includes('1602')) {
+      defaultAttrs = { i2cAddress: '0x3c' };
+    } else if (/\b(lcd|1602|2004|hd44780)\b/i.test(fullText)) {
       partType = 'wokwi-lcd1602';
-    } else if (nome.includes('buzzer') || nome.includes('som') || nome.includes('alarme')) {
-      partType = 'wokwi-buzzer';
-    } else if (nome.includes('pir') || nome.includes('presença') || nome.includes('movimento')) {
-      partType = 'wokwi-pir-motion-sensor';
-    } else if (nome.includes('ultrassom') || nome.includes('ultrasonico') || nome.includes('hcsr04')) {
+      defaultAttrs = { pins: 'i2c' };
+    } else if (/\b(dht22|dht11|am2302)\b/i.test(fullText)) {
+      partType = 'wokwi-dht22';
+    } else if (/\b(ds18b20|ntc|termistor|pt100)\b/i.test(fullText)) {
+      partType = 'wokwi-ntc-temperature-sensor';
+    } else if (/\b(mpu6050|aceler[oô]metro|girosc[oó]pio)\b/i.test(fullText)) {
+      partType = 'wokwi-mpu6050';
+    } else if (/\b(hc-sr04|ultrass[oô]m|ultrass[oô]nico)\b/i.test(fullText)) {
       partType = 'wokwi-hc-sr04';
-    } else if (nome.includes('potenciometro') || nome.includes('potenciômetro')) {
-      partType = 'wokwi-potentiometer';
-    } else if (nome.includes('ldr') || nome.includes('luminosidade') || nome.includes('fotoresistor')) {
+    } else if (/\b(pir|hc-sr501|presen[cç]a|movimento)\b/i.test(fullText)) {
+      partType = 'wokwi-pir-motion-sensor';
+    } else if (/\b(ldr|luminosidade|fotoresistor|bh1750)\b/i.test(fullText)) {
       partType = 'wokwi-photoresistor-sensor';
-    } else if (nome.includes('botao') || nome.includes('botão') || nome.includes('switch') || nome.includes('pushbutton') || nome.includes('tara') || nome.includes('tare')) {
+      needsAnalogPin = true;
+    } else if (/\b(mpx\d*|press[aã]o|max3010\d*|ox[ií]metro|batimento|pulso|ecg|ads1115|potenci[oô]metro|acs712|sct-013|corrente|tens[aã]o|bateria|mq-\d+|g[aá]s|umidade\s+do\s+solo|ph|turbidez|vaz[aã]o)\b/i.test(fullText)) {
+      partType = 'wokwi-potentiometer';
+      defaultAttrs = { label: nomeRaw.substring(0, 22) };
+      needsAnalogPin = true;
+    } else if (/\b(servo)\b/i.test(fullText)) {
+      partType = 'wokwi-servo';
+      defaultAttrs = { label: nomeRaw.substring(0, 22) };
+    } else if (/\b(rel[eé]|relay|solen[oó]ide|v[aá]lvula|bomba|motor|compressor|atuador|mosfet|irlz44|irf\d+|contatora)\b/i.test(fullText)) {
+      partType = 'wokwi-relay-module';
+      defaultAttrs = { label: nomeRaw.substring(0, 22) };
+    } else if (/\b(buzzer|sirene|alarme\s+sonoro|piezo)\b/i.test(fullText)) {
+      partType = 'wokwi-buzzer';
+      defaultAttrs = { label: nomeRaw.substring(0, 22) };
+    } else if (/\b(bot[aã]o|push\s*button|chave|switch|emerg[eê]ncia|tara|reset)\b/i.test(fullText)) {
       partType = 'wokwi-pushbutton';
-      defaultAttrs = { color: 'blue', label: 'Tara' };
-    } else if (nome.includes('led') || nome.includes('lampada') || nome.includes('lâmpada')) {
-      partType = 'wokwi-led';
-      defaultAttrs = { color: index % 2 === 0 ? 'red' : 'green' };
-    } else if (nome.includes('resistor')) {
-      partType = 'wokwi-resistor';
-      defaultAttrs = { value: '220' };
+      defaultAttrs = { color: /emerg|parada|stop/i.test(fullText) ? 'red' : 'green', label: nomeRaw.substring(0, 18) };
+    } else if (/\b(resistor)\b/i.test(fullText)) {
+      return; // Resistores discretos auxiliares não precisam de bloco órfão
     } else {
       partType = 'wokwi-led';
-      defaultAttrs = { color: 'cyan' };
+      defaultAttrs = { color: partCounter % 2 === 0 ? 'green' : 'red', label: nomeRaw.substring(0, 18) };
     }
 
     parts.push({
@@ -123,56 +161,93 @@ export function generateWokwiDiagram(projeto: any): WokwiBundle {
       attrs: defaultAttrs
     });
 
-    const pin = comp.pino_sugerido || (comp.pinout ? comp.pinout.toString() : '');
-    if (pin) {
-      // Extrai de forma limpa o número do pino GPIO (ex: "GPIO 19 (DT) e GPIO 18 (SCK)" -> "19", "D4" -> "4")
-      const pinMatch = pin.match(/(?:GPIO\s*(\d+)|(?:^|[^\w])D(\d+)|(?:^|[^\w])(\d+)(?:[^\w]|$))/i);
-      const boardPin = pinMatch ? (pinMatch[1] || pinMatch[2] || pinMatch[3]) : '4';
+    // Extrai pino GPIO real (ignorando números de part-number como ADS1115, MPX5700, MAX30102, 18650, TP4056)
+    const cleanPinSource = pinRaw
+      .replace(/\b(ADS1115|MPX\d+|MAX\d+|SSD1306|TP4056|MT3608|IRLZ\d+|1N\d+|18650|HX711|INA219|BME280|BMP280)\b/gi, '')
+      .trim();
 
-      if (partType === 'wokwi-led') {
-        connections.push([`esp:${boardPin}`, `${id}:A`, 'green', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:C`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-dht22') {
-        connections.push([`esp:${boardPin}`, `${id}:SDA`, 'yellow', ['v0']]);
-        connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-bme280') {
-        connections.push([`esp:${boardPin || '21'}`, `${id}:SDA`, 'cyan', ['v0']]);
-        connections.push(['esp:22', `${id}:SCL`, 'blue', ['v0']]);
-        connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-relay-module') {
-        connections.push([`esp:${boardPin}`, `${id}:IN`, 'purple', ['v0']]);
-        connections.push(['esp:5V', `${id}:VCC`, 'red', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-servo') {
-        connections.push([`esp:${boardPin}`, `${id}:PWM`, 'orange', ['v0']]);
-        connections.push(['esp:5V', `${id}:V+`, 'red', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-potentiometer') {
-        connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
-        connections.push([`esp:${boardPin || '19'}`, `${id}:SIG`, 'green', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-pushbutton') {
-        connections.push([`esp:${boardPin}`, `${id}:1.l`, 'blue', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:2.l`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-buzzer') {
-        connections.push([`esp:${boardPin}`, `${id}:1`, 'yellow', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:2`, 'black', ['v0']]);
-      } else if (partType === 'wokwi-ssd1306') {
-        connections.push(['esp:21', `${id}:SDA`, 'cyan', ['v0']]);
-        connections.push(['esp:22', `${id}:SCL`, 'blue', ['v0']]);
-        connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
-        connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
-      } else {
-        connections.push([`esp:${boardPin}`, `${id}:1`, 'green', ['v0']]);
-      }
+    const gpioExplicit = cleanPinSource.match(/GPIO\s*(\d{1,2})\b/i);
+    const dExplicit = cleanPinSource.match(/\bD(\d{1,2})\b/i);
+    const aExplicit = cleanPinSource.match(/\bA([0-7])\b/i);
+    const barePin = cleanPinSource.match(/(?:^|[^\d])([0-3]?\d)(?:[^\d]|$)/);
+
+    let boardPin = '';
+    if (gpioExplicit) {
+      boardPin = gpioExplicit[1];
+    } else if (dExplicit) {
+      boardPin = dExplicit[1];
+    } else if (aExplicit && boardType === 'wokwi-arduino-uno') {
+      boardPin = `A${aExplicit[1]}`;
+    } else if (barePin && Number(barePin[1]) <= 39 && Number(barePin[1]) !== 21 && Number(barePin[1]) !== 22) {
+      boardPin = barePin[1];
+    } else {
+      boardPin = getNextSafePin(needsAnalogPin);
+    }
+    usedPins.add(boardPin);
+
+    if (partType === 'wokwi-ssd1306') {
+      connections.push(['esp:21', `${id}:SDA`, 'cyan', ['v0']]);
+      connections.push(['esp:22', `${id}:SCL`, 'blue', ['v0']]);
+      connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-lcd1602' || partType === 'wokwi-mpu6050') {
+      connections.push(['esp:21', `${id}:SDA`, 'cyan', ['v0']]);
+      connections.push(['esp:22', `${id}:SCL`, 'blue', ['v0']]);
+      connections.push(['esp:5V', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-hx711') {
+      const sckMatch = cleanPinSource.match(/GPIO\s*(\d{1,2}).*GPIO\s*(\d{1,2})/i);
+      const dtPin = sckMatch ? sckMatch[1] : boardPin;
+      const sckPin = sckMatch ? sckMatch[2] : getNextSafePin(false);
+      connections.push([`esp:${dtPin}`, `${id}:DT`, 'green', ['v0']]);
+      connections.push([`esp:${sckPin}`, `${id}:SCK`, 'yellow', ['v0']]);
+      connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-dht22') {
+      connections.push([`esp:${boardPin}`, `${id}:SDA`, 'yellow', ['v0']]);
+      connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-ntc-temperature-sensor' || partType === 'wokwi-photoresistor-sensor') {
+      connections.push([`esp:${boardPin}`, `${id}:OUT`, 'green', ['v0']]);
+      connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-hc-sr04') {
+      const echoPin = getNextSafePin(false);
+      connections.push([`esp:${boardPin}`, `${id}:TRIG`, 'orange', ['v0']]);
+      connections.push([`esp:${echoPin}`, `${id}:ECHO`, 'cyan', ['v0']]);
+      connections.push(['esp:5V', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-pir-motion-sensor') {
+      connections.push([`esp:${boardPin}`, `${id}:OUT`, 'yellow', ['v0']]);
+      connections.push(['esp:5V', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-relay-module') {
+      connections.push([`esp:${boardPin}`, `${id}:IN`, 'purple', ['v0']]);
+      connections.push(['esp:5V', `${id}:VCC`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-servo') {
+      connections.push([`esp:${boardPin}`, `${id}:PWM`, 'orange', ['v0']]);
+      connections.push(['esp:5V', `${id}:V+`, 'red', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-potentiometer') {
+      connections.push(['esp:3V3', `${id}:VCC`, 'red', ['v0']]);
+      connections.push([`esp:${boardPin}`, `${id}:SIG`, 'green', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:GND`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-pushbutton') {
+      connections.push([`esp:${boardPin}`, `${id}:1.l`, 'blue', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:2.l`, 'black', ['v0']]);
+    } else if (partType === 'wokwi-buzzer') {
+      connections.push([`esp:${boardPin}`, `${id}:1`, 'yellow', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:2`, 'black', ['v0']]);
+    } else {
+      connections.push([`esp:${boardPin}`, `${id}:A`, 'green', ['v0']]);
+      connections.push(['esp:GND.1', `${id}:C`, 'black', ['v0']]);
     }
 
     yOffset += 120;
     if (yOffset > 380) {
       yOffset = -40;
-      xOffset += 200;
+      xOffset += 210;
     }
   });
 

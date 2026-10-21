@@ -69,23 +69,23 @@ export interface SimulationAndTelemetryContract {
 export function detectDeviceCategory(project?: any): DeviceCategory {
   if (!project) return 'generic';
   const text = `${project.titulo || ''} ${project.nome || ''} ${project.descricao_tecnica || ''} ${project.descricao || ''} ${JSON.stringify(project.componentes || [])}`.toLowerCase();
-  
-  if (text.includes('balan') || text.includes('peso') || text.includes('hx711') || text.includes('load cell') || text.includes('carga') || text.includes('scale') || text.includes('grama') || text.includes('quilograma')) {
-    return 'scale';
-  }
-  if (text.includes('pressao') || text.includes('pressão') || text.includes('sistol') || text.includes('sistól') || text.includes('diastol') || text.includes('diastól') || text.includes('cardiac') || text.includes('cardíac') || text.includes('bpm') || text.includes('oximetr') || text.includes('spo2') || text.includes('mpx') || text.includes('saude') || text.includes('saúde') || text.includes('medico') || text.includes('médico') || text.includes('bp_monitor')) {
+
+  if (/\b(press[aã]o\s+arterial|esfigmoman[oô]metro|hemostat|sistol|sist[oó]l|diastol|diast[oó]l|cardiac|card[ií]ac|bpm|ox[ií]metr|spo2|mpx5700|max3010\d*|biomedic|biom[eé]dic|cl[ií]nic|bp_monitor)\b/i.test(text)) {
     return 'medical';
   }
-  if (text.includes('energia') || text.includes('corrente') || text.includes('potencia') || text.includes('potência') || text.includes('acs712') || text.includes('pzem') || text.includes('kwh')) {
+  if (/\b(balan[cç]a|balan[cç]as|pesagem|hx711|load\s*cell|c[eé]lula\s+de\s+carga|celula\s+de\s+carga|strain\s*gauge|quilograma)\b/i.test(text)) {
+    return 'scale';
+  }
+  if (/\b(energia|corrente\s+el[eé]trica|pot[eê]ncia\s+rms|acs712|sct-013|pzem|kwh|medidor\s+de\s+consumo)\b/i.test(text)) {
     return 'energy';
   }
-  if (text.includes('tanque') || text.includes('nível') || text.includes('nivel') || text.includes('vazão') || text.includes('vazao') || text.includes('fluxo') || text.includes('caixa d') || text.includes('litro')) {
+  if (/\b(tanque|n[ií]vel\s+de\s+[aá]gua|vaz[aã]o|hidr[oô]metro|reservat[oó]rio|caixa\s+d['’]?[aá]gua)\b/i.test(text)) {
     return 'tank';
   }
-  if (text.includes('temperatura') || text.includes('umidade') || text.includes('dht') || text.includes('bme') || text.includes('clima') || text.includes('termostato') || text.includes('meteorol') || text.includes('ambiente') || text.includes('pluvi') || text.includes('barômetro') || text.includes('barometro') || text.includes('estufa')) {
+  if (/\b(temperatura|umidade|dht11|dht22|bme280|bmp280|clima|termostato|meteorol|pluvi|bar[oô]metro|estufa)\b/i.test(text)) {
     return 'weather';
   }
-  if (text.includes('rfid') || text.includes('catraca') || text.includes('porta') || text.includes('fechadura') || text.includes('biometria') || text.includes('acesso')) {
+  if (/\b(rfid|rc522|catraca|fechadura|biometria|controle\s+de\s+acesso)\b/i.test(text)) {
     return 'access';
   }
   return 'generic';

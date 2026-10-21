@@ -79,10 +79,10 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
             <ParvusLogo size={48} glow={true} />
           </div>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold mb-4 tracking-tight text-white">
-            Do briefing à arquitetura de software
+            O Futuro do Hardware &amp; IoT
           </h1>
           <p className="text-zinc-400 text-sm sm:text-base max-w-2xl mx-auto font-light leading-relaxed">
-            Escolha como prefere iniciar seu projeto: síntese direta por inteligência artificial, templates pré-validados ou briefing técnico guiado.
+            A 1ª IA Geradora de Hardware do mundo: transforme requisitos e briefings em esquemáticos eletrônicos, firmware ESP32 C++ nativo e sistemas completos em minutos.
           </p>
         </motion.div>
         

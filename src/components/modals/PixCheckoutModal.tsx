@@ -6,7 +6,16 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { apiUrl } from '../../lib/apiConfig';
-import { trackInitiateCheckout, trackLead, trackPurchase } from '../../lib/metaPixel';
+import { 
+  trackInitiateCheckout, 
+  trackLead, 
+  trackPurchase, 
+  trackCompleteRegistration, 
+  trackAddPaymentInfo, 
+  trackContact, 
+  trackMetaPixelEvent,
+  setMetaPixelUserData
+} from '../../lib/metaPixel';
 
 interface PixCheckoutModalProps {
   isOpen: boolean;
@@ -138,7 +147,12 @@ export function PixCheckoutModal({
     setAuthError(null);
     setPaymentStatus('pending');
     setDownloadStarted(false);
-    trackInitiateCheckout(itemTitle, currentAmount);
+    trackInitiateCheckout({
+      title: itemTitle,
+      value: currentAmount,
+      type,
+      projectId
+    });
 
     const checkUserSession = async () => {
       try {
@@ -220,6 +234,12 @@ export function PixCheckoutModal({
       }
 
       setCheckoutData(data);
+      trackAddPaymentInfo({
+        title: itemTitle,
+        value: data.amount || currentAmount,
+        paymentMethod: 'pix',
+        type
+      });
     } catch (err: any) {
       console.error("Erro no checkout PIX:", err);
       setError(err.message || 'Erro de conexão com o gateway de pagamento.');
@@ -270,6 +290,7 @@ export function PixCheckoutModal({
             name: existing?.name || authEmail.split('@')[0],
             created_at: existing?.created_at || new Date().toISOString()
           };
+          setMetaPixelUserData({ email: userObj.email, name: userObj.name });
           localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
           setCurrentUser(userObj);
           if (onSessionUpdate) {
@@ -300,7 +321,8 @@ export function PixCheckoutModal({
           }
           localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
           setCurrentUser(userObj);
-          trackLead(userObj.email);
+          trackCompleteRegistration({ email: userObj.email, name: userObj.name, method: 'checkout_register' });
+          trackLead({ email: userObj.email, name: userObj.name, category: 'Checkout Registration' });
           if (onSessionUpdate) {
             onSessionUpdate({
               user: {
@@ -328,6 +350,7 @@ export function PixCheckoutModal({
             email: data.session.user.email || authEmail,
             name: data.session.user.user_metadata?.nome || authEmail.split('@')[0]
           };
+          setMetaPixelUserData({ email: u.email, name: u.name });
           setCurrentUser(u);
           if (onSessionUpdate) onSessionUpdate(data.session);
           initCheckout(u.id, u.email, u.name);
@@ -341,7 +364,8 @@ export function PixCheckoutModal({
           }
         });
         if (error) throw error;
-        trackLead(authEmail);
+        trackCompleteRegistration({ email: authEmail, name: authName, method: 'checkout_supabase_register' });
+        trackLead({ email: authEmail, name: authName, category: 'Checkout Registration' });
         if (data.session?.user) {
           const u = {
             id: data.session.user.id,
@@ -459,6 +483,7 @@ export function PixCheckoutModal({
     try {
       await navigator.clipboard.writeText(checkoutData.qr_code);
       setCopied(true);
+      trackMetaPixelEvent('CopyPixCode', { content_name: itemTitle, value: currentAmount });
       setTimeout(() => setCopied(false), 3000);
     } catch {
       const input = document.createElement('input');
@@ -468,6 +493,7 @@ export function PixCheckoutModal({
       document.execCommand('copy');
       document.body.removeChild(input);
       setCopied(true);
+      trackMetaPixelEvent('CopyPixCode', { content_name: itemTitle, value: currentAmount });
       setTimeout(() => setCopied(false), 3000);
     }
   };
@@ -517,6 +543,12 @@ export function PixCheckoutModal({
 
     setIsSubmittingCard(true);
     setCardError(null);
+    trackAddPaymentInfo({
+      title: itemTitle,
+      value: currentAmount,
+      paymentMethod: 'credit_card',
+      type
+    });
 
     try {
       // Para planos mensais, as parcelas são sempre 1x à vista
@@ -598,7 +630,13 @@ export function PixCheckoutModal({
 
   const handleSuccessfulPayment = () => {
     const paymentIdentifier = checkoutData?.payment_id || String(projectId || 'pay_' + Date.now());
-    trackPurchase(paymentIdentifier, itemTitle, currentAmount);
+    trackPurchase({
+      paymentId: paymentIdentifier,
+      title: itemTitle,
+      value: currentAmount,
+      type,
+      customerEmail: currentUser?.email
+    });
 
     const syncFromSupabase = async () => {
       if (supabase && currentUser?.id) {
@@ -1210,6 +1248,7 @@ export function PixCheckoutModal({
                 href={`https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Estou%20na%20tela%20de%20pagamento%20da%20Parvus%20InTelligence.%20Ref:%20${checkoutData?.payment_id || 'checkout'}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackContact({ channel: 'WhatsApp', label: 'Suporte Checkout', ref: checkoutData?.payment_id })}
                 className="text-[#25D366] hover:underline flex items-center gap-1 font-bold"
               >
                 <MessageCircle size={13} /> Suporte no WhatsApp

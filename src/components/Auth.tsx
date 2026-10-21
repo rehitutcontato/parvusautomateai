@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { Cpu, Loader2, Shield, Lock, Scale, Mail, Key, CheckCircle2, AlertCircle, ArrowLeft, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
 import { ParvusLogo } from './common/ParvusLogo';
-import { trackLead } from '../lib/metaPixel';
+import { trackLead, trackCompleteRegistration, setMetaPixelUserData } from '../lib/metaPixel';
 
 export type AuthMode = 'login' | 'signup' | 'forgot_password' | 'reset_password';
 
@@ -127,6 +127,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             terms_version: existing?.terms_version || 'v1.0-inpi-2026',
             created_at: existing?.created_at || new Date().toISOString()
           };
+          setMetaPixelUserData({ email: userObj.email, name: userObj.name });
           localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
           window.dispatchEvent(new Event('parvus_auth_change'));
           onSession({
@@ -156,7 +157,8 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           }
           localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
           await recordLegalConsent(userObj.id, userObj.email, userObj.name);
-          trackLead(userObj.email);
+          trackCompleteRegistration({ email: userObj.email, name: userObj.name, method: 'local_signup' });
+          trackLead({ email: userObj.email, name: userObj.name, category: 'Account Registration' });
           window.dispatchEvent(new Event('parvus_auth_change'));
           onSession({
             user: {
@@ -197,6 +199,10 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           } catch (e) {
             console.warn('Aviso ao sincronizar perfil do usuário no login:', e);
           }
+          setMetaPixelUserData({
+            email: email.trim(),
+            name: data.session.user.user_metadata?.nome || email.trim().split('@')[0]
+          });
           onSession(data.session);
         }
       } else {
@@ -214,7 +220,8 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           }
         });
         if (signUpError) throw signUpError;
-        trackLead(email.trim());
+        trackCompleteRegistration({ email: email.trim(), name, method: 'supabase_signup' });
+        trackLead({ email: email.trim(), name, category: 'Account Registration' });
         const userId = data.session?.user?.id || data.user?.id;
         if (userId) {
           try {

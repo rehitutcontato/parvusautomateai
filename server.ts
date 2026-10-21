@@ -25,7 +25,8 @@ import { GoogleGenAI } from "@google/genai";
 import { jsonrepair } from "jsonrepair";
 import { safeJsonParseWithRepair, extractJsonString } from "./src/lib/jsonRepairHelper";
 import { repairIncompleteIotProject, sanitizeFirmwareCode } from "./src/lib/iotRepairHelper";
-import { auditIotProjectConsistency, harmonizeProjectPins } from "./src/lib/iotAuditorHelper";
+import { auditIotProjectConsistency, harmonizeProjectPins, runPreDeliverySystemTesterAndHeal } from "./src/lib/iotAuditorHelper";
+import { analyzeHardwareSpecificationGaps } from "./src/lib/hardwareOrchestrator";
 import {
   normalizeGeminiModelChain,
   normalizeNvidiaModelChain,

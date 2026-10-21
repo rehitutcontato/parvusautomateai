@@ -13,7 +13,7 @@ interface GenerationArcadeScreenProps {
   onCancel?: () => void;
 }
 
-type ActiveGame = 'snake' | 'pong' | 'reflex' | 'logs';
+type ActiveGame = 'protoboard' | 'snake' | 'pong' | 'reflex' | 'logs';
 
 export function GenerationArcadeScreen({
   progress,
@@ -21,7 +21,8 @@ export function GenerationArcadeScreen({
   currentPhaseText = 'Sintetizando arquitetura de software e hardware...',
   projectType = 'SOFTWARE'
 }: GenerationArcadeScreenProps) {
-  const [activeTab, setActiveTab] = useState<ActiveGame>('snake');
+  const isHardwareMode = /hardware|iot|embarcado|esp32/i.test(projectType);
+  const [activeTab, setActiveTab] = useState<ActiveGame>(isHardwareMode ? 'protoboard' : 'snake');
   const [soundEnabled, setSoundEnabled] = useState(false);
 
   // Web Audio subtle sound effects
@@ -44,36 +45,40 @@ export function GenerationArcadeScreen({
     }
   }, [soundEnabled]);
 
+  const stageLabels = isHardwareMode
+    ? ['1. Pinout & BOM', '2. Firmware C++', '3. Auditor Chefe', '4. Tester Final']
+    : ['1. Arquitetura', '2. Frontend SPA', '3. Backend & SQL', '4. Hardware / ZIP'];
+
   return (
-    <div className="flex-1 w-full h-full flex flex-col items-center justify-between p-3 sm:p-6 lg:p-8 overflow-y-auto relative z-20">
+    <div className="flex-1 w-full h-full flex flex-col items-center justify-between p-2.5 sm:p-6 lg:p-8 overflow-y-auto relative z-20">
       {/* Background radial atmosphere */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
-      <div className="absolute bottom-10 right-1/4 w-[400px] h-[300px] bg-cyan-500/10 blur-[130px] pointer-events-none rounded-full" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[320px] sm:w-[600px] h-[350px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
+      <div className="absolute bottom-10 right-1/4 w-[280px] sm:w-[400px] h-[300px] bg-cyan-500/10 blur-[130px] pointer-events-none rounded-full" />
 
       {/* TOP HEADER: Status do Compilador & Barra de Progresso Apple-Style */}
-      <div className="w-full max-w-4xl liquid-glass rounded-2xl p-4 sm:p-5 shadow-2xl relative mb-6">
+      <div className="w-full max-w-4xl liquid-glass rounded-2xl p-3.5 sm:p-5 shadow-2xl relative mb-4 sm:mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="relative">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative shrink-0">
               <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping absolute inset-0 opacity-75" />
               <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                  Compilação Neural em Andamento
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] sm:text-xs font-mono font-bold text-white uppercase tracking-wider">
+                  {isHardwareMode ? 'Orquestrador em Blocos & Auditor Chefe' : 'Compilação Neural em Andamento'}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                   {projectType}
                 </span>
               </div>
-              <p className="text-[11px] text-gray-400 font-sans mt-0.5 truncate max-w-md">
+              <p className="text-[11px] text-gray-400 font-sans mt-0.5 truncate max-w-[240px] sm:max-w-md">
                 {currentPhaseText}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 ml-auto">
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
               className={`p-2 rounded-xl transition-all cursor-pointer ${
@@ -102,35 +107,47 @@ export function GenerationArcadeScreen({
           />
         </div>
 
-        {/* Estágios da Geração */}
-        <div className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-white/5 text-[10px] font-mono text-gray-400">
+        {/* Estágios da Geração em 4 Blocos */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-white/5 text-[10px] font-mono text-gray-400">
           <div className={`flex items-center gap-1.5 ${progress >= 20 ? 'text-emerald-400 font-bold' : ''}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${progress >= 20 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
-            <span className="hidden sm:inline">1. Arquitetura</span>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${progress >= 20 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
+            <span className="truncate">{stageLabels[0]}</span>
           </div>
           <div className={`flex items-center gap-1.5 ${progress >= 50 ? 'text-emerald-400 font-bold' : ''}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${progress >= 50 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
-            <span className="hidden sm:inline">2. Frontend SPA</span>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${progress >= 50 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
+            <span className="truncate">{stageLabels[1]}</span>
           </div>
           <div className={`flex items-center gap-1.5 ${progress >= 75 ? 'text-emerald-400 font-bold' : ''}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${progress >= 75 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
-            <span className="hidden sm:inline">3. Backend & SQL</span>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${progress >= 75 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
+            <span className="truncate">{stageLabels[2]}</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${progress >= 95 ? 'text-emerald-400 font-bold' : ''}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${progress >= 95 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
-            <span className="hidden sm:inline">4. Hardware / ZIP</span>
+          <div className={`flex items-center gap-1.5 ${progress >= 92 ? 'text-emerald-400 font-bold' : ''}`}>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${progress >= 92 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
+            <span className="truncate">{stageLabels[3]}</span>
           </div>
         </div>
       </div>
 
       {/* CENTER: ARCADE CONTAINER & GAME SELECTOR */}
-      <div className="w-full max-w-4xl flex-1 flex flex-col liquid-glass-elevated rounded-3xl p-4 sm:p-6 shadow-2xl relative min-h-[460px]">
+      <div className="w-full max-w-4xl flex-1 flex flex-col liquid-glass-elevated rounded-3xl p-3 sm:p-6 shadow-2xl relative min-h-[440px]">
         {/* Navegação entre Jogos & Terminal */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
-          <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 mb-4">
+          <div className="flex flex-wrap items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+            <button
+              onClick={() => setActiveTab('protoboard')}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                activeTab === 'protoboard'
+                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <Cpu size={14} />
+              <span>Bancada ESP32</span>
+            </button>
+
             <button
               onClick={() => setActiveTab('snake')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'snake'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-sm'
                   : 'text-gray-400 hover:text-white'
@@ -142,7 +159,7 @@ export function GenerationArcadeScreen({
 
             <button
               onClick={() => setActiveTab('pong')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'pong'
                   ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-sm'
                   : 'text-gray-400 hover:text-white'
@@ -154,7 +171,7 @@ export function GenerationArcadeScreen({
 
             <button
               onClick={() => setActiveTab('reflex')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'reflex'
                   ? 'bg-purple-500/20 text-purple-400 border border-purple-500/40 shadow-sm'
                   : 'text-gray-400 hover:text-white'
@@ -166,20 +183,24 @@ export function GenerationArcadeScreen({
           </div>
 
           <button
-            onClick={() => setActiveTab(activeTab === 'logs' ? 'snake' : 'logs')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            onClick={() => setActiveTab(activeTab === 'logs' ? (isHardwareMode ? 'protoboard' : 'snake') : 'logs')}
+            className={`px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'logs'
                 ? 'bg-white/15 text-white border border-white/30'
                 : 'text-gray-400 hover:text-white hover:bg-white/5 border border-white/5'
             }`}
           >
             <Terminal size={14} />
-            <span>{activeTab === 'logs' ? 'Voltar aos Jogos' : 'Ver Terminal de Logs'}</span>
+            <span>{activeTab === 'logs' ? 'Voltar ao Passatempo' : `Logs (${logs.length})`}</span>
           </button>
         </div>
 
         {/* ÁREA DE RENDERIZAÇÃO DO CONTEÚDO ATIVO */}
         <div className="flex-1 flex flex-col items-center justify-center relative min-h-0">
+          {activeTab === 'protoboard' && (
+            <ProtoboardMiniGame playBeep={playBeep} />
+          )}
+
           {activeTab === 'snake' && (
             <SnakeMiniGame playBeep={playBeep} />
           )}
@@ -199,11 +220,171 @@ export function GenerationArcadeScreen({
       </div>
 
       {/* FOOTER ADVISORY */}
-      <div className="mt-4 text-center">
+      <div className="mt-3 sm:mt-4 text-center px-2">
         <p className="text-[11px] text-gray-500 font-sans flex items-center justify-center gap-2">
-          <Sparkles size={13} className="text-emerald-400" />
-          <span>Aproveite para bater seu recorde enquanto os agentes de IA estruturam seu projeto. Zero bloqueio!</span>
+          <Sparkles size={13} className="text-emerald-400 shrink-0" />
+          <span>Passatempo interativo (PC & Mobile): divirta-se na bancada enquanto o Orquestrador e o Auditor Chefe validam seu projeto!</span>
         </p>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 0. MINI GAME: BANCADA ESP32 (Protoboard Jumper & Pinout Challenge - PC & Mobile)
+// ============================================================================
+const PROTOBOARD_CHALLENGES = [
+  { id: 'I2C_SDA', signal: 'BARRAMENTO I2C • DADOS (SDA)', component: 'Display OLED SSD1306 / ADS1115', correctPin: 'GPIO 21', hint: 'Pino I2C SDA padrão do ESP32 WROOM-32', wireColor: '#00d4ff' },
+  { id: 'I2C_SCL', signal: 'BARRAMENTO I2C • CLOCK (SCL)', component: 'Display OLED SSD1306 / BME280', correctPin: 'GPIO 22', hint: 'Pino I2C SCL padrão do ESP32 WROOM-32', wireColor: '#fbbf24' },
+  { id: 'ADC_BAT', signal: 'LEITURA ANALÓGICA 12-BIT (ADC1)', component: 'Sensor Analógico / Divisor Bateria', correctPin: 'GPIO 34', hint: 'Pino ADC1_CH6 (Somente Entrada de Alta Impedância)', wireColor: '#c084fc' },
+  { id: 'PWM_ACT', signal: 'SAÍDA DIGITAL / PWM (MOSFET / RELÉ)', component: 'Módulo Relé 5V / MOSFET IRLZ44N', correctPin: 'GPIO 4', hint: 'GPIO seguro bidirecional para chaveamento de potência', wireColor: '#34d399' },
+  { id: 'PWR_3V3', signal: 'ALIMENTAÇÃO LÓGICA REGULADA', component: 'Barramento VCC de Sensores 3.3V', correctPin: '3V3', hint: 'Saída do regulador LDO 3.3V para lógica CMOS', wireColor: '#f87171' },
+  { id: 'PWR_GND', signal: 'REFERÊNCIA COMUM DE TERRA', component: 'Malha Comum GND (Fonte + Placa)', correctPin: 'GND', hint: 'Obrigatório unificar com o negativo da fonte externa', wireColor: '#94a3b8' }
+];
+
+const ESP32_PIN_BUTTONS = ['GPIO 21', 'GPIO 22', 'GPIO 34', 'GPIO 4', '3V3', 'GND'];
+
+function ProtoboardMiniGame({ playBeep }: { playBeep: (freq?: number, type?: OscillatorType, duration?: number) => void }) {
+  const [challengeIdx, setChallengeIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [capacitorCharge, setCapacitorCharge] = useState(100);
+  const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(null);
+  const [record, setRecord] = useState(() => {
+    try {
+      return parseInt(localStorage.getItem('parvus_protoboard_record') || '0', 10);
+    } catch {
+      return 0;
+    }
+  });
+
+  const currentChallenge = PROTOBOARD_CHALLENGES[challengeIdx % PROTOBOARD_CHALLENGES.length];
+
+  const handleSelectPin = useCallback((pinLabel: string) => {
+    if (pinLabel === currentChallenge.correctPin) {
+      const gained = 15 + streak * 5;
+      const nextScore = score + gained;
+      setScore(nextScore);
+      setStreak(s => s + 1);
+      setCapacitorCharge(100);
+      if (nextScore > record) {
+        setRecord(nextScore);
+        try { localStorage.setItem('parvus_protoboard_record', String(nextScore)); } catch {}
+      }
+      setFeedback({ text: `✓ Jumper cravado em ${pinLabel}! +${gained} pts`, ok: true });
+      playBeep(760 + streak * 40, 'sine', 0.09);
+      setChallengeIdx(idx => (idx + 1 + Math.floor(Math.random() * (PROTOBOARD_CHALLENGES.length - 1))) % PROTOBOARD_CHALLENGES.length);
+    } else {
+      setStreak(0);
+      setCapacitorCharge(c => Math.max(20, c - 25));
+      setFeedback({ text: `✗ Curto evitado! ${currentChallenge.component} exige [${currentChallenge.correctPin}]`, ok: false });
+      playBeep(210, 'sawtooth', 0.16);
+    }
+  }, [currentChallenge, score, streak, record, playBeep]);
+
+  // Descarga suave do capacitor para dar dinamismo
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCapacitorCharge(prev => {
+        if (prev <= 5) {
+          setStreak(0);
+          return 100;
+        }
+        return prev - 2;
+      });
+    }, 350);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Atalhos de teclado 1..6 no PC
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < ESP32_PIN_BUTTONS.length) {
+        e.preventDefault();
+        handleSelectPin(ESP32_PIN_BUTTONS[idx]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [handleSelectPin]);
+
+  return (
+    <div className="flex flex-col items-center gap-3 w-full max-w-md px-1 select-none">
+      {/* Placar de Bancada */}
+      <div className="flex items-center justify-between w-full text-xs font-mono bg-black/40 px-3 py-2 rounded-xl border border-white/10">
+        <div className="text-emerald-400 font-bold">
+          PTS: <span className="text-white text-sm">{score}</span>
+        </div>
+        <div className="text-cyan-400 font-bold">
+          COMBO: <span className="text-white text-sm">x{streak + 1}</span>
+        </div>
+        <div className="text-amber-400 font-bold flex items-center gap-1">
+          <Trophy size={13} /> <span className="text-white text-sm">{record}</span>
+        </div>
+      </div>
+
+      {/* Card da Missão de Pinagem */}
+      <div className="w-full bg-[#070a12] border border-cyan-500/30 rounded-2xl p-3.5 sm:p-4 shadow-[0_0_25px_rgba(6,182,212,0.12)] relative overflow-hidden">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold">
+            MISSÃO DE JUMPER #{challengeIdx + 1}
+          </span>
+          <span className="text-[10px] font-mono text-gray-400">
+            Carga Capacitor: {capacitorCharge}%
+          </span>
+        </div>
+
+        {/* Barra de carga do capacitor */}
+        <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mb-3">
+          <div
+            className="h-full transition-all duration-300 rounded-full"
+            style={{
+              width: `${capacitorCharge}%`,
+              backgroundColor: currentChallenge.wireColor
+            }}
+          />
+        </div>
+
+        <div className="text-xs sm:text-sm font-mono font-extrabold text-white mb-1">
+          {currentChallenge.signal}
+        </div>
+        <div className="text-[11px] text-cyan-300 font-sans mb-1.5">
+          Periférico: <strong>{currentChallenge.component}</strong>
+        </div>
+        <div className="text-[10px] text-gray-400 font-mono">
+          💡 Dica Elétrica: {currentChallenge.hint}
+        </div>
+      </div>
+
+      {/* Pinos Interativos da Protoboard (Responsivo Touch Celular + Mouse/Teclado PC) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
+        {ESP32_PIN_BUTTONS.map((pin, idx) => (
+          <button
+            key={pin}
+            onClick={() => handleSelectPin(pin)}
+            className="group relative py-3 px-3 rounded-xl bg-white/[0.04] hover:bg-emerald-500/15 active:scale-95 border border-white/10 hover:border-emerald-400/50 transition-all flex items-center justify-between cursor-pointer touch-manipulation"
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 group-hover:bg-emerald-400 shadow-[0_0_8px_#fbbf24]" />
+              <span className="font-mono font-bold text-xs text-white">{pin}</span>
+            </div>
+            <span className="text-[9px] font-mono text-gray-500 group-hover:text-emerald-300">
+              [{idx + 1}]
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Feedback Instantâneo */}
+      <div className={`w-full text-center py-2 px-3 rounded-xl font-mono text-[11px] border transition-all ${
+        feedback
+          ? feedback.ok
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+            : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+          : 'bg-white/[0.02] border-white/5 text-gray-400'
+      }`}>
+        {feedback ? feedback.text : 'Toque no pino correto (ou pressione teclas 1 a 6 no PC) para conectar o jumper!'}
       </div>
     </div>
   );
