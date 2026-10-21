@@ -23,13 +23,13 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
                   Parvus Intelligence
                 </span>
                 <span className="ml-2 text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold">
-                  RVUS 4.0
+                  O FUTURO DO HARDWARE
                 </span>
               </div>
             </div>
             
             <p className="text-xs text-zinc-400 font-sans leading-relaxed max-w-sm">
-              Plataforma de inteligência artificial aplicada à estruturação técnica de projetos IoT, firmware mecatrônico em C++ e arquitetura de software para MVPs.
+              A 1ª Inteligência Artificial geradora de hardware do mundo. Do conceito e briefing ao circuito eletrônico, esquemático e firmware ESP32 nativo em C++ em minutos.
             </p>
 
             <div className="text-xs font-mono text-zinc-400">

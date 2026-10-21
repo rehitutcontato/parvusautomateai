@@ -9,6 +9,12 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 
+# Rastreador de IA do Google (Gemini, AI Overviews e Google Search AI)
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
 # Rastreador oficial de Favicons e Imagens do Google Search
 User-agent: Googlebot-Image
 Allow: /

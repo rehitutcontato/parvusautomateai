@@ -4,15 +4,15 @@ interface ParvusLogoProps {
   size?: number;
   className?: string;
   glow?: boolean;
+  variant?: 'badge' | 'glyph';
 }
 
 export const ParvusLogo: React.FC<ParvusLogoProps> = ({
   size = 32,
   className = '',
-  glow = false
+  glow = false,
+  variant = 'badge'
 }) => {
-  const gradientId = React.useId();
-
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 ${className}`}
@@ -21,73 +21,38 @@ export const ParvusLogo: React.FC<ParvusLogoProps> = ({
     >
       {glow && (
         <div 
-          className="absolute inset-0 rounded-2xl blur-lg bg-gradient-to-tr from-amber-500/30 via-orange-500/20 to-cyan-500/20 -z-10 animate-pulse pointer-events-none" 
+          className="absolute inset-0 rounded-2xl blur-md bg-amber-400/25 -z-10 animate-pulse pointer-events-none" 
         />
       )}
       <svg
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 512 512"
         className="w-full h-full transition-transform duration-300 hover:scale-105"
+        xmlns="http://www.w3.org/2000/svg"
       >
-        <defs>
-          <linearGradient id={`${gradientId}-amber`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FDE68A" />
-            <stop offset="40%" stopColor="#F59E0B" />
-            <stop offset="100%" stopColor="#D97706" />
-          </linearGradient>
-          <linearGradient id={`${gradientId}-cyan`} x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#06B6D4" />
-            <stop offset="100%" stopColor="#38BDF8" />
-          </linearGradient>
-          <linearGradient id={`${gradientId}-dark`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#1E1B18" />
-            <stop offset="100%" stopColor="#0B0C10" />
-          </linearGradient>
-          <radialGradient id={`${gradientId}-glow`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        {/* Fundo sutil com chanfro hexagonal mecatrônico */}
-        <polygon
-          points="50,6 90,28 90,72 50,94 10,72 10,28"
-          fill={`url(#${gradientId}-dark)`}
-          stroke={`url(#${gradientId}-amber)`}
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-
-        {/* Aura interna do núcleo */}
-        <circle cx="50" cy="50" r="28" fill={`url(#${gradientId}-glow)`} />
-
-        {/* Trilhas de circuito integradas (Hardware & IoT) */}
-        <path
-          d="M 50 14 L 50 26 M 82 32 L 72 38 M 82 68 L 72 62 M 50 86 L 50 74 M 18 68 L 28 62 M 18 32 L 28 38"
-          stroke={`url(#${gradientId}-cyan)`}
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          opacity="0.8"
-        />
-
-        {/* Monograma "P" estilizado e mecatrônico */}
-        <path
-          d="M 36 28 L 54 28 C 64 28 70 34 70 43 C 70 52 64 58 54 58 L 46 58 L 46 72 L 36 72 Z"
-          fill={`url(#${gradientId}-amber)`}
-          fillRule="evenodd"
-        />
-
-        {/* Recorte interno do P para proporção harmônica */}
-        <path
-          d="M 46 38 L 53 38 C 57 38 60 40 60 43 C 60 46 57 48 53 48 L 46 48 Z"
-          fill="#0B0C10"
-        />
-
-        {/* Ponto neural cuántico de iluminação no topo */}
-        <circle cx="54" cy="43" r="2.5" fill="#FFFFFF" />
-        <circle cx="50" cy="94" r="2" fill="#38BDF8" />
-        <circle cx="50" cy="6" r="2" fill="#FDE68A" />
+        {variant === 'badge' ? (
+          <>
+            {/* Fundo Branco Puro para contraste absoluto */}
+            <rect width="512" height="512" rx="96" fill="#FFFFFF" />
+            
+            {/* Símbolo Parvus: Singularidade Gravitacional Minimalista (Preto Puro #000000) */}
+            <g fill="#000000">
+              {/* Lâmina Orbital Superior Direita */}
+              <path d="M 158 118 A 162 162 0 1 1 322 372 A 144 144 0 0 0 158 118 Z" />
+              
+              {/* Lâmina Orbital Inferior Esquerda */}
+              <path d="M 354 394 A 162 162 0 1 1 190 140 A 144 144 0 0 0 354 394 Z" />
+              
+              {/* Núcleo Parvus Central */}
+              <polygon points="256,210 302,256 256,302 210,256" />
+            </g>
+          </>
+        ) : (
+          <g fill="currentColor">
+            <path d="M 158 118 A 162 162 0 1 1 322 372 A 144 144 0 0 0 158 118 Z" />
+            <path d="M 354 394 A 162 162 0 1 1 190 140 A 144 144 0 0 0 354 394 Z" />
+            <polygon points="256,210 302,256 256,302 210,256" />
+          </g>
+        )}
       </svg>
     </div>
   );

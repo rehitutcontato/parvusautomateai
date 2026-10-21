@@ -20,11 +20,11 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
             <div className="font-extrabold text-base tracking-tight font-display text-white flex items-center gap-2 leading-none">
               <span>Parvus Intelligence</span>
               <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                RVUS 4.0
+                IA DE HARDWARE
               </span>
             </div>
             <div className="text-[10px] text-zinc-400 font-mono tracking-wider uppercase mt-1">
-              Plataforma de IA para Projetos IoT
+              O Futuro do Hardware &amp; Engenharia IoT
             </div>
           </div>
         </a>
