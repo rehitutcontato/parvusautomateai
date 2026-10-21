@@ -1,4 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { GenerationArcadeScreen } from '../common/GenerationArcadeScreen';
+import {
+  orchestrateHardwareBuildAndAudit,
+  analyzeHardwareSpecificationGaps,
+  buildEnrichedHardwarePrompt,
+  HardwareClarificationQuestion,
+  HardwareClarificationRound,
+  HardwareClarificationAnalysis,
+} from '../../lib/hardwareOrchestrator';
 import ReactMarkdown from 'react-markdown';
 import { ParvusLogo } from '../common/ParvusLogo';
 import JSZip from 'jszip';
@@ -18,6 +27,7 @@ import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContr
 import { auditIotProjectConsistency, harmonizeProjectPins, generateAuditReportMd, generateAuditReportJson } from '../../lib/iotAuditorHelper';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
+import { trackGenerateTest } from '../../lib/metaPixel';
 import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders } from 'lucide-react';
 
 const PLACAS = [
@@ -188,6 +198,7 @@ export function IotMonitor({
   const [selectedPlaca, setSelectedPlaca] = useState(() => draftStorage.data.selectedPlaca || 'ESP32 WROOM-32');
   const [descricao, setDescricao] = useState(() => draftStorage.data.descricao || '');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isLoadingClarification, setIsLoadingClarification] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState('');
   const [generationProgressPct, setGenerationProgressPct] = useState(15);
   const [generationLogs, setGenerationLogs] = useState<{ message: string; status: 'pending' | 'done' | 'active' | 'error' }[]>([]);
@@ -450,7 +461,99 @@ export function IotMonitor({
     return Object.keys(errs).length === 0;
   };
 
-  const generateProject = async () => {
+  const appendGenerationLog = (message: string, status: 'pending' | 'done' | 'active' | 'error' = 'active') => {
+    setGenerationLogs(prev => [
+      ...prev.map(l => (l.status === 'active' ? { ...l, status: 'done' as const } : l)),
+      { message, status }
+    ]);
+  };
+
+  // Consultor Multi-Rodadas de Especificação de Bancada ("Perguntas até não ter mais lacuna nenhuma")
+  const handleStartHardwareFlow = () => {
+    if (iotConstructionMode === 'agency') {
+      const isValido = validateIotForm();
+      if (!isValido) {
+        setErrorMsg("Por favor, preencha todos os campos obrigatórios (*) do briefing do hardware.");
+        return;
+      }
+      generateProject([]);
+      return;
+    }
+
+    if (!descricao || descricao.trim().length < 10) {
+      setErrorMsg("Descreva o projeto detalhadamente (mínimo 10 caracteres).");
+      return;
+    }
+
+    setErrorMsg("");
+    const analysis = analyzeHardwareSpecificationGaps(descricao, selectedPlaca, clarificationHistory, 1);
+    if (!analysis.pronto_para_gerar && analysis.perguntas.length > 0) {
+      const initialDefaults: Record<string, string> = {};
+      analysis.perguntas.forEach(q => {
+        if (q.opcoes_rapidas && q.opcoes_rapidas.length > 0) {
+          initialDefaults[q.id] = q.opcoes_rapidas[0];
+        }
+      });
+      setCurrentQuestionAnswers(initialDefaults);
+      setClarificationAnalysis(analysis);
+      setShowClarificationModal(true);
+      return;
+    }
+
+    generateProject(clarificationHistory);
+  };
+
+  const handleConfirmClarificationRound = () => {
+    if (!clarificationAnalysis) return;
+    const newEntries: Array<{ id?: string; pergunta: string; resposta: string }> = [];
+    for (const q of clarificationAnalysis.perguntas) {
+      const ans = (currentQuestionAnswers[q.id] || '').trim();
+      if (ans) {
+        newEntries.push({ id: q.id, pergunta: q.pergunta, resposta: ans });
+      }
+    }
+
+    const updatedHistory = [...clarificationHistory, ...newEntries];
+    setClarificationHistory(updatedHistory);
+
+    const nextRound = (clarificationAnalysis.rodada_atual || 1) + 1;
+    const nextAnalysis = analyzeHardwareSpecificationGaps(descricao, selectedPlaca, updatedHistory, nextRound);
+
+    if (!nextAnalysis.pronto_para_gerar && nextAnalysis.perguntas.length > 0 && nextRound <= 4) {
+      const nextDefaults: Record<string, string> = {};
+      nextAnalysis.perguntas.forEach(q => {
+        if (q.opcoes_rapidas && q.opcoes_rapidas.length > 0) {
+          nextDefaults[q.id] = q.opcoes_rapidas[0];
+        }
+      });
+      setCurrentQuestionAnswers(nextDefaults);
+      setClarificationAnalysis(nextAnalysis);
+      return;
+    }
+
+    setShowClarificationModal(false);
+    generateProject(updatedHistory);
+  };
+
+  const handleSkipClarificationWithDefaults = () => {
+    if (!clarificationAnalysis) {
+      setShowClarificationModal(false);
+      generateProject(clarificationHistory);
+      return;
+    }
+    const autoEntries = clarificationAnalysis.perguntas.map(q => ({
+      id: q.id,
+      pergunta: q.pergunta,
+      resposta: currentQuestionAnswers[q.id]?.trim() || q.opcoes_rapidas[0] || 'Padrão industrial recomendado'
+    }));
+    const fullHistory = [...clarificationHistory, ...autoEntries];
+    setClarificationHistory(fullHistory);
+    setShowClarificationModal(false);
+    generateProject(fullHistory);
+  };
+
+  const generateProject = async (overrideHistory?: HardwareClarificationRound[]) => {
+    const activeClarifications = overrideHistory ?? clarificationHistory;
     if (iotConstructionMode === 'agency') {
       const isValido = validateIotForm();
       if (!isValido) {
@@ -493,6 +596,14 @@ export function IotMonitor({
 
     setIsGenerating(true);
     setLoadingMsg('Analisando especificações...');
+
+    trackGenerateTest({
+      projectName: (iotConstructionMode === 'agency' ? iotBriefing.objetivo : descricao).substring(0, 50) || 'Projeto IoT Industrial',
+      projectType: 'HARDWARE',
+      isFreeTrial: currentPlano === 'free' || !userSession,
+      complexidade: 'AVANCADO'
+    });
+
     onGenerationStart?.({
       title: (iotConstructionMode === 'agency' ? iotBriefing.objetivo : descricao).substring(0, 45),
       placa: selectedPlaca
@@ -2117,12 +2228,12 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
           <button 
             onClick={handleStartHardwareFlow}
-            disabled={isGenerating || isClarifying}
+            disabled={isGenerating || isLoadingClarification}
             className={`w-full hover:opacity-90 disabled:opacity-50 text-black font-semibold text-xs uppercase tracking-wider py-3.5 rounded-xl transition-all flex items-center justify-center gap-2.5 shadow-[0_4px_24px_rgba(255,255,255,0.12)] cursor-pointer active:scale-[0.99] ${
               iotConstructionMode === 'agency' ? 'bg-[#9b59b6] text-white' : 'bg-white'
             }`}
           >
-            {isClarifying ? (
+            {isLoadingClarification ? (
               <><Loader2 size={16} className="animate-spin" /> Analisando Lacunas Técnicas...</>
             ) : isGenerating ? (
               <><Loader2 size={16} className="animate-spin" /> {loadingMsg}</>

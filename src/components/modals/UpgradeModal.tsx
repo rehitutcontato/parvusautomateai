@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { PLANS, PLAN_COMPARISON_MATRIX, PlanDefinition } from '../../lib/plans.config';
 import { buildWhatsAppCheckoutUrl } from '../../lib/whatsappCheckout';
 import { PixCheckoutModal } from './PixCheckoutModal';
+import { trackInitiateCheckout, trackContact, trackViewContent } from '../../lib/metaPixel';
 
 interface UpgradeModalProps {
   onClose: () => void;
@@ -60,6 +61,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   }, [onClose]);
 
   useEffect(() => {
+    trackViewContent('Modal de Planos e Upgrade', 'Pricing');
     const getProfile = async () => {
       try {
         const localPlan = localStorage.getItem('parvus_user_plan');
@@ -95,6 +97,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   }, []);
 
   const handleOpenCheckout = (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
+    trackInitiateCheckout({ title, type });
     setPixCheckoutConfig({
       isOpen: true,
       type,
@@ -103,6 +106,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   };
 
   const handleWhatsAppContact = (planName: string, planPrice: number) => {
+    trackContact({ channel: 'WhatsApp', label: planName });
     return buildWhatsAppCheckoutUrl({
       planName,
       planPrice,

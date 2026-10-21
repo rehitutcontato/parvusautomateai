@@ -60,6 +60,12 @@ import { TermsOfUseModal } from './components/modals/TermsOfUseModal';
 import { BackgroundGenerationWidget } from './components/common/BackgroundGenerationWidget';
 import { LandingPage } from './components/LandingPage';
 import { ShowroomBentoGrid } from './components/ShowroomBentoGrid';
+import { 
+  trackGenerateTest, 
+  trackMetaPixelEvent, 
+  setMetaPixelUserData, 
+  trackViewContent 
+} from './lib/metaPixel';
 import { CURATED_SHOWROOM_PROJECTS } from './lib/showroomData';
 import { generateDockerFiles } from './lib/dockerGenerator';
 import { exportCompleteProjectZip, downloadBlob } from './lib/projectExporter';
@@ -1221,6 +1227,17 @@ Problema: ${descToUse}`;
     setPhase('generating');
     setGeneratingProgress(10);
     setLogs([]);
+
+    const userPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+    const isFree = userPlan === 'free' || !session;
+    trackGenerateTest({
+      projectName: problemDescription.substring(0, 50) || 'Sistema Personalizado',
+      projectType: classData.tipo,
+      isFreeTrial: isFree,
+      complexidade: classData.complexidade || 'INTERMEDIARIO',
+      prompt: problemDescription
+    });
+
     setBackgroundGen({
       active: true,
       progress: 10,
@@ -1630,6 +1647,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         localStorage.setItem('parvus_free_generations_done', String(guestCount + 1));
         generationLimit.refreshLimit();
       }
+
+      const currentPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
+      trackMetaPixelEvent('ProjectGeneratedSuccess', {
+        content_name: newHistoryItem.titulo,
+        content_category: newHistoryItem.tipo,
+        project_id: newHistoryItem.id,
+        is_free_trial: !session || currentPlan === 'free'
+      });
 
       setTimeout(() => {
         setPhase('done');
@@ -2260,6 +2285,14 @@ downloadBlob(blob, `${shortName}.zip`);
     setGeneratingProgress(15);
     setLogs([]);
     setCurrentProjectId(null);
+
+    trackGenerateTest({
+      projectName: template.nome,
+      projectType: normalizedTipo,
+      isFreeTrial: (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase() === 'free',
+      complexidade: template.complexidade
+    });
+
     setProblemDescription(`Template: ${template.nome}\nRespostas: ${JSON.stringify(answers)}`);
     setBackgroundGen({
       active: true,

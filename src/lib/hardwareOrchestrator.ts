@@ -1,3 +1,8 @@
+export interface HardwareClarificationRound {
+  id?: string;
+  pergunta: string;
+  resposta: string;
+}
 // ============================================================================
 // PARVUS INTELLIGENCE - ORQUESTRADOR DE HARDWARE EM BLOCOS, CONSULTOR DE
 // ESPECIFICAÇÃO (ZERO LACUNAS) & TESTER PRE-ENTREGA

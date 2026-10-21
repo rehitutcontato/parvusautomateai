@@ -95,7 +95,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full bg-black/60 border border-amber-500/30 backdrop-blur-xl text-[10px] sm:text-xs font-mono tracking-wider text-amber-400 mb-6 w-fit shadow-2xl">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
             <span className="truncate">
-              PARVUS INTELLIGENCE // MOTOR DE IA RVUS 4.0 // ESP32 READY
+              ⚡ PARVUS INTELLIGENCE // O FUTURO DO HARDWARE // A 1ª IA GERADORA DE HARDWARE
             </span>
           </div>
 
@@ -103,18 +103,18 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             
             {/* Coluna Esquerda: Comunicação Comercial & CTAs (7 cols) */}
             <div className="lg:col-span-7">
-              {/* Título Principal Claro e Objetivo */}
+              {/* Título Principal Marcante e Chamativo */}
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.12] font-display mb-6">
-                Transforme sua ideia de IoT em um{' '}
+                O Futuro do Hardware.{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-200 drop-shadow-[0_0_30px_rgba(245,158,11,0.4)]">
-                  projeto estruturado
+                  A 1ª IA Geradora de Hardware
                 </span>
-                {' '}para seu MVP.
+                {' '}do Mundo.
               </h1>
 
               {/* Subtítulo com Resultado Concreto */}
               <p className="text-sm sm:text-base lg:text-lg text-zinc-300 leading-relaxed font-sans font-normal mb-8 max-w-2xl">
-                A <strong>Parvus Intelligence</strong> ajuda estudantes, makers, engenheiros e desenvolvedores a acelerar o desenvolvimento de projetos IoT, gerando uma base técnica consistente que inclui <strong>firmware C++ nativo para ESP32</strong>, esquema de conexões para o simulador Wokwi, microsserviço backend e documentação completa.
+                A <strong>Parvus Intelligence</strong> é o motor autônomo que revoluciona a engenharia eletrônica e mecatrônica: transforme seus requisitos em <strong>esquemáticos elétricos</strong>, circuitos simulados no Wokwi, <strong>firmware C++ nativo para ESP32</strong> e microsserviço de telemetria em menos de 2 minutos. 100% de soberania sobre o código gerado.
               </p>
 
               {/* 3 Benefícios Concretos em Destaque */}

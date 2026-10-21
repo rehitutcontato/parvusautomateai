@@ -66,7 +66,7 @@ export interface SimulationAndTelemetryContract {
 /**
  * Detecta a categoria real de hardware com base nos metadados do projeto
  */
-export function detectDeviceCategory(project?: any): DeviceCategory {
+export function detectDeviceCategory(project: any, promptText: string = ''): DeviceCategory {
   if (!project) return 'generic';
   const text = `${project.titulo || ''} ${project.nome || ''} ${project.descricao_tecnica || ''} ${project.descricao || ''} ${JSON.stringify(project.componentes || [])}`.toLowerCase();
 
@@ -3820,3 +3820,27 @@ ${pinoutRows || '| **Sensor Principal** | VCC | **3.3V** | Alimentação positiv
   - O firmware foi arquitetado com \`esp_task_wdt\` e timers não-bloqueantes \`millis()\`. Nunca insira \`delay()\` longo no código físico.
 `;
 }
+
+/**
+ * Extrai as bibliotecas necessárias para o platformio.ini a partir dos #includes do código
+ */
+export function extractRequiredPlatformioLibs(code: string, category: DeviceCategory = 'generic'): string[] {
+  const libs = new Set<string>();
+  const codeStr = String(code || '');
+  if (codeStr.includes('WiFi.h') || codeStr.includes('WiFiClient.h')) libs.add('WiFi');
+  if (codeStr.includes('PubSubClient.h')) libs.add('knolleary/PubSubClient@^2.8');
+  if (codeStr.includes('ArduinoJson.h')) libs.add('bblanchon/ArduinoJson@^7.0.0');
+  if (codeStr.includes('Wire.h')) libs.add('Wire');
+  if (codeStr.includes('SPI.h')) libs.add('SPI');
+  if (codeStr.includes('Adafruit_GFX.h')) libs.add('adafruit/Adafruit GFX Library@^1.11.9');
+  if (codeStr.includes('Adafruit_SSD1306.h')) libs.add('adafruit/Adafruit SSD1306@^2.5.9');
+  if (codeStr.includes('DHT.h')) libs.add('adafruit/DHT sensor library@^1.4.6');
+  if (codeStr.includes('Adafruit_Sensor.h')) libs.add('adafruit/Adafruit Unified Sensor@^1.1.14');
+  if (codeStr.includes('Adafruit_BMP280.h')) libs.add('adafruit/Adafruit BMP280 Library@^2.6.8');
+  if (codeStr.includes('Adafruit_BME280.h')) libs.add('adafruit/Adafruit BME280 Library@^2.2.4');
+  if (codeStr.includes('HX711.h')) libs.add('bogde/HX711@^0.7.5');
+  if (codeStr.includes('Adafruit_ADS1X15.h')) libs.add('adafruit/Adafruit ADS1X15@^2.4.0');
+  if (codeStr.includes('ESPAsyncWebServer.h')) libs.add('ESP32Async/ESPAsyncWebServer@^3.6.0');
+  return Array.from(libs);
+}
+

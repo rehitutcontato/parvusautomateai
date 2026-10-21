@@ -17,7 +17,8 @@ import {
 import { generateWokwiDiagram } from './wokwiHelper';
 import { renderCyberSchematicSvg } from './schematicSvgHelper';
 import { 
-  auditIotProjectConsistency, 
+  auditIotProjectConsistency,
+  runPreDeliverySystemTesterAndHeal, 
   generateAuditReportMd, 
   generateAuditReportJson 
 } from './iotAuditorHelper';
@@ -565,13 +566,16 @@ function generateCompanionPy(project: any): string {
   return `"""
 PARVUS INTELLIGENCE - LOCAL COMPANION BRIDGE
 Conecta ao microcontrolador (${placa}) via cabo USB Serial (115200 baud),
-lê pacotes estruturados em JSON por linha, grava histórico em CSV e permite enviar comandos de bancada.
+lê pacotes estruturados em JSON por linha, grava histórico em CSV,
+retransmite para o Servidor Local (porta 3000..3003) e recebe comandos remotos.
 """
 import sys
+import os
 import time
 import json
 import csv
 import threading
+import urllib.request
 from datetime import datetime
 
 try:
@@ -583,6 +587,49 @@ except ImportError:
 
 BAUD_RATE = 115200
 CSV_FILE = "telemetria_bancada.csv"
+
+def get_active_server_urls():
+    urls = []
+    for candidate in ["server/active_port.json", "../server/active_port.json"]:
+        if os.path.exists(candidate):
+            try:
+                with open(candidate, "r", encoding="utf-8") as f:
+                    info = json.load(f)
+                    if info.get("url"):
+                        urls.append(info["url"])
+            except Exception:
+                pass
+    for p in [3000, 3001, 3002, 3003]:
+        u = f"http://localhost:{p}"
+        if u not in urls:
+            urls.append(u)
+    return urls
+
+def forward_packet_to_local_server(payload, ser):
+    body = json.dumps(payload).encode("utf-8")
+    for base_url in get_active_server_urls():
+        try:
+            req = urllib.request.Request(
+                f"{base_url}/api/v1/telemetry",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=0.6) as resp:
+                resp_data = json.loads(resp.read().decode("utf-8"))
+                # Se houver comandos pendentes no servidor, consome e envia via USB
+                if resp_data.get("pending_commands"):
+                    cmd_req = urllib.request.Request(f"{base_url}/api/v1/commands?consume=1", method="GET")
+                    with urllib.request.urlopen(cmd_req, timeout=0.6) as cmd_resp:
+                        cmd_json = json.loads(cmd_resp.read().decode("utf-8"))
+                        for item in cmd_json.get("commands", []):
+                            cmd_str = item.get("command", "").strip()
+                            if cmd_str and ser and ser.is_open:
+                                ser.write((cmd_str + "\\n").encode("utf-8"))
+                                print(f">> [COMANDO REMOTO ENVIADO PELA USB]: {cmd_str}")
+                return
+        except Exception:
+            continue
 
 def find_serial_ports():
     ports = serial.tools.list_ports.comports()
@@ -622,6 +669,7 @@ def main():
         time.sleep(2)
         print("[✓] Conexão Serial estabelecida com sucesso!")
         print("[*] Gravando telemetria em:", CSV_FILE)
+        print("[*] Retransmitindo automaticamente para Servidor Local (se ativo)")
         print("[*] Digite comandos a qualquer momento (ex: CMD:STATUS, CMD:TARE, CMD:RELAY_ON)")
         print("-" * 60)
     except Exception as e:
@@ -660,6 +708,7 @@ def main():
                                     file_exists = True
                             writer.writerow(data)
                             csv_f.flush()
+                            threading.Thread(target=forward_packet_to_local_server, args=(data, ser), daemon=True).start()
                         except Exception:
                             pass
             except KeyboardInterrupt:
@@ -680,10 +729,13 @@ function generateCompanionJs(project: any): string {
   return `// ============================================================================
 // PARVUS INTELLIGENCE - LOCAL COMPANION BRIDGE (NODE.JS)
 // Conecta ao microcontrolador (${placa}) via cabo USB Serial (115200 baud),
-// grava pacotes em telemetria_bancada.csv e permite enviar comandos pelo terminal.
+// grava pacotes em telemetria_bancada.csv, retransmite para o servidor local
+// e permite enviar comandos pelo terminal ou remotamente pelo Dashboard Web.
 // ============================================================================
 
 const fs = require('fs');
+const path = require('path');
+const http = require('http');
 const readline = require('readline');
 
 const CSV_FILE = 'telemetria_bancada.csv';
@@ -706,6 +758,77 @@ try {
   process.exit(1);
 }
 
+function getCandidatePorts() {
+  const ports = [];
+  const candidates = [
+    path.join(__dirname, '..', 'server', 'active_port.json'),
+    path.join(__dirname, 'server', 'active_port.json')
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) {
+      try {
+        const info = JSON.parse(fs.readFileSync(c, 'utf8'));
+        if (info && info.port) ports.push(Number(info.port));
+      } catch (e) {}
+    }
+  }
+  [3000, 3001, 3002, 3003].forEach(p => {
+    if (!ports.includes(p)) ports.push(p);
+  });
+  return ports;
+}
+
+function postTelemetryToServer(packet, serialPortInstance) {
+  const candidatePorts = getCandidatePorts();
+  const payload = JSON.stringify(packet);
+
+  const tryPort = (idx) => {
+    if (idx >= candidatePorts.length) return;
+    const p = candidatePorts[idx];
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port: p,
+      path: '/api/v1/telemetry',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload)
+      },
+      timeout: 600
+    }, (res) => {
+      let body = '';
+      res.on('data', chunk => { body += chunk; });
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(body);
+          if (parsed && Array.isArray(parsed.pending_commands) && parsed.pending_commands.length > 0) {
+            http.get('http://127.0.0.1:' + p + '/api/v1/commands?consume=1', (cmdRes) => {
+              let cmdBody = '';
+              cmdRes.on('data', c => { cmdBody += c; });
+              cmdRes.on('end', () => {
+                try {
+                  const cmdData = JSON.parse(cmdBody);
+                  (cmdData.commands || []).forEach(item => {
+                    if (item.command && serialPortInstance && serialPortInstance.isOpen) {
+                      serialPortInstance.write(item.command.trim() + '\\n');
+                      console.log('>> [COMANDO REMOTO ENVIADO PELA USB]: ' + item.command);
+                    }
+                  });
+                } catch (e) {}
+              });
+            }).on('error', () => {});
+          }
+        } catch (e) {}
+      });
+    });
+    req.on('error', () => tryPort(idx + 1));
+    req.write(payload);
+    req.end();
+  };
+
+  tryPort(0);
+}
+
 async function run() {
   const ports = await SerialPort.list();
   if (ports.length === 0) {
@@ -718,7 +841,7 @@ async function run() {
   console.log('[*] Conectando a ' + selectedPath + ' a ' + BAUD_RATE + ' baud...');
 
   const port = new SerialPort({ path: selectedPath, baudRate: BAUD_RATE });
-  const parser = port.pipe(new ReadlineParser({ delimiter: '\n' }));
+  const parser = port.pipe(new ReadlineParser({ delimiter: '\\n' }));
 
   let csvInitialized = fs.existsSync(CSV_FILE);
   let csvHeaders = null;
@@ -735,13 +858,14 @@ async function run() {
         json.timestamp_local = now;
         if (!csvInitialized) {
           csvHeaders = Object.keys(json);
-          fs.writeFileSync(CSV_FILE, csvHeaders.join(',') + '\n');
+          fs.writeFileSync(CSV_FILE, csvHeaders.join(',') + '\\n');
           csvInitialized = true;
         }
         if (csvHeaders) {
           const row = csvHeaders.map(h => JSON.stringify(json[h] !== undefined ? json[h] : '')).join(',');
-          fs.appendFileSync(CSV_FILE, row + '\n');
+          fs.appendFileSync(CSV_FILE, row + '\\n');
         }
+        postTelemetryToServer(json, port);
       } catch (err) {}
     }
   });
@@ -759,7 +883,7 @@ async function run() {
   rl.on('line', (input) => {
     const cmd = input.trim();
     if (cmd && port.isOpen) {
-      port.write(cmd + '\n', (err) => {
+      port.write(cmd + '\\n', (err) => {
         if (err) console.error('[ERRO ENVIO]', err.message);
         else console.log('>> [ENVIADO]: ' + cmd);
       });
@@ -773,7 +897,7 @@ run().catch(console.error);
 
 function generateCompanionReadme(project: any): string {
   return `# 🔌 Parvus Local Companion Bridge
-Esta aplicação permite conectar a placa física (**${project?.placa || 'ESP32'}**) diretamente no computador via **cabo USB (Serial/UART)** sem depender de Wi-Fi ou nuvem.
+Esta aplicação permite conectar a placa física (**${project?.placa || 'ESP32'}**) diretamente no computador via **cabo USB (Serial/UART)** sem depender de Wi-Fi ou nuvem, além de retransmitir os dados automaticamente para o Servidor Local caso esteja aberto.
 
 ## Como Executar no Windows (1 Clique):
 Dê dois cliques no arquivo:
@@ -790,76 +914,49 @@ chmod +x iniciar_companion.sh
 2. Abre uma conexão contínua a **115200 baud**.
 3. Lê os pacotes JSON emitidos pelo firmware a cada 1.5s.
 4. Permite digitar comandos em tempo real (\`CMD:STATUS\`, \`CMD:TARE\`, \`CMD:RELAY_ON\`, \`CMD:RELAY_OFF\`).
-5. Salva todo o histórico em **\`telemetria_bancada.csv\`** para análise de dados e gráficos.
+5. Salva todo o histórico em **\`telemetria_bancada.csv\`** e encaminha pacotes para o servidor local (\`localhost:3000..3003\`).
 `;
 }
 
 function generateCompanionBat(): string {
   return `@echo off
-chcp 65001 >nul
+setlocal
 cd /d "%~dp0"
 title Parvus Hardware Companion Bridge
 echo ========================================================
 echo  PARVUS INTELLIGENCE - INICIANDO COMPANION BRIDGE DE BANCADA
 echo  Conecte a placa no cabo USB antes de iniciar...
 echo ========================================================
-
-rem 1. Testa se o comando python está acessível e funcional
-set "HAS_PYTHON=0"
 where python >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-  python --version >nul 2>&1
-  if %ERRORLEVEL% EQU 0 (
-    set "HAS_PYTHON=1"
-  )
-)
-
-if "%HAS_PYTHON%"=="1" (
-  echo [*] Ambiente Python detectado.
-  python -c "import serial" >nul 2>&1
+  python -c "import serial" 2>nul
   if %ERRORLEVEL% NEQ 0 (
-    echo [*] Instalando dependencias do Python (pyserial requests)...
+    echo [*] Instalando dependencias do Python ^(pyserial^)...
     pip install pyserial requests 2>nul
   )
   if exist "companion_bridge\\companion_bridge.py" (
     python "companion_bridge\\companion_bridge.py"
-    goto :done
-  ) else if exist "companion_bridge.py" (
+    goto :end
+  )
+  if exist "companion_bridge.py" (
     python "companion_bridge.py"
-    goto :done
+    goto :end
   )
 )
-
-rem 2. Fallback resiliente para Node.js se Python nao estiver disponivel
-echo [*] Tentando executar ponte de bancada via Node.js...
-set "HAS_NODE=0"
 where node >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-  set "HAS_NODE=1"
-)
-
-if "%HAS_NODE%"=="1" (
-  if exist "companion_bridge\\" (cd /d "%~dp0companion_bridge")
-  if not exist "node_modules\\" (
-    echo [*] Instalando dependencias do Node (serialport)...
+  if exist "companion_bridge\\package.json" (
+    cd companion_bridge
+  )
+  if not exist "node_modules" (
+    echo [*] Instalando dependencias do Node.js ^(serialport^)...
     call npm install
   )
-  if exist "companion_bridge.js" (
-    node "companion_bridge.js"
-    goto :done
-  )
+  node companion_bridge.js
+  goto :end
 )
-
-echo.
-echo ========================================================
-echo [ERRO] Nem Python nem Node.js foram encontrados no seu sistema.
-echo Para monitorar o hardware via USB Serial:
-echo  1. Instale o Python (python.org) OU o Node.js (nodejs.org)
-echo  2. Ou abra a pasta 'dashboard_web' no Google Chrome/Edge
-echo     e clique no botao 'CONECTAR WEBSERIAL (USB)' para usar direto pelo navegador!
-echo ========================================================
-
-:done
+echo [ERRO] Python 3 ou Node.js nao encontrado no Windows. Instale Python ou Node.js LTS.
+:end
 pause
 `;
 }
@@ -871,15 +968,16 @@ echo "========================================================"
 echo " PARVUS INTELLIGENCE - INICIANDO COMPANION BRIDGE DE BANCADA"
 echo "========================================================"
 if command -v python3 &>/dev/null; then
-  python3 -c "import serial" 2>/dev/null || pip install pyserial requests 2>/dev/null
+  python3 -c "import serial" 2>/dev/null || pip install pyserial 2>/dev/null
   if [ -f "companion_bridge/companion_bridge.py" ]; then
     python3 companion_bridge/companion_bridge.py
   else
     python3 companion_bridge.py
   fi
 elif command -v node &>/dev/null; then
-  [ ! -d "node_modules" ] && npm install
-  node companion_bridge/companion_bridge.js
+  if [ -d "companion_bridge" ]; then cd companion_bridge; fi
+  if [ ! -d "node_modules" ]; then npm install; fi
+  node companion_bridge.js
 else
   echo "[ERRO] Python 3 ou Node.js nao encontrado no sistema."
 fi
