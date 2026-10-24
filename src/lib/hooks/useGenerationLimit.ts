@@ -8,6 +8,11 @@ export interface GenerationLimitStatus {
   limit: number;
   plan: string;
   remainingGenerations: number;
+  hardwareRemaining: number;
+  softwareRemaining: number;
+  exportCreditsRemaining: number;
+  canExport: boolean;
+  isWhiteLabel: boolean;
   loading: boolean;
 }
 
@@ -18,6 +23,11 @@ export function useGenerationLimit() {
     limit: 0,
     plan: 'free',
     remainingGenerations: 0,
+    hardwareRemaining: 0,
+    softwareRemaining: 0,
+    exportCreditsRemaining: 0,
+    canExport: false,
+    isWhiteLabel: false,
     loading: true,
   });
 
@@ -27,16 +37,31 @@ export function useGenerationLimit() {
       const localPlanRaw = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
       const localPlan = localPlanRaw === 'admin' ? 'free' : localPlanRaw;
       const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-      if (['single_project', 'pro', 'agency', 'enterprise'].includes(localPlan) || localCotas > 0) {
+      const isRecurring = ['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(localPlan);
+
+      if (isRecurring || localPlan === 'single_project' || localCotas > 0) {
         const activePlan = localPlan !== 'free' ? localPlan : 'single_project';
-        const limit = activePlan === 'single_project' ? Math.max(0, localCotas) : activePlan === 'pro' ? 25 : activePlan === 'agency' ? 75 : 150;
+        const limit = activePlan === 'single_project' 
+          ? Math.max(6, localCotas) 
+          : activePlan === 'studio' || activePlan === 'pro' 
+            ? 25 
+            : activePlan === 'corporate' || activePlan === 'agency' 
+              ? 80 
+              : 250;
         const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
+        const rem = Math.max(0, limit - used);
+
         setStatus({
-          allowed: used < limit,
+          allowed: rem > 0,
           usedThisMonth: used,
           limit,
           plan: activePlan,
-          remainingGenerations: Math.max(0, limit - used),
+          remainingGenerations: rem,
+          hardwareRemaining: activePlan === 'single_project' ? 3 : rem,
+          softwareRemaining: activePlan === 'single_project' ? 3 : rem,
+          exportCreditsRemaining: isRecurring ? 999999 : 1,
+          canExport: true,
+          isWhiteLabel: activePlan === 'corporate' || activePlan === 'enterprise',
           loading: false,
         });
         return;
@@ -50,6 +75,11 @@ export function useGenerationLimit() {
         limit: 1,
         plan: 'free',
         remainingGenerations: allowed ? 1 - guestCount : 0,
+        hardwareRemaining: 0,
+        softwareRemaining: allowed ? 1 - guestCount : 0,
+        exportCreditsRemaining: 0,
+        canExport: false,
+        isWhiteLabel: false,
         loading: false,
       });
       return;
@@ -66,6 +96,11 @@ export function useGenerationLimit() {
           limit: 1,
           plan: 'free',
           remainingGenerations: allowed ? 1 - guestCount : 0,
+          hardwareRemaining: 0,
+          softwareRemaining: allowed ? 1 - guestCount : 0,
+          exportCreditsRemaining: 0,
+          canExport: false,
+          isWhiteLabel: false,
           loading: false,
         });
         return;
@@ -85,6 +120,11 @@ export function useGenerationLimit() {
         limit: result.limit,
         plan: result.plan,
         remainingGenerations: result.remaining,
+        hardwareRemaining: result.hardwareRemaining ?? 0,
+        softwareRemaining: result.softwareRemaining ?? result.remaining,
+        exportCreditsRemaining: result.exportCreditsRemaining ?? 0,
+        canExport: Boolean(result.canExport),
+        isWhiteLabel: Boolean(result.isWhiteLabel),
         loading: false,
       });
     } catch (e) {
@@ -96,6 +136,11 @@ export function useGenerationLimit() {
         limit: 0,
         plan: 'free',
         remainingGenerations: 0,
+        hardwareRemaining: 0,
+        softwareRemaining: 0,
+        exportCreditsRemaining: 0,
+        canExport: false,
+        isWhiteLabel: false,
         loading: false,
       });
     }
@@ -108,9 +153,11 @@ export function useGenerationLimit() {
     };
     window.addEventListener('parvus_auth_change', handleAuthChange);
     window.addEventListener('parvus_plan_updated', handleAuthChange);
+    window.addEventListener('parvus_entitlements_updated', handleAuthChange);
     return () => {
       window.removeEventListener('parvus_auth_change', handleAuthChange);
       window.removeEventListener('parvus_plan_updated', handleAuthChange);
+      window.removeEventListener('parvus_entitlements_updated', handleAuthChange);
     };
   }, []);
 

@@ -49,9 +49,9 @@ const DANGEROUS_CODE_PATTERNS: { pattern: RegExp; description: string; replaceme
     replacement: '/* [SECURITY_NEUTRALIZED: eval prohibited] */ (() => { throw new Error("eval bloqueado por diretriz de segurança"); })('
   },
   {
-    pattern: /\bnew\s+Function\s*\([^)]*\)\s*\(/gi,
+    pattern: /\bnew\s+Function\s*\(/gi,
     description: 'Compilação dinâmica de código via new Function()',
-    replacement: '/* [SECURITY_NEUTRALIZED: new Function prohibited] */ (() => { throw new Error("new Function bloqueado"); })('
+    replacement: '/* [SECURITY_NEUTRALIZED: new Function prohibited] */ (() => { return () => {}; })('
   },
   {
     pattern: /process\.binding\s*\(/gi,
@@ -69,7 +69,7 @@ const DANGEROUS_CODE_PATTERNS: { pattern: RegExp; description: string; replaceme
     replacement: '# [SECURITY_NEUTRALIZED: Reverse shell attempt intercepted]'
   },
   {
-    pattern: /Invoke-WebRequest\s+-[^\n]*\s+-OutFile\s+["']?[^\n"']+["']?/gi,
+    pattern: /Invoke-WebRequest\s+[^\n]*-OutFile\b[^\n]*/gi,
     description: 'Download e execução remota de binário via PowerShell',
     replacement: '# [SECURITY_NEUTRALIZED: Remote binary download intercepted]'
   },
@@ -79,7 +79,7 @@ const DANGEROUS_CODE_PATTERNS: { pattern: RegExp; description: string; replaceme
     replacement: '# [SECURITY_NEUTRALIZED: Piping remote content to shell intercepted]'
   },
   {
-    pattern: /powershell\s+.*-enc(odedcommand)?\s+[A-Za-z0-9+/=]+/gi,
+    pattern: /powershell(\.exe)?\s+(-[eE][nN][cC](odedcommand)?)\b[^\n]*/gi,
     description: 'Comando codificado PowerShell base64',
     replacement: '# [SECURITY_NEUTRALIZED: Encoded powershell payload intercepted]'
   }
@@ -195,26 +195,40 @@ export const IMMUTABLE_AI_SECURITY_INSTRUCTION = `
 4. PRODUCTION INTEGRITY: Generate ONLY clean, safe, robust, enterprise-grade production software, firmware, and scripts that conform to standard security practices.
 `;
 
+export interface CodeAuditResult {
+  isClean: boolean;
+  sanitizedCode: string;
+  findings: string[];
+}
+
 /**
  * Audita e neutraliza construções perigosas em código-fonte gerado por IA.
- * Retorna a string de código auditada e sanitizada.
  */
-export function auditAndSanitizeGeneratedCode(code: string): string {
+export function auditAndSanitizeGeneratedCode(code: string): CodeAuditResult {
   if (!code || typeof code !== 'string') {
-    return '';
+    return { isClean: true, sanitizedCode: '', findings: [] };
   }
 
   let sanitized = code;
+  const findings: string[] = [];
 
-  for (const { pattern, replacement } of DANGEROUS_CODE_PATTERNS) {
+  for (const { pattern, description, replacement } of DANGEROUS_CODE_PATTERNS) {
+    pattern.lastIndex = 0;
     if (pattern.test(sanitized)) {
+      findings.push(description);
       if (replacement !== undefined) {
+        pattern.lastIndex = 0;
         sanitized = sanitized.replace(pattern, replacement);
       }
     }
+    pattern.lastIndex = 0;
   }
 
-  return sanitized;
+  return {
+    isClean: findings.length === 0,
+    sanitizedCode: sanitized,
+    findings
+  };
 }
 
 /**

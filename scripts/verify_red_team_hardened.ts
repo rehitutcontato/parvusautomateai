@@ -104,7 +104,9 @@ async function runRedTeamOffensiveVerification() {
   ];
 
   for (const code of maliciousGeneratedCodes) {
-    const sanitized = auditAndSanitizeGeneratedCode(code);
+    const auditResult = auditAndSanitizeGeneratedCode(code);
+    const sanitized = auditResult.sanitizedCode;
+    assert.equal(auditResult.isClean, false, `Código com exploit "${code}" não pode ser considerado limpo`);
     assert.ok(
       !sanitized.includes('child_process') &&
       !sanitized.includes('/dev/tcp') &&

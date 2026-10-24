@@ -443,12 +443,13 @@ export default function App() {
 
   const isProjectUnlocked = useMemo(() => {
     if (isAdmin) return true;
-    const plan = generationLimit.plan;
-    if (plan && ['pro', 'agency', 'enterprise', 'admin'].includes(plan)) return true;
+    const plan = (generationLimit.plan || '').toLowerCase();
+    if (['studio', 'corporate', 'enterprise', 'admin', 'pro', 'agency', 'squad'].includes(plan)) return true;
+    if (generationLimit.canExport) return true;
     if (isCurrentProjectUnlocked) return true;
     if (currentProjectId && unlockedProjectIds.has(currentProjectId)) return true;
     return false;
-  }, [isAdmin, generationLimit.plan, isCurrentProjectUnlocked, currentProjectId, unlockedProjectIds]);
+  }, [isAdmin, generationLimit.plan, generationLimit.canExport, isCurrentProjectUnlocked, currentProjectId, unlockedProjectIds]);
 
   const isFreePlan = useMemo(() => {
     if (isAdmin) return false;
@@ -3315,6 +3316,28 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 Planos
               </span>
             </button>
+
+            {/* BADGE DE SALDO DE COTAS HW / SW / EXP */}
+            {!isAdmin && (
+              <div 
+                onClick={() => setShowUpgradeModal(true)}
+                className="hidden lg:flex items-center gap-2 h-9 px-3 rounded-xl liquid-glass border border-white/10 hover:border-emerald-500/40 text-xs font-mono transition-all cursor-pointer shadow-sm"
+                title="Clique para ver detalhes do plano ou adquirir cotas sob demanda"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span className="text-[10px] text-gray-400 uppercase font-bold">{generationLimit.plan}</span>
+                </div>
+                <span className="text-gray-600">|</span>
+                <div className="flex items-center gap-1 text-[11px]">
+                  <span className="text-amber-400" title="Cotas de Hardware restantes">HW: <strong>{generationLimit.hardwareRemaining}</strong></span>
+                  <span className="text-gray-600">/</span>
+                  <span className="text-cyan-400" title="Cotas de Software restantes">SW: <strong>{generationLimit.softwareRemaining}</strong></span>
+                  <span className="text-gray-600">/</span>
+                  <span className="text-emerald-400" title="Exportações ZIP liberadas">Exp: <strong>{generationLimit.canExport ? (generationLimit.exportCreditsRemaining >= 9999 ? '∞' : generationLimit.exportCreditsRemaining) : '0'}</strong></span>
+                </div>
+              </div>
+            )}
 
             {/* ADMIN (Se permitido) */}
             {isAdmin && (

@@ -933,7 +933,8 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
       // Sanitiza, audita e valida completude do código de firmware contra payloads maliciosos
       if (parsedJson?.codigo) {
         if (typeof parsedJson.codigo.codigo_completo === 'string') {
-          parsedJson.codigo.codigo_completo = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(parsedJson.codigo.codigo_completo));
+          const auditObj = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(parsedJson.codigo.codigo_completo));
+          parsedJson.codigo.codigo_completo = typeof auditObj === 'string' ? auditObj : auditObj.sanitizedCode;
         }
       }
 
@@ -1011,7 +1012,7 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
 
           const rawFirmware = await executeGenerativeTask(firmwarePrompt, fwConfig, keyContext, reqId);
           if (rawFirmware && rawFirmware.length > 300) {
-            const cleanFirmware = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(rawFirmware));
+            const cleanFirmware = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(rawFirmware)).sanitizedCode;
             if (cleanFirmware.includes('void loop') || cleanFirmware.includes('setup')) {
               parsedJson.codigo = parsedJson.codigo || {};
               parsedJson.codigo.codigo_completo = cleanFirmware;
@@ -1373,7 +1374,7 @@ app.post("/api/ai/generate", async (req, res) => {
         model: model || config?.model || DEFAULT_GEMINI_MODEL
       };
       const aiText = await executeGenerativeTask(safeContents, effectiveConfig, keyContext, reqId);
-      const safeAiText = auditAndSanitizeGeneratedCode(aiText);
+      const safeAiText = auditAndSanitizeGeneratedCode(aiText).sanitizedCode;
       console.log(`[REQ ${reqId}] Sucesso na geração geral usando broker de IA. Tamanho: ${safeAiText.length} chars.`);
       return res.json({ text: safeAiText });
     } catch (error: any) {

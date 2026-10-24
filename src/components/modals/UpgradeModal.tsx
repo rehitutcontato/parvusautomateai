@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, MessageCircle, Shield, ShieldCheck, CheckCircle2, Zap, Sparkles, Star, Download, 
   Cpu, Box, CreditCard, Lock, ArrowRight, Check, Layers, ChevronRight, ChevronDown, ChevronUp,
-  HelpCircle, Sliders, Building2, Phone, ArrowUpRight, ArrowLeft
+  HelpCircle, Sliders, Building2, Phone, ArrowUpRight, ArrowLeft, Gift, AlertTriangle
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { apiUrl } from '../../lib/apiConfig';
 import { PLANS, PLAN_COMPARISON_MATRIX, PlanDefinition } from '../../lib/plans.config';
 import { buildWhatsAppCheckoutUrl } from '../../lib/whatsappCheckout';
 import { PixCheckoutModal } from './PixCheckoutModal';
@@ -21,10 +22,50 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   const [userId, setUserId] = useState('');
   const [currentUserPlan, setCurrentUserPlan] = useState<string>('free');
 
+  // Resgate de Cupom / Voucher VIP
+  const [couponInput, setCouponInput] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleRedeemCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+    setCouponLoading(true);
+    setCouponFeedback(null);
+    try {
+      let authHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          authHeaders['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      }
+      const res = await fetch(apiUrl('/api/coupons/redeem'), {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ code: couponInput.trim().toUpperCase() })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCouponFeedback({ type: 'success', message: data.message || 'Cupom VIP ativado com sucesso!' });
+        setCouponInput('');
+        window.dispatchEvent(new Event('parvus_entitlements_updated'));
+        window.dispatchEvent(new Event('parvus_plan_updated'));
+        if (onUpgradeSuccess) onUpgradeSuccess();
+      } else {
+        setCouponFeedback({ type: 'error', message: data.error || 'Não foi possível validar este cupom.' });
+      }
+    } catch (err: any) {
+      setCouponFeedback({ type: 'error', message: err.message || 'Erro ao conectar ao servidor.' });
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
   // Navegação de visualização: 'plans' | 'matrix' | 'faq'
   const [activeTab, setActiveTab] = useState<'plans' | 'matrix' | 'faq'>('plans');
   const [billingFilter, setBillingFilter] = useState<'all' | 'subscription' | 'single'>('all');
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('pro');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('studio');
 
   // Controle de visualização mobile
   const [mobileViewStyle, setMobileViewStyle] = useState<'focused' | 'list'>('focused');
@@ -120,7 +161,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   const selectedPlan = PLANS[selectedPlanId] || PLANS.pro;
 
   // Filtragem dos cartões principais
-  const displayPlanKeys = ['free', 'single_project', 'pro', 'agency'].filter(key => {
+  const displayPlanKeys = ['free', 'single_project', 'studio', 'corporate'].filter(key => {
     const p = PLANS[key];
     if (!p) return false;
     if (billingFilter === 'all') return true;
@@ -413,6 +454,52 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
               </div>
             </div>
 
+            {/* Box de Resgate de Cupom VIP */}
+            <div className="max-w-xl mx-auto pt-2">
+              <form onSubmit={handleRedeemCoupon} className="p-2.5 sm:p-3 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-transparent border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+                <div className="flex items-center gap-2.5 text-left w-full sm:w-auto">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Gift size={16} />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span>Possui um Voucher VIP ou Cupom?</span>
+                      <span className="text-[9px] text-emerald-400 font-mono px-1.5 py-0.2 bg-emerald-500/15 rounded border border-emerald-500/25">LinkedIn / Reunião</span>
+                    </div>
+                    <div className="text-[10px] text-gray-400">Resgate cotas gratuitas ou 30 dias de teste de plano</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="EX: LINKEDIN-VIP-3"
+                    className="bg-black/60 border border-white/20 rounded-xl px-3 py-1.5 text-xs text-white uppercase font-mono font-bold focus:outline-none focus:border-emerald-400 w-full sm:w-36"
+                  />
+                  <button
+                    type="submit"
+                    disabled={couponLoading || !couponInput.trim()}
+                    className="px-3.5 py-1.5 bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-xs rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow whitespace-nowrap"
+                  >
+                    {couponLoading ? '...' : 'Resgatar'}
+                  </button>
+                </div>
+              </form>
+
+              {couponFeedback && (
+                <div className={`mt-2 p-2.5 rounded-xl text-xs font-mono font-bold flex items-center gap-2 ${
+                  couponFeedback.type === 'success' 
+                    ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400' 
+                    : 'bg-red-500/20 border border-red-500/40 text-red-400'
+                }`}>
+                  {couponFeedback.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                  <span>{couponFeedback.message}</span>
+                </div>
+              )}
+            </div>
+
             {/* Filtro de Modalidade (Desktop & Tablet) */}
             {activeTab === 'plans' && (
               <div className="hidden sm:inline-flex items-center p-1 rounded-2xl bg-black/60 border border-white/10 text-xs mt-3 shadow-inner">
@@ -463,9 +550,9 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
 
                   const isSelected = selectedPlanId === key;
                   const isCurrent = currentUserPlan === key;
-                  const isPro = key === 'pro';
+                  const isPro = key === 'pro' || key === 'studio';
                   const isSingle = key === 'single_project';
-                  const isAgency = key === 'agency';
+                  const isAgency = key === 'agency' || key === 'corporate';
                   const isFree = key === 'free';
 
                   // Estilos visuais de destaque (Pro Maker em destaque esmeralda elevado)
@@ -578,7 +665,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                               }`}
                             >
                               <Zap size={14} fill="currentColor" />
-                              <span>{isSingle ? 'Comprar Cota Avulsa' : 'Assinar Plano Pro'}</span>
+                              <span>{isSingle ? 'Comprar Cota Avulsa (R$ 49)' : isAgency ? 'Assinar Corporate Squad' : 'Assinar Studio Integrador'}</span>
                             </button>
                           )}
                         </div>
