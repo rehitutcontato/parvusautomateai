@@ -842,12 +842,38 @@ export function harmonizeProjectPins(project: any): any {
   if (!project || typeof project !== 'object') return project;
 
   const contract = project.simulation_and_telemetry_contract;
-  if (!contract || !Array.isArray(contract.pinout_mapping) || contract.pinout_mapping.length === 0) {
+  let pinout: any[] = [];
+  const candidatePinouts: any[] = [
+    ...(Array.isArray(contract?.pinout_mapping) ? contract.pinout_mapping : []),
+    ...(Array.isArray(project?.pinout_mapping) ? project.pinout_mapping : [])
+  ];
+
+  if (candidatePinouts.length > 0) {
+    const seen = new Set<string>();
+    for (const p of candidatePinouts) {
+      const key = `${p.component_name || ''}_${p.component_pin || ''}_${p.mcu_pin || ''}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        pinout.push(p);
+      }
+    }
+  } else if (Array.isArray(project.componentes) && project.componentes.length > 0) {
+    pinout = project.componentes
+      .filter((c: any) => c && c.pino_sugerido)
+      .map((c: any) => ({
+        component_name: c.nome || 'Componente',
+        component_pin: 'SIG',
+        mcu_pin: c.pino_sugerido,
+        signal_type: /adc|anal[oó]g/i.test(c.pino_sugerido || '') ? 'ANALOG' : 'DIGITAL',
+        notes: c.descricao || ''
+      }));
+  }
+
+  if (pinout.length === 0) {
     return project;
   }
 
   const placa = project.placa || 'ESP32 WROOM-32';
-  const pinout = contract.pinout_mapping;
   const isEsp32 = /esp32/i.test(placa) || !project.placa;
   const usesWiFi = !project.codigo?.codigo_completo || /wifi|mqtt/i.test(project.codigo.codigo_completo) || !/no_wifi/i.test(project.descricao_tecnica || '');
 
@@ -869,7 +895,7 @@ export function harmonizeProjectPins(project: any): any {
       const isPowerOrGnd = ['3V3', '3.3V', '5V', 'GND', 'VIN', 'GROUND', 'POWER'].includes(norm.toUpperCase());
       if (isPowerOrGnd || !norm) continue;
 
-      const isAnalog = String(p.signal_type).toUpperCase() === 'ANALOG' || /^A\d+$/i.test(p.mcu_pin) || /adc|analog/i.test(p.component_pin || '');
+      const isAnalog = String(p.signal_type).toUpperCase() === 'ANALOG' || /^A\d+$/i.test(p.mcu_pin) || /adc|analog/i.test(p.component_pin || '') || /adc|analog/i.test(p.mcu_pin || '');
 
       // 1. Blindagem contra pinos de Strapping (0, 2, 12, 15)
       if ((ESP32_STRAPPING_PINS as readonly string[]).includes(norm)) {
@@ -905,6 +931,16 @@ export function harmonizeProjectPins(project: any): any {
       // Substitui const int PIN_X = <oldPin>;
       const constRegex = new RegExp(`(const\\s+(?:int|uint8_t)\\s+[A-Za-z0-9_]+\\s*=\\s*)${oldPin}\\b`, 'g');
       updatedCode = updatedCode.replace(constRegex, `$1${newPin}`);
+
+      // Substitui chamadas diretas a pinMode, analogRead, digitalRead, digitalWrite
+      const pinModeRegex = new RegExp(`(pinMode\\s*\\(\\s*)${oldPin}(\\s*,)`, 'g');
+      updatedCode = updatedCode.replace(pinModeRegex, `$1${newPin}$2`);
+      const analogReadRegex = new RegExp(`(analogRead\\s*\\(\\s*)${oldPin}(\\s*\\))`, 'g');
+      updatedCode = updatedCode.replace(analogReadRegex, `$1${newPin}$2`);
+      const digitalReadRegex = new RegExp(`(digitalRead\\s*\\(\\s*)${oldPin}(\\s*\\))`, 'g');
+      updatedCode = updatedCode.replace(digitalReadRegex, `$1${newPin}$2`);
+      const digitalWriteRegex = new RegExp(`(digitalWrite\\s*\\(\\s*)${oldPin}(\\s*,)`, 'g');
+      updatedCode = updatedCode.replace(digitalWriteRegex, `$1${newPin}$2`);
     }
     project.codigo.codigo_completo = updatedCode;
   }
@@ -939,7 +975,10 @@ export function harmonizeProjectPins(project: any): any {
     });
   }
 
-  // Sincroniza projeto.pinout_mapping
+  // Sincroniza projeto.pinout_mapping e contrato
+  if (project.simulation_and_telemetry_contract) {
+    project.simulation_and_telemetry_contract.pinout_mapping = pinout;
+  }
   project.pinout_mapping = pinout;
 
   return project;
@@ -987,15 +1026,16 @@ export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
 
     // Regra Serial USB: emitir estritamente RAW_JSON_LINE sem prefixos de texto
     if (fw.includes('[TELEMETRIA]')) {
-      fw = fw.replace(/Serial\.printf\s*\(\s*"\[TELEMETRIA\][^"]*"[^\)]*\);/g, 
+      fw = fw.replace(/Serial\.(?:printf|println|print)\s*\(\s*"\[TELEMETRIA\][^"]*"[^;]*\);/g, 
         '// Telemetria estruturada estrita (SSOT raw JSON line)\n' +
         '    StaticJsonDocument<256> docTelem;\n' +
-        '    docTelem["uptime_ms"] = now;\n' +
+        '    docTelem["uptime_ms"] = millis();\n' +
         '    docTelem["heap_free"] = ESP.getFreeHeap();\n' +
         '    docTelem["status"] = (WiFi.status() == WL_CONNECTED) ? "ONLINE" : "STANDALONE";\n' +
         '    serializeJson(docTelem, Serial);\n' +
         '    Serial.println();'
       );
+      fw = fw.replace(/\[TELEMETRIA\]/g, '');
       correctionsApplied.push('Saída Serial USB convertida de formato texto livre para STRICT_RAW_JSON_LINE.');
     }
 
@@ -1013,14 +1053,24 @@ export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
     }
 
     // Regra FSM Reconnect Não-Bloqueante (eliminar delay() dentro de loop while de reconexão de rede)
-    if (/while\s*\(\s*WiFi\.status\(\)\s*!=\s*WL_CONNECTED\s*&&[^\)]*\)\s*\{\s*delay\(/g.test(fw)) {
-      fw = fw.replace(/while\s*\(\s*WiFi\.status\(\)\s*!=\s*WL_CONNECTED\s*&&[^\)]*\)\s*\{\s*delay\(\d+\);[^\}]*\}/g,
+    if (/while\s*\(\s*WiFi\.status\(\)\s*!=\s*WL_CONNECTED[^\)]*\)\s*\{[^}]*delay\(/s.test(fw)) {
+      fw = fw.replace(/while\s*\(\s*WiFi\.status\(\)\s*!=\s*WL_CONNECTED[^\)]*\)\s*\{[^}]*\}/g,
         '// Tentativa assíncrona não-bloqueante de conexão Wi-Fi\n' +
         '  unsigned long startWifi = millis();\n' +
         '  while (WiFi.status() != WL_CONNECTED && (millis() - startWifi < 3000)) {\n' +
         '    #if defined(ESP32)\n    esp_task_wdt_reset();\n    #endif\n    delay(100);\n  }'
       );
       correctionsApplied.push('Loops de espera bloqueante de Wi-Fi atenuados com watchdog feed e timeout assíncrono.');
+    }
+
+    if (/while\s*\(\s*!client\.connected\(\)[^\)]*\)\s*\{[^}]*delay\(/s.test(fw)) {
+      fw = fw.replace(/while\s*\(\s*!client\.connected\(\)[^\)]*\)\s*\{[^}]*\}/g,
+        '// Tentativa assíncrona não-bloqueante de conexão MQTT\n' +
+        '  unsigned long startMqtt = millis();\n' +
+        '  while (!client.connected() && (millis() - startMqtt < 3000)) {\n' +
+        '    #if defined(ESP32)\n    esp_task_wdt_reset();\n    #endif\n    delay(100);\n  }'
+      );
+      correctionsApplied.push('Loops de espera bloqueante de MQTT atenuados com watchdog feed e timeout assíncrono.');
     }
 
     project.codigo.codigo_completo = fw;
@@ -1039,15 +1089,17 @@ export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
     }
 
     // Corrige rotas não-versionadas (/telemetry, /data) para /api/v1/telemetry
-    if (/(?:['"`])\/(?:telemetry|data)(?:['"`])/.test(appCode)) {
-      appCode = appCode.replace(/(['"`])\/(?:telemetry|data)(['"`])/g, `$1${intContract.routes.telemetry}$2`);
+    if (/(?:\/)(?:telemetry|data)(?:['"`\?#\/]|\s*$)/.test(appCode) && !appCode.includes(intContract.routes.telemetry)) {
+      appCode = appCode.replace(/(\/)(?:telemetry|data)(['"`\?#\/]|\s*$)/g, `${intContract.routes.telemetry}$2`);
+      appCode = appCode.replace(/\/api\/v1\/api\/v1\//g, '/api/v1/');
       modifiedApp = true;
       correctionsApplied.push(`Rota de telemetria no React corrigida para ${intContract.routes.telemetry}.`);
     }
 
     // Corrige rotas não-versionadas de comandos (/commands, /command) para /api/v1/commands
-    if (/(?:['"`])\/(?:commands|command)(?:['"`])/.test(appCode)) {
-      appCode = appCode.replace(/(['"`])\/(?:commands|command)(['"`])/g, `$1${intContract.routes.commands}$2`);
+    if (/(?:\/)(?:commands|command)(?:['"`\?#\/]|\s*$)/.test(appCode) && !appCode.includes(intContract.routes.commands)) {
+      appCode = appCode.replace(/(\/)(?:commands|command)(['"`\?#\/]|\s*$)/g, `${intContract.routes.commands}$2`);
+      appCode = appCode.replace(/\/api\/v1\/api\/v1\//g, '/api/v1/');
       modifiedApp = true;
       correctionsApplied.push(`Rota de comandos no React corrigida para ${intContract.routes.commands}.`);
     }

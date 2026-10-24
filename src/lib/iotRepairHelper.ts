@@ -2141,7 +2141,9 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
 
   const sensors: VirtualSensor[] = [];
   const actuators: VirtualActuator[] = [];
-  const pinout: PinoutMapping[] = [];
+  const pinout: PinoutMapping[] = Array.isArray(project?.pinout_mapping) && project.pinout_mapping.length > 0
+    ? project.pinout_mapping.map((p: any) => ({ ...p }))
+    : [];
 
   const isScale = /\b(balan[çc]a|balan[çc]as|pesagem|c[eé]lula\s*de\s*carga|celula\s*de\s*carga|load\s*cell|hx711|strain\s*gauge|scale)\b/i.test(intentText);
 
@@ -2934,7 +2936,9 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
 
   // --- PINOUT MAPPING DETERMINÍSTICO ---
   if (pinout.length === 0) {
-    if (wiring.length > 0) {
+    if (Array.isArray(project?.pinout_mapping) && project.pinout_mapping.length > 0) {
+      pinout.push(...project.pinout_mapping);
+    } else if (wiring.length > 0) {
       wiring.forEach((w: any) => {
         pinout.push({
           component_name: w.para || "Periférico",
@@ -3140,7 +3144,9 @@ export function ensureSimulationContract(project: any, promptText: string = '', 
       virtual_sensors,
       virtual_actuators,
       fsm_rules: Array.isArray(existing.fsm_rules) ? existing.fsm_rules : [],
-      pinout_mapping: Array.isArray(existing.pinout_mapping) ? existing.pinout_mapping : [],
+      pinout_mapping: Array.isArray(existing.pinout_mapping) && existing.pinout_mapping.length > 0
+        ? existing.pinout_mapping
+        : (Array.isArray(project?.pinout_mapping) && project.pinout_mapping.length > 0 ? project.pinout_mapping : []),
       integration_contract
     };
 
