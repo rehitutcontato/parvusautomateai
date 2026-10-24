@@ -379,7 +379,6 @@ export default function Dashboard() {
   // 1. Inspeciona firmware/src/main.cpp no ZIP
   const zipFw = await loadedZip.file('firmware/src/main.cpp')?.async('string');
   assert.ok(zipFw, 'firmware/src/main.cpp must exist in ZIP');
-  console.log('ZIP FW CONTENT:\n', zipFw);
   assert.ok(!zipFw.includes('#define PIN_LED 2'), 'Strapping pin GPIO 2 must be healed in exported ZIP');
   assert.ok(!zipFw.includes('#define PIN_POT 4'), 'ADC2 pin GPIO 4 must be healed in exported ZIP');
   assert.ok(!zipFw.includes('[TELEMETRIA]'), 'Raw serial output must be healed in exported ZIP');
