@@ -124,13 +124,14 @@ export function PixCheckoutModal({
   const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
 
   const currentAmount = checkoutData?.amount || (
+    type === 'single_project_unlock' ? 49 :
     type === 'plan_pro' ? 1290 :
     type === 'plan_agency' ? 2890 :
-    type === 'plan_enterprise' ? 6900 : 1290
+    type === 'plan_enterprise' ? 6900 : 49
   );
 
   const itemTitle = type === 'single_project_unlock'
-    ? (projectTitle ? `Desbloqueio: ${projectTitle}` : 'Studio Integrador (Cota Mensal)')
+    ? (projectTitle ? `Cota Avulsa: ${projectTitle}` : 'Cota Avulsa de Exportação e Revisão')
     : type === 'plan_pro'
       ? 'Assinatura Studio Integrador (Mensal)'
       : type === 'plan_agency'
