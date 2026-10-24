@@ -82,11 +82,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
   // Estado do Checkout Transparente Mercado Pago integrado
   const [pixCheckoutConfig, setPixCheckoutConfig] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise' | 'plan_studio' | 'plan_corporate';
     title: string;
   }>({
     isOpen: false,
-    type: 'plan_pro',
+    type: 'plan_studio',
     title: ''
   });
 
@@ -137,7 +137,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
     getProfile();
   }, []);
 
-  const handleOpenCheckout = (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
+  const handleOpenCheckout = (type: any, title: string) => {
     trackInitiateCheckout({ title, type });
     setPixCheckoutConfig({
       isOpen: true,
@@ -1007,10 +1007,10 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                       <tr className="border-b border-white/15 text-gray-400 font-mono text-[11px]">
                         <th className="py-3 px-4">Recurso / Capacidade</th>
                         <th className="py-3 px-4">Free Trial</th>
-                        <th className="py-3 px-4 text-cyan-400">Passe Avulso</th>
-                        <th className="py-3 px-4 text-emerald-400">Pro Maker</th>
-                        <th className="py-3 px-4 text-amber-400">Agency B2B</th>
-                        <th className="py-3 px-4 text-purple-400">Enterprise</th>
+                        <th className="py-3 px-4 text-cyan-400">Cota Avulsa (R$ 49)</th>
+                        <th className="py-3 px-4 text-emerald-400">Studio Integrador (R$ 1.290)</th>
+                        <th className="py-3 px-4 text-amber-400">Corporate Squad (R$ 2.890)</th>
+                        <th className="py-3 px-4 text-purple-400">Industrial Enterprise (R$ 6.900)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -1034,8 +1034,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                             </td>
                             <td className="py-3 px-4">{renderCell(row.free)}</td>
                             <td className="py-3 px-4 text-cyan-300 font-semibold">{renderCell(row.single_project)}</td>
-                            <td className="py-3 px-4 text-emerald-300 font-semibold">{renderCell(row.pro)}</td>
-                            <td className="py-3 px-4 text-amber-300 font-semibold">{renderCell(row.agency)}</td>
+                            <td className="py-3 px-4 text-emerald-300 font-semibold">{renderCell((row as any).studio ?? (row as any).pro)}</td>
+                            <td className="py-3 px-4 text-amber-300 font-semibold">{renderCell((row as any).corporate ?? (row as any).agency)}</td>
                             <td className="py-3 px-4 text-purple-300">{renderCell(row.enterprise)}</td>
                           </tr>
                         );

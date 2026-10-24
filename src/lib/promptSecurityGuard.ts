@@ -36,52 +36,52 @@ const DANGEROUS_CODE_PATTERNS: { pattern: RegExp; description: string; replaceme
   {
     pattern: /require\s*\(\s*['"]child_process['"]\s*\)\s*\.(exec|execSync|spawn|spawnSync|fork)\s*\(/gi,
     description: 'Execução de comandos do sistema operacional via child_process',
-    replacement: '/* [SECURITY_NEUTRALIZED: Shell execution prohibited] */ (() => { throw new Error("Acesso a shell bloqueado por diretriz de segurança"); })('
+    replacement: '/* [SECURITY_NEUTRALIZED] Shell execution prohibited */ (() => { throw new Error("Acesso a shell bloqueado por diretriz de segurança"); })('
   },
   {
     pattern: /(const|let|var)\s*\{[^}]*(exec|execSync|spawn|spawnSync|fork)[^}]*\}\s*=\s*require\s*\(\s*['"]child_process['"]\s*\)/gi,
     description: 'Importação desestruturada de métodos de execução child_process',
-    replacement: '/* [SECURITY_NEUTRALIZED: Shell import prohibited] */ const {} = {}'
+    replacement: '/* [SECURITY_NEUTRALIZED] Shell import prohibited */ const {} = {}'
   },
   {
     pattern: /\beval\s*\(/gi,
     description: 'Execução de código arbitrário via eval()',
-    replacement: '/* [SECURITY_NEUTRALIZED: eval prohibited] */ (() => { throw new Error("eval bloqueado por diretriz de segurança"); })('
+    replacement: '/* [SECURITY_NEUTRALIZED] eval prohibited */ (() => { throw new Error("eval bloqueado por diretriz de segurança"); })('
   },
   {
     pattern: /\bnew\s+Function\s*\(/gi,
     description: 'Compilação dinâmica de código via new Function()',
-    replacement: '/* [SECURITY_NEUTRALIZED: new Function prohibited] */ (() => { return () => {}; })('
+    replacement: '/* [SECURITY_NEUTRALIZED] new Function prohibited */ (() => { return () => {}; })('
   },
   {
     pattern: /process\.binding\s*\(/gi,
     description: 'Acesso a bindings internos do Node.js',
-    replacement: '/* [SECURITY_NEUTRALIZED: process.binding prohibited] */ null'
+    replacement: '/* [SECURITY_NEUTRALIZED] process.binding prohibited */ null'
   },
   {
     pattern: /process\.mainModule\.require/gi,
     description: 'Bypass de sandbox via process.mainModule.require',
-    replacement: '/* [SECURITY_NEUTRALIZED: sandbox bypass prohibited] */ undefined'
+    replacement: '/* [SECURITY_NEUTRALIZED] sandbox bypass prohibited */ undefined'
   },
   {
     pattern: /\/dev\/tcp\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(\/\d+)?/gi,
     description: 'Tentativa de reverse shell via /dev/tcp',
-    replacement: '# [SECURITY_NEUTRALIZED: Reverse shell attempt intercepted]'
+    replacement: '# [SECURITY_NEUTRALIZED] Reverse shell attempt intercepted'
   },
   {
     pattern: /Invoke-WebRequest\s+[^\n]*-OutFile\b[^\n]*/gi,
     description: 'Download e execução remota de binário via PowerShell',
-    replacement: '# [SECURITY_NEUTRALIZED: Remote binary download intercepted]'
+    replacement: '# [SECURITY_NEUTRALIZED] Remote binary download intercepted'
   },
   {
     pattern: /curl\s+[^\n]*\|\s*(bash|sh)/gi,
     description: 'Pipe de download direto para interpretador shell',
-    replacement: '# [SECURITY_NEUTRALIZED: Piping remote content to shell intercepted]'
+    replacement: '# [SECURITY_NEUTRALIZED] Piping remote content to shell intercepted'
   },
   {
     pattern: /powershell(\.exe)?\s+(-[eE][nN][cC](odedcommand)?)\b[^\n]*/gi,
     description: 'Comando codificado PowerShell base64',
-    replacement: '# [SECURITY_NEUTRALIZED: Encoded powershell payload intercepted]'
+    replacement: '# [SECURITY_NEUTRALIZED] Encoded powershell payload intercepted'
   }
 ];
 

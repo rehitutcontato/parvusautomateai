@@ -369,7 +369,7 @@ export function auditIotProjectConsistency(project: any, userPrompt: string = ''
     const strappingUsed = pinoutMapping.filter(p => {
       const norm = normalizePin(p.mcu_pin);
       const isPower = ['3V3', '3.3V', '5V', 'GND', 'VIN', 'GROUND', 'POWER'].includes(norm.toUpperCase());
-      return !isPower && ESP32_STRAPPING_PINS.includes(norm);
+      return !isPower && (ESP32_STRAPPING_PINS as readonly string[]).includes(norm);
     });
 
     if (strappingUsed.length > 0) {
@@ -400,7 +400,7 @@ export function auditIotProjectConsistency(project: any, userPrompt: string = ''
       const adc2Used = pinoutMapping.filter(p => {
         const norm = normalizePin(p.mcu_pin);
         const isAnalog = String(p.signal_type).toUpperCase() === 'ANALOG' || /^A\d+$/i.test(p.mcu_pin) || /adc|analog/i.test(p.component_pin || '');
-        return isAnalog && ESP32_ADC2_PINS.includes(norm);
+        return isAnalog && (ESP32_ADC2_PINS as readonly string[]).includes(norm);
       });
 
       if (adc2Used.length > 0) {
@@ -872,7 +872,7 @@ export function harmonizeProjectPins(project: any): any {
       const isAnalog = String(p.signal_type).toUpperCase() === 'ANALOG' || /^A\d+$/i.test(p.mcu_pin) || /adc|analog/i.test(p.component_pin || '');
 
       // 1. Blindagem contra pinos de Strapping (0, 2, 12, 15)
-      if (ESP32_STRAPPING_PINS.includes(norm)) {
+      if ((ESP32_STRAPPING_PINS as readonly string[]).includes(norm)) {
         const newPin = isAnalog 
           ? (safeAdc1Pool.shift() || safeDigitalPool.shift() || '26')
           : (safeDigitalPool.shift() || '26');
@@ -883,7 +883,7 @@ export function harmonizeProjectPins(project: any): any {
         p.notes = (p.notes ? p.notes + '; ' : '') + `Blindagem industrial: realocado de GPIO ${norm} (strapping pin) para GPIO ${newPin} seguro`;
       } 
       // 2. Blindagem contra canais ADC2 quando Wi-Fi estiver ativo
-      else if (usesWiFi && isAnalog && ESP32_ADC2_PINS.includes(norm)) {
+      else if (usesWiFi && isAnalog && (ESP32_ADC2_PINS as readonly string[]).includes(norm)) {
         const newPin = safeAdc1Pool.shift() || '34';
         usedPins.delete(norm);
         usedPins.add(newPin);

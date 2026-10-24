@@ -20,7 +20,7 @@ import {
 interface PixCheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
-  type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+  type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise' | 'plan_studio' | 'plan_corporate';
   projectId?: string;
   projectTitle?: string;
   onSuccess?: (data: any) => void;
@@ -121,20 +121,20 @@ export function PixCheckoutModal({
   const pollingRef = useRef<any>(null);
 
   // Verifica se o plano é mensal (cobrança recorrente à vista)
-  const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
+  const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise' || type === 'plan_studio' || type === 'plan_corporate';
 
   const currentAmount = checkoutData?.amount || (
     type === 'single_project_unlock' ? 49 :
-    type === 'plan_pro' ? 1290 :
-    type === 'plan_agency' ? 2890 :
+    (type === 'plan_pro' || type === 'plan_studio') ? 1290 :
+    (type === 'plan_agency' || type === 'plan_corporate') ? 2890 :
     type === 'plan_enterprise' ? 6900 : 49
   );
 
   const itemTitle = type === 'single_project_unlock'
     ? (projectTitle ? `Cota Avulsa: ${projectTitle}` : 'Cota Avulsa de Exportação e Revisão')
-    : type === 'plan_pro'
+    : (type === 'plan_pro' || type === 'plan_studio')
       ? 'Assinatura Studio Integrador (Mensal)'
-      : type === 'plan_agency'
+      : (type === 'plan_agency' || type === 'plan_corporate')
         ? 'Assinatura Corporate Squad (Mensal)'
         : 'Assinatura Industrial Enterprise (Mensal)';
 
