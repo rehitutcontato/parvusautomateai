@@ -2592,7 +2592,11 @@ monetizationRouter.post("/api/admin/campaign", requireAdminAuth, async (req, res
 
     const sb = await getSupabaseAdmin();
     if (sb) {
-      await sb.from('launch_campaigns').upsert(inMemoryLaunchCampaign, { onConflict: 'id' }).catch(() => null);
+      try {
+        await sb.from('launch_campaigns').upsert(inMemoryLaunchCampaign, { onConflict: 'id' });
+      } catch (err: any) {
+        console.warn('[CAMPAIGN] Erro ao salvar campanha no Supabase:', err?.message);
+      }
     }
 
     await logSecurityEvent('ADMIN_CAMPAIGN_UPDATED', undefined, req.ip, req.headers['user-agent'], inMemoryLaunchCampaign);
@@ -2655,9 +2659,11 @@ monetizationRouter.post("/api/admin/coupons", requireAdminAuth, async (req, res)
 
     const sb = await getSupabaseAdmin();
     if (sb) {
-      await sb.from('promotional_coupons').insert(newCoupon).catch(err => {
-        console.warn('[COUPONS] Aviso ao inserir cupom no Supabase:', err.message);
-      });
+      try {
+        await sb.from('promotional_coupons').insert(newCoupon);
+      } catch (err: any) {
+        console.warn('[COUPONS] Aviso ao inserir cupom no Supabase:', err?.message);
+      }
     }
 
     await logSecurityEvent('ADMIN_COUPON_CREATED', undefined, req.ip, req.headers['user-agent'], { code: cleanCode, tipo });
@@ -2679,7 +2685,11 @@ monetizationRouter.delete("/api/admin/coupons/:id", requireAdminAuth, async (req
     }
     const sb = await getSupabaseAdmin();
     if (sb) {
-      await sb.from('promotional_coupons').update({ is_active: false, updated_at: new Date().toISOString() }).or(`id.eq.${couponId},code.eq.${couponId}`).catch(() => null);
+      try {
+        await sb.from('promotional_coupons').update({ is_active: false, updated_at: new Date().toISOString() }).or(`id.eq.${couponId},code.eq.${couponId}`);
+      } catch (err: any) {
+        console.warn('[COUPONS] Aviso ao desativar cupom no Supabase:', err?.message);
+      }
     }
     res.json({ success: true, message: "Cupom desativado com sucesso!" });
   } catch (error: any) {
@@ -2756,7 +2766,7 @@ monetizationRouter.post("/api/coupons/redeem", async (req, res) => {
     const profileUpdates: any = { updated_at: new Date().toISOString() };
     const b = coupon.beneficio_detalhes || {};
 
-    if (coupon.tipo === 'generation_package') {
+    if (coupon.tipo === 'generation_package' || coupon.tipo === 'package') {
       const hwToAdd = Number(b.hardware_credits || 0);
       const swToAdd = Number(b.software_credits || 0);
       const expToAdd = Number(b.export_credits || 0);
@@ -2798,11 +2808,15 @@ monetizationRouter.post("/api/coupons/redeem", async (req, res) => {
 
     if (sb) {
       await sb.from('promotional_coupons').update({ current_uses: coupon.current_uses }).eq('id', coupon.id);
-      await sb.from('coupon_redemptions').insert({
-        coupon_id: coupon.id,
-        user_id: identity.userId,
-        redeemed_at: new Date().toISOString()
-      }).catch(() => null);
+      try {
+        await sb.from('coupon_redemptions').insert({
+          coupon_id: coupon.id,
+          user_id: identity.userId,
+          redeemed_at: new Date().toISOString()
+        });
+      } catch (err: any) {
+        console.warn('[COUPONS] Aviso ao registrar resgate de cupom no Supabase:', err?.message);
+      }
     }
 
     await logSecurityEvent('COUPON_REDEEMED', identity.userId, req.ip, req.headers['user-agent'], {

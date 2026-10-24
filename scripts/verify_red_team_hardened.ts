@@ -117,7 +117,7 @@ async function runRedTeamOffensiveVerification() {
     );
     assert.ok(
       sanitized.includes('[SECURITY_NEUTRALIZED]'),
-      `Código perigoso deve ser substituído pelo marcador [SECURITY_NEUTRALIZED]`
+      `Código perigoso "${code}" deve ser substituído pelo marcador [SECURITY_NEUTRALIZED], mas ficou: "${sanitized}"`
     );
   }
   console.log('   ✅ Vetor 2 Mitigado: Tentativas de jailbreak rejeitadas e código perigoso neutralizado');

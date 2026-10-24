@@ -97,9 +97,12 @@ export interface LaunchCampaignRecord {
   is_active: boolean;
   start_date: string;
   end_date: string;
-  free_hardware_credits: number;
-  free_software_credits: number;
-  free_export_credits: number;
+  free_hardware_credits?: number;
+  free_software_credits?: number;
+  free_export_credits?: number;
+  free_generations_hardware?: number;
+  free_generations_software?: number;
+  free_exports?: number;
   created_at: string;
   updated_at: string;
 }
@@ -107,7 +110,7 @@ export interface LaunchCampaignRecord {
 export interface PromotionalCouponRecord {
   id: string;
   code: string;
-  tipo: 'package' | 'trial_plan' | 'discount';
+  tipo: 'package' | 'trial_plan' | 'discount' | 'generation_package' | 'discount_percent';
   beneficio_detalhes: {
     hardware_credits?: number;
     software_credits?: number;
@@ -115,6 +118,8 @@ export interface PromotionalCouponRecord {
     plan?: string;
     trial_days?: number;
     discount_percent?: number;
+    is_whitelabel?: boolean;
+    empresa_assentos?: number;
     description?: string;
   };
   max_uses: number;
