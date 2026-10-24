@@ -21,7 +21,7 @@ export const ParvusLogo: React.FC<ParvusLogoProps> = ({
     >
       {glow && (
         <div 
-          className="absolute inset-0 rounded-2xl blur-md bg-amber-400/25 -z-10 animate-pulse pointer-events-none" 
+          className="absolute inset-0 rounded-2xl blur-md bg-sky-400/15 -z-10 animate-pulse pointer-events-none" 
         />
       )}
       <svg

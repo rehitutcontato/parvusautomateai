@@ -10,6 +10,7 @@ import { generate1ClickLaunchers, sanitizeAndRepairPackageJson, sanitizeAndRepai
 import { generateDockerFiles } from "./dockerGenerator";
 import { injectIotPackageToZip } from "./iotPackageExporter";
 import { generatePlatformioIni, detectDeviceCategory } from "./iotRepairHelper";
+import { sanitizeLauncherSafeName } from "./promptSecurityGuard";
 
 // In-Memory Fallback Stores (Garante funcionamento 100% mesmo se Supabase offline)
 export interface TransactionRecord {
@@ -75,8 +76,51 @@ export interface UserProfileRecord {
   role: string;
   geracoes_usadas_mes: number;
   geracoes_limite: number;
+  creditos_hardware_limite?: number;
+  creditos_hardware_usados?: number;
+  creditos_software_limite?: number;
+  creditos_software_usados?: number;
+  exportacoes_limite?: number;
+  exportacoes_usadas?: number;
+  plano_expira_em?: string | null;
+  empresa_assentos?: number;
+  is_whitelabel?: boolean;
   is_admin: boolean;
   whatsapp_contato?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LaunchCampaignRecord {
+  id: string;
+  nome: string;
+  is_active: boolean;
+  start_date: string;
+  end_date: string;
+  free_hardware_credits: number;
+  free_software_credits: number;
+  free_export_credits: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PromotionalCouponRecord {
+  id: string;
+  code: string;
+  tipo: 'package' | 'trial_plan' | 'discount';
+  beneficio_detalhes: {
+    hardware_credits?: number;
+    software_credits?: number;
+    export_credits?: number;
+    plan?: string;
+    trial_days?: number;
+    discount_percent?: number;
+    description?: string;
+  };
+  max_uses: number;
+  current_uses: number;
+  expires_at?: string | null;
+  is_active: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -86,6 +130,67 @@ export const inMemoryAuditLogs: SecurityAuditRecord[] = [];
 export const inMemoryWebhookLogs: WebhookLogRecord[] = [];
 export const inMemoryProjects = new Map<string, ProjectRecord>();
 export const inMemoryProfiles = new Map<string, UserProfileRecord>();
+export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
+  [
+    'VIP-LINKEDIN-LAUNCH',
+    {
+      id: 'coupon_vip_linkedin',
+      code: 'VIP-LINKEDIN-LAUNCH',
+      tipo: 'package',
+      beneficio_detalhes: {
+        hardware_credits: 3,
+        software_credits: 3,
+        export_credits: 3,
+        description: 'Pacote VIP LinkedIn: 3 gerações completas e 3 exportações gratuitas liberadas'
+      },
+      max_uses: 500,
+      current_uses: 0,
+      expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+  ],
+  [
+    'STUDIO-30DIAS-VIP',
+    {
+      id: 'coupon_studio_30d',
+      code: 'STUDIO-30DIAS-VIP',
+      tipo: 'trial_plan',
+      beneficio_detalhes: {
+        plan: 'studio',
+        trial_days: 30,
+        hardware_credits: 25,
+        software_credits: 25,
+        export_credits: 25,
+        description: 'Degustação Executiva VIP: 30 dias de acesso completo ao Plano Studio Integrador'
+      },
+      max_uses: 50,
+      current_uses: 0,
+      expires_at: new Date(Date.now() + 60 * 86400000).toISOString(),
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+  ]
+]);
+export const inMemoryCouponRedemptions = new Set<string>(); // "couponCode:userId"
+export let inMemoryLaunchCampaign: LaunchCampaignRecord = {
+  id: 'campaign_default',
+  nome: 'Campanha Oficial de Lançamento LinkedIn',
+  is_active: false,
+  start_date: new Date().toISOString(),
+  end_date: new Date(Date.now() + 14 * 86400000).toISOString(),
+  free_hardware_credits: 3,
+  free_software_credits: 3,
+  free_export_credits: 3,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString()
+};
+
+export function setInMemoryLaunchCampaign(campaign: LaunchCampaignRecord) {
+  inMemoryLaunchCampaign = campaign;
+}
 
 // Mantém estruturas em memória limpas (sem usuários ou transações fictícias)
 function initializeSeedData() {
@@ -273,12 +378,12 @@ export function applyServerPaywall(code?: string, maxLines = 15): string {
 // [CONTEÚDO TRUNCADO PELO PAYWALL PARVUS INTELLIGENCE V2.0]
 // ============================================================================
 // Este arquivo possui ${lines.length} linhas de código-fonte profissional.
-// Apenas as primeiras ${maxLines} linhas estão visíveis no modo Free Trial.
+// Apenas as primeiras ${maxLines} linhas estão visíveis no modo preview técnico.
 //
 // Para desbloquear o código completo, compilar o firmware ESP32 e baixar o
 // pacote ZIP integral com Docker e Wokwi Simulator:
-//   -> Adquira o Passe de Projeto Avulso por R$ 97,00 (Desbloqueio Imediato)
-//   -> Ou assine o Plano Pro Maker (R$ 297/mês) para downloads ilimitados
+//   -> Assine o Plano Studio Integrador (R$ 1.290/mês)
+//   -> Ou o Plano Corporate Squad (R$ 2.890/mês) com exportação White-Label
 // ============================================================================`;
 
   return `${visible}\n${paywallNotice}`;
@@ -325,7 +430,8 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
     zip.file('package.json', packageJson);
 
     // Launchers 1-clique e Scripts de Inicialização
-    const launchers = generate1ClickLaunchers(rawTitle);
+    const safeLauncherTitle = sanitizeLauncherSafeName(rawTitle, 'ParvusApp');
+    const launchers = generate1ClickLaunchers(safeLauncherTitle);
     zip.file('start.bat', launchers.startBat || launchers.batLauncher);
     zip.file('start.sh', launchers.startSh || launchers.shLauncher);
     zip.file('INICIAR_SISTEMA.bat', launchers.batLauncher);

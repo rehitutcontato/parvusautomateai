@@ -22,36 +22,46 @@ export interface PlanDefinition {
   subtitle: string;
   price: number;
   generations: number;
+  hardwareGenerations?: number;
+  softwareGenerations?: number;
+  exportCredits?: number;
+  seats?: number | string;
   features: string[];
   idealFor: string;
   badge?: string;
   popular?: boolean;
   type?: 'subscription' | 'single';
-  checkoutType?: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+  checkoutType?: 'single_project_unlock' | 'plan_studio' | 'plan_pro' | 'plan_corporate' | 'plan_agency' | 'plan_enterprise';
   deliverables?: PlanDeliverable[];
   specs?: PlanTechnicalSpecs;
   accentColor?: string;
 }
 
+/** Preço configurável padrão para Cota Avulsa de Exportação e Revisão */
+export const DEFAULT_SINGLE_PROJECT_PRICE = 49.00;
+
 export const PLANS: Record<string, PlanDefinition> = {
   free: {
     id: 'free',
-    name: 'Free Trial',
+    name: 'Plano Free Trial',
     subtitle: 'Degustação e Teste de Conceito',
     price: 0,
     generations: 1,
+    hardwareGenerations: 0,
+    softwareGenerations: 1,
+    exportCredits: 0,
     type: 'single',
-    idealFor: 'Estudantes e curiosos que desejam conhecer o compilador neural.',
+    idealFor: 'Engenheiros, arquitetos de sistemas e líderes técnicos que desejam validar o motor determinístico e inspecionar a arquitetura antes de contratar.',
     features: [
-      '1 geração de teste de software ou IoT',
-      'Acesso ao catálogo de templates básicos',
-      'Preview de código limitado a 15 linhas (Paywall)',
-      'Exportação ZIP bloqueada até ativação'
+      '1 geração inicial para experimentar o compilador de engenharia',
+      'Acesso à visualização do código-fonte e topologia de nós',
+      'Download do pacote compactado (.ZIP) bloqueado no modo Free',
+      'Iterações e revisões extras bloqueadas até contratação de plano corporativo'
     ],
     deliverables: [
-      { title: '1 Geração Teste', desc: 'Experimente a criação de topologias de software e hardware em modo de avaliação.' },
-      { title: 'Templates Básicos', desc: 'Acesso para explorar projetos pré-configurados no catálogo da plataforma.' },
-      { title: 'Preview com Paywall', desc: 'Visualização truncada a 15 linhas para conferência da arquitetura gerada.' }
+      { title: '1 Geração de Demonstração', desc: 'Experimente a criação de arquiteturas e valide a completude técnica do motor Parvus.' },
+      { title: 'Inspeção de Código e Topologia', desc: 'Visualização completa da árvore de nós, esquemático e componentes na tela.' },
+      { title: 'Exportação Bloqueada', desc: 'Pacote de download ZIP bloqueado até a contratação de plano corporativo.' }
     ],
     specs: {
       aiModels: 'Gemini 2.5 Flash (Fila Padrão)',
@@ -60,35 +70,40 @@ export const PLANS: Record<string, PlanDefinition> = {
       dockerSupport: false,
       telemetry: false,
       whiteLabel: false,
-      commercialRights: 'Apenas para fins de avaliação técnica',
+      commercialRights: 'Apenas para fins de avaliação técnica institucional',
       supportLevel: 'Documentação da Comunidade',
-      billingType: 'Gratuito Vitalício (1 uso)',
+      billingType: 'Gratuito Vitalício (1 uso de degustação)',
       activationTime: 'Imediata no Cadastro'
     },
     accentColor: '#94a3b8'
   },
+
   single_project: {
     id: 'single_project',
-    name: 'Passe Projeto Avulso',
-    subtitle: '1 Cota sem Fidelidade Mensal',
-    price: 97,
-    generations: 1,
+    name: 'Cota Avulsa de Exportação e Revisão',
+    subtitle: 'Exportação Completa + 6 Gerações (3 Hardware + 3 Software)',
+    price: DEFAULT_SINGLE_PROJECT_PRICE,
+    generations: 6,
+    hardwareGenerations: 3,
+    softwareGenerations: 3,
+    exportCredits: 1,
     type: 'single',
-    badge: 'Sem Mensalidade',
+    badge: 'Sob Demanda • Sem Mensalidade',
     checkoutType: 'single_project_unlock',
-    idealFor: 'Engenheiros e consultores que precisam entregar um projeto pontual com urgência.',
+    idealFor: 'Engenheiros de campo, consultores e integradores que precisam validar e entregar um sistema pontual sob demanda.',
     features: [
-      '1 cota de geração/desbloqueio válida no mês vigente',
-      'Download do código-fonte completo (sem paywall)',
-      'Firmware ESP32 C++ completo + Wokwi JSON',
-      'Arquivos Docker & Mosquitto inclusos',
-      'Instalador 1-clique para Windows e Linux'
+      'Exportação completa liberada do pacote compactado (.ZIP)',
+      '6 gerações completas de saldo (3 dedicadas a Hardware/IoT e 3 dedicadas a Software)',
+      'Download 100% desbloqueado sem paywall ou marcas d’água',
+      'Firmware ESP32 C++ nativo auditado + diagrama Wokwi JSON',
+      'Backend Node.js Express, broker MQTT, containers Docker e scripts .bat/.sh',
+      'Direitos comerciais 100% seus: venda, implante ou licencie sem royalties'
     ],
     deliverables: [
-      { title: 'Código-Fonte 100% Desbloqueado', desc: 'Zero paywall ou marcas d’água: Node.js, Express, React SPA e SQLite/PostgreSQL.' },
-      { title: 'Firmware ESP32 Nativo C++', desc: 'Código pronto para PlatformIO com bibliotecas WiFi/MQTT e diagrama Wokwi JSON.' },
-      { title: 'Infraestrutura Docker & Mosquitto', desc: 'Containers docker-compose.yml prontos para deploy local ou em VPS.' },
-      { title: 'Scripts de Inicialização 1-Clique', desc: 'Lançadores executáveis para Windows (.bat) e Linux/macOS (.sh).' }
+      { title: 'Exportação .ZIP Desbloqueada', desc: 'Download do código-fonte completo: React SPA, Node.js, SQL DDL e esquemáticos.' },
+      { title: '6 Gerações de Saldo (3 HW + 3 SW)', desc: 'Folga robusta para criar a topologia e realizar revisões e refinamentos técnicos.' },
+      { title: 'Firmware ESP32 C++ & Wokwi', desc: 'Código nativo para PlatformIO com bibliotecas WiFi/MQTT e simulação gráfica.' },
+      { title: 'Scripts de Inicialização 1-Clique', desc: 'Lançadores executáveis para Windows (.bat) e Linux/macOS (.sh) com banco de dados embutido.' }
     ],
     specs: {
       aiModels: 'Gemini 2.5 Flash + NVIDIA Nemotron Dedicados',
@@ -97,128 +112,216 @@ export const PLANS: Record<string, PlanDefinition> = {
       dockerSupport: true,
       telemetry: true,
       whiteLabel: false,
-      commercialRights: '100% seus: venda, licencie ou hospede sem royalties',
+      commercialRights: '100% seus: venda, implante ou licencie sem royalties',
       supportLevel: 'Suporte de ativação via WhatsApp',
       billingType: 'Pagamento Único (Sem renovação automática)',
       activationTime: 'Segundos após aprovação PIX/Cartão'
     },
     accentColor: '#00d4ff'
   },
-  pro: {
-    id: 'pro',
-    name: 'Plano Pro Maker',
-    subtitle: 'Makers, Devs & Projetistas Profissionais',
-    price: 297,
+
+  studio: {
+    id: 'studio',
+    name: 'Studio Integrador',
+    subtitle: 'Engenharia Dedicada & Prototipagem Acelerada',
+    price: 1290,
     generations: 25,
-    popular: true,
+    hardwareGenerations: 25,
+    softwareGenerations: 25,
+    exportCredits: 25,
+    seats: 1,
     type: 'subscription',
-    badge: 'Mais Escolhido • Recomendado',
+    badge: '1 Assento de Engenharia',
     checkoutType: 'plan_pro',
-    idealFor: 'Makers, engenheiros de automação e desenvolvedores fullstack em produção contínua.',
+    idealFor: 'Integradores de automação, projetistas de firmware e estúdios de desenvolvimento IoT.',
     features: [
-      '25 gerações completas por mês',
-      'Desbloqueio e download ilimitado de todos os projetos',
-      'Monitor de Telemetria IoT e Emulador Serial',
-      'Wokwi Simulator integrado + PlatformIO C++',
-      'Exportação ZIP 1-clique com Docker & Mosquitto',
-      'Suporte técnico via e-mail prioritário'
+      '25 gerações e revisões completas mensais',
+      '1 assento de engenharia dedicado',
+      'Desbloqueio e exportação ZIP ilimitada de todos os projetos',
+      'Esteira completa de código C++ para PlatformIO e ESP-IDF',
+      'Esquemáticos livres de conflito elétrico e simulação Wokwi',
+      'Painéis locais de diagnóstico via WebSerial API',
+      'Pontes de telemetria MQTT e servidores Docker prontos para implantação',
+      '100% de soberania sobre o código-fonte gerado sem royalties'
     ],
     deliverables: [
-      { title: '25 Gerações Mensais de Alto Desempenho', desc: 'Capacidade robusta para desenvolver até 25 sistemas completos por mês com renovação.' },
-      { title: 'Monitor de Telemetria IoT & Terminal Serial', desc: 'Dashboard de telemetria MQTT em tempo real com broker integrado e logs ao vivo.' },
-      { title: 'Simulador Wokwi & PlatformIO C++', desc: 'Ambiente de teste virtual do circuito e periféricos ESP32 antes de gravar a placa física.' },
-      { title: 'Exportação Completa sem Limites', desc: 'Pacotes ZIP empresariais com documentação técnica, esquemático ASCII e DDL SQL.' }
+      { title: '25 Gerações e Revisões Mensais', desc: 'Capacidade robusta para projetar e revisar até 25 sistemas completos por mês.' },
+      { title: 'Esteira C++ PlatformIO & Wokwi', desc: 'Firmware nativo auditado e esquema de ligação virtual sem risco de curto elétrico.' },
+      { title: 'Painel Local WebSerial & Telemetria', desc: 'Interface de calibração direta via navegador via porta serial e broker MQTT.' },
+      { title: 'Servidor Conteinerizado Docker', desc: 'Infraestrutura Docker pronta para deploy local ou em servidores em nuvem.' }
     ],
     specs: {
-      aiModels: 'Cluster Prioritário: Gemini 2.5 Pro & NVIDIA Nemotron',
+      aiModels: 'Cluster Dedicado: Gemini 2.5 Pro & NVIDIA Nemotron',
       esp32Support: true,
       wokwiSupport: true,
       dockerSupport: true,
       telemetry: true,
       whiteLabel: false,
-      commercialRights: 'Direitos comerciais e intelectuais 100% de titularidade do assinante',
-      supportLevel: 'Suporte Técnico Prioritário (Fila VIP)',
-      billingType: 'Assinatura Mensal (Cancele a qualquer momento a 1 clique)',
-      activationTime: 'Imediata e Automática via Mercado Pago'
+      commercialRights: '100% de titularidade industrial e comercial do contratante',
+      supportLevel: 'Suporte Especializado de Engenharia Prioritário',
+      billingType: 'Assinatura Mensal Corporativa',
+      activationTime: 'Imediata via Mercado Pago (PIX / Cartão)'
+    },
+    accentColor: '#38bdf8'
+  },
+
+  corporate: {
+    id: 'corporate',
+    name: 'Corporate Squad',
+    subtitle: 'Fábricas de Software, Integradores B2B & Consultorias',
+    price: 2890,
+    generations: 80,
+    hardwareGenerations: 80,
+    softwareGenerations: 80,
+    exportCredits: 80,
+    seats: 5,
+    popular: true,
+    type: 'subscription',
+    badge: 'Mais Escolhido • 5 Assentos',
+    checkoutType: 'plan_agency',
+    idealFor: 'Fábricas de software, integradores B2B de alto valor e squads corporativas de engenharia.',
+    features: [
+      '80 gerações e revisões completas mensais',
+      '5 assentos de engenharia para squads colaborativas',
+      'Exportação White-Label nos documentos, manuais e código (sem marca Parvus)',
+      'Suporte a protocolos industriais avançados (Modbus RTU/TCP, CAN bus, WebSerial, LoRaWAN)',
+      'Esteira automatizada de código C++ PlatformIO, esquemáticos e Wokwi',
+      'Pontes de telemetria industrial de alta taxa e containers Docker',
+      'Prioridade máxima na fila do cluster de síntese neural',
+      'Canal VIP direto de engenharia via WhatsApp com SLA prioritário'
+    ],
+    deliverables: [
+      { title: '80 Gerações e Revisões Mensais', desc: 'Volume escalável para múltiplos projetos industriais e clientes simultâneos.' },
+      { title: '5 Assentos de Engenharia', desc: 'Acesso simultâneo para projetistas, desenvolvedores e engenheiros de automação.' },
+      { title: 'Documentação Técnica 100% White-Label', desc: 'Manuais em PDF, esquemas e código livres de qualquer menção à Parvus para entrega aos clientes.' },
+      { title: 'Protocolos Industriais Avançados', desc: 'Integração homologada para Modbus, CAN, WebSerial e infraestruturas IoT.' }
+    ],
+    specs: {
+      aiModels: 'Cluster Ultra Dedicado com Prioridade Máxima na Fila',
+      esp32Support: true,
+      wokwiSupport: true,
+      dockerSupport: true,
+      telemetry: true,
+      whiteLabel: true,
+      commercialRights: 'Direitos plenos de comercialização e entrega White-Label a clientes finais',
+      supportLevel: 'Canal Direto VIP de Engenharia & SLA Prioritário',
+      billingType: 'Assinatura Mensal Corporativa com NF-e',
+      activationTime: 'Imediata com Setup Assistido'
     },
     accentColor: '#00ff88'
   },
-  agency: {
-    id: 'agency',
-    name: 'Plano Agency & B2B',
-    subtitle: 'Escritórios, Agências e Integradores Industriais',
-    price: 897,
-    generations: 75,
+
+  enterprise: {
+    id: 'enterprise',
+    name: 'Industrial Enterprise',
+    subtitle: 'Indústrias Críticas, Centros de P&D & Grandes Operações',
+    price: 6900,
+    generations: 250,
+    hardwareGenerations: 250,
+    softwareGenerations: 250,
+    exportCredits: 250,
+    seats: 'Ilimitados',
     type: 'subscription',
-    badge: 'White-Label & B2B',
-    checkoutType: 'plan_agency',
-    idealFor: 'Software houses, agências digitais e integradores que entregam projetos com sua própria marca.',
+    badge: 'Governança & P&D Ilimitado',
+    checkoutType: 'plan_enterprise',
+    idealFor: 'Indústrias de manufatura, centros de pesquisa e desenvolvimento (P&D) e corporações de grande porte.',
     features: [
-      '75 gerações completas por mês',
-      'Modo Agência White-label (sem marca Parvus)',
-      'Exportação com branding personalizado para clientes',
-      'Prioridade máxima no cluster de IA (Nemotron & Gemini)',
-      'Suporte VIP via WhatsApp com Pablo (19 99465-6845)',
-      'Consultoria de arquitetura para hardware e software'
+      '250 gerações e sínteses industriais completas por mês',
+      'Assentos de engenharia ilimitados para equipes de P&D e centros de pesquisa',
+      'Prioridade máxima no cluster de processamento neural',
+      'Padronização de componentes homologados da indústria e bibliotecas proprietárias',
+      'Exportação 100% White-Label com customização total de relatórios',
+      'SLA contratual de resposta dedicado de até 1h com engenheiro sênior',
+      'Governança corporativa, auditoria de segurança e contratos formais com NF-e',
+      'Drivers industriais customizados e pontes com SCADA, MES e ERPs',
+      'Ambientes de implantação sob medida: Cloud Privada Dedicada ou On-Premise'
     ],
     deliverables: [
-      { title: 'Modo Agência White-Label Total', desc: 'Entregue o código para seus clientes finais sem qualquer menção ou marca da Parvus.' },
-      { title: '75 Gerações de Alta Escala', desc: 'Volume suficiente para abastecer múltiplos clientes simultâneos e sprints acelerados.' },
-      { title: 'Suporte VIP Direto no WhatsApp', desc: 'Canal direto de engenharia com Pablo (19 99465-6845) para orientações e escalonamento.' },
-      { title: 'Consultoria de Arquitetura Dedicada', desc: 'Análise de viabilidade para integrações complexas de hardware, CLPs, MQTT e clouds.' }
+      { title: '250 Gerações Industriais Mensais', desc: 'Poder de computação reservado com isolamento de tenant e garantia de throughput.' },
+      { title: 'Assentos Ilimitados de P&D', desc: 'Liberdade para toda a equipe corporativa de pesquisa, engenharia e inovação.' },
+      { title: 'Componentes Homologados da Indústria', desc: 'Padronização de catálogo segundo normas industriais vigentes.' },
+      { title: 'SLA Dedicado de 1h & Governança', desc: 'Atendimento contratual prioritário com engenheiro sênior de sistemas.' }
     ],
     specs: {
-      aiModels: 'Cluster Ultra: Prioridade Máxima na Fila de GPUs NVIDIA & Gemini Pro',
+      aiModels: 'Instância Isolada / Modelos Corporativos Sob Medida',
       esp32Support: true,
       wokwiSupport: true,
       dockerSupport: true,
       telemetry: true,
       whiteLabel: true,
-      commercialRights: 'Liberdade irrestrita de revenda white-label para terceiros',
-      supportLevel: 'WhatsApp VIP Dedicado 24/7 com Engenheiro',
-      billingType: 'Assinatura Mensal (Faturamento com Nota Fiscal)',
-      activationTime: 'Imediata com Onboarding Direto'
+      commercialRights: 'Propriedade intelectual exclusiva e irrestrita da contratante',
+      supportLevel: 'SLA Contratual Dedicado 24/7 com Arquiteto Chefe',
+      billingType: 'Faturamento Corporativo Mensal / Anual com NF-e',
+      activationTime: 'Imediata com Configuração de Contrato'
     },
     accentColor: '#f1c40f'
   },
-  enterprise: {
-    id: 'enterprise',
-    name: 'Enterprise Custom',
-    subtitle: 'Grandes Indústrias & Operações Críticas',
-    price: 2497,
-    generations: 150,
+
+  // Aliases retrocompatíveis para o código existente
+  pro: {
+    id: 'pro',
+    name: 'Studio Integrador',
+    subtitle: 'Engenharia Dedicada & Prototipagem Acelerada',
+    price: 1290,
+    generations: 25,
+    hardwareGenerations: 25,
+    softwareGenerations: 25,
+    exportCredits: 25,
+    seats: 1,
     type: 'subscription',
-    badge: 'SLA Corporativo 24/7',
-    checkoutType: 'plan_enterprise',
-    idealFor: 'Indústrias 4.0, corporações e equipes com requisitos específicos de conformidade e segurança.',
+    badge: '1 Assento de Engenharia',
+    checkoutType: 'plan_pro',
+    idealFor: 'Integradores de automação e projetistas de firmware.',
     features: [
-      '150 gerações corporativas por mês',
-      'SLA de atendimento 24/7 com engenheiro sênior',
-      'Desenvolvimento de drivers de hardware sob encomenda',
-      'Hospedagem on-premise ou cloud privada dedicada',
-      'Contratos e faturamento empresarial com NF-e'
-    ],
-    deliverables: [
-      { title: '150 Gerações Corporativas Dedicadas', desc: 'Poder de computação reservado com isolamento de tenant e garantia de throughput.' },
-      { title: 'SLA de Atendimento Garantido', desc: 'Tempo de resposta contratual de até 1h com engenheiro sênior de sistemas.' },
-      { title: 'Drivers Customizados de Hardware', desc: 'Adaptação de firmware para protocolos industriais (Modbus RTU/TCP, CAN bus, LoRaWAN).' },
-      { title: 'Faturamento Corporativo via Boleto/NF-e', desc: 'Contratos jurídicos formais com emissão de nota fiscal de serviço.' }
-    ],
-    specs: {
-      aiModels: 'Instância Dedicada / Modelos Corporativos Sob Medida',
-      esp32Support: true,
-      wokwiSupport: true,
-      dockerSupport: true,
-      telemetry: true,
-      whiteLabel: true,
-      commercialRights: 'Propriedade intelectual plena e exclusiva da contratante',
-      supportLevel: 'Engenheiro de Soluções Dedicado 24/7',
-      billingType: 'Mensal Corporativo (Boleto, PIX ou Cartão PJ com NF-e)',
-      activationTime: 'Imediata com Configuração de Contrato'
-    },
-    accentColor: '#a855f7'
+      'Até 25 gerações e revisões mensais',
+      '1 assento de engenharia dedicado',
+      'Esteira completa de código PlatformIO & Wokwi',
+      'Painéis locais via WebSerial API e MQTT'
+    ]
   },
-  // Aliases retrocompatíveis
+  agency: {
+    id: 'agency',
+    name: 'Corporate Squad',
+    subtitle: 'Fábricas de Software & Integradores B2B',
+    price: 2890,
+    generations: 80,
+    hardwareGenerations: 80,
+    softwareGenerations: 80,
+    exportCredits: 80,
+    seats: 5,
+    popular: true,
+    type: 'subscription',
+    badge: 'Mais Escolhido • 5 Assentos',
+    checkoutType: 'plan_agency',
+    idealFor: 'Fábricas de software e integradores B2B.',
+    features: [
+      'Até 80 gerações e revisões mensais',
+      '5 assentos de engenharia',
+      'Documentação 100% White-Label sem marca Parvus',
+      'Protocolos industriais avançados (Modbus, CAN, WebSerial)'
+    ]
+  },
+  squad: {
+    id: 'squad',
+    name: 'Corporate Squad',
+    subtitle: 'Fábricas de Software & Integradores B2B',
+    price: 2890,
+    generations: 80,
+    hardwareGenerations: 80,
+    softwareGenerations: 80,
+    exportCredits: 80,
+    seats: 5,
+    popular: true,
+    type: 'subscription',
+    badge: 'Mais Escolhido • 5 Assentos',
+    checkoutType: 'plan_agency',
+    idealFor: 'Fábricas de software e integradores B2B.',
+    features: [
+      'Até 80 gerações e revisões mensais',
+      '5 assentos de engenharia',
+      'Documentação 100% White-Label sem marca Parvus'
+    ]
+  },
   starter: {
     id: 'starter',
     name: 'Starter (Legado)',
@@ -243,6 +346,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     subtitle: 'Controle de Engenharia Parvus',
     price: 0,
     generations: Number.POSITIVE_INFINITY,
+    hardwareGenerations: Number.POSITIVE_INFINITY,
+    softwareGenerations: Number.POSITIVE_INFINITY,
+    exportCredits: Number.POSITIVE_INFINITY,
     idealFor: 'Administradores do sistema',
     features: ['Gerações ilimitadas', 'Acesso total ao Command Center', 'Operação irrestrita']
   }
@@ -253,128 +359,119 @@ export interface PlanComparisonRow {
   feature: string;
   free: string | boolean;
   single_project: string | boolean;
-  pro: string | boolean;
-  agency: string | boolean;
+  studio: string | boolean;
+  corporate: string | boolean;
   enterprise: string | boolean;
 }
 
 export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
   {
     category: 'Gerações & Volume',
-    feature: 'Cotas de Geração / Mês',
-    free: '1 teste',
-    single_project: '1 cota no mês',
-    pro: '25 / mês',
-    agency: '75 / mês',
-    enterprise: '150+ / mês'
+    feature: 'Cotas de Geração e Revisão',
+    free: '1 teste (Software)',
+    single_project: '6 cotas (3 HW + 3 SW)',
+    studio: '25 / mês',
+    corporate: '80 / mês',
+    enterprise: '250 / mês'
   },
   {
     category: 'Gerações & Volume',
-    feature: 'Código Completo sem Paywall',
+    feature: 'Exportação Completa (.ZIP) Desbloqueada',
     free: false,
     single_project: true,
-    pro: true,
-    agency: true,
+    studio: true,
+    corporate: true,
     enterprise: true
   },
   {
     category: 'Gerações & Volume',
-    feature: 'Histórico & Armazenamento em Nuvem',
-    free: '1 projeto',
-    single_project: 'Permanente',
-    pro: 'Ilimitado',
-    agency: 'Ilimitado',
-    enterprise: 'Ilimitado com Backup Dedicado'
+    feature: 'Assentos de Engenharia Inclusos',
+    free: 'Individual',
+    single_project: 'Individual',
+    studio: '1 Assento',
+    corporate: '5 Assentos',
+    enterprise: 'Ilimitados (Equipe P&D)'
   },
   {
     category: 'Hardware & IoT Industrial',
-    feature: 'Firmware ESP32 C++ (PlatformIO)',
+    feature: 'Geração de Hardware & Firmware ESP32 C++',
     free: false,
     single_project: true,
-    pro: true,
-    agency: true,
-    enterprise: true
-  },
-  {
-    category: 'Hardware & IoT Industrial',
-    feature: 'Esquemático Wokwi JSON Integrado',
-    free: false,
-    single_project: true,
-    pro: true,
-    agency: true,
+    studio: true,
+    corporate: true,
     enterprise: true
   },
   {
     category: 'Hardware & IoT Industrial',
-    feature: 'Telemetria MQTT & Terminal Serial',
+    feature: 'Esquemáticos sem Conflito & Simulação Wokwi',
+    free: 'Visualização',
+    single_project: true,
+    studio: true,
+    corporate: true,
+    enterprise: true
+  },
+  {
+    category: 'Hardware & IoT Industrial',
+    feature: 'Painéis Locais via WebSerial API & MQTT',
     free: false,
     single_project: true,
-    pro: true,
-    agency: true,
+    studio: true,
+    corporate: true,
     enterprise: true
   },
   {
-    category: 'Deploy & Produção',
-    feature: 'Docker Compose & Mosquitto Broker',
+    category: 'Hardware & IoT Industrial',
+    feature: 'Servidores Docker & Pontes de Telemetria',
     free: false,
     single_project: true,
-    pro: true,
-    agency: true,
+    studio: true,
+    corporate: true,
     enterprise: true
   },
   {
-    category: 'Deploy & Produção',
-    feature: 'Lançadores 1-Clique Windows/Linux',
+    category: 'Hardware & IoT Industrial',
+    feature: 'Protocolos Industriais (Modbus, CAN, LoRaWAN)',
     free: false,
-    single_project: true,
-    pro: true,
-    agency: true,
-    enterprise: true
+    single_project: 'Básico',
+    studio: 'Básico',
+    corporate: 'Avançado Homologado',
+    enterprise: 'Customizado sob Demanda'
   },
   {
-    category: 'Deploy & Produção',
-    feature: 'Banco de Dados SQLite & Postgres DDL',
-    free: 'Apenas DDL básico',
-    single_project: true,
-    pro: true,
-    agency: true,
-    enterprise: true
-  },
-  {
-    category: 'Licença & Marca',
-    feature: 'Direitos Comerciais 100% Livres',
-    free: false,
-    single_project: true,
-    pro: true,
-    agency: true,
-    enterprise: true
-  },
-  {
-    category: 'Licença & Marca',
-    feature: 'Modo Agência White-Label (Sem marca Parvus)',
+    category: 'Governança & Entrega B2B',
+    feature: 'Exportação White-Label (Sem marca Parvus)',
     free: false,
     single_project: false,
-    pro: false,
-    agency: true,
+    studio: false,
+    corporate: true,
     enterprise: true
   },
   {
-    category: 'Suporte & Atendimento',
-    feature: 'Nível de Suporte Técnico',
-    free: 'Comunidade',
-    single_project: 'Ativação Rápida',
-    pro: 'E-mail Prioritário',
-    agency: 'WhatsApp VIP com Pablo',
-    enterprise: 'Engenheiro Dedicado 24/7'
+    category: 'Governança & Entrega B2B',
+    feature: 'Padronização de Componentes da Indústria',
+    free: 'Básico',
+    single_project: 'Padrão',
+    studio: 'Catálogo Padrão',
+    corporate: 'Catálogo Industrial',
+    enterprise: 'Homologação Customizada'
   },
   {
-    category: 'Suporte & Atendimento',
-    feature: 'Garantia de Aprovação Mercado Pago',
-    free: '-',
-    single_project: 'Aprovação Instantânea',
-    pro: 'Aprovação Instantânea',
-    agency: 'Aprovação Instantânea',
-    enterprise: 'Aprovação Instantânea ou Faturado'
+    category: 'Governança & Entrega B2B',
+    feature: 'SLA de Atendimento Dedicado',
+    free: 'Comunidade',
+    single_project: 'Ativação Rápida',
+    studio: 'Fila Prioritária',
+    corporate: 'Canal VIP WhatsApp',
+    enterprise: 'Dedicado até 1h (24/7)'
+  },
+  {
+    category: 'Governança & Entrega B2B',
+    feature: 'Contrato Corporativo & Emissão de NF-e',
+    free: false,
+    single_project: 'Recibo',
+    studio: true,
+    corporate: true,
+    enterprise: true
   }
 ];
 
@@ -397,4 +494,3 @@ export function formatQuotaUsage(used: number, limit?: number | null, plan?: str
 
 export const UPGRADE_WHATSAPP_URL = (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPPORT_WHATSAPP_URL)
   || 'https://wa.me/5519994656845?text=Ol%C3%A1!%20Quero%20fazer%20upgrade%20do%20meu%20plano%20na%20Parvus%20InTelligence';
-

@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
-  GraduationCap, Wrench, Code2, Factory, ArrowRight, Check, 
-  Lightbulb, Cpu, Layers, ShieldCheck
+  Factory, Code2, Compass, Layers, ArrowRight, Check, 
+  Cpu, ShieldCheck, Database, HardDrive, Network
 } from 'lucide-react';
 
 interface UseCasesSectionProps {
@@ -11,131 +11,145 @@ interface UseCasesSectionProps {
 export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudience }) => {
   const audiences = [
     {
-      icon: GraduationCap,
-      title: 'Estudantes e Acadêmicos',
-      subtitle: 'TCC, Iniciação Científica e Projetos Universitários',
-      desc: 'Supere o bloqueio inicial de configuração. Obtenha rapidamente a estrutura base de código para microcontroladores, bibliotecas compatíveis e esquema de pinagem para focar na pesquisa e na tese.',
+      icon: Factory,
+      title: 'Indústrias & Operações Críticas 4.0',
+      subtitle: 'Automação Fabril, Sensoriamento Distribuído & Retrofitting',
+      desc: 'Elimine o gargalo de meses na estruturação de nós de telemetria e controle. Desenvolva coletores de chão de fábrica compatíveis com barramentos Modbus RS485, sensores 4-20mA e protocolos industriais com isolamento determinístico.',
       benefits: [
-        'Estruturação rápida para apresentação de TCC',
-        'Código C++ bem comentado para estudo e documentação',
-        'Economia de semanas de configuração de bibliotecas'
+        'Firmware C++ auditado e otimizado com tarefas multithread no FreeRTOS',
+        'Pontes de dados MQTT, barramento Modbus e diagnóstico local WebSerial',
+        'Simulação virtual e validação elétrica antes da montagem no painel'
       ],
-      badge: 'ACADÊMICO',
-      badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20'
-    },
-    {
-      icon: Wrench,
-      title: 'Makers e Hobbistas',
-      subtitle: 'Prototipagem Ágil de Bancada',
-      desc: 'Tire ideias do papel sem travar em diagramas complexos de pinout ou problemas de comunicação serial. Crie protótipos de automação residencial, estações meteorológicas e robôs em tempo recorde.',
-      benefits: [
-        'Mapeamento seguro de GPIO sem risco de curto',
-        'Simulação visual no Wokwi antes de plugar na bancada',
-        'Integração simples com sensores comuns do mercado'
-      ],
-      badge: 'PROTOTIPAGEM',
-      badgeColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'
+      badge: 'INDÚSTRIA 4.0',
+      badgeColor: 'text-sky-400 bg-sky-400/10 border-sky-400/20'
     },
     {
       icon: Code2,
-      title: 'Desenvolvedores de Software',
-      subtitle: 'Convergência Web, Mobile e Hardware',
-      desc: 'Domine o ecossistema IoT mesmo sem experiência prévia em mecatrônica. O RVUS entrega o backend Node.js, broker MQTT e schemas SQL já integrados com o firmware do dispositivo.',
+      title: 'Fábricas de Software & Consultorias Tech',
+      subtitle: 'Expansão de Portfólio para Hardware & Verticais Ciberfísicas',
+      desc: 'Entregue projetos de IoT corporativa para seus clientes finais sem precisar manter um laboratório físico permanente. Receba pacotes completos prontos para faturamento com esquemáticos, firmware PlatformIO e servidores Docker.',
       benefits: [
-        'Backend Express + MQTT pronto para rodar',
-        'APIs REST padronizadas para dashboards e apps',
-        'Exportação ZIP com lançador local 1-clique'
+        'Documentação técnica e manuais 100% White-Label sem marca Parvus',
+        'Redução comprovada do ciclo de engenharia de seis semanas para minutos',
+        'Backends Node.js, brokers MQTT e esquemas SQL prontos para implantação'
       ],
-      badge: 'FULL-STACK IOT',
-      badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+      badge: 'SOFTWARE HOUSES',
+      badgeColor: 'text-slate-300 bg-white/5 border-white/10'
     },
     {
-      icon: Factory,
-      title: 'Pequenas Equipes & Startups',
-      subtitle: 'Validação de MVPs e Estimativa de Custos',
-      desc: 'Acelere o ciclo de lançamento do seu produto conectado. Apresente uma prova de conceito funcional para clientes e investidores antes de investir pesado em fabricação de placas dedicadas.',
+      icon: Compass,
+      title: 'Centros de Pesquisa & Desenvolvimento (P&D)',
+      subtitle: 'Prototipagem Acelerada de Sistemas Ciberfísicos',
+      desc: 'Acelere a comprovação de viabilidade e validação empírica de novas arquiteturas de hardware. Explore topologias de microcontroladores ESP32, sensores de alta resolução e atuadores com garantia de pinagem livre de conflitos.',
       benefits: [
-        'Redução drástica do tempo inicial de estruturação',
-        'Lista de materiais (BOM) preliminar para precificação',
-        '100% de soberania do código para uso comercial'
+        'Síntese ágil de arquiteturas eletrônicas e mecatrônicas complexas',
+        'Eliminação de erros de pinagem de GPIO e colisões de barramento I2C/SPI',
+        '100% de soberania e titularidade de propriedade intelectual garantida'
       ],
-      badge: 'STARTUPS & MVPS',
-      badgeColor: 'text-purple-400 bg-purple-500/10 border-purple-500/20'
+      badge: 'P&D AVANÇADO',
+      badgeColor: 'text-sky-300 bg-sky-500/10 border-sky-500/20'
+    },
+    {
+      icon: Layers,
+      title: 'Integradores B2B de Alto Valor',
+      subtitle: 'Soluções Turnkey de Automação, Sensoriamento & Telemetria',
+      desc: 'Desenvolva soluções turnkey de campo com máxima robustez. Entregue firmware profissional em C++ com painéis locais operando diretamente no navegador via WebSerial API para calibração e diagnóstico físico sem necessidade de rede externa.',
+      benefits: [
+        'Painéis de calibração física em bancada e campo via WebSerial API',
+        'Ambiente Wokwi integrado para demonstrações de viabilidade a clientes',
+        'Exportação completa .ZIP sem vendor lock-in com lançadores 1-clique'
+      ],
+      badge: 'INTEGRADORES B2B',
+      badgeColor: 'text-slate-200 bg-slate-800/40 border-slate-700/50'
     }
   ];
 
   return (
-    <section id="casos-de-uso" className="py-24 bg-[#05060A] text-white relative border-t border-white/[0.08]">
+    <section id="casos-de-uso" className="py-28 bg-[#090D15] text-white relative border-t border-white/[0.07]">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-4">
-            <Lightbulb size={14} />
-            CASOS DE USO REAIS
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-white/5 text-slate-300 border border-white/10 mb-4 backdrop-blur-xl">
+            <Network size={14} className="text-sky-400" />
+            VERTICAIS DE APLICAÇÃO CORPORATIVA
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            Projetado para quem precisa construir
+            Construído para Operações de Alta Complexidade
           </h2>
-          <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans">
-            Seja para validar um MVP comercial ou entregar um protótipo acadêmico, a Parvus Intelligence elimina o atrito de começar do zero.
+          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
+            Projetado exclusivamente para atender indústrias, fábricas de software, centros de pesquisa e integradores que exigem precisão de engenharia e zero tolerância a falhas.
           </p>
         </div>
 
         {/* 4 Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch mb-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch mb-14">
           {audiences.map((aud, index) => {
             const Icon = aud.icon;
             return (
               <div
                 key={index}
-                className="bg-[#0C0D14]/90 border border-white/[0.08] hover:border-amber-500/30 rounded-3xl p-7 sm:p-8 flex flex-col justify-between backdrop-blur-xl transition-all shadow-xl hover:-translate-y-1"
+                className="liquid-glass rounded-3xl p-7 sm:p-8 flex flex-col justify-between transition-all shadow-xl hover:-translate-y-1 hover:border-white/20 group"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-400">
-                      <Icon size={24} />
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white group-hover:text-sky-400 transition-colors">
+                      <Icon size={22} />
                     </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${aud.badgeColor}`}>
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-mono font-bold border ${aud.badgeColor}`}>
                       {aud.badge}
                     </span>
                   </div>
 
-                  <h3 className="text-2xl font-bold font-display text-white mb-1">
+                  <h3 className="text-xl font-bold font-display text-white mb-1">
                     {aud.title}
                   </h3>
-                  <div className="text-xs font-mono text-zinc-400 mb-4">
+                  <div className="text-xs font-mono text-sky-400 mb-3">
                     {aud.subtitle}
                   </div>
-                  <p className="text-sm text-zinc-300 leading-relaxed font-sans mb-6">
+                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans mb-6">
                     {aud.desc}
                   </p>
 
-                  <ul className="space-y-2.5 text-xs text-zinc-300 font-sans mb-6">
-                    {aud.benefits.map((b, bIdx) => (
-                      <li key={bIdx} className="flex items-start gap-2">
-                        <Check size={14} className="text-emerald-400 shrink-0 mt-0.5" />
-                        <span>{b}</span>
-                      </li>
+                  <div className="space-y-2.5 pt-4 border-t border-white/[0.06] mb-6">
+                    {aud.benefits.map((benefit, bIdx) => (
+                      <div key={bIdx} className="flex items-start gap-2.5 text-xs text-slate-300 font-sans">
+                        <Check size={14} className="text-sky-400 shrink-0 mt-0.5" />
+                        <span>{benefit}</span>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/[0.06] flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    Disponível no Free Trial e Planos
-                  </span>
+                <div className="pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-slate-400">Esteira completa homologada</span>
                   <button
                     onClick={onSelectAudience}
-                    className="text-xs font-mono font-bold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    className="text-white hover:text-sky-300 font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <span>Começar</span>
+                    <span>Configurar Vertical</span>
                     <ArrowRight size={13} />
                   </button>
                 </div>
               </div>
             );
           })}
+        </div>
+
+        {/* Corporate Trust Banner */}
+        <div className="p-6 rounded-2xl liquid-glass flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="flex items-center gap-3">
+            <ShieldCheck size={20} className="text-sky-400 shrink-0" />
+            <div className="text-xs font-mono text-slate-300">
+              <strong>CONFORMIDADE & SOBERANIA INDUSTRIAL:</strong> Todo código gerado é compilável com ferramentas de mercado (PlatformIO, GCC, Docker) sem dependência proprietária.
+            </div>
+          </div>
+          <button
+            onClick={onSelectAudience}
+            className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-black font-mono text-xs font-bold transition-all cursor-pointer shrink-0"
+          >
+            Acessar Plataforma
+          </button>
         </div>
 
       </div>

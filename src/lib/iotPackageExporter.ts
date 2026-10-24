@@ -20,10 +20,12 @@ import {
   auditIotProjectConsistency,
   runPreDeliverySystemTesterAndHeal, 
   generateAuditReportMd, 
-  generateAuditReportJson 
+  generateAuditReportJson,
+  verifyAndAutoCorrectProjectPackage
 } from './iotAuditorHelper';
 import { generateSystemDocumentationPdf } from './pdfDocumentationHelper';
 import { toShortProjectSlug, formatProjectShortSlug } from './serverSanitizer';
+import { sanitizeLauncherSafeName, sanitizeZipEntryPath } from './promptSecurityGuard';
 
 export interface IotPackageExportResult {
   zipBlob: Blob;
@@ -34,7 +36,8 @@ export interface IotPackageExportResult {
  * Injeta todos os arquivos do pacote IoT dentro de uma instância existente do JSZip
  */
 export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
-  const project = repairIncompleteIotProject(rawProject);
+  const verified = verifyAndAutoCorrectProjectPackage(repairIncompleteIotProject(rawProject));
+  const project = verified.project;
   const category = detectDeviceCategory(project);
   const placa = project.placa || 'ESP32 WROOM-32';
   const titulo = project.titulo || 'Projeto IoT';
@@ -86,7 +89,8 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   if (project.aplicativo?.codigo) {
     const appFolder = zip.folder('app_mobile');
     if (appFolder) {
-      const appFileName = project.aplicativo.arquivo_principal || 'App.js';
+      const rawFileName = project.aplicativo.arquivo_principal || 'App.js';
+      const appFileName = sanitizeZipEntryPath(rawFileName);
       appFolder.file(appFileName, project.aplicativo.codigo);
       if (project.aplicativo.instrucoes) {
         appFolder.file('INSTRUCOES_APP.md', project.aplicativo.instrucoes);
@@ -696,9 +700,13 @@ def main():
                     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     print(f"[{timestamp}] {line}")
 
-                    if line.startswith("{") and line.endswith("}"):
+                    # Extração resiliente de payload JSON estruturado (suporta STRICT_RAW_JSON e linhas com prefixos)
+                    start_idx = line.find("{")
+                    end_idx = line.rfind("}")
+                    if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
                         try:
-                            data = json.loads(line)
+                            json_candidate = line[start_idx:end_idx + 1]
+                            data = json.loads(json_candidate)
                             data["timestamp_local"] = timestamp
                             if writer is None:
                                 fieldnames = list(data.keys())
@@ -852,9 +860,13 @@ async function run() {
     const now = new Date().toISOString();
     console.log('[' + now + '] ' + cleanLine);
 
-    if (cleanLine.startsWith('{') && cleanLine.endsWith('}')) {
+    // Extração resiliente de payload JSON estruturado (suporta STRICT_RAW_JSON e linhas com prefixos)
+    const startIdx = cleanLine.indexOf('{');
+    const endIdx = cleanLine.lastIndexOf('}');
+    if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
       try {
-        const json = JSON.parse(cleanLine);
+        const jsonCandidate = cleanLine.slice(startIdx, endIdx + 1);
+        const json = JSON.parse(jsonCandidate);
         json.timestamp_local = now;
         if (!csvInitialized) {
           csvHeaders = Object.keys(json);
@@ -1066,8 +1078,9 @@ if exist "MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf" (
 }
 
 function generateIotDesktopShortcutBat(projectName: string): string {
-  const shortSlug = formatProjectShortSlug(projectName);
-  const displayName = projectName.length <= 35 && !projectName.includes('.') ? projectName : shortSlug;
+  const safeName = sanitizeLauncherSafeName(projectName, 'Projeto_IoT');
+  const shortSlug = formatProjectShortSlug(safeName);
+  const displayName = safeName;
   return `@echo off
 chcp 65001 >nul
 title Criador de Atalho na Area de Trabalho (IoT)
@@ -1974,7 +1987,13 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
               if (!trimmed) continue;
               logLine(trimmed);
               try {
-                const parsed = JSON.parse(trimmed);
+                let jsonCandidate = trimmed;
+                const startIdx = trimmed.indexOf('{');
+                const endIdx = trimmed.lastIndexOf('}');
+                if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+                  jsonCandidate = trimmed.slice(startIdx, endIdx + 1);
+                }
+                const parsed = JSON.parse(jsonCandidate);
                 processPacket(parsed);
               } catch(e) {}
             }

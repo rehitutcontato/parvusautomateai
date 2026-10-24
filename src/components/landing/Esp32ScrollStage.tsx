@@ -164,7 +164,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                 if (scrollProgress >= 1) setScrollProgress(0);
                 setIsPlayingAuto(!isPlayingAuto);
               }}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-mono text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-sky-400/10 hover:bg-sky-400/20 text-sky-300 border border-sky-400/30 font-mono text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               {isPlayingAuto ? <Pause size={12} /> : <Play size={12} fill="currentColor" />}
               {isPlayingAuto ? 'Pausar' : scrollProgress >= 1 ? 'Reiniciar' : 'Auto Simular'}
@@ -181,9 +181,9 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                 setIsPlayingAuto(false);
                 setScrollProgress(parseFloat(e.target.value));
               }}
-              className="w-28 sm:w-40 accent-amber-500 cursor-pointer h-1.5 bg-zinc-800 rounded-lg"
+              className="w-28 sm:w-40 accent-sky-400 cursor-pointer h-1.5 bg-zinc-800 rounded-lg"
             />
-            <span className="font-mono text-xs font-bold text-amber-400 min-w-[3ch]">
+            <span className="font-mono text-xs font-bold text-sky-300 min-w-[3ch]">
               {progressPct}%
             </span>
           </div>
@@ -203,7 +203,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                     onClick={() => setActiveTab('circuit')}
                     className={`px-3 py-1 rounded-lg font-mono text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                       activeTab === 'circuit'
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                        ? 'bg-sky-400/20 text-sky-300 border border-sky-400/30 shadow-sm'
                         : 'text-zinc-400 hover:text-white'
                     }`}
                   >
@@ -215,7 +215,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                     onClick={() => setActiveTab('code')}
                     className={`px-3 py-1 rounded-lg font-mono text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                       activeTab === 'code'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
+                        ? 'bg-white/20 text-white border border-white/30 shadow-sm'
                         : 'text-zinc-400 hover:text-white'
                     }`}
                   >
@@ -425,12 +425,12 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
               {activeTab === 'code' && (
                 <div className="relative w-full h-[260px] sm:h-[320px] lg:h-[360px] p-4 bg-[#05060A] overflow-y-auto font-mono text-[11px] text-zinc-300">
                   <div className="flex items-center justify-between pb-2 mb-3 border-b border-white/[0.06] text-xs text-zinc-400">
-                    <span className="text-amber-400 font-bold">src/firmware.cpp</span>
+                    <span className="text-sky-400 font-bold">src/firmware.cpp</span>
                     <span className="text-emerald-400">{isCircuitEnergized ? '✓ COMPILADO' : '...DIGITANDO'}</span>
                   </div>
                   <pre className="text-zinc-400 leading-relaxed font-mono select-text whitespace-pre-wrap">
                     <code>{displayedCode}</code>
-                    <span className="inline-block w-2 h-3.5 bg-amber-400 animate-pulse ml-0.5" />
+                    <span className="inline-block w-2 h-3.5 bg-sky-400 animate-pulse ml-0.5" />
                   </pre>
                 </div>
               )}
@@ -448,22 +448,22 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
 
           {/* Right Arena (Col 8-12): Floating Card with Aggressive Typography & CTA */}
           <div className="lg:col-span-5 flex flex-col justify-center min-h-0">
-            <div className="bg-[#0C0D14]/90 border border-white/[0.08] hover:border-amber-500/40 rounded-2xl p-5 sm:p-6 lg:p-7 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] transition-all">
+            <div className="bg-[#0C0D14]/90 border border-white/[0.08] hover:border-sky-400/40 rounded-2xl p-5 sm:p-6 lg:p-7 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] transition-all">
               
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-3 w-fit">
-                <Sparkles size={12} />
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-3 w-fit">
+                <Sparkles size={12} className="text-sky-400" />
                 SÍNTESE COMPLETA DE HARDWARE
               </div>
 
               {/* Aggressive Quote / Headline */}
               <h3 className="text-lg sm:text-xl xl:text-2xl font-extrabold text-white tracking-tight leading-snug font-display mb-3">
-                "Tá vendo? É assim que funciona aqui no Rvus. A sua palavra vira circuito físico, pinagem auditada e código compilado na sua frente."
+                "Precisão mecatrônica determinística: seus requisitos convertidos em circuito físico livre de colisões, pinagem auditada e código PlatformIO C++ compilado na sua frente."
               </h3>
 
               {/* Explanatory Technical Notes */}
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed font-sans mb-4">
-                Nada de simulações abstratas ou placeholders. O Rvus calcula as correntes de carga, audita conflitos de GPIOs no ESP32, escreve as rotinas assíncronas em C++ e gera o esquemático elétrico pronto para você ligar seus sensores na bancada sem queimar placas.
+                Sem abstrações ou código incompleto. A Parvus Intelligence valida níveis de tensão nominais, audita conflitos de GPIOs no ESP32, escreve rotinas assíncronas em C++ e gera o esquemático elétrico pronto para validação no Wokwi e esteira fabril.
               </p>
 
               {/* Status Checklist */}
@@ -485,10 +485,10 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
               {/* Magnetic Pulsing CTA Button */}
               <button
                 onClick={onUnlockHardware}
-                className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2.5 shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:shadow-[0_0_35px_rgba(245,158,11,0.55)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
+                className="w-full py-3.5 px-5 rounded-xl bg-white hover:bg-slate-200 text-[#070A0F] font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2.5 shadow-[0_0_25px_rgba(255,255,255,0.25)] hover:shadow-[0_0_35px_rgba(255,255,255,0.4)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
               >
-                <Zap size={16} fill="currentColor" />
-                CRIAR CONTA E DESBLOQUEAR O GERADOR HARDWARE AGORA
+                <Zap size={16} fill="currentColor" className="text-sky-600" />
+                INICIAR PROJETO DE ENGENHARIA DE FIRMWARE
                 <ArrowRight size={15} />
               </button>
 

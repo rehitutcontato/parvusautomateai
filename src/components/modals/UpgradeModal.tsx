@@ -141,9 +141,9 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
       color: 'cyan'
     },
     {
-      q: 'Qual a diferença entre o Passe Avulso (R$ 97) e o Plano Pro (R$ 297)?',
-      a: 'O Passe Avulso (R$ 97) é um pagamento único para desbloquear e baixar 1 projeto completo com firmware ESP32, Docker e código-fonte, sem mensalidade. Já o Plano Pro (R$ 297/mês) dá direito a 25 gerações completas por mês com fila prioritária nos modelos de IA, telemetria em tempo real e simulador Wokwi.',
-      color: 'emerald'
+      q: 'Qual a diferença entre o Studio Integrador (R$ 1.290) e o Corporate Squad (R$ 2.890)?',
+      a: 'O Studio Integrador (R$ 1.290/mês) inclui 1 assento de engenharia, até 25 gerações e esteira completa de firmware PlatformIO e Wokwi. Já o Corporate Squad (R$ 2.890/mês) é dimensionado para squads (5 assentos), 80 gerações mensais, suporte a protocolos industriais avançados (Modbus, CAN bus) e documentação e manuais 100% White-Label sem marca Parvus para entrega direta a clientes finais.',
+      color: 'cyan'
     },
     {
       q: 'Posso cancelar a assinatura mensal quando quiser?',
@@ -311,64 +311,65 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedPlanId('pro');
-                  setMobileViewStyle('focused');
-                }}
-                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                  selectedPlanId === 'pro' && mobileViewStyle === 'focused'
-                    ? 'bg-emerald-400 text-black font-black ring-1 ring-emerald-300'
-                    : 'bg-[#121624] text-gray-200 border border-emerald-500/30'
-                }`}
-              >
-                <Star size={11} fill={selectedPlanId === 'pro' ? 'currentColor' : 'none'} className="text-amber-400" />
-                <span>Pro Maker • R$ 297</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
                   setSelectedPlanId('single_project');
                   setMobileViewStyle('focused');
                 }}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
                   selectedPlanId === 'single_project' && mobileViewStyle === 'focused'
-                    ? 'bg-cyan-400 text-black font-black ring-1 ring-cyan-300'
-                    : 'bg-[#121624] text-gray-200 border border-cyan-500/30'
+                    ? 'bg-emerald-400 text-black font-black ring-1 ring-emerald-300'
+                    : 'bg-[#121624] text-gray-200 border border-emerald-500/30'
                 }`}
               >
-                <Zap size={11} fill={selectedPlanId === 'single_project' ? 'currentColor' : 'none'} />
-                <span>Passe Avulso • R$ 97</span>
+                <Zap size={11} fill={selectedPlanId === 'single_project' ? 'currentColor' : 'none'} className="text-emerald-400" />
+                <span>Cota Avulsa • R$ 49</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedPlanId('agency');
+                  setSelectedPlanId('corporate');
                   setMobileViewStyle('focused');
                 }}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                  selectedPlanId === 'agency' && mobileViewStyle === 'focused'
-                    ? 'bg-amber-400 text-black font-black ring-1 ring-amber-300'
+                  (selectedPlanId === 'corporate' || selectedPlanId === 'agency') && mobileViewStyle === 'focused'
+                    ? 'bg-white text-black font-black ring-1 ring-white/60'
+                    : 'bg-[#121624] text-gray-200 border border-white/20'
+                }`}
+              >
+                <Star size={11} fill={(selectedPlanId === 'corporate' || selectedPlanId === 'agency') ? 'currentColor' : 'none'} className="text-sky-400" />
+                <span>Corporate Squad • R$ 2.890</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlanId('studio');
+                  setMobileViewStyle('focused');
+                }}
+                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                  (selectedPlanId === 'studio' || selectedPlanId === 'pro') && mobileViewStyle === 'focused'
+                    ? 'bg-sky-400 text-black font-black ring-1 ring-sky-300'
+                    : 'bg-[#121624] text-gray-200 border border-sky-500/30'
+                }`}
+              >
+                <Zap size={11} fill={(selectedPlanId === 'studio' || selectedPlanId === 'pro') ? 'currentColor' : 'none'} />
+                <span>Studio Integrador • R$ 1.290</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlanId('enterprise');
+                  setMobileViewStyle('focused');
+                }}
+                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                  selectedPlanId === 'enterprise' && mobileViewStyle === 'focused'
+                    ? 'bg-slate-200 text-black font-black ring-1 ring-slate-100'
                     : 'bg-[#121624] text-gray-300 border border-white/10'
                 }`}
               >
                 <Building2 size={11} />
-                <span>Agency • R$ 897</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPlanId('free');
-                  setMobileViewStyle('focused');
-                }}
-                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                  selectedPlanId === 'free' && mobileViewStyle === 'focused'
-                    ? 'bg-white/20 text-white border border-white/40 font-bold'
-                    : 'bg-[#121624] text-gray-400 border border-white/10'
-                }`}
-              >
-                <span>Free • R$ 0</span>
+                <span>Industrial Enterprise • R$ 6.900</span>
               </button>
             </div>
           )}

@@ -1,32 +1,32 @@
 import React, { useState } from 'react';
 import { 
   Code2, Cpu, Zap, ShieldAlert, Sparkles, Terminal, FileCode, CheckCircle2, 
-  XCircle, Download, Database, Layers, ArrowRight, Play, Gamepad2, ShoppingCart, 
-  Compass, AlertCircle, Wrench
+  XCircle, Download, Database, Layers, ArrowRight, Play, ShoppingCart, 
+  Compass, AlertCircle, Wrench, ShieldCheck, Server
 } from 'lucide-react';
 import { SnakeGame } from './SnakeGame';
 
 export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void }> = ({ onExploreHardware }) => {
-  const [activeInstance, setActiveInstance] = useState<'software' | 'hardware'>('software');
+  const [activeInstance, setActiveInstance] = useState<'software' | 'hardware'>('hardware');
 
   return (
-    <section id="arquitetura" className="py-24 bg-[#030305] text-white relative border-t border-white/[0.06] overflow-hidden">
+    <section id="arquitetura" className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08] overflow-hidden">
       {/* Background Subtle Gradient */}
-      <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-transparent blur-[160px] pointer-events-none -z-10" />
+      <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-gradient-to-r from-sky-500/10 via-slate-800/10 to-transparent blur-[160px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         
         {/* Section Title & Philosophy */}
         <div className="max-w-3xl mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-4">
-            <Zap size={14} />
-            MANIFESTO DE ENGENHARIA // ANTI-AI SLOP
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
+            <ShieldCheck size={14} className="text-sky-400" />
+            MANIFESTO DE ENGENHARIA // AUDITORIA DETERMINÍSTICA
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            A Filosofia Anti-Slop & Como o Rvus Opera
+            A Filosofia Anti-Slop &amp; Precisão de Firmware
           </h2>
-          <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans">
-            A maioria dos geradores de IA falha miseravelmente porque encoraja a preguiça intelectual. No Rvus, substituímos alucinações vazias por <strong>Auditoria Técnica e Especificidade Extrema</strong>.
+          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
+            A maioria dos geradores de IA entrega código descartável com alucinações e pinagens conflitantes. Na Parvus Intelligence, substituímos mockups cosméticos por <strong>especificidade matemática, conformidade elétrica e pacotes C++ auditados</strong> prontos para o chão de fábrica.
           </p>
         </div>
 
@@ -37,177 +37,118 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
             <div>
               <div className="flex items-center justify-between mb-4">
                 <span className="text-xs font-mono font-bold text-rose-400 uppercase tracking-wider">
-                  O CICLO MEDÍOCRE DO "AI SLOP"
+                  O PARADIGMA INADEQUADO DE "AI SLOP"
                 </span>
                 <XCircle size={20} className="text-rose-500" />
               </div>
               <h3 className="text-xl font-bold font-display text-white mb-3">
-                "Faz um site aí pra mim..."
+                Snippets Incompletos e Conflitos de Hardware
               </h3>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-sans mb-4">
-                O usuário digita três palavras preguiçosas. O modelo cospe um mockup estático, sem banco de dados, sem tratamento de erro, cheio de <em>"// implementar lógica aqui"</em>. O usuário tenta rodar, descobre que é inútil, culpa a ferramenta e sai frustrado dizendo que pagou por brinquedos quebrados.
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans mb-4">
+                Modelos de linguagem genéricos geram códigos que ignoram níveis de tensão, queimam GPIOs analógicos exclusivos por conectar barramentos errados e deixam comentários como <em>"// implementar lógica aqui"</em>. O resultado é atraso operacional, retrabalho em bancada e custos desnecessários.
               </p>
             </div>
             <div className="pt-4 border-t border-rose-500/10 text-[11px] font-mono text-rose-400 font-bold">
-              DIAGNÓSTICO: CÓDIGO DESCARTÁVEL • ZERO UTILIDADE INDUSTRIAL
+              DIAGNÓSTICO: CÓDIGO DESCARTÁVEL • INCOMPATIBILIDADE FÍSICA
             </div>
           </div>
 
           {/* Rvus Standard */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-[#0C0D14] to-emerald-500/10 border border-amber-500/30 backdrop-blur-xl flex flex-col justify-between shadow-[0_0_35px_rgba(245,158,11,0.1)]">
+          <div className="p-6 sm:p-8 rounded-3xl bg-[#0E131D]/80 border border-sky-400/30 backdrop-blur-xl flex flex-col justify-between shadow-[0_0_35px_rgba(56,189,248,0.06)]">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">
-                  O PADRÃO RVUS // USUÁRIO COMO ARQUITETO
+                <span className="text-xs font-mono font-bold text-sky-400 uppercase tracking-wider">
+                  PADRÃO PARVUS // ENGENHARIA DE ALTA PRECISÃO
                 </span>
-                <CheckCircle2 size={20} className="text-emerald-400" />
+                <CheckCircle2 size={20} className="text-sky-400" />
               </div>
               <h3 className="text-xl font-bold font-display text-white mb-3">
-                Especificidade Extrema = Soberania Total
+                Auditoria de Circuito &amp; Código Compilável
               </h3>
-              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed font-sans mb-4">
-                Para extrair o poder máximo da máquina, você atua como um arquiteto: detalha o propósito, a modelagem de dados, a pinagem e o comportamento dos atuadores. O Rvus converte ideias complexas (desde monitores de pressão até telemetria de frotas industriais) em MVPs robustos, tangíveis e 100% editáveis, economizando semanas de trabalho braçal.
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans mb-4">
+                O motor RVUS 4.0 valida tensões, barramentos I2C/SPI/CAN/Modbus e consumo elétrico antes de emitir qualquer linha de código. O resultado é um pacote completo: firmware C++ tipado para PlatformIO, esquemáticos para Wokwi, telemetria WebSerial e contêineres Docker auditados.
               </p>
             </div>
-            <div className="pt-4 border-t border-amber-500/20 text-[11px] font-mono text-emerald-400 font-bold">
-              DIAGNÓSTICO: ENGENHARIA DE PRODUÇÃO • EXPORTAÇÃO EXECUTÁVEL
+            <div className="pt-4 border-t border-white/10 text-[11px] font-mono text-sky-400 font-bold">
+              DIAGNÓSTICO: ENGENHARIA INDUSTRIAL • PRONTO PARA IMPLANTAÇÃO
             </div>
           </div>
         </div>
 
         {/* Two Instances Interactive Tabs */}
-        <div className="mb-6 flex items-center justify-center">
+        <div className="mb-8 flex items-center justify-center">
           <div className="p-1.5 rounded-2xl bg-black/60 border border-white/10 backdrop-blur-xl flex gap-2">
-            <button
-              onClick={() => setActiveInstance('software')}
-              className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                activeInstance === 'software'
-                  ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/25'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <Code2 size={15} />
-              INSTÂNCIA 01: ENGENHARIA DE SOFTWARE
-            </button>
             <button
               onClick={() => setActiveInstance('hardware')}
               className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeInstance === 'hardware'
-                  ? 'bg-cyan-500 text-black shadow-lg shadow-cyan-500/25'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-white text-[#070A0F] shadow-lg shadow-white/20'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Cpu size={15} />
-              INSTÂNCIA 02: HARDWARE & ECOSSISTEMA IOT
+              <Cpu size={15} className="text-sky-600" />
+              SISTEMAS EMBARCADOS &amp; IOT INDUSTRIAL
+            </button>
+            <button
+              onClick={() => setActiveInstance('software')}
+              className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                activeInstance === 'software'
+                  ? 'bg-white text-[#070A0F] shadow-lg shadow-white/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Server size={15} className="text-sky-600" />
+              INFRAESTRUTURA DE DADOS &amp; BACKEND
             </button>
           </div>
         </div>
 
-        {/* Tab 1: Instância 01 (Engenharia de Software & Snake Game) */}
-        {activeInstance === 'software' && (
-          <div className="bg-[#0C0D14]/90 border border-white/[0.08] rounded-3xl p-6 sm:p-10 backdrop-blur-2xl shadow-2xl transition-all">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              
-              {/* Left Column: Software Consulting Architecture */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                  <Terminal size={12} />
-                  CONSULTOR SÊNIOR // AUDITORIA TÉCNICA
-                </div>
-
-                <h3 className="text-2xl sm:text-3xl font-extrabold font-display text-white">
-                  O Rvus Não Apenas Cospe Código: Ele Interroga o Seu Propósito.
-                </h3>
-
-                <p className="text-sm text-zinc-300 leading-relaxed font-sans">
-                  Se você pedir uma calculadora, o Rvus não devolve um HTML com botõezinhos infantis de somar. Ele analisa seu modelo de negócio: é uma calculadora científica com suporte a matrizes, uma calculadora financeira de amortização ou um <strong>motor de cálculo tributário empresarial com dashboard fiscal e emissão de relatórios</strong>?
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <div className="p-4 rounded-xl bg-black/40 border border-white/[0.05]">
-                    <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-bold mb-1">
-                      <Database size={14} />
-                      Banco de Dados Nativo
-                    </div>
-                    <p className="text-xs text-zinc-400 font-sans">
-                      Schemas SQL relacionais estruturados ou SQLite embarcado sem setup complexo.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-black/40 border border-white/[0.05]">
-                    <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold mb-1">
-                      <Download size={14} />
-                      Exportação ZIP Letal (.bat)
-                    </div>
-                    <p className="text-xs text-zinc-400 font-sans">
-                      Arquivo .ZIP pronto com inicializador <strong>INICIAR_SISTEMA.bat</strong>. Um duplo clique sobe o servidor na hora.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs font-mono text-amber-300 flex items-start gap-3">
-                  <Sparkles size={16} className="text-amber-400 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>UX Genial:</strong> Enquanto o cluster compila a topologia do seu sistema no background, a interface libera o mini-game da Cobrinha ao lado para você passar o tempo sem ansiedade de carregamento!
-                  </span>
-                </div>
-              </div>
-
-              {/* Right Column: Functional Snake Mini-Game */}
-              <div className="lg:col-span-5 flex flex-col items-center">
-                <SnakeGame />
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* Tab 2: Instância 02 (Hardware & Ecossistema IoT) */}
+        {/* Tab 1: Hardware & Ecossistema IoT Industrial */}
         {activeInstance === 'hardware' && (
-          <div className="bg-[#0C0D14]/90 border border-cyan-500/20 rounded-3xl p-6 sm:p-10 backdrop-blur-2xl shadow-2xl transition-all">
+          <div className="bg-[#0E131D]/80 border border-white/[0.08] rounded-3xl p-6 sm:p-10 backdrop-blur-2xl shadow-2xl transition-all">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               
               {/* Left Column: Hardware Automation Engine */}
               <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                  <Cpu size={12} />
-                  ECOSSISTEMA MECATRÔNICO & IOT
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20">
+                  <Cpu size={12} className="text-sky-400" />
+                  MOTOR DE FIRMWARE &amp; AUDITORIA ELÉTRICA
                 </div>
 
                 <h3 className="text-2xl sm:text-3xl font-extrabold font-display text-white">
-                  Da Ideia Livre ao Pacote Físico com Pinagem Auditada.
+                  Da Especificação Técnica ao Pacote Físico com Pinagem Auditada.
                 </h3>
 
-                <p className="text-sm text-zinc-300 leading-relaxed font-sans">
-                  Você pode descrever sua bancada com placas e sensores exatos (ESP32, HX711, BMP280, Relés, MPU6050) ou apenas descrever sua necessidade em linguagem natural e deixar o Rvus arquitetar todo o circuito.
+                <p className="text-sm text-slate-300 leading-relaxed font-sans">
+                  Especifique nós com módulos de alta precisão (ESP32-S3, transceivers RS-485 Modbus, barramento CAN, sensores I2C/SPI e conversores ADC calibrados). O motor sintetiza a pinagem sem conflitos e entrega o código compilável para esteira PlatformIO.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <div className="p-4 rounded-xl bg-black/40 border border-white/[0.05]">
-                    <div className="flex items-center gap-2 text-cyan-400 font-mono text-xs font-bold mb-1">
+                    <div className="flex items-center gap-2 text-sky-400 font-mono text-xs font-bold mb-1">
                       <ShoppingCart size={14} />
-                      Bill of Materials (BOM)
+                      BOM &amp; Homologação de Peças
                     </div>
-                    <p className="text-xs text-zinc-400 font-sans">
-                      Varredura web em tempo real que estima custos reais das peças físicas para orçamentos.
+                    <p className="text-xs text-slate-400 font-sans">
+                      Mapeamento de componentes industriais homologados com estimativa de disponibilidade e custo.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-black/40 border border-white/[0.05]">
                     <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold mb-1">
                       <Wrench size={14} />
-                      Manual de Montagem & Pinagem
+                      Esquemático Auditado &amp; Wokwi
                     </div>
-                    <p className="text-xs text-zinc-400 font-sans">
-                      Diagrama de ligações pino a pino sem risco de curto-circuito ou sobrecorrente.
+                    <p className="text-xs text-slate-400 font-sans">
+                      Diagrama de conexões com verificação estrita de níveis de tensão e barramentos compartilhados.
                     </p>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-300 flex items-start gap-3">
-                  <CheckCircle2 size={16} className="text-cyan-400 shrink-0 mt-0.5" />
+                <div className="p-4 rounded-2xl bg-sky-400/10 border border-sky-400/20 text-xs font-mono text-sky-300 flex items-start gap-3">
+                  <CheckCircle2 size={16} className="text-sky-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Pacote Completo:</strong> O Rvus empacota aplicativo mobile complementar, painel <em>index.html</em> para telemetria em produção, backend em Node.js, script de inicialização <em>.bat</em> e firmware em C++ pronto para gravação no PlatformIO ou Arduino IDE.
+                    <strong>Pacote de Produção:</strong> Firmware C++ PlatformIO, esquema JSON para Wokwi, console WebSerial API para diagnóstico USB no navegador e contêiner Docker para o broker MQTT.
                   </span>
                 </div>
               </div>
@@ -215,26 +156,26 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
               {/* Right Column: Visual Feature Showcase */}
               <div className="lg:col-span-5 bg-black/50 border border-white/[0.08] rounded-2xl p-6 font-mono text-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                  <span className="text-zinc-400">PACOTE ENTREGUE NO DOWNLOAD:</span>
-                  <span className="text-emerald-400 font-bold">100% COMPILADO</span>
+                  <span className="text-slate-400">ENTREGÁVEIS DO PACOTE:</span>
+                  <span className="text-emerald-400 font-bold">100% AUDITADO</span>
                 </div>
 
-                <div className="space-y-2.5 text-zinc-300">
+                <div className="space-y-2.5 text-slate-300">
                   <div className="flex items-center gap-2">
-                    <FileCode size={14} className="text-amber-400" />
+                    <FileCode size={14} className="text-sky-400" />
                     <span>firmware.cpp (C++ PlatformIO nativo)</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Layers size={14} className="text-cyan-400" />
+                    <Layers size={14} className="text-slate-300" />
                     <span>wokwi.json (Diagrama esquemático digital)</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Terminal size={14} className="text-emerald-400" />
-                    <span>server.js (Microsserviço broker MQTT + API)</span>
+                    <Terminal size={14} className="text-cyan-400" />
+                    <span>webserial-telemetry.html (Diagnóstico via USB)</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Play size={14} className="text-amber-400" />
-                    <span>INICIAR_SISTEMA.bat (1-Click Launcher local)</span>
+                    <Server size={14} className="text-indigo-400" />
+                    <span>docker-compose.yml (Broker MQTT & Ingestão)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Database size={14} className="text-purple-400" />
@@ -244,11 +185,70 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
 
                 <button
                   onClick={onExploreHardware}
-                  className="w-full mt-4 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-mono font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all shadow-lg shadow-cyan-500/20"
+                  className="w-full mt-4 py-3 rounded-xl bg-white hover:bg-slate-200 text-[#070A0F] font-mono font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all shadow-lg shadow-white/10"
                 >
                   VER MONTAGEM ESP32 NO SCROLL-LOCK
                   <ArrowRight size={14} />
                 </button>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Backend & Infraestrutura de Dados */}
+        {activeInstance === 'software' && (
+          <div className="bg-[#0E131D]/80 border border-white/[0.08] rounded-3xl p-6 sm:p-10 backdrop-blur-2xl shadow-2xl transition-all">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              
+              {/* Left Column: Software Consulting Architecture */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20">
+                  <Terminal size={12} className="text-sky-400" />
+                  ARQUITETURA DE DADOS // INGESTÃO DE TELEMETRIA
+                </div>
+
+                <h3 className="text-2xl sm:text-3xl font-extrabold font-display text-white">
+                  Estrutura de Backend e Telemetria para Operações Críticas.
+                </h3>
+
+                <p className="text-sm text-slate-300 leading-relaxed font-sans">
+                  Sua equipe não precisa perder tempo configurando brokers MQTT, rotas de ingestão e conexões de banco de dados. A Parvus gera serviços em contêineres Docker com tratamento de reconexão e persistência relacional otimizada.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="p-4 rounded-xl bg-black/40 border border-white/[0.05]">
+                    <div className="flex items-center gap-2 text-sky-400 font-mono text-xs font-bold mb-1">
+                      <Database size={14} />
+                      Persistência SQL Temporal
+                    </div>
+                    <p className="text-xs text-slate-400 font-sans">
+                      Schemas relacionais estruturados para índices temporais e séries de telemetria contínua.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-black/40 border border-white/[0.05]">
+                    <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold mb-1">
+                      <Server size={14} />
+                      Contêiner Docker Pronto
+                    </div>
+                    <p className="text-xs text-slate-400 font-sans">
+                      Ambiente isolado com <strong>docker-compose up</strong> para subir broker e API em segundos.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-sky-400/10 border border-sky-400/20 text-xs font-mono text-sky-300 flex items-start gap-3">
+                  <Sparkles size={16} className="text-sky-400 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Interatividade de Engenharia:</strong> Teste o simulador de lógica e controle de estados no painel ao lado enquanto o motor estrutura a arquitetura da sua planta.
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Column: Mini Interactive Sandbox */}
+              <div className="lg:col-span-5 flex flex-col items-center">
+                <SnakeGame />
               </div>
 
             </div>

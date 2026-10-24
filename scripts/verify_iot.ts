@@ -63,7 +63,7 @@ async function runAllTests() {
     ]
   };
   const wokwi = generateWokwiDiagram(scaleProject);
-  const sigConn = wokwi.diagram.connections.find(c => c[1] === 'part_1:SIG');
+  const sigConn = wokwi.diagram.connections.find(c => c[1] === 'part_1:SIG' || c[1] === 'part_1:DT');
   assert.ok(Boolean(sigConn), 'Wokwi signal connection exists');
   assert.strictEqual(sigConn![0], 'esp:19', `Wokwi connected to clean GPIO 19, got: ${sigConn![0]}`);
   const btnConn = wokwi.diagram.connections.find(c => c[0] === 'esp:4');

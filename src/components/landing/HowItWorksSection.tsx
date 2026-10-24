@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   Terminal, Sparkles, Download, ArrowRight, CheckCircle2, 
-  Cpu, Code2, Play, Sliders, ShieldCheck
+  Cpu, Code2, Play, Sliders, ShieldCheck, Binary, Workflow
 } from 'lucide-react';
 
 interface HowItWorksProps {
@@ -12,45 +12,45 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
   const steps = [
     {
       num: '01',
-      title: 'Descreva sua ideia ou selecione os componentes',
-      subtitle: 'Entrada sem burocracia',
-      desc: 'Informe o que você deseja criar em linguagem simples (ex.: "estufa automatizada com sensor de umidade de solo, display OLED e relé de irrigação") ou use o configurador guiado para apontar pinos e sensores específicos.',
-      tag: 'BRIEFING GUIADO',
-      tagColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+      title: 'Especificação Técnica ou Seleção de Componentes',
+      subtitle: 'Entrada de Engenharia Estruturada',
+      desc: 'Insira o descritivo de requisitos do sistema ciberfísico em linguagem técnica ou utilize nossa biblioteca de sensores e atuadores homologados para mapear barramentos, tensões e protocolos de comunicação.',
+      tag: 'BRIEFING DE ENGENHARIA',
+      tagColor: 'text-sky-300 bg-sky-400/10 border-sky-400/20'
     },
     {
       num: '02',
-      title: 'Estruturação & auditoria assistida por IA',
-      subtitle: 'Motor RVUS 4.0 em ação',
-      desc: 'O cluster neural gera a lógica do firmware ESP32 em C++, audita a pinagem para evitar conflitos de GPIO e constrói a estrutura de backend em Node.js com banco SQL e broker MQTT.',
-      tag: 'AUDITORIA MECATRÔNICA',
-      tagColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'
+      title: 'Síntese de Firmware & Auditoria Elétrica Determinística',
+      subtitle: 'Motor RVUS 4.0 em Ação',
+      desc: 'O motor matemático audita cada nó de hardware contra colisões de tensão (3.3V/5V), saturação de barramentos (I2C/SPI/CAN/RS-485) e pinos de strapping. Simultaneamente, sintetiza firmware C++ nativo e conteinerização Docker.',
+      tag: 'VERIFICAÇÃO MECATRÔNICA',
+      tagColor: 'text-cyan-300 bg-cyan-400/10 border-cyan-400/20'
     },
     {
       num: '03',
-      title: 'Download imediato, simulação e gravação física',
-      subtitle: 'Zero dependência de terceiros',
-      desc: 'Valide as conexões no simulador Wokwi, baixe o arquivo .ZIP completo com código-fonte aberto e suba para o seu microcontrolador via PlatformIO ou Arduino IDE.',
-      tag: 'EXPORTAÇÃO 1-CLIQUE',
-      tagColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+      title: 'Validação em Simulação & Esteira Fabril Imediata',
+      subtitle: 'Zero Fricção de Implantação',
+      desc: 'Inicie a simulação virtual no Wokwi para validação de lógica em segundos, audite a telemetria local via WebSerial API e exporte o código para compilação direta no PlatformIO ou esteira CI/CD corporativa.',
+      tag: 'ENTREGA DE PRODUÇÃO',
+      tagColor: 'text-slate-200 bg-slate-400/10 border-slate-400/20'
     }
   ];
 
   return (
-    <section id="como-funciona" className="py-24 bg-[#030305] text-white relative border-t border-white/[0.08]">
+    <section id="como-funciona" className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08]">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-4">
-            <Sliders size={14} />
-            FLUXO TRANSPARENTE EM 3 PASSOS
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
+            <Workflow size={14} className="text-sky-400" />
+            FLUXO CORPORATIVO DE ENGENHARIA
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            Como funciona a Parvus Intelligence
+            Como a Parvus Intelligence acelera sua equipe
           </h2>
-          <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans">
-            Do conceito inicial ao código compilável em minutos: uma jornada direta para transformar requisitos em uma base técnica sólida.
+          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
+            Do briefing funcional à gravação física no chip: uma esteira determinística que reduz o ciclo de desenvolvimento de firmware de seis semanas para minutos.
           </p>
         </div>
 
@@ -59,11 +59,11 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
           {steps.map((step, idx) => (
             <div
               key={idx}
-              className="bg-[#0C0D14]/90 border border-white/[0.08] hover:border-white/20 rounded-3xl p-7 flex flex-col justify-between backdrop-blur-xl transition-all shadow-xl hover:-translate-y-1 group"
+              className="bg-[#0E131D]/80 border border-white/[0.08] hover:border-sky-400/30 rounded-3xl p-7 flex flex-col justify-between backdrop-blur-xl transition-all shadow-xl hover:-translate-y-1 group"
             >
               <div>
                 <div className="flex items-center justify-between mb-5">
-                  <span className="text-3xl font-extrabold font-mono text-zinc-500 group-hover:text-amber-400 transition-colors">
+                  <span className="text-3xl font-extrabold font-mono text-slate-600 group-hover:text-sky-400 transition-colors">
                     {step.num}
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${step.tagColor}`}>
@@ -71,41 +71,41 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
                   </span>
                 </div>
 
-                <div className="text-[11px] font-mono uppercase text-zinc-400 mb-1">
+                <div className="text-[11px] font-mono uppercase text-slate-400 mb-1">
                   {step.subtitle}
                 </div>
                 <h3 className="text-xl font-bold font-display text-white mb-3">
                   {step.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-sans mb-6">
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans mb-6">
                   {step.desc}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-white/[0.06] flex items-center gap-2 text-xs font-mono text-zinc-400">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                <span>Base técnica estruturada sem perda de tempo</span>
+              <div className="pt-4 border-t border-white/[0.06] flex items-center gap-2 text-xs font-mono text-slate-400">
+                <CheckCircle2 size={14} className="text-sky-400 shrink-0" />
+                <span>Conformidade elétrica e arquitetura aberta</span>
               </div>
             </div>
           ))}
         </div>
 
         {/* Action Callout */}
-        <div className="max-w-4xl mx-auto p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-amber-500/10 via-cyan-500/10 to-emerald-500/10 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6 backdrop-blur-2xl shadow-2xl text-center sm:text-left">
+        <div className="max-w-4xl mx-auto p-6 sm:p-8 rounded-3xl bg-[#0E131D]/90 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6 backdrop-blur-2xl shadow-2xl text-center sm:text-left">
           <div>
             <h4 className="text-lg sm:text-xl font-bold font-display text-white mb-1">
-              Pronto para estruturar o seu MVP de IoT?
+              Acelere a esteira de desenvolvimento de firmware da sua empresa
             </h4>
-            <p className="text-xs sm:text-sm text-zinc-300 font-sans">
-              Comece agora com o Free Trial ou garanta sua cota de exportação avulsa.
+            <p className="text-xs sm:text-sm text-slate-400 font-sans">
+              Comece agora ou agende uma demonstração técnica com nossos engenheiros de aplicação.
             </p>
           </div>
 
           <button
             onClick={onStart}
-            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-mono font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-amber-500/25 transition-all cursor-pointer shrink-0 transform hover:-translate-y-0.5"
+            className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-200 text-[#070A0F] font-mono font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-white/10 transition-all cursor-pointer shrink-0 transform hover:-translate-y-0.5"
           >
-            <span>Gerar meu primeiro projeto</span>
+            <span>Iniciar Projeto de Engenharia</span>
             <ArrowRight size={14} />
           </button>
         </div>

@@ -1,16 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Fundo Branco Puro para contraste absoluto -->
-  <rect width="512" height="512" fill="#FFFFFF" />
-  
-  <!-- Símbolo Parvus: Singularidade Gravitacional Minimalista (Preto Puro #000000) -->
+  <rect width="512" height="512" rx="96" fill="#FFFFFF" />
   <g fill="#000000">
-    <!-- Lâmina Orbital Superior Direita (Arco geométrico de precisão) -->
     <path d="M 158 118 A 162 162 0 1 1 322 372 A 144 144 0 0 0 158 118 Z" />
-    
-    <!-- Lâmina Orbital Inferior Esquerda (Simetria rotacional de 180 graus) -->
     <path d="M 354 394 A 162 162 0 1 1 190 140 A 144 144 0 0 0 354 394 Z" />
-    
-    <!-- Núcleo Parvus Central (Singularidade em losango sólido de 45 graus) -->
     <polygon points="256,210 302,256 256,302 210,256" />
   </g>
 </svg>

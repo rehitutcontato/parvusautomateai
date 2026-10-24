@@ -51,6 +51,74 @@ export interface PinoutMapping {
   notes?: string;
 }
 
+export interface CanonicalIntegrationContract {
+  http_server_port: number; // 3000
+  mqtt_broker_port: number; // 1883
+  mqtt_ws_port: number;     // 9001
+  baud_rate: number;        // 115200
+  routes: {
+    telemetry: string;      // "/api/v1/telemetry"
+    commands: string;       // "/api/v1/commands"
+    health: string;         // "/health"
+  };
+  mqtt_topics: {
+    telemetry: string;      // "parvus/devices/<slug>/telemetry"
+    commands: string;       // "parvus/devices/<slug>/commands"
+  };
+  payload_schema: {
+    required_keys: string[];
+    format: 'RAW_JSON_LINE';
+  };
+  serial_rule: 'STRICT_RAW_JSON_LINE';
+  network_buffer_rule: 'BOUNDED_RING_BUFFER';
+}
+
+export const ESP32_STRAPPING_PINS = ['0', '2', '12', '15'] as const;
+export const ESP32_ADC2_PINS = ['0', '2', '4', '12', '13', '14', '15', '25', '26', '27'] as const;
+export const ESP32_ADC1_SAFE_PINS = ['34', '35', '36', '39', '32', '33'] as const;
+export const ESP32_SAFE_DIGITAL_PINS = ['16', '17', '18', '19', '21', '22', '23', '26', '27', '32', '33', '13', '14', '4'] as const;
+
+export function createCanonicalIntegrationContract(
+  slug: string,
+  sensors: VirtualSensor[] = [],
+  actuators: VirtualActuator[] = []
+): CanonicalIntegrationContract {
+  const safeSlug = slug || 'node_01';
+  const requiredKeys = ['device_id', 'uptime_s'];
+  for (const s of sensors) {
+    if (s.id && !requiredKeys.includes(s.id)) {
+      requiredKeys.push(s.id);
+    }
+  }
+  for (const a of actuators) {
+    if (a.id && !requiredKeys.includes(a.id)) {
+      requiredKeys.push(a.id);
+    }
+  }
+
+  return {
+    http_server_port: 3000,
+    mqtt_broker_port: 1883,
+    mqtt_ws_port: 9001,
+    baud_rate: 115200,
+    routes: {
+      telemetry: '/api/v1/telemetry',
+      commands: '/api/v1/commands',
+      health: '/health'
+    },
+    mqtt_topics: {
+      telemetry: `parvus/devices/${safeSlug}/telemetry`,
+      commands: `parvus/devices/${safeSlug}/commands`
+    },
+    payload_schema: {
+      required_keys: requiredKeys,
+      format: 'RAW_JSON_LINE'
+    },
+    serial_rule: 'STRICT_RAW_JSON_LINE',
+    network_buffer_rule: 'BOUNDED_RING_BUFFER'
+  };
+}
+
 export interface SimulationAndTelemetryContract {
   device_slug: string;
   mqtt_topic_telemetry: string;
@@ -61,6 +129,7 @@ export interface SimulationAndTelemetryContract {
   virtual_actuators: VirtualActuator[];
   fsm_rules: FsmRule[];
   pinout_mapping: PinoutMapping[];
+  integration_contract?: CanonicalIntegrationContract;
 }
 
 /**
@@ -186,13 +255,13 @@ export function getProductionScaleFirmware(placa: string = 'ESP32 WROOM-32', pro
 #define LOADCELL_DOUT_PIN 19   // HX711 Pino DT / DOUT (Entrada de Dados)
 #define LOADCELL_SCK_PIN  18   // HX711 Pino SCK / CLK (Sinal de Clock)
 #define TARE_BUTTON_PIN   4    // Botão de Tara com Resistor Pull-Up interno
-#define STATUS_LED_PIN    2    // LED indicador de estado e estabilização de peso
-#define BUZZER_PIN        15   // Alarme sonoro para alerta de sobrecarga (> 5000g)
+#define STATUS_LED_PIN    26   // LED indicador de estado (GPIO 26 seguro, sem strapping)
+#define BUZZER_PIN        27   // Alarme sonoro (GPIO 27 seguro, sem strapping)
 
 // --- CREDENCIAIS DE REDE & BROKER MQTT (ZERO LOCK-IN) ---
 const char* WIFI_SSID       = "MinhaRede_WiFi";
 const char* WIFI_PASSWORD   = "senha1234";
-const char* MQTT_SERVER     = "127.0.0.1";
+const char* MQTT_SERVER     = "192.168.1.100";
 const int   MQTT_PORT       = 1883;
 const char* DEVICE_ID       = "esp32_scale_01";
 const char* TOPIC_TELEMETRY = "parvus/devices/scale/telemetry";
@@ -251,7 +320,6 @@ const unsigned long DEBOUNCE_DELAY_MS = 250;
 
 // --- FUNÇÃO DE TARA FÍSICA ---
 void executarTara() {
-  Serial.println(F("[SCALE] Executando comando de Tara / Zeramento físico..."));
   digitalWrite(STATUS_LED_PIN, HIGH);
   
   scale.tare(10); // Média de 10 amostras rápidas para definir novo ponto zero
@@ -262,15 +330,20 @@ void executarTara() {
   preferences.end();
   
   digitalWrite(STATUS_LED_PIN, LOW);
-  Serial.print(F("[SCALE] Tara concluída com sucesso! Novo offset NVS salvo: "));
-  Serial.println(zeroOffset);
+  StaticJsonDocument<128> ackDoc;
+  ackDoc["ack"] = "TARE";
+  ackDoc["status"] = "ok";
+  ackDoc["zero_offset"] = zeroOffset;
+  char ackBuf[128];
+  serializeJson(ackDoc, ackBuf);
+  Serial.println(ackBuf);
 }
 
 // --- PROCESSADOR DE COMANDOS (DUAL-LINK SERIAL + MQTT) ---
 void processarComandoString(const String& cmd) {
   if (cmd.equalsIgnoreCase("CMD:TARE") || cmd.equalsIgnoreCase("CMD:ZERAR") || cmd.equalsIgnoreCase("TARE")) {
     executarTara();
-    Serial.println(F("{\\"status\\":\\"ok\\",\\"ack\\":\\"TARE\\",\\"msg\\":\\"Tara executada com sucesso\\"}"));
+    Serial.println(F("{\"status\":\"ok\",\"ack\":\"TARE\",\"msg\":\"Tara executada com sucesso\"}"));
   } else if (cmd.startsWith("CMD:CALIBRAR=") || cmd.startsWith("CALIBRAR=")) {
     int idx = cmd.indexOf('=');
     if (idx != -1) {
@@ -281,21 +354,21 @@ void processarComandoString(const String& cmd) {
         preferences.begin("scale_nvs", false);
         preferences.putFloat("cal_factor", calibrationFactor);
         preferences.end();
-        Serial.print(F("{\\"status\\":\\"ok\\",\\"ack\\":\\"CALIBRAR\\",\\"fator\\":"));
+        Serial.print(F("{\"status\":\"ok\",\"ack\":\"CALIBRAR\",\"fator\":"));
         Serial.print(calibrationFactor);
         Serial.println(F("}"));
       }
     }
   } else if (cmd.equalsIgnoreCase("CMD:STATUS") || cmd.equalsIgnoreCase("STATUS")) {
-    Serial.print(F("{\\"device_id\\":\\""));
+    Serial.print(F("{\"device_id\":\""));
     Serial.print(DEVICE_ID);
-    Serial.print(F("\\",\\"peso\\":"));
+    Serial.print(F("\",\"peso\":"));
     Serial.print(currentWeightGrams, 1);
-    Serial.print(F(",\\"estavel\\":"));
+    Serial.print(F(",\"estavel\":"));
     Serial.print(isWeightStable ? "true" : "false");
-    Serial.print(F(",\\"adc_raw\\":"));
+    Serial.print(F(",\"adc_raw\":"));
     Serial.print(currentAdcRaw);
-    Serial.print(F(",\\"uptime_s\\":"));
+    Serial.print(F(",\"uptime_s\":"));
     Serial.print(millis() / 1000);
     Serial.println(F("}"));
   } else if (cmd.startsWith("{")) {
@@ -305,7 +378,7 @@ void processarComandoString(const String& cmd) {
       const char* c = doc["comando"];
       if (strcmp(c, "TARE") == 0 || strcmp(c, "ZERAR") == 0) {
         executarTara();
-        Serial.println(F("{\\"status\\":\\"ok\\",\\"ack\\":\\"TARE\\"}"));
+        Serial.println(F("{\"status\":\"ok\",\"ack\":\"TARE\"}"));
       }
     }
   }
@@ -314,7 +387,7 @@ void processarComandoString(const String& cmd) {
 // --- LEITURA DE COMANDOS DO CABO USB SERIAL ---
 void verificarComandosSerial() {
   if (Serial.available() > 0) {
-    String cmd = Serial.readStringUntil('\\n');
+    String cmd = Serial.readStringUntil('\n');
     cmd.trim();
     if (cmd.length() > 0) {
       processarComandoString(cmd);
@@ -327,10 +400,8 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   char message[256];
   if (length >= sizeof(message)) length = sizeof(message) - 1;
   memcpy(message, payload, length);
-  message[length] = '\\0';
+  message[length] = '\0';
 
-  Serial.print(F("[MQTT CMD] "));
-  Serial.println(message);
   processarComandoString(String(message));
 }
 
@@ -354,7 +425,7 @@ void verificarConectividadeMqtt() {
   if (now - lastWifiRetryTime >= WIFI_RETRY_INTERVAL_MS) {
     lastWifiRetryTime = now;
     if (mqttClient.connect(DEVICE_ID)) {
-      Serial.println(F("[MQTT] Conectado ao broker MQTT local com sucesso!"));
+      Serial.println(F("{\"mqtt_status\":\"CONNECTED\"}"));
       mqttClient.subscribe(TOPIC_COMMANDS);
     }
   }
@@ -397,10 +468,7 @@ void setup() {
   Serial.begin(115200);
   delay(100);
 
-  Serial.println(F("\\n========================================================"));
-  Serial.println(F(" PARVUS INTELLIGENCE - SISTEMA INDUSTRIAL DE BALANÇA IOT   "));
-  Serial.println(F(" Dual-Link: USB Serial 115200 JSON + Wi-Fi / MQTT        "));
-  Serial.println(F("========================================================"));
+  Serial.println(F("{\"boot\":\"PARVUS_SCALE_IOT\",\"status\":\"READY\",\"baud\":115200}"));
 
   pinMode(STATUS_LED_PIN, OUTPUT);
   pinMode(BUZZER_PIN, OUTPUT);
@@ -592,8 +660,8 @@ export function getProductionWeatherFirmware(placa: string = 'ESP32 WROOM-32', p
   #define DHT_PIN          4    // Pino DATA do sensor DHT22 (Pull-up 10k)
   #define RELAY_PIN        16   // Módulo Relé de Potência
   #define COOLER_FAN_PIN   17   // Driver MOSFET / Relé para Cooler
-  #define STATUS_LED_PIN   2    // LED indicador operacional
-  #define BUZZER_PIN       15   // Alarme sonoro
+  #define STATUS_LED_PIN   26   // LED indicador operacional (GPIO 26 seguro)
+  #define BUZZER_PIN       27   // Alarme sonoro (GPIO 27 seguro)
 #elif defined(ARDUINO_ARCH_AVR)
   #define DHT_PIN          4
   #define RELAY_PIN        7
@@ -604,15 +672,15 @@ export function getProductionWeatherFirmware(placa: string = 'ESP32 WROOM-32', p
   #define DHT_PIN          4
   #define RELAY_PIN        16
   #define COOLER_FAN_PIN   17
-  #define STATUS_LED_PIN   2
-  #define BUZZER_PIN       15
+  #define STATUS_LED_PIN   26
+  #define BUZZER_PIN       27
 #endif
 #define DHT_TYPE         DHT22
 
 // --- CREDENCIAIS DE REDE & BROKER MQTT (ZERO LOCK-IN) ---
 const char* WIFI_SSID       = "MinhaRede_WiFi";
 const char* WIFI_PASSWORD   = "senha1234";
-const char* MQTT_SERVER     = "127.0.0.1";
+const char* MQTT_SERVER     = "192.168.1.100";
 const int   MQTT_PORT       = 1883;
 const char* DEVICE_ID       = "esp32_clima_01";
 const char* TOPIC_TELEMETRY = "parvus/devices/clima/telemetry";
@@ -941,8 +1009,8 @@ export function getProductionEnergyFirmware(placa: string = 'ESP32 WROOM-32', pr
 #if defined(ESP32)
   #define CURRENT_SENSOR_PIN 34   // Pino ADC para sensor de corrente ACS712
   #define RELAY_CUTOFF_PIN   16   // Relé de desacionamento de emergência (Corte de carga)
-  #define STATUS_LED_PIN     2    // LED indicador de estado
-  #define BUZZER_PIN         15   // Alarme de sobrecorrente
+  #define STATUS_LED_PIN     26   // LED indicador de estado (GPIO 26 seguro)
+  #define BUZZER_PIN         27   // Alarme de sobrecorrente (GPIO 27 seguro)
 #elif defined(ARDUINO_ARCH_AVR)
   #define CURRENT_SENSOR_PIN A0
   #define RELAY_CUTOFF_PIN   7
@@ -951,13 +1019,13 @@ export function getProductionEnergyFirmware(placa: string = 'ESP32 WROOM-32', pr
 #else
   #define CURRENT_SENSOR_PIN 34
   #define RELAY_CUTOFF_PIN   16
-  #define STATUS_LED_PIN     2
-  #define BUZZER_PIN         15
+  #define STATUS_LED_PIN     26
+  #define BUZZER_PIN         27
 #endif
 
 const char* WIFI_SSID       = "MinhaRede_WiFi";
 const char* WIFI_PASSWORD   = "senha1234";
-const char* MQTT_SERVER     = "127.0.0.1";
+const char* MQTT_SERVER     = "192.168.1.100";
 const int   MQTT_PORT       = 1883;
 const char* DEVICE_ID       = "esp32_energy_01";
 const char* TOPIC_TELEMETRY = "parvus/devices/energy/telemetry";
@@ -1224,8 +1292,8 @@ export function getProductionTankFirmware(placa: string = 'ESP32 WROOM-32', proj
   #define TRIG_PIN       5    // Pulso de disparo ultrassônico
   #define ECHO_PIN       18   // Retorno do eco de tempo de voo
   #define PUMP_RELAY_PIN 16   // Relé acionador da bomba hidráulica
-  #define STATUS_LED_PIN 2
-  #define BUZZER_PIN     15
+  #define STATUS_LED_PIN 26   // LED indicador operacional (GPIO 26 seguro)
+  #define BUZZER_PIN     27   // Alarme sonoro (GPIO 27 seguro)
 #elif defined(ARDUINO_ARCH_AVR)
   #define TRIG_PIN       9
   #define ECHO_PIN       8
@@ -1236,13 +1304,13 @@ export function getProductionTankFirmware(placa: string = 'ESP32 WROOM-32', proj
   #define TRIG_PIN       5
   #define ECHO_PIN       18
   #define PUMP_RELAY_PIN 16
-  #define STATUS_LED_PIN 2
-  #define BUZZER_PIN     15
+  #define STATUS_LED_PIN 26
+  #define BUZZER_PIN     27
 #endif
 
 const char* WIFI_SSID       = "MinhaRede_WiFi";
 const char* WIFI_PASSWORD   = "senha1234";
-const char* MQTT_SERVER     = "127.0.0.1";
+const char* MQTT_SERVER     = "192.168.1.100";
 const int   MQTT_PORT       = 1883;
 const char* DEVICE_ID       = "esp32_tank_01";
 const char* TOPIC_TELEMETRY = "parvus/devices/tank/telemetry";
@@ -1508,11 +1576,11 @@ export function getProductionGenericFirmware(placa: string = 'ESP32 WROOM-32', p
 // ============================================================================
 
 #if defined(ESP32)
-  #define SENSOR_ANALOG_PIN  34   // Entrada analógica de precisão
+  #define SENSOR_ANALOG_PIN  34   // Entrada analógica de precisão (ADC1 seguro para Wi-Fi)
   #define BUTTON_INPUT_PIN   4    // Entrada digital com debounce e pull-up
   #define ACTUATOR_RELAY_PIN 16   // Saída de acionamento de relé
-  #define STATUS_LED_PIN     2    // LED indicador de estado
-  #define BUZZER_PIN         15   // Alarme sonoro
+  #define STATUS_LED_PIN     26   // LED indicador de estado (GPIO 26 seguro)
+  #define BUZZER_PIN         27   // Alarme sonoro (GPIO 27 seguro)
 #elif defined(ARDUINO_ARCH_AVR)
   #define SENSOR_ANALOG_PIN  A0
   #define BUTTON_INPUT_PIN   2
@@ -1523,13 +1591,13 @@ export function getProductionGenericFirmware(placa: string = 'ESP32 WROOM-32', p
   #define SENSOR_ANALOG_PIN  34
   #define BUTTON_INPUT_PIN   4
   #define ACTUATOR_RELAY_PIN 16
-  #define STATUS_LED_PIN     2
-  #define BUZZER_PIN         15
+  #define STATUS_LED_PIN     26
+  #define BUZZER_PIN         27
 #endif
 
 const char* WIFI_SSID       = "MinhaRede_WiFi";
 const char* WIFI_PASSWORD   = "senha1234";
-const char* MQTT_SERVER     = "127.0.0.1";
+const char* MQTT_SERVER     = "192.168.1.100";
 const int   MQTT_PORT       = 1883;
 const char* DEVICE_ID       = "esp32_device_01";
 const char* TOPIC_TELEMETRY = "parvus/devices/generic/telemetry";
@@ -1774,8 +1842,8 @@ export function getProductionMedicalFirmware(placa: string = 'ESP32 WROOM-32', p
 
 #define SOLENOID_VALVE_PIN 16
 #define AIR_PUMP_PIN       17
-#define BUZZER_PIN         15
-#define STATUS_LED_PIN     2
+#define BUZZER_PIN         27
+#define STATUS_LED_PIN     26
 #define WATCHDOG_TIMEOUT_S 8
 
 Adafruit_ADS1115 ads;
@@ -1798,8 +1866,8 @@ const unsigned long SAMPLE_INTERVAL_MS = 250;
 void emitTelemetryJson() {
   StaticJsonDocument<384> doc;
   doc["device_id"]         = DEVICE_ID;
-  doc["pressao_sistolica"] = systolicPressure;
-  doc["systolic_mmhg"]     = systolicPressure;
+  doc["pressao_sistolica"] = round(systolicPressure * 10.0f) / 10.0f;
+  doc["systolic_mmhg"]     = round(systolicPressure * 10.0f) / 10.0f;
   doc["heart_rate_bpm"]    = pulseBpm;
   doc["solenoid_valve"]    = valveOpen ? "ABERTA_ALIVIO" : "FECHADA";
   doc["air_pump"]          = pumpActive ? "INFLANDO" : "DESLIGADA";
@@ -1833,13 +1901,13 @@ void verificarComandosSerial() {
       pumpActive = false;
       digitalWrite(SOLENOID_VALVE_PIN, HIGH);
       digitalWrite(AIR_PUMP_PIN, LOW);
-      Serial.println("{\"ack\": \"VALVE_OPENED_DEFLATE\"}");
+      Serial.println("{\"ack\":\"VALVE_OPENED_DEFLATE\"}");
     } else if (cmd == "CMD:INFLATE" || cmd == "CMD:LIGAR_BOMBA") {
       valveOpen = false;
       pumpActive = true;
       digitalWrite(SOLENOID_VALVE_PIN, LOW);
       digitalWrite(AIR_PUMP_PIN, HIGH);
-      Serial.println("{\"ack\": \"PUMP_STARTED\"}");
+      Serial.println("{\"ack\":\"PUMP_STARTED\"}");
     }
   }
 }
@@ -1858,9 +1926,28 @@ void setup() {
   digitalWrite(AIR_PUMP_PIN, LOW);
   digitalWrite(BUZZER_PIN, LOW);
   digitalWrite(STATUS_LED_PIN, HIGH);
+
+#if defined(ESP32)
+  #if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
+    esp_task_wdt_config_t wdt_config = {
+      .timeout_ms = WATCHDOG_TIMEOUT_S * 1000,
+      .idle_core_mask = 0,
+      .trigger_panic = true
+    };
+    esp_task_wdt_reconfigure(&wdt_config);
+    esp_task_wdt_add(NULL);
+  #else
+    esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);
+    esp_task_wdt_add(NULL);
+  #endif
+#endif
 }
 
 void loop() {
+#if defined(ESP32)
+  esp_task_wdt_reset();
+#endif
+
   verificarComandosSerial();
 
   unsigned long now = millis();
@@ -1869,8 +1956,10 @@ void loop() {
     int16_t adc0 = ads.readADC_SingleEnded(0);
     // Transdução analógica linear do MPX5700AP
     float voltage = adc0 * 0.1875 / 1000.0;
-    systolicPressure = (voltage / 5.0) * 300.0;
-    if (systolicPressure < 0) systolicPressure = 0;
+    float rawPressure = (voltage / 5.0) * 300.0;
+    if (rawPressure < 0) rawPressure = 0;
+    // Filtro Digital EMA para atenuação de ruído eletromagnético em transdutor analógico
+    systolicPressure = (systolicPressure * 0.8f) + (rawPressure * 0.2f);
 
     // FSM de Proteção Automática contra Crise Hipertensiva
     if (systolicPressure > 180.0) {
@@ -2973,6 +3062,8 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
     `Abra o Dashboard WebSerial em 'dashboard_web/index.html' no navegador Chrome/Edge para leitura direta do cabo USB em tempo real.`
   ];
 
+  const integration_contract = createCanonicalIntegrationContract(slug, sensors, actuators);
+
   return {
     device_slug: slug,
     mqtt_topic_telemetry: `parvus/devices/${slug}/telemetry`,
@@ -2982,7 +3073,8 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
     virtual_sensors: sensors,
     virtual_actuators: actuators,
     fsm_rules,
-    pinout_mapping: pinout
+    pinout_mapping: pinout,
+    integration_contract
   };
 }
 
@@ -3005,8 +3097,37 @@ export function ensureSimulationContract(project: any, promptText: string = '', 
   if (existing && !hasSemanticDivergence(existing, project)) {
     const defaultSlug = slugifyDevice(project?.titulo || 'parvus_node_01');
     const device_slug = existing.device_slug || defaultSlug;
+    const virtual_sensors = existing.virtual_sensors.map((s: any, idx: number) => ({
+      id: s.id || `sensor_${idx + 1}`,
+      label: s.label || `Variável ${idx + 1}`,
+      sensor_hardware: s.sensor_hardware || 'Transdutor Industrial',
+      unit: s.unit || '',
+      min: typeof s.min === 'number' ? s.min : 0,
+      max: typeof s.max === 'number' ? s.max : 100,
+      step: typeof s.step === 'number' ? s.step : 1,
+      default_value: typeof s.default_value === 'number' ? s.default_value : 50,
+      nominal_min: typeof s.nominal_min === 'number' ? s.nominal_min : 20,
+      nominal_max: typeof s.nominal_max === 'number' ? s.nominal_max : 80,
+      physical_principle: s.physical_principle || 'Medição de variável física através de transdutor calibrado'
+    }));
+    const virtual_actuators = Array.isArray(existing.virtual_actuators) && existing.virtual_actuators.length > 0
+      ? existing.virtual_actuators.map((a: any, idx: number) => ({
+          id: a.id || `actuator_${idx + 1}`,
+          label: a.label || `Atuador ${idx + 1}`,
+          pin: a.pin || `GPIO ${16 + idx}`,
+          states: Array.isArray(a.states) && a.states.length > 0 ? a.states : ['DESLIGADO', 'LIGADO'],
+          default_state: a.default_state || (Array.isArray(a.states) && a.states[0]) || 'DESLIGADO',
+          action_button_label: a.action_button_label || 'Alternar Atuador'
+        }))
+      : [];
 
-    return {
+    const integration_contract = existing.integration_contract || createCanonicalIntegrationContract(
+      device_slug,
+      virtual_sensors,
+      virtual_actuators
+    );
+
+    const fullContract: SimulationAndTelemetryContract = {
       device_slug,
       mqtt_topic_telemetry: existing.mqtt_topic_telemetry || `parvus/devices/${device_slug}/telemetry`,
       mqtt_topic_commands: existing.mqtt_topic_commands || `parvus/devices/${device_slug}/commands`,
@@ -3016,38 +3137,25 @@ export function ensureSimulationContract(project: any, promptText: string = '', 
       quick_upload_steps: Array.isArray(existing.quick_upload_steps) && existing.quick_upload_steps.length > 0
         ? existing.quick_upload_steps
         : [`Instale as dependências na IDE e compile para ${placa} a 115200 baud.`],
-      virtual_sensors: existing.virtual_sensors.map((s: any, idx: number) => ({
-        id: s.id || `sensor_${idx + 1}`,
-        label: s.label || `Variável ${idx + 1}`,
-        sensor_hardware: s.sensor_hardware || 'Transdutor Industrial',
-        unit: s.unit || '',
-        min: typeof s.min === 'number' ? s.min : 0,
-        max: typeof s.max === 'number' ? s.max : 100,
-        step: typeof s.step === 'number' ? s.step : 1,
-        default_value: typeof s.default_value === 'number' ? s.default_value : 50,
-        nominal_min: typeof s.nominal_min === 'number' ? s.nominal_min : 20,
-        nominal_max: typeof s.nominal_max === 'number' ? s.nominal_max : 80,
-        physical_principle: s.physical_principle || 'Medição de variável física através de transdutor calibrado'
-      })),
-      virtual_actuators: Array.isArray(existing.virtual_actuators) && existing.virtual_actuators.length > 0
-        ? existing.virtual_actuators.map((a: any, idx: number) => ({
-            id: a.id || `actuator_${idx + 1}`,
-            label: a.label || `Atuador ${idx + 1}`,
-            pin: a.pin || `GPIO ${16 + idx}`,
-            states: Array.isArray(a.states) && a.states.length > 0 ? a.states : ['DESLIGADO', 'LIGADO'],
-            default_state: a.default_state || (Array.isArray(a.states) && a.states[0]) || 'DESLIGADO',
-            action_button_label: a.action_button_label || 'Alternar Atuador'
-          }))
-        : [],
+      virtual_sensors,
+      virtual_actuators,
       fsm_rules: Array.isArray(existing.fsm_rules) ? existing.fsm_rules : [],
-      pinout_mapping: Array.isArray(existing.pinout_mapping) ? existing.pinout_mapping : []
+      pinout_mapping: Array.isArray(existing.pinout_mapping) ? existing.pinout_mapping : [],
+      integration_contract
     };
+
+    if (project && typeof project === 'object') {
+      project.simulation_and_telemetry_contract = fullContract;
+      project.integration_contract = integration_contract;
+    }
+    return fullContract;
   }
 
   // Se o contrato for ausente ou divergente, sintetiza determinísticamente a partir dos arquivos reais
   const freshContract = extractOrInferSimulationContract(project, promptText, placa);
   if (project && typeof project === 'object') {
     project.simulation_and_telemetry_contract = freshContract;
+    project.integration_contract = freshContract.integration_contract;
   }
   return freshContract;
 }
@@ -3123,18 +3231,27 @@ export function generateDynamicProductionFirmware(project: any, placa: string, p
     const pinName = matchPin ? `PIN_${matchPin.component_name.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase()}_${matchPin.component_pin.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase()}` : null;
 
     if (pinName && matchPin?.signal_type === 'ANALOG') {
-      sampleRoutines.push(`  // Transdutor analógico: ${s.label}\n  int raw_${s.id} = analogRead(${pinName});\n  leitura_${s.id} = ((float)raw_${s.id} / 4095.0f) * (${s.max} - ${s.min}) + ${s.min};`);
+      sampleRoutines.push(`  // Transdutor analógico: ${s.label} com filtro digital EMA
+  int raw_${s.id} = analogRead(${pinName});
+  float amostra_${s.id} = ((float)raw_${s.id} / 4095.0f) * (${s.max} - ${s.min}) + ${s.min};
+  leitura_${s.id} = (leitura_${s.id} * 0.8f) + (amostra_${s.id} * 0.2f);`);
     } else if (pinName && matchPin?.signal_type === 'DIGITAL') {
-      sampleRoutines.push(`  // Transdutor digital: ${s.label}\n  leitura_${s.id} = digitalRead(${pinName}) == HIGH ? 1.0f : 0.0f;`);
+      sampleRoutines.push(`  // Transdutor digital: ${s.label}
+  leitura_${s.id} = digitalRead(${pinName}) == HIGH ? 1.0f : 0.0f;`);
     } else {
-      sampleRoutines.push(`  // Amostragem de barramento para: ${s.label}\n  // Calibração física: ${s.min} a ${s.max} ${s.unit}\n  // Leitura com filtro de ruído e compensação de offset`);
+      sampleRoutines.push(`  // Amostragem de barramento para: ${s.label}
+  // Calibração física: ${s.min} a ${s.max} ${s.unit}
+  // Leitura com filtro de ruído e compensação de offset`);
     }
   });
 
   // 5. Avaliação da Máquina de Estados (FSM)
   const fsmLogic: string[] = [];
   fsmRules.forEach(r => {
-    fsmLogic.push(`  // Regra FSM: ${r.name || r.id}\n  if (leitura_${r.sensor_id} ${r.operator} ${r.threshold}) {\n    Serial.println(F("[ALERTA FSM] ${r.alert_message || 'Limite de seguranca atingido'}"));\n  }`);
+    fsmLogic.push(`  // Regra FSM: ${r.name || r.id}
+  if (leitura_${r.sensor_id} ${r.operator} ${r.threshold}) {
+    Serial.println(F("{\\"alerta_fsm\\":\\"${r.alert_message || 'Limite de seguranca atingido'}\\",\\"regra\\":\\"${r.name || r.id}\\"}"));
+  }`);
   });
 
   const wireInclude = needsWire ? '#include <Wire.h>\n' : '';
@@ -3189,11 +3306,14 @@ unsigned long lastTelemetryTime = 0;
 const unsigned long TELEMETRY_INTERVAL_MS = 1000;
 unsigned long lastSampleTime = 0;
 const unsigned long SAMPLE_INTERVAL_MS = 250;
+unsigned long lastWifiRetry = 0;
+const unsigned long WIFI_RETRY_INTERVAL_MS = 5000;
+const unsigned long WATCHDOG_TIMEOUT_S = 10;
 
 // --- CREDENCIAIS DE REDE & BROKER MQTT (CONFIGURÁVEL) ---
 const char* WIFI_SSID       = "MinhaRede_WiFi";
 const char* WIFI_PASSWORD   = "senha1234";
-const char* MQTT_SERVER     = "127.0.0.1";
+const char* MQTT_SERVER     = "192.168.1.100";
 const int   MQTT_PORT       = 1883;
 const char* DEVICE_ID       = "${slug}";
 const char* TOPIC_TELEMETRY = "${contract.mqtt_topic_telemetry}";
@@ -3258,6 +3378,23 @@ void setup() {
 
   Serial.println(F("{\"boot\":\"PARVUS_INTELLIGENCE_V3\",\"status\":\"INICIALIZADO\",\"baud\":115200}"));
 
+#if defined(ESP32)
+  #if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
+    esp_task_wdt_config_t wdt_config = {
+      .timeout_ms = WATCHDOG_TIMEOUT_S * 1000,
+      .idle_core_mask = 0,
+      .trigger_panic = true
+    };
+    esp_task_wdt_reconfigure(&wdt_config);
+    esp_task_wdt_add(NULL);
+  #else
+    esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);
+    esp_task_wdt_add(NULL);
+  #endif
+#elif defined(ARDUINO_ARCH_AVR)
+  wdt_enable(WDTO_8S);
+#endif
+
 ${wireInit}
   // Configuração dos Pinos de Sensores
 ${pinSetupLines.join('\n')}
@@ -3273,9 +3410,15 @@ ${actuatorSetupLines.join('\n')}
 }
 
 void loop() {
+#if defined(ESP32)
+  esp_task_wdt_reset();
+#elif defined(ARDUINO_ARCH_AVR)
+  wdt_reset();
+#endif
+
   // 1. Processamento de Comandos via Cabo USB
   if (Serial.available()) {
-    String input = Serial.readStringUntil('\\n');
+    String input = Serial.readStringUntil('\n');
     processarComandoSerial(input);
   }
 
@@ -3293,14 +3436,274 @@ void loop() {
   }
 
 #if HAS_WIFI
-  if (WiFi.status() == WL_CONNECTED) {
+  if (WiFi.status() != WL_CONNECTED) {
+    if (now - lastWifiRetry >= WIFI_RETRY_INTERVAL_MS) {
+      lastWifiRetry = now;
+      WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    }
+  } else {
     if (!mqttClient.connected()) {
-      mqttClient.connect(DEVICE_ID);
+      if (now - lastWifiRetry >= WIFI_RETRY_INTERVAL_MS) {
+        lastWifiRetry = now;
+        mqttClient.connect(DEVICE_ID);
+      }
     } else {
       mqttClient.loop();
     }
   }
 #endif
+}
+`;
+}
+
+/**
+ * Gera aplicativo React de produção para o painel de telemetria
+ * Rigorosamente sincronizado com o contrato canônico (port 3000, rota /api/v1/telemetry)
+ */
+export function generateProductionReactApp(project: any, intContract?: CanonicalIntegrationContract): string {
+  const contract = project?.simulation_and_telemetry_contract;
+  const title = project?.titulo || 'Painel de Telemetria Industrial';
+  const sensors = contract?.virtual_sensors || [];
+  const actuators = contract?.virtual_actuators || [];
+  const port = intContract?.http_server_port || 3000;
+  const telemRoute = intContract?.routes?.telemetry || '/api/v1/telemetry';
+  const cmdRoute = intContract?.routes?.commands || '/api/v1/commands';
+
+  return `import React, { useState, useEffect, useCallback, useRef } from 'react';
+
+/**
+ * ============================================================================
+ * \${title.toUpperCase()} - DASHBOARD DE CONTROLE INDUSTRIAL (REACT)
+ * Porta Canônica: \${port} | Rota Telemetria: \${telemRoute} | Rota Comandos: \${cmdRoute}
+ * Single Source of Truth (SSOT) sincronizado com projeto.json
+ * ============================================================================
+ */
+
+const API_BASE = 'http://localhost:${port}';
+const TELEMETRY_URL = \`\${API_BASE}${telemRoute}\`;
+const COMMANDS_URL = \`\${API_BASE}${cmdRoute}\`;
+const SENSORS_CONFIG = ${JSON.stringify(sensors, null, 2)};
+const ACTUATORS_CONFIG = ${JSON.stringify(actuators, null, 2)};
+
+export default function DashboardIot() {
+  const [telemetry, setTelemetry] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [connected, setConnected] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [cmdFeedback, setCmdFeedback] = useState('');
+  const [actuatorStates, setActuatorStates] = useState({});
+  const pollingRef = useRef(null);
+
+  const fetchTelemetry = useCallback(async () => {
+    try {
+      const res = await fetch(TELEMETRY_URL, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        const currentData = data.recent || data.telemetry || data;
+        setTelemetry(currentData);
+        setConnected(true);
+        setLastUpdated(new Date().toLocaleTimeString('pt-BR'));
+        
+        setHistory(prev => {
+          const next = [...prev, { ...currentData, _time: new Date().toLocaleTimeString('pt-BR') }];
+          return next.slice(-20);
+        });
+
+        ACTUATORS_CONFIG.forEach(act => {
+          if (currentData[act.id] !== undefined) {
+            setActuatorStates(prev => ({ ...prev, [act.id]: currentData[act.id] }));
+          }
+        });
+      } else {
+        setConnected(false);
+      }
+    } catch (err) {
+      setConnected(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTelemetry();
+    pollingRef.current = setInterval(fetchTelemetry, 1500);
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+    };
+  }, [fetchTelemetry]);
+
+  const sendCommand = async (cmdStr) => {
+    try {
+      setCmdFeedback(\`Enviando: \${cmdStr}...\`);
+      const res = await fetch(COMMANDS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: cmdStr, timestamp: new Date().toISOString() })
+      });
+      if (res.ok) {
+        setCmdFeedback(\`Comando executado: \${cmdStr}\`);
+      } else {
+        setCmdFeedback('Erro ao despachar comando para o servidor.');
+      }
+    } catch (err) {
+      setCmdFeedback(\`Falha na comunicação: \${err.message}\`);
+    }
+    setTimeout(() => setCmdFeedback(''), 4000);
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#0a0d14', color: '#e2e8f0', fontFamily: 'system-ui, -apple-system, sans-serif', padding: '24px' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #1e293b', paddingBottom: '16px', marginBottom: '24px' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: '1.5rem', color: '#38bdf8', fontWeight: 800 }}>${title}</h1>
+          <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#94a3b8' }}>
+            Servidor Local: <code>{API_BASE}</code> | Endpoint: <code>{TELEMETRY_URL}</code>
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '6px 14px',
+            borderRadius: '9999px',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+            background: connected ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+            color: connected ? '#22c55e' : '#ef4444',
+            border: \`1px solid \${connected ? '#22c55e40' : '#ef444440'}\`
+          }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: connected ? '#22c55e' : '#ef4444' }} />
+            {connected ? 'ONLINE (115200 BAUD)' : 'OFFLINE (Aguardando Servidor)'}
+          </span>
+          {lastUpdated && <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Atualizado às {lastUpdated}</span>}
+        </div>
+      </header>
+
+      {cmdFeedback && (
+        <div style={{ background: '#1e293b', borderLeft: '4px solid #38bdf8', padding: '10px 16px', marginBottom: '20px', borderRadius: '4px', fontSize: '0.85rem' }}>
+          {cmdFeedback}
+        </div>
+      )}
+
+      {/* Grid de Sensores */}
+      <h2 style={{ fontSize: '1.1rem', color: '#f8fafc', marginBottom: '12px' }}>Variáveis e Transdutores Físicos</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '16px', marginBottom: '32px' }}>
+        {SENSORS_CONFIG.map(sensor => {
+          const val = telemetry ? telemetry[sensor.id] : null;
+          const displayVal = typeof val === 'number' ? (Number.isInteger(val) ? val : val.toFixed(1)) : (val ?? '--');
+          const isWarning = typeof val === 'number' && (val < sensor.nominal_min || val > sensor.nominal_max);
+
+          return (
+            <div key={sensor.id} style={{
+              background: '#111827',
+              border: \`1px solid \${isWarning ? '#f59e0b60' : '#1f2937'}\`,
+              borderRadius: '12px',
+              padding: '16px',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: 600 }}>{sensor.label}</span>
+                <span style={{
+                  fontSize: '0.7rem',
+                  padding: '2px 8px',
+                  borderRadius: '4px',
+                  background: isWarning ? 'rgba(245, 158, 11, 0.15)' : 'rgba(56, 189, 248, 0.1)',
+                  color: isWarning ? '#f59e0b' : '#38bdf8',
+                  fontWeight: 700
+                }}>
+                  {isWarning ? 'ALERTA' : 'NOMINAL'}
+                </span>
+              </div>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f8fafc', margin: '8px 0' }}>
+                {displayVal} <span style={{ fontSize: '1rem', fontWeight: 500, color: '#64748b' }}>{sensor.unit}</span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
+                <span>Faixa: {sensor.min} a {sensor.max} {sensor.unit}</span>
+                <span>HW: {sensor.sensor_hardware}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Comandos de Atuadores */}
+      {ACTUATORS_CONFIG.length > 0 && (
+        <section style={{ marginBottom: '32px' }}>
+          <h2 style={{ fontSize: '1.1rem', color: '#f8fafc', marginBottom: '12px' }}>Controle de Atuadores Industriais</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+            {ACTUATORS_CONFIG.map(act => (
+              <div key={act.id} style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '12px', padding: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <span style={{ fontWeight: 700, color: '#f8fafc' }}>{act.label}</span>
+                  <code style={{ fontSize: '0.75rem', color: '#38bdf8' }}>{act.pin}</code>
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    onClick={() => sendCommand(\`CMD:\${act.id.toUpperCase()}_ON\`)}
+                    style={{
+                      flex: 1,
+                      padding: '8px 12px',
+                      background: '#0284c7',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                      fontSize: '0.85rem'
+                    }}
+                  >
+                    Ligar
+                  </button>
+                  <button
+                    onClick={() => sendCommand(\`CMD:\${act.id.toUpperCase()}_OFF\`)}
+                    style={{
+                      flex: 1,
+                      padding: '8px 12px',
+                      background: '#334155',
+                      color: '#cbd5e1',
+                      border: 'none',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                      fontSize: '0.85rem'
+                    }}
+                  >
+                    Desligar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Terminal de Status e Ações Rápidas */}
+      <section style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '16px' }}>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          Ações de Diagnóstico e Bancada
+        </h3>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => sendCommand('CMD:STATUS')}
+            style={{ padding: '8px 16px', background: '#1e293b', color: '#38bdf8', border: '1px solid #38bdf840', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem' }}
+          >
+            Solicitar Status (CMD:STATUS)
+          </button>
+          <button
+            onClick={() => sendCommand('CMD:PING')}
+            style={{ padding: '8px 16px', background: '#1e293b', color: '#22c55e', border: '1px solid #22c55e40', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem' }}
+          >
+            Ping Microcontrolador (CMD:PING)
+          </button>
+          <button
+            onClick={fetchTelemetry}
+            style={{ padding: '8px 16px', background: '#1e293b', color: '#cbd5e1', border: '1px solid #475569', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem' }}
+          >
+            Forçar Polling HTTP Agora
+          </button>
+        </div>
+      </section>
+    </div>
+  );
 }
 `;
 }
@@ -3370,7 +3773,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
           nome: 'Buzzer Ativo 5V / 3.3V',
           quantidade: 1,
           especificacao: 'Emissor sonoro piezoelétrico para alerta de sobrecarga',
-          pino_sugerido: 'GPIO 15',
+          pino_sugerido: 'GPIO 27',
           preco_estimado_brl: 3.80,
           onde_comprar: 'FilipeFlop / Mercado Livre'
         }
@@ -3500,6 +3903,27 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
     mergedProject.full_source_payload.simulation_and_telemetry_contract = contract;
   }
 
+  // --- SINCRONIZAÇÃO E BLINDAGEM DO APLICATIVO REACT FRONTEND ---
+  if (!mergedProject.aplicativo || !mergedProject.aplicativo.codigo) {
+    mergedProject.aplicativo = {
+      framework: 'React (Web Dashboard)',
+      arquivo_principal: 'DashboardIot.jsx',
+      codigo: generateProductionReactApp(mergedProject, contract.integration_contract),
+      instrucoes: 'Para executar o dashboard: instale dependências com `npm install` e inicie com `npm start`. O painel conecta-se via HTTP polling em http://localhost:3000/api/v1/telemetry.'
+    };
+  } else if (typeof mergedProject.aplicativo.codigo === 'string') {
+    mergedProject.aplicativo.codigo = mergedProject.aplicativo.codigo
+      .replace(/http:\/\/localhost:8000/g, 'http://localhost:3000')
+      .replace(/http:\/\/localhost:5000/g, 'http://localhost:3000')
+      .replace(/:8000\b/g, ':3000')
+      .replace(/:5000\b/g, ':3000')
+      .replace(/['"`]\/telemetry['"`]/g, "'/api/v1/telemetry'")
+      .replace(/['"`]\/data['"`]/g, "'/api/v1/telemetry'")
+      .replace(/['"`]\/commands['"`]/g, "'/api/v1/commands'");
+  }
+
+  mergedProject.integration_contract = contract.integration_contract;
+
   return mergedProject;
 }
 
@@ -3617,6 +4041,12 @@ export function generateHardwareConfigH(project: any): string {
 // --- 4. PARÂMETROS OPERACIONAIS DE BANCADA ---
 #define SERIAL_BAUD_RATE 115200
 #define TELEMETRY_INTERVAL_MS 1500
+
+// --- 5. PARÂMETROS DO CONTRATO CANÔNICO DE INTEGRAÇÃO (SSOT) ---
+#define HTTP_SERVER_PORT      3000
+#define HTTP_TELEMETRY_ROUTE  "/api/v1/telemetry"
+#define HTTP_COMMANDS_ROUTE   "/api/v1/commands"
+#define STRICT_SERIAL_JSON    1
 
 #endif // PARVUS_CONFIG_H
 `;

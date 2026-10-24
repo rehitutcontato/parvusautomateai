@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, HelpCircle, Sparkles, MessageCircle } from 'lucide-react';
+import { ChevronDown, HelpCircle, Sparkles, MessageCircle, ShieldCheck } from 'lucide-react';
 
 export interface FaqItem {
   question: string;
@@ -8,40 +8,36 @@ export interface FaqItem {
 
 export const FAQ_DATA: FaqItem[] = [
   {
-    question: 'O que é a Parvus Intelligence e como ela se relaciona com o RVUS 4.0?',
-    answer: 'A Parvus Intelligence é o ecossistema tecnológico e de inteligência aplicada desenvolvido pela Parvus Space. O RVUS 4.0 é a plataforma e o motor de inteligência artificial especializado na estruturação técnica de projetos IoT e software mecatrônico, transformando ideias e requisitos em firmware C++, esquemas elétricos e backends de telemetria.'
+    question: 'O que é a Parvus Intelligence e qual o seu foco de mercado?',
+    answer: 'A Parvus Intelligence é a infraestrutura autônoma de engenharia de firmware e sistemas ciberfísicos voltada exclusivamente a indústrias, fábricas de software, centros de pesquisa e integradores B2B de alto valor. Nosso motor reduz o ciclo de desenvolvimento de firmware e eletrônica de seis semanas para minutos, gerando código C++ compilável em PlatformIO, esquemáticos elétricos livres de conflitos e contêineres Docker prontos para esteira de produção.'
   },
   {
-    question: 'O RVUS substitui testes físicos e a validação de engenharia?',
-    answer: 'Não. O RVUS atua como um acelerador de desenvolvimento, gerando uma base técnica estruturada para o seu MVP. Ele elimina o trabalho repetitivo de configuração inicial de bibliotecas, pinagem e boilerplate de código, mas não substitui a validação física de bancada, testes de bancada em hardware real, calibração de sensores e procedimentos de segurança elétrica.'
+    question: 'Como funciona a garantia de compatibilidade elétrica e auditabilidade?',
+    answer: 'O motor RVUS 4.0 executa validação determinística de cada pino contra colisões físicas: verifica tensões nominais (3.3V vs 5V), barramentos compartilhados (I2C, SPI, UART, Modbus RS-485, CAN bus), limites de corrente por porta e proteção de GPIOs de boot strapping do ESP32. Nenhum código ou esquemático é liberado sem passar por essa camada de verificação mecatrônica.'
   },
   {
-    question: 'Que tipos de projetos podem ser estruturados?',
-    answer: 'A plataforma é voltada principalmente para projetos baseados em microcontroladores ESP32 (e Arduino), incluindo estações de monitoramento ambiental, balanças com células de carga, sistemas de irrigação automatizada, telemetria de sensores industriais, controle de cargas por relé e automação mecatrônica em geral, além de sistemas de software complementares em Node.js.'
+    question: 'Quais entregáveis estão inclusos em cada pacote gerado?',
+    answer: 'Cada pacote exportado é uma solução ponta a ponta pronta para implantação: código C++ limpo e modularizado para PlatformIO, esquemático elétrico diagramado sem conflitos, arquitetura de simulação Wokwi, painel local de telemetria via WebSerial API no navegador, ponte de telemetria MQTT/HTTP e contêiner Docker para o servidor de dados.'
   },
   {
-    question: 'Quais arquivos eu recebo ao gerar um projeto?',
-    answer: 'Ao exportar o projeto, você recebe um arquivo .ZIP estruturado contendo o firmware C++ nativo (firmware.cpp compatível com PlatformIO e Arduino IDE), o esquema elétrico de conexões em JSON compatível com o simulador Wokwi (wokwi.json), o backend Node.js com broker MQTT (server.js), o modelo de banco de dados relacional (schema.sql), scripts de inicialização rápida (INICIAR_SISTEMA.bat / .sh) e a documentação técnica.'
+    question: 'Como funcionam os planos Studio Integrador, Corporate Squad e Industrial Enterprise?',
+    answer: 'O Studio Integrador (R$ 1.290/mês) atende consultorias e engenheiros individuais com até 25 gerações/revisões mensais e esteira completa de código e simulação. O Corporate Squad (R$ 2.890/mês, o mais escolhido) foi desenhado para software houses e equipes de engenharia com até 80 gerações/mês, 5 assentos, exportação White-Label e protocolos industriais. O Industrial Enterprise (R$ 6.900/mês) oferece 250 gerações/mês, assentos ilimitados para equipes de P&D, biblioteca de componentes homologados da indústria, SLA dedicado de 1h e governança corporativa.'
   },
   {
-    question: 'Existe uma modalidade gratuita para experimentar?',
-    answer: 'Sim! Oferecemos o Free Trial, que permite criar sua conta e gerar 1 projeto de teste sem necessidade de cadastrar cartão de crédito. Você pode explorar a interface, visualizar os primeiros trechos de código e entender o fluxo completo antes de optar por uma cota avulsa ou assinatura.'
+    question: 'O plano Corporate Squad permite exportação White-Label para entrega a clientes finais?',
+    answer: 'Sim. Os planos Corporate Squad e Industrial Enterprise contam com a esteira White-Label completa: manuais de instalação, especificações de pinagem, diagramas e documentação técnica são gerados em PDF sem qualquer menção à marca Parvus, permitindo que sua empresa entregue os relatórios com a sua própria marca corporativa diretamente aos seus clientes.'
   },
   {
-    question: 'Como funcionam o Passe Projeto Avulso e as assinaturas?',
-    answer: 'O Passe Projeto Avulso custa R$ 97 em pagamento único (sem mensalidade) e permite o download completo e desbloqueado de 1 projeto gerado, incluindo todos os arquivos .ZIP e direito de uso comercial vitalício. Para desenvolvedores e laboratórios com fluxo contínuo, oferecemos planos mensais como o Pro Maker (R$ 297/mês, com 25 gerações/mês, Gêmeo Digital e simulador integrado) e Business/B2B (R$ 897/mês para equipes).'
+    question: 'A plataforma oferece suporte a barramentos e protocolos industriais avançados?',
+    answer: 'Sim. O motor da Parvus Intelligence suporta barramentos e protocolos críticos de chão de fábrica, incluindo Modbus RTU/TCP sobre RS-485, barramento automotivo CAN Bus (ISO 11898), interfaces I2C/SPI isoladas, além de telemetria industrial em tempo real via WebSerial API direto pelo navegador.'
   },
   {
-    question: 'É necessário ter experiência avançada em programação?',
-    answer: 'Não é obrigatório ser um programador sênior. Se você é estudante ou entusiasta maker, o RVUS cuida da estruturação do código e explica a pinagem recomendada. Ter noções básicas de lógica de programação ou de eletrônica ajudará você a personalizar os parâmetros e adaptar o projeto aos seus componentes específicos.'
+    question: 'A quem pertencem os direitos de propriedade intelectual dos circuitos e códigos?',
+    answer: '100% da propriedade intelectual de todos os esquemáticos, códigos C++ e arquivos de arquitetura pertence exclusivamente à sua empresa contratante. A Parvus Intelligence não impõe vendor lock-in, não cobra royalties e garante soberania total para você patentear, comercializar ou fabricar em larga escala.'
   },
   {
-    question: 'A quem pertencem os direitos do código gerado?',
-    answer: '100% dos direitos de propriedade intelectual e do código-fonte gerado pertencem exclusivamente a você, o usuário. A Parvus Intelligence não impõe vendor lock-in nem exige pagamento de royalties: você pode usar, modificar, compilar e comercializar seus projetos livremente.'
-  },
-  {
-    question: 'Como posso começar meu primeiro projeto agora?',
-    answer: 'Basta clicar no botão "Gerar meu primeiro projeto" ou "Experimentar Gratuitamente" no topo da página. O sistema abrirá a interface guiada onde você pode descrever seu projeto em linguagem natural ou escolher componentes a partir de nossos templates estruturados.'
+    question: 'A Parvus Intelligence emite Nota Fiscal corporativa (NF-e) e contrato com NDA?',
+    answer: 'Sim. Todas as assinaturas corporativas são formalizadas com emissão de Nota Fiscal eletrônica (NF-e) para pessoas jurídicas (CNPJ), termos de conformidade e acordos de confidencialidade (NDA) bilaterais para resguardo irrestrito do segredo industrial do seu projeto.'
   }
 ];
 
@@ -53,20 +49,20 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
   };
 
   return (
-    <section id="faq" className="py-24 bg-[#030305] text-white relative border-t border-white/[0.08]">
+    <section id="faq" className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08]">
       <div className="max-w-4xl mx-auto px-4 sm:px-8">
         
         {/* Section Header */}
         <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-4">
-            <HelpCircle size={14} />
-            DÚVIDAS FREQUENTES
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
+            <HelpCircle size={14} className="text-sky-400" />
+            GOVERNANÇA & ESCLARECIMENTOS TÉCNICOS
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
             Perguntas Frequentes
           </h2>
-          <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans">
-            Tudo o que você precisa saber sobre a Parvus Intelligence, o motor RVUS 4.0, entregáveis e planos.
+          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
+            Esclarecimentos sobre arquitetura, homologação, esteira White-Label, propriedade intelectual e contratação corporativa.
           </p>
         </div>
 
@@ -79,8 +75,8 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
                 key={index}
                 className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
                   isOpen
-                    ? 'bg-[#0C0D14] border-amber-500/40 shadow-lg shadow-amber-500/5'
-                    : 'bg-[#08090E]/80 border-white/[0.06] hover:border-white/15'
+                    ? 'bg-[#0E131D] border-sky-400/40 shadow-lg shadow-sky-500/5'
+                    : 'bg-[#0E131D]/50 border-white/[0.06] hover:border-white/15'
                 }`}
               >
                 <button
@@ -89,21 +85,21 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
                   aria-expanded={isOpen}
                 >
                   <span className={`text-base sm:text-lg font-bold font-display leading-snug ${
-                    isOpen ? 'text-amber-300' : 'text-zinc-200'
+                    isOpen ? 'text-white' : 'text-slate-300'
                   }`}>
                     {item.question}
                   </span>
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 ${
                     isOpen
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 rotate-180'
-                      : 'bg-white/5 border-white/10 text-zinc-400'
+                      ? 'bg-sky-400/15 border-sky-400/30 text-sky-300 rotate-180'
+                      : 'bg-white/5 border-white/10 text-slate-400'
                   }`}>
                     <ChevronDown size={18} />
                   </div>
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 sm:px-6 pb-6 pt-1 text-sm sm:text-base text-zinc-300 leading-relaxed font-sans border-t border-white/[0.04] animate-in fade-in duration-200">
+                  <div className="px-5 sm:px-6 pb-6 pt-1 text-sm sm:text-base text-slate-400 leading-relaxed font-sans border-t border-white/[0.04] animate-in fade-in duration-200">
                     <p>{item.answer}</p>
                   </div>
                 )}
@@ -112,25 +108,25 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
           })}
         </div>
 
-        {/* Bottom Help / WhatsApp Banner */}
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        {/* Bottom Help / Corporate Desk Banner */}
+        <div className="p-6 rounded-2xl bg-[#0E131D]/80 border border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left backdrop-blur-xl">
           <div>
             <div className="text-sm font-bold text-white mb-0.5">
-              Ainda ficou com alguma dúvida técnica?
+              Necessita de homologação específica ou contrato Enterprise com SLA?
             </div>
-            <div className="text-xs text-zinc-400">
-              Fale diretamente com nossa equipe de desenvolvimento no WhatsApp.
+            <div className="text-xs text-slate-400">
+              Converse diretamente com nossos arquitetos de sistemas embarcados.
             </div>
           </div>
 
           <a
-            href="https://wa.me/5519994656845?text=Ol%C3%A1!%20Li%20o%20FAQ%20e%20gostaria%20de%20tirar%20uma%20d%C3%BAvida%20sobre%20a%20Parvus%20Intelligence."
+            href="https://wa.me/5519994656845?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20a%20implanta%C3%A7%C3%A3o%20corporativa%20da%20Parvus%20Intelligence."
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold inline-flex items-center gap-2 transition-all shrink-0 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs font-bold inline-flex items-center gap-2 transition-all shrink-0 cursor-pointer"
           >
-            <MessageCircle size={15} />
-            <span>Conversar no WhatsApp</span>
+            <MessageCircle size={15} className="text-sky-400" />
+            <span>Falar com Engenharia de Vendas</span>
           </a>
         </div>
 

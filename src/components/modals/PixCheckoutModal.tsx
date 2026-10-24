@@ -124,18 +124,18 @@ export function PixCheckoutModal({
   const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
 
   const currentAmount = checkoutData?.amount || (
-    type === 'plan_pro' ? 297 :
-    type === 'plan_agency' ? 897 :
-    type === 'plan_enterprise' ? 2497 : 97
+    type === 'plan_pro' ? 1290 :
+    type === 'plan_agency' ? 2890 :
+    type === 'plan_enterprise' ? 6900 : 1290
   );
 
   const itemTitle = type === 'single_project_unlock'
-    ? (projectTitle ? `Desbloqueio: ${projectTitle}` : 'Passe de Projeto Avulso Vitalício')
+    ? (projectTitle ? `Desbloqueio: ${projectTitle}` : 'Studio Integrador (Cota Mensal)')
     : type === 'plan_pro'
-      ? 'Assinatura Pro Maker (Mensal)'
+      ? 'Assinatura Studio Integrador (Mensal)'
       : type === 'plan_agency'
-        ? 'Assinatura Agency & B2B (Mensal)'
-        : 'Assinatura Enterprise Corporativa';
+        ? 'Assinatura Corporate Squad (Mensal)'
+        : 'Assinatura Industrial Enterprise (Mensal)';
 
   // Verifica sessão ativa ao abrir
   useEffect(() => {

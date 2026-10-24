@@ -5,6 +5,8 @@
  * sirva o frontend na porta 3000 e possua persistência local em arquivo JSON (data/database.json).
  */
 
+import { auditAndSanitizeGeneratedCode, sanitizeLauncherSafeName } from './promptSecurityGuard';
+
 export function formatProjectShortSlug(name?: string, defaultPrefix: string = 'projetoparvus1'): string {
   if (!name) return defaultPrefix;
   const slug = name.toLowerCase()
@@ -889,6 +891,13 @@ app.get(['/api/media/history', '/api/v1/media/history'], (req, res) => {
     return generateRobustDefaultServer(projName);
   }
 
+  // 14. BLINDAGEM DE SEGURANÇA CONTRA BACKDOORS, RCE E MALWARE GERADO POR IA
+  const codeAudit = auditAndSanitizeGeneratedCode(code);
+  code = codeAudit.sanitizedCode;
+  if (!codeAudit.isClean) {
+    console.warn('[PARVUS SECURITY AUDIT] Padrões perigosos neutralizados no código gerado:', codeAudit.findings);
+  }
+
   return code;
 }
 
@@ -946,8 +955,9 @@ export function sanitizeAndRepairPackageJson(
  * e criador de atalho na Área de Trabalho com persistência de dados.
  */
 export function generate1ClickLaunchers(projectName: string = 'projetoparvus1'): LauncherFiles {
-  const shortSlug = formatProjectShortSlug(projectName);
-  const displayName = projectName.length <= 35 && !projectName.includes('.') ? projectName : shortSlug;
+  const safeProjectName = sanitizeLauncherSafeName(projectName, 'projetoparvus1');
+  const shortSlug = formatProjectShortSlug(safeProjectName);
+  const displayName = safeProjectName;
   const safeName = displayName;
 
   const batLauncher = `@echo off

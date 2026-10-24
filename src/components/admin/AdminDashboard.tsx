@@ -13,12 +13,13 @@ import {
 } from 'recharts';
 import { UsersTable } from './UsersTable';
 import { AdminShowroomCurator } from './AdminShowroomCurator';
+import { AdminCampaignManager } from './AdminCampaignManager';
 
 export function AdminDashboard() {
   const [metrics, setMetrics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'users' | 'abandoned' | 'webhooks' | 'security'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'campaigns' | 'abandoned' | 'webhooks' | 'security'>('users');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isDemoPreview, setIsDemoPreview] = useState(false);
 
@@ -385,6 +386,14 @@ export function AdminDashboard() {
               👥 Usuários & VIP 1-Clique
             </button>
             <button
+              onClick={() => setActiveTab('campaigns')}
+              className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
+                activeTab === 'campaigns' ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+              }`}
+            >
+              🚀 Lançamento & Cupons VIP
+            </button>
+            <button
               onClick={() => setActiveTab('abandoned')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                 activeTab === 'abandoned' ? 'bg-amber-400 text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
@@ -410,6 +419,11 @@ export function AdminDashboard() {
             </button>
           </div>
         </div>
+
+        {/* TAB 0: CENTRAL DE LANÇAMENTO & CUPONS VIP */}
+        {activeTab === 'campaigns' && (
+          <AdminCampaignManager />
+        )}
 
         {/* TAB 1: GERENCIADOR DE USUÁRIOS */}
         {activeTab === 'users' && (

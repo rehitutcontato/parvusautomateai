@@ -111,66 +111,33 @@ export function UsersTable() {
     ));
   }, [searchQuery, users]);
 
-  const handleQuickVipPromote = async (targetUserId: string, novoPlano: 'pro' | 'agency') => {
+  const handleQuickAction = async (targetUserId: string, action: 'add_quota_3' | 'unlock_export' | 'trial_30d_studio' | 'trial_30d_squad') => {
     try {
       const headers = await getAuthHeaders();
-      let promotedOnServer = false;
-
-      try {
-        const res = await fetch(apiUrl('/api/admin/vip-unlock'), {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ userId: targetUserId, plano: novoPlano })
-        });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.success) {
-          promotedOnServer = true;
-        }
-      } catch (e) {
-        console.warn('Falha na chamada de vip-unlock no servidor:', e);
+      const res = await fetch(apiUrl('/api/admin/users/quick-action'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ userId: targetUserId, action })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        await fetchUsers();
+      } else {
+        alert(data?.error || 'Erro ao executar ação rápida.');
       }
-
-      // Se o servidor não concluiu ou não retornou sucesso, executa fallback direto no Supabase
-      if (!promotedOnServer && supabase) {
-        const limits: Record<string, number> = { pro: 25, agency: 75 };
-        await supabase
-          .from('profiles')
-          .update({
-            plano: novoPlano,
-            geracoes_limite: limits[novoPlano] || 25,
-            is_admin: false,
-            role: 'user',
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', targetUserId);
-      } else if (!promotedOnServer && !supabase) {
-        // Fallback local
-        const registeredUsersKey = 'parvus_registered_users';
-        try {
-          const raw = localStorage.getItem(registeredUsersKey);
-          if (raw) {
-            const list = JSON.parse(raw);
-            const idx = list.findIndex((u: any) => u.id === targetUserId);
-            if (idx !== -1) {
-              const limits: Record<string, number> = { pro: 25, agency: 75 };
-              list[idx].plano = novoPlano;
-              list[idx].geracoes_limite = limits[novoPlano] || 25;
-              localStorage.setItem(registeredUsersKey, JSON.stringify(list));
-            }
-          }
-        } catch {}
-      }
-
-      await fetchUsers();
-    } catch (e) {
-      console.error('Erro ao promover usuário:', e);
+    } catch (e: any) {
+      console.error('Erro na ação rápida:', e);
+      alert(e.message || 'Falha ao conectar com o servidor.');
     }
   };
 
   return (
     <div className="bg-[#111111] border border-white/5 rounded-xl p-6">
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <h2 className="text-xl font-bold text-white">Gestão de Usuários (Produção)</h2>
+        <div>
+          <h2 className="text-xl font-bold text-white">Gestão de Usuários & Reuniões Comerciais</h2>
+          <p className="text-xs text-gray-400 mt-0.5">Ações instantâneas de 1-clique para conceder cotas e períodos de teste ao vivo</p>
+        </div>
         <div className="relative w-full md:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           <input 
@@ -186,12 +153,12 @@ export function UsersTable() {
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-white/10 text-xs uppercase tracking-widest text-gray-500">
+            <tr className="border-b border-white/10 text-xs uppercase tracking-widest text-gray-500 font-mono">
               <th className="p-3 font-medium">Nome / ID</th>
               <th className="p-3 font-medium">Contato</th>
               <th className="p-3 font-medium">Plano</th>
-              <th className="p-3 font-medium">Gerações</th>
-              <th className="p-3 font-medium text-right">Ações</th>
+              <th className="p-3 font-medium">Saldos (HW / SW / Exp)</th>
+              <th className="p-3 font-medium text-right">Ações 1-Clique em Reunião</th>
             </tr>
           </thead>
           <tbody className="text-sm">
@@ -200,60 +167,85 @@ export function UsersTable() {
             ) : filteredUsers.length === 0 ? (
               <tr><td colSpan={5} className="p-4 text-center text-gray-500">Nenhum usuário cadastrado encontrado no banco de dados.</td></tr>
             ) : (
-              filteredUsers.map(user => (
-                <tr key={user.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="p-3">
-                    <div className="font-medium text-white">{user.nome || 'Sem nome'}</div>
-                    <div className="text-xs text-gray-400 truncate max-w-[200px]" title={user.email || user.id}>
-                      {user.email || user.id}
-                    </div>
-                  </td>
-                  <td className="p-3 text-gray-400">
-                    {user.whatsapp_contato || 'Sem contato'}
-                  </td>
-                  <td className="p-3">
-                    <span 
-                      className="px-2 py-1 rounded text-xs font-semibold uppercase"
-                      style={{ 
-                        color: getBadgePlano(user.plano).cor, 
-                        backgroundColor: getBadgePlano(user.plano).bg 
-                      }}
-                    >
-                      {getBadgePlano(user.plano).label}
-                    </span>
-                  </td>
-                  <td className="p-3 text-gray-300 font-mono">
-                    {user.plano === 'admin' || user.is_admin || (user.geracoes_limite && user.geracoes_limite >= 99999)
-                      ? `${user.geracoes_usadas_mes || 0} / ∞`
-                      : `${user.geracoes_usadas_mes || 0} / ${user.geracoes_limite ?? 1}`}
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        onClick={() => handleQuickVipPromote(user.id, 'pro')}
-                        className="px-2 py-1 rounded bg-[#00ff88]/15 hover:bg-[#00ff88]/30 text-[#00ff88] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
-                        title="Liberação VIP Pro em 1-clique (25 gerações)"
+              filteredUsers.map(user => {
+                const isAdmin = user.plano === 'admin' || user.is_admin || (user.email || '').trim().toLowerCase() === 'rehitutcontato@gmail.com';
+                const hwRemaining = isAdmin ? '∞' : Math.max(0, (user.creditos_hardware_limite || 0) - (user.creditos_hardware_usados || 0));
+                const swRemaining = isAdmin ? '∞' : Math.max(0, (user.creditos_software_limite !== undefined ? user.creditos_software_limite : (user.geracoes_limite || 1)) - (user.creditos_software_usados || user.geracoes_usadas_mes || 0));
+                const expRemaining = isAdmin ? '∞' : Math.max(0, (user.exportacoes_limite || 0) - (user.exportacoes_usadas || 0));
+
+                return (
+                  <tr key={user.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                    <td className="p-3">
+                      <div className="font-medium text-white">{user.nome || 'Sem nome'}</div>
+                      <div className="text-xs text-gray-400 truncate max-w-[180px]" title={user.email || user.id}>
+                        {user.email || user.id}
+                      </div>
+                    </td>
+                    <td className="p-3 text-gray-400 text-xs">
+                      {user.whatsapp_contato || 'Sem contato'}
+                    </td>
+                    <td className="p-3">
+                      <span 
+                        className="px-2 py-1 rounded text-[11px] font-semibold uppercase"
+                        style={{ 
+                          color: getBadgePlano(user.plano).cor, 
+                          backgroundColor: getBadgePlano(user.plano).bg 
+                        }}
                       >
-                        ⚡ Pro (1-clique)
-                      </button>
-                      <button
-                        onClick={() => handleQuickVipPromote(user.id, 'agency')}
-                        className="px-2 py-1 rounded bg-[#f1c40f]/15 hover:bg-[#f1c40f]/30 text-[#f1c40f] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
-                        title="Liberação VIP Agency em 1-clique (75 gerações)"
-                      >
-                        ⚡ Agency
-                      </button>
-                      <button 
-                        onClick={() => setEditingUser(user)}
-                        className="text-gray-400 hover:text-white transition-colors p-1 ml-1"
-                        title="Editar plano customizado"
-                      >
-                        <Edit2 size={15} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        {getBadgePlano(user.plano).label}
+                      </span>
+                    </td>
+                    <td className="p-3 text-xs font-mono">
+                      <div className="flex items-center gap-1.5 text-gray-300">
+                        <span className="text-amber-400" title="Saldo de Gerações Hardware">HW: <strong>{hwRemaining}</strong></span>
+                        <span className="text-gray-600">|</span>
+                        <span className="text-cyan-400" title="Saldo de Gerações Software">SW: <strong>{swRemaining}</strong></span>
+                        <span className="text-gray-600">|</span>
+                        <span className="text-emerald-400" title="Exportações ZIP Liberadas">Exp: <strong>{expRemaining}</strong></span>
+                      </div>
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        <button
+                          onClick={() => handleQuickAction(user.id, 'add_quota_3')}
+                          className="px-2 py-1 rounded bg-[#00ff88]/15 hover:bg-[#00ff88]/30 text-[#00ff88] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          title="Adicionar 3 cotas de HW + 3 SW + 3 Exportações grátis"
+                        >
+                          ⚡ +3 Cotas
+                        </button>
+                        <button
+                          onClick={() => handleQuickAction(user.id, 'unlock_export')}
+                          className="px-2 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          title="Liberar 1 Cota de Exportação ZIP completa"
+                        >
+                          🔓 Export
+                        </button>
+                        <button
+                          onClick={() => handleQuickAction(user.id, 'trial_30d_studio')}
+                          className="px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          title="Conceder 30 dias de Plano Studio Integrador"
+                        >
+                          🎁 30d Studio
+                        </button>
+                        <button
+                          onClick={() => handleQuickAction(user.id, 'trial_30d_squad')}
+                          className="px-2 py-1 rounded bg-purple-500/15 hover:bg-purple-500/30 text-purple-300 text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          title="Conceder 30 dias de Plano Corporate Squad (White-Label)"
+                        >
+                          🎁 30d Squad
+                        </button>
+                        <button 
+                          onClick={() => setEditingUser(user)}
+                          className="text-gray-400 hover:text-white transition-colors p-1 ml-1"
+                          title="Editar permissões customizadas"
+                        >
+                          <Edit2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

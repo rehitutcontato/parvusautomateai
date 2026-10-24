@@ -10,6 +10,10 @@ import {
   inMemoryWebhookLogs,
   inMemoryProjects,
   inMemoryProfiles,
+  inMemoryCoupons,
+  inMemoryCouponRedemptions,
+  inMemoryLaunchCampaign,
+  setInMemoryLaunchCampaign,
   getSupabaseAdmin,
   logSecurityEvent,
   generateQrCodeSvg,
@@ -17,7 +21,9 @@ import {
   buildCompleteProjectZipBuffer,
   TransactionRecord,
   ProjectRecord,
-  UserProfileRecord
+  UserProfileRecord,
+  PromotionalCouponRecord,
+  LaunchCampaignRecord
 } from "./monetizationService";
 import { ensureSimulationContract } from "./iotRepairHelper";
 import { CURATED_SHOWROOM_PROJECTS } from "./showroomData";
@@ -59,16 +65,19 @@ export const MASTER_ADMIN_EMAIL = 'rehitutcontato@gmail.com';
 /** Retorna o valor mínimo esperado em R$ para cada modalidade comercial (M5) */
 export function getExpectedMinimumPrice(tipo?: string): number {
   switch (tipo) {
+    case 'plan_studio':
     case 'plan_pro':
-      return 297.00;
+      return 1290.00;
+    case 'plan_corporate':
     case 'plan_agency':
-      return 897.00;
+      return 2890.00;
     case 'plan_enterprise':
-      return 2497.00;
+      return 6900.00;
     case 'single_project_unlock':
     case 'single_project':
+    case 'cota_avulsa':
     default:
-      return 97.00;
+      return 49.00;
   }
 }
 
@@ -138,23 +147,38 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
       updated_at: new Date().toISOString()
     };
 
-    if (tipo === 'plan_pro') {
-      existingMemProf.plano = 'pro';
+    if (tipo === 'plan_studio' || tipo === 'plan_pro') {
+      existingMemProf.plano = tipo === 'plan_pro' ? 'pro' : 'studio';
       existingMemProf.geracoes_limite = 25;
+      existingMemProf.creditos_hardware_limite = 25;
+      existingMemProf.creditos_software_limite = 25;
+      existingMemProf.exportacoes_limite = 25;
+      existingMemProf.empresa_assentos = 1;
       existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'plan_agency') {
-      existingMemProf.plano = 'agency';
-      existingMemProf.geracoes_limite = 75;
+    } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
+      existingMemProf.plano = tipo === 'plan_agency' ? 'agency' : 'corporate';
+      existingMemProf.geracoes_limite = 80;
+      existingMemProf.creditos_hardware_limite = 80;
+      existingMemProf.creditos_software_limite = 80;
+      existingMemProf.exportacoes_limite = 80;
+      existingMemProf.empresa_assentos = 5;
+      existingMemProf.is_whitelabel = true;
       existingMemProf.geracoes_usadas_mes = 0;
     } else if (tipo === 'plan_enterprise') {
       existingMemProf.plano = 'enterprise';
-      existingMemProf.geracoes_limite = 150;
+      existingMemProf.geracoes_limite = 250;
+      existingMemProf.creditos_hardware_limite = 250;
+      existingMemProf.creditos_software_limite = 250;
+      existingMemProf.exportacoes_limite = 250;
+      existingMemProf.is_whitelabel = true;
       existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+    } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
       const currentPlan = (existingMemProf.plano || 'free').toLowerCase();
-      const baseLimit = Math.max(existingMemProf.geracoes_limite || 1, existingMemProf.geracoes_usadas_mes || 0);
-      existingMemProf.geracoes_limite = baseLimit + 1;
-      if (!['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
+      existingMemProf.creditos_hardware_limite = (existingMemProf.creditos_hardware_limite || 0) + 3;
+      existingMemProf.creditos_software_limite = (existingMemProf.creditos_software_limite || 0) + 3;
+      existingMemProf.exportacoes_limite = (existingMemProf.exportacoes_limite || 0) + 1;
+      existingMemProf.geracoes_limite = (existingMemProf.geracoes_limite || 0) + 6;
+      if (!['studio', 'corporate', 'enterprise', 'pro', 'agency', 'admin'].includes(currentPlan)) {
         existingMemProf.plano = 'single_project';
       }
     }
@@ -194,7 +218,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
         if (userId && !String(userId).startsWith('anon_')) {
           const { data } = await sb
             .from('profiles')
-            .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+            .select('id, plano, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, mes_referencia')
             .eq('id', userId)
             .maybeSingle();
           targetProfile = data;
@@ -202,25 +226,34 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
         if (!targetProfile && userEmail) {
           const { data } = await sb
             .from('profiles')
-            .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+            .select('id, plano, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, mes_referencia')
             .eq('email', userEmail)
             .maybeSingle();
           targetProfile = data;
         }
 
         if (targetProfile) {
-          if (tipo === 'plan_pro') {
+          if (tipo === 'plan_studio' || tipo === 'plan_pro') {
             await sb.from('profiles').update({
-              plano: 'pro',
+              plano: 'studio',
               geracoes_limite: 25,
+              creditos_hardware_limite: 25,
+              creditos_software_limite: 25,
+              exportacoes_limite: 25,
+              empresa_assentos: 1,
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             }).eq('id', targetProfile.id);
-          } else if (tipo === 'plan_agency') {
+          } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
             await sb.from('profiles').update({
-              plano: 'agency',
-              geracoes_limite: 75,
+              plano: 'corporate',
+              geracoes_limite: 80,
+              creditos_hardware_limite: 80,
+              creditos_software_limite: 80,
+              exportacoes_limite: 80,
+              empresa_assentos: 5,
+              is_whitelabel: true,
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
@@ -228,32 +261,28 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
           } else if (tipo === 'plan_enterprise') {
             await sb.from('profiles').update({
               plano: 'enterprise',
-              geracoes_limite: 150,
+              geracoes_limite: 250,
+              creditos_hardware_limite: 250,
+              creditos_software_limite: 250,
+              exportacoes_limite: 250,
+              empresa_assentos: 9999,
+              is_whitelabel: true,
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             }).eq('id', targetProfile.id);
-          } else if (tipo === 'single_project_unlock' || tipo === 'single_project') {
+          } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
             const currentPlan = (targetProfile.plano || 'free').toLowerCase();
-            const isSameMonth = targetProfile.mes_referencia === mesAtual;
-            const currentUsed = isSameMonth ? (targetProfile.geracoes_usadas_mes || 0) : 0;
-            const currentLimit = isSameMonth ? (targetProfile.geracoes_limite || 0) : 0;
-
-            // Se estava em free, a compra de R$ 97 garante +1 cota real disponível acima do que já foi usado
-            const baseLimit = currentPlan === 'free'
-              ? Math.max(currentUsed, 0)
-              : Math.max(currentLimit, currentUsed);
-
-            const nextLimit = baseLimit + 1;
-            const nextPlan = ['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)
+            const nextPlan = ['studio', 'corporate', 'enterprise', 'pro', 'agency', 'admin'].includes(currentPlan)
               ? targetProfile.plano
               : 'single_project';
 
             await sb.from('profiles').update({
               plano: nextPlan,
-              geracoes_limite: nextLimit,
-              geracoes_usadas_mes: currentUsed,
-              mes_referencia: mesAtual,
+              geracoes_limite: (targetProfile.geracoes_limite || 0) + 6,
+              creditos_hardware_limite: (targetProfile.creditos_hardware_limite || 0) + 3,
+              creditos_software_limite: (targetProfile.creditos_software_limite || 0) + 3,
+              exportacoes_limite: (targetProfile.exportacoes_limite || 0) + 1,
               updated_at: new Date().toISOString()
             }).eq('id', targetProfile.id);
           }
@@ -362,7 +391,7 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
 
     const { data: profile } = await sb
       .from("profiles")
-      .select("plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, is_admin, role")
+      .select("plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, is_whitelabel, empresa_assentos, plano_expira_em, mes_referencia, is_admin, role")
       .eq("id", userId)
       .maybeSingle();
 
@@ -376,7 +405,19 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
         isUnlimited: true,
         limit: null,
         usedThisMonth: profile?.geracoes_usadas_mes || 0,
-        remaining: null
+        remaining: null,
+        hardwareLimit: 999999,
+        hardwareUsed: profile?.creditos_hardware_usados || 0,
+        hardwareRemaining: 999999,
+        softwareLimit: 999999,
+        softwareUsed: profile?.creditos_software_usados || 0,
+        softwareRemaining: 999999,
+        exportCreditsLimit: 999999,
+        exportCreditsUsed: profile?.exportacoes_usadas || 0,
+        exportCreditsRemaining: 999999,
+        canExport: true,
+        isWhiteLabel: true,
+        trialExpiresAt: null
       });
     }
 
@@ -385,22 +426,59 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
     const mesAtual = new Date().toISOString().slice(0, 7);
     const isSameMonth = !profile?.mes_referencia || profile.mes_referencia === mesAtual;
 
+    // Cotas gerais e por camada
     let limit = safePlan === "free" ? 1 : (profile?.geracoes_limite ?? 0);
     let usedThisMonth = isSameMonth ? (profile?.geracoes_usadas_mes ?? 0) : 0;
+
+    let hardwareLimit = typeof profile?.creditos_hardware_limite === "number"
+      ? profile.creditos_hardware_limite
+      : (["studio", "corporate", "enterprise", "pro", "agency"].includes(safePlan) ? limit : 0);
+    let hardwareUsed = isSameMonth && typeof profile?.creditos_hardware_usados === "number"
+      ? profile.creditos_hardware_usados
+      : 0;
+
+    let softwareLimit = typeof profile?.creditos_software_limite === "number"
+      ? profile.creditos_software_limite
+      : (safePlan === "free" ? 1 : limit);
+    let softwareUsed = isSameMonth && typeof profile?.creditos_software_usados === "number"
+      ? profile.creditos_software_usados
+      : usedThisMonth;
+
+    let exportCreditsLimit = typeof profile?.exportacoes_limite === "number"
+      ? profile.exportacoes_limite
+      : (["studio", "corporate", "enterprise", "pro", "agency"].includes(safePlan) ? 999999 : 0);
+    let exportCreditsUsed = typeof profile?.exportacoes_usadas === "number"
+      ? profile.exportacoes_usadas
+      : 0;
 
     if (!isSameMonth) {
       if (safePlan === "single_project") {
         limit = 0;
-      } else if (safePlan === "pro") {
+        hardwareLimit = 0;
+        softwareLimit = 0;
+      } else if (safePlan === "studio" || safePlan === "pro") {
         limit = 25;
-      } else if (safePlan === "agency") {
-        limit = 75;
+        hardwareLimit = 25;
+        softwareLimit = 25;
+      } else if (safePlan === "corporate" || safePlan === "agency") {
+        limit = 80;
+        hardwareLimit = 80;
+        softwareLimit = 80;
       } else if (safePlan === "enterprise") {
-        limit = 150;
+        limit = 250;
+        hardwareLimit = 250;
+        softwareLimit = 250;
       }
     }
 
     const remaining = Math.max(0, limit - usedThisMonth);
+    const hardwareRemaining = Math.max(0, hardwareLimit - hardwareUsed);
+    const softwareRemaining = Math.max(0, softwareLimit - softwareUsed);
+    const exportCreditsRemaining = Math.max(0, exportCreditsLimit - exportCreditsUsed);
+    const isPlanEntitled = ["studio", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
+    const canExport = isPlanEntitled || exportCreditsRemaining > 0;
+    const isWhiteLabel = Boolean(profile?.is_whitelabel || ["corporate", "enterprise", "agency", "squad"].includes(safePlan));
+
     return res.json({
       success: true,
       userId,
@@ -410,7 +488,19 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
       isUnlimited: false,
       limit,
       usedThisMonth,
-      remaining
+      remaining,
+      hardwareLimit,
+      hardwareUsed,
+      hardwareRemaining,
+      softwareLimit,
+      softwareUsed,
+      softwareRemaining,
+      exportCreditsLimit,
+      exportCreditsUsed,
+      exportCreditsRemaining,
+      canExport,
+      isWhiteLabel,
+      trialExpiresAt: profile?.plano_expira_em || null
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
@@ -433,21 +523,21 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
       userPhone = process.env.SUPPORT_WHATSAPP_PHONE || '19994656845'
     } = req.body || {};
 
-    let amount = 97.00;
-    let description = 'Parvus InTelligence - Desbloqueio de Projeto Avulso';
+    let amount = 49.00;
+    let description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
 
-    if (type === 'plan_pro' || planId === 'pro') {
-      amount = 297.00;
-      description = 'Parvus InTelligence - Assinatura Plano Pro Maker (Mensal)';
-    } else if (type === 'plan_agency' || planId === 'agency') {
-      amount = 897.00;
-      description = 'Parvus InTelligence - Assinatura Plano Agency & B2B (Mensal)';
+    if (type === 'plan_studio' || type === 'plan_pro' || planId === 'studio' || planId === 'pro') {
+      amount = 1290.00;
+      description = 'Parvus Intelligence - Assinatura Studio Integrador (Mensal)';
+    } else if (type === 'plan_corporate' || type === 'plan_agency' || planId === 'corporate' || planId === 'agency') {
+      amount = 2890.00;
+      description = 'Parvus Intelligence - Assinatura Corporate Squad (Mensal)';
     } else if (type === 'plan_enterprise' || planId === 'enterprise') {
-      amount = 2497.00;
-      description = 'Parvus InTelligence - Plano Enterprise Corporativo';
+      amount = 6900.00;
+      description = 'Parvus Intelligence - Assinatura Industrial Enterprise (Mensal)';
     } else {
-      amount = 97.00;
-      description = 'Parvus InTelligence - Passe Projeto Avulso (Desbloqueio Vitalício)';
+      amount = 49.00;
+      description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -607,17 +697,20 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
       issuerId
     } = req.body || {};
 
-    let amount = 297.00;
-    let description = 'Parvus InTelligence - Assinatura Plano Pro Maker (Mensal)';
-    if (type === 'plan_agency' || planId === 'agency') {
-      amount = 897.00;
-      description = 'Parvus InTelligence - Assinatura Plano Agency & B2B (Mensal)';
+    let amount = 49.00;
+    let description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
+    if (type === 'plan_studio' || type === 'plan_pro' || planId === 'studio' || planId === 'pro') {
+      amount = 1290.00;
+      description = 'Parvus Intelligence - Assinatura Studio Integrador (Mensal)';
+    } else if (type === 'plan_corporate' || type === 'plan_agency' || planId === 'corporate' || planId === 'agency') {
+      amount = 2890.00;
+      description = 'Parvus Intelligence - Assinatura Corporate Squad (Mensal)';
     } else if (type === 'plan_enterprise' || planId === 'enterprise') {
-      amount = 2497.00;
-      description = 'Parvus InTelligence - Plano Enterprise Corporativo';
-    } else if (type === 'single_project_unlock') {
-      amount = 97.00;
-      description = 'Parvus InTelligence - Desbloqueio de Projeto Avulso';
+      amount = 6900.00;
+      description = 'Parvus Intelligence - Assinatura Industrial Enterprise (Mensal)';
+    } else if (type === 'single_project_unlock' || type === 'single_project' || type === 'cota_avulsa') {
+      amount = 49.00;
+      description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -1040,6 +1133,9 @@ export interface RequestIdentity {
   isPaid: boolean;
   isAdmin: boolean;
   isAuthenticated: boolean;
+  exportCreditsRemaining?: number;
+  isWhiteLabel?: boolean;
+  plan?: string;
 }
 
 export async function resolveRequestIdentity(req: express.Request): Promise<RequestIdentity> {
@@ -1060,7 +1156,10 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
       email: MASTER_ADMIN_EMAIL,
       isPaid: true,
       isAdmin: true,
-      isAuthenticated: true
+      isAuthenticated: true,
+      exportCreditsRemaining: 999999,
+      isWhiteLabel: true,
+      plan: 'admin'
     };
   }
 
@@ -1076,18 +1175,25 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
             const userEmail = (user.email || '').trim().toLowerCase();
             const isAdmin = userEmail === MASTER_ADMIN_EMAIL;
             let isPaid = isAdmin;
+            let exportCreditsRemaining = isAdmin ? 999999 : 0;
+            let isWhiteLabel = isAdmin;
+            let userPlan = isAdmin ? 'admin' : 'free';
 
             try {
               const { data: profile } = await sb
                 .from('profiles')
-                .select('plano, role, is_admin')
+                .select('plano, role, is_admin, exportacoes_limite, exportacoes_usadas, is_whitelabel')
                 .eq('id', user.id)
                 .single();
               if (profile) {
-                const plan = (profile.plano || '').toLowerCase();
-                if (['pro', 'agency', 'enterprise', 'single_project'].includes(plan)) {
+                userPlan = (profile.plano || '').toLowerCase();
+                isWhiteLabel = Boolean(isAdmin || profile.is_whitelabel || ['corporate', 'enterprise', 'agency', 'squad'].includes(userPlan));
+                if (['studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(userPlan)) {
                   isPaid = true;
                 }
+                const expLim = typeof profile.exportacoes_limite === 'number' ? profile.exportacoes_limite : 0;
+                const expUsed = typeof profile.exportacoes_usadas === 'number' ? profile.exportacoes_usadas : 0;
+                exportCreditsRemaining = Math.max(0, expLim - expUsed);
               }
             } catch {
               // fallback seguro
@@ -1098,7 +1204,10 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
               email: userEmail,
               isPaid,
               isAdmin,
-              isAuthenticated: true
+              isAuthenticated: true,
+              exportCreditsRemaining,
+              isWhiteLabel,
+              plan: userPlan
             };
           }
         } catch {
@@ -1558,7 +1667,8 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
       }
     }
 
-    const isAuthorized = Boolean(project.is_unlocked || identity.isPaid || identity.isAdmin);
+    const hasExportQuota = (identity.exportCreditsRemaining || 0) > 0;
+    const isAuthorized = Boolean(project.is_unlocked || identity.isPaid || identity.isAdmin || hasExportQuota);
 
     if (!isAuthorized) {
       await logSecurityEvent('PAYWALL_BLOCKED_EXPORT', project.user_id, req.ip, req.headers['user-agent'], {
@@ -1570,11 +1680,45 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
 
       return res.status(403).json({
         success: false,
-        code: isShowroom ? 'SHOWROOM_EXPORT_LOCKED' : 'PAYWALL_RESTRICTION',
+        code: isShowroom ? 'SHOWROOM_EXPORT_LOCKED' : 'EXPORT_LOCKED_FREE_PLAN',
         error: isShowroom
-          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e fazer download do código-fonte, adquira um Passe Avulso (R$ 97,00) ou assine o Plano Pro Maker."
-          : "Acesso bloqueado: Este projeto requer o Passe de Desbloqueio Avulso (R$ 97,00) ou Plano Pro Maker ativo para download do código-fonte completo."
+          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e baixar o código-fonte, adquira uma Cota Avulsa (R$ 49,00) ou assine um Plano Corporativo."
+          : "Acesso bloqueado: O Plano Free permite apenas a geração e validação conceitual na plataforma. Para exportar o pacote ZIP completo com código-fonte, adquira uma Cota Avulsa de Exportação (R$ 49,00) ou assine um Plano Corporativo."
       });
+    }
+
+    // Se o projeto ainda não foi desbloqueado e o usuário não for Admin nem tiver plano com export ilimitado (isPaid),
+    // mas possui cota de exportação disponível (hasExportQuota):
+    if (!project.is_unlocked && !identity.isAdmin && !identity.isPaid && hasExportQuota) {
+      project.is_unlocked = true;
+      project.unlocked_at = new Date().toISOString();
+      inMemoryProjects.set(projectId, project);
+
+      if (identity.userId) {
+        if (inMemoryProfiles.has(identity.userId)) {
+          const prof = inMemoryProfiles.get(identity.userId)!;
+          prof.exportacoes_usadas = (prof.exportacoes_usadas || 0) + 1;
+          prof.updated_at = new Date().toISOString();
+        }
+        const sb = await getSupabaseAdmin();
+        if (sb && !identity.userId.startsWith('anon_')) {
+          try {
+            const { data: pData } = await sb.from('profiles').select('exportacoes_usadas').eq('id', identity.userId).single();
+            const currUsed = Number(pData?.exportacoes_usadas || 0);
+            await sb.from('profiles').update({
+              exportacoes_usadas: currUsed + 1,
+              updated_at: new Date().toISOString()
+            }).eq('id', identity.userId);
+
+            await sb.from('projects').update({
+              is_unlocked: true,
+              unlocked_at: new Date().toISOString()
+            }).eq('id', projectId);
+          } catch (e) {
+            console.error('[EXPORT] Erro ao descontar cota de exportação no Supabase:', e);
+          }
+        }
+      }
     }
 
     // Gera o arquivo ZIP binário completo
@@ -1727,10 +1871,9 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       ];
 
       const donutDemo = [
-        { name: 'Passe Projeto Avulso (R$ 97)', value: 284500, fill: '#00ff88' },
-        { name: 'Plano Pro Maker (R$ 297)', value: 492300, fill: '#00d4ff' },
-        { name: 'Plano Agency B2B (R$ 897)', value: 388200, fill: '#f1c40f' },
-        { name: 'Enterprise Custom (R$ 2.497)', value: 219950, fill: '#9b59b6' }
+        { name: 'Studio Integrador (R$ 1.290)', value: 387000, fill: '#38bdf8' },
+        { name: 'Corporate Squad (R$ 2.890)', value: 867000, fill: '#ffffff' },
+        { name: 'Industrial Enterprise (R$ 6.900)', value: 690000, fill: '#818cf8' }
       ];
 
       return res.json({
@@ -1909,16 +2052,15 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       .reduce((a, t) => a + Number(t.valor || 0), 0);
 
     const modalityDonut = [
-      { name: 'Passe Projeto Avulso (R$ 97)', value: revSingle, fill: '#00ff88' },
-      { name: 'Plano Pro Maker (R$ 297)', value: revPro, fill: '#00d4ff' },
-      { name: 'Plano Agency B2B (R$ 897)', value: revAgency, fill: '#f1c40f' },
-      { name: 'Enterprise Custom (R$ 2.497)', value: revEnterprise, fill: '#9b59b6' }
+      { name: 'Studio Integrador (R$ 1.290)', value: revPro, fill: '#38bdf8' },
+      { name: 'Corporate Squad (R$ 2.890)', value: revAgency, fill: '#ffffff' },
+      { name: 'Industrial Enterprise (R$ 6.900)', value: revEnterprise, fill: '#818cf8' }
     ];
 
     // Recuperação de Carrinho Abandonado PIX (apenas transações reais pendentes)
     const abandonedCarts = pendingTxns.map(t => {
       const rawPhone = (t.user_phone || '').replace(/\D/g, '');
-      const greeting = `Olá ${t.user_name || ''}! Notamos que você iniciou o desbloqueio do projeto "${t.tipo === 'single_project_unlock' ? 'Passe Avulso R$ 97' : 'Plano Pro'}" no Parvus InTelligence mas o PIX ainda não foi confirmado. Posso te ajudar a concluir a liberação ou tirar alguma dúvida técnica?`;
+      const greeting = `Olá ${t.user_name || ''}! Notamos que você iniciou a contratação corporativa do plano "${t.tipo === 'plan_agency' ? 'Corporate Squad' : t.tipo === 'plan_enterprise' ? 'Industrial Enterprise' : 'Studio Integrador'}" na Parvus Intelligence mas o PIX ainda não foi confirmado. Posso te ajudar com a emissão da NF-e corporativa ou tirar alguma dúvida técnica?`;
       const waUrl = rawPhone
         ? `https://wa.me/${rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone}?text=${encodeURIComponent(greeting)}`
         : '';
@@ -2173,9 +2315,24 @@ monetizationRouter.get("/api/admin/users", requireAdminAuth, async (req, res) =>
 // ----------------------------------------------------------------------------
 // 8.2 EDIÇÃO CUSTOMIZADA DE USUÁRIO ADMIN
 // ----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
+// 8.2 EDIÇÃO CUSTOMIZADA DE USUÁRIO ADMIN
+// ----------------------------------------------------------------------------
 monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, res) => {
   try {
-    const { userId, plano, limite, nome, whatsapp_contato } = req.body || {};
+    const {
+      userId,
+      plano,
+      limite,
+      nome,
+      whatsapp_contato,
+      creditos_hardware_limite,
+      creditos_software_limite,
+      exportacoes_limite,
+      plano_expira_em,
+      is_whitelabel
+    } = req.body || {};
+
     if (!userId) {
       return res.status(400).json({ success: false, error: "userId é obrigatório." });
     }
@@ -2210,6 +2367,11 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
     if (memUser) {
       if (plano) memUser.plano = plano;
       if (limite !== undefined) memUser.geracoes_limite = limite;
+      if (creditos_hardware_limite !== undefined) memUser.creditos_hardware_limite = creditos_hardware_limite;
+      if (creditos_software_limite !== undefined) memUser.creditos_software_limite = creditos_software_limite;
+      if (exportacoes_limite !== undefined) memUser.exportacoes_limite = exportacoes_limite;
+      if (plano_expira_em !== undefined) memUser.plano_expira_em = plano_expira_em;
+      if (is_whitelabel !== undefined) memUser.is_whitelabel = is_whitelabel;
       if (nome) memUser.nome = nome;
       if (whatsapp_contato !== undefined) memUser.whatsapp_contato = whatsapp_contato;
       memUser.is_admin = plano === 'admin';
@@ -2229,6 +2391,11 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
         updateData.role = plano === 'admin' ? 'admin' : 'user';
       }
       if (limite !== undefined) updateData.geracoes_limite = limite;
+      if (creditos_hardware_limite !== undefined) updateData.creditos_hardware_limite = creditos_hardware_limite;
+      if (creditos_software_limite !== undefined) updateData.creditos_software_limite = creditos_software_limite;
+      if (exportacoes_limite !== undefined) updateData.exportacoes_limite = exportacoes_limite;
+      if (plano_expira_em !== undefined) updateData.plano_expira_em = plano_expira_em;
+      if (is_whitelabel !== undefined) updateData.is_whitelabel = is_whitelabel;
       if (nome) updateData.nome = nome;
       if (whatsapp_contato !== undefined) updateData.whatsapp_contato = whatsapp_contato;
 
@@ -2250,6 +2417,9 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
           nome: nome || fetchedNome || 'Usuário',
           plano: plano || 'free',
           geracoes_limite: limite !== undefined ? limite : 1,
+          creditos_hardware_limite: creditos_hardware_limite !== undefined ? creditos_hardware_limite : 0,
+          creditos_software_limite: creditos_software_limite !== undefined ? creditos_software_limite : 1,
+          exportacoes_limite: exportacoes_limite !== undefined ? exportacoes_limite : 0,
           geracoes_usadas_mes: 0,
           is_admin: plano === 'admin',
           role: plano === 'admin' ? 'admin' : 'user',
@@ -2272,10 +2442,382 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
 
     await logSecurityEvent('ADMIN_USER_UPDATED', userId, req.ip, req.headers['user-agent'], {
       plano,
-      limite
+      limite,
+      creditos_hardware_limite,
+      creditos_software_limite,
+      exportacoes_limite
     });
 
     res.json({ success: true, message: "Usuário atualizado com sucesso!" });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 8.3 AÇÕES RÁPIDAS 1-CLIQUE NA LISTAGEM DE USUÁRIOS ADMIN
+// ----------------------------------------------------------------------------
+monetizationRouter.post("/api/admin/users/quick-action", requireAdminAuth, async (req, res) => {
+  try {
+    const { userId, action } = req.body || {};
+    if (!userId || !action) {
+      return res.status(400).json({ success: false, error: "userId e action são obrigatórios." });
+    }
+
+    const token = extractBearerToken(req);
+    const sb = await getSupabaseAdmin(false, token);
+
+    let memUser = inMemoryProfiles.get(userId);
+    let currentProfile: any = memUser;
+
+    if (sb) {
+      const { data } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+      if (data) currentProfile = data;
+    }
+
+    if (!currentProfile && !memUser) {
+      return res.status(404).json({ success: false, error: "Usuário não encontrado." });
+    }
+
+    const baseProf = currentProfile || memUser;
+    let updates: any = { updated_at: new Date().toISOString() };
+    let actionDescription = '';
+
+    if (action === 'add_quota_3') {
+      // Adiciona 3 gerações HW + 3 gerações SW + 3 exportações gratuitas
+      const hwLim = Number(baseProf.creditos_hardware_limite || 0) + 3;
+      const swLim = Number(baseProf.creditos_software_limite || 0) + 3;
+      const expLim = Number(baseProf.exportacoes_limite || 0) + 3;
+      const genLim = Number(baseProf.geracoes_limite || 0) + 6;
+
+      updates.creditos_hardware_limite = hwLim;
+      updates.creditos_software_limite = swLim;
+      updates.exportacoes_limite = expLim;
+      updates.geracoes_limite = genLim;
+      actionDescription = "+3 Gerações HW, +3 SW e +3 Exportações adicionadas com sucesso!";
+    } else if (action === 'unlock_export') {
+      // Concede 1 cota de exportação
+      const expLim = Number(baseProf.exportacoes_limite || 0) + 1;
+      updates.exportacoes_limite = expLim;
+      actionDescription = "1 Cota de Exportação liberada com sucesso!";
+    } else if (action === 'trial_30d_studio') {
+      // 30 dias de Plano Studio Integrador
+      const expireDate = new Date(Date.now() + 30 * 86400000).toISOString();
+      updates.plano = 'studio';
+      updates.plano_expira_em = expireDate;
+      updates.geracoes_limite = Math.max(25, Number(baseProf.geracoes_limite || 0));
+      updates.creditos_hardware_limite = Math.max(25, Number(baseProf.creditos_hardware_limite || 0));
+      updates.creditos_software_limite = Math.max(25, Number(baseProf.creditos_software_limite || 0));
+      updates.exportacoes_limite = Math.max(25, Number(baseProf.exportacoes_limite || 0));
+      actionDescription = "30 dias de Plano Studio Integrador concedidos!";
+    } else if (action === 'trial_30d_squad') {
+      // 30 dias de Plano Corporate Squad
+      const expireDate = new Date(Date.now() + 30 * 86400000).toISOString();
+      updates.plano = 'corporate';
+      updates.plano_expira_em = expireDate;
+      updates.is_whitelabel = true;
+      updates.empresa_assentos = 5;
+      updates.geracoes_limite = Math.max(80, Number(baseProf.geracoes_limite || 0));
+      updates.creditos_hardware_limite = Math.max(80, Number(baseProf.creditos_hardware_limite || 0));
+      updates.creditos_software_limite = Math.max(80, Number(baseProf.creditos_software_limite || 0));
+      updates.exportacoes_limite = Math.max(80, Number(baseProf.exportacoes_limite || 0));
+      actionDescription = "30 dias de Plano Corporate Squad (White-Label) concedidos!";
+    } else {
+      return res.status(400).json({ success: false, error: "Ação rápida não reconhecida." });
+    }
+
+    if (memUser) {
+      Object.assign(memUser, updates);
+    }
+    if (sb) {
+      await sb.from('profiles').update(updates).eq('id', userId);
+    }
+
+    await logSecurityEvent('ADMIN_USER_QUICK_ACTION', userId, req.ip, req.headers['user-agent'], {
+      action,
+      updates
+    });
+
+    res.json({
+      success: true,
+      message: actionDescription,
+      updates
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 8.4 GESTÃO DE CAMPANHA DE LANÇAMENTO POR DATA
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/admin/campaign", requireAdminAuth, async (_req, res) => {
+  try {
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      const { data } = await sb.from('launch_campaigns').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (data) {
+        setInMemoryLaunchCampaign(data as any);
+      }
+    }
+    res.json({ success: true, campaign: inMemoryLaunchCampaign });
+  } catch (error: any) {
+    res.json({ success: true, campaign: inMemoryLaunchCampaign });
+  }
+});
+
+monetizationRouter.post("/api/admin/campaign", requireAdminAuth, async (req, res) => {
+  try {
+    const {
+      is_active,
+      start_date,
+      end_date,
+      free_generations_hardware,
+      free_generations_software,
+      free_exports,
+      nome
+    } = req.body || {};
+
+    setInMemoryLaunchCampaign({
+      ...inMemoryLaunchCampaign,
+      is_active: is_active !== undefined ? Boolean(is_active) : inMemoryLaunchCampaign.is_active,
+      start_date: start_date !== undefined ? start_date : inMemoryLaunchCampaign.start_date,
+      end_date: end_date !== undefined ? end_date : inMemoryLaunchCampaign.end_date,
+      free_generations_hardware: free_generations_hardware !== undefined ? Number(free_generations_hardware) : inMemoryLaunchCampaign.free_generations_hardware,
+      free_generations_software: free_generations_software !== undefined ? Number(free_generations_software) : inMemoryLaunchCampaign.free_generations_software,
+      free_exports: free_exports !== undefined ? Number(free_exports) : inMemoryLaunchCampaign.free_exports,
+      nome: nome || inMemoryLaunchCampaign.nome,
+      updated_at: new Date().toISOString()
+    });
+
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      await sb.from('launch_campaigns').upsert(inMemoryLaunchCampaign, { onConflict: 'id' }).catch(() => null);
+    }
+
+    await logSecurityEvent('ADMIN_CAMPAIGN_UPDATED', undefined, req.ip, req.headers['user-agent'], inMemoryLaunchCampaign);
+
+    res.json({
+      success: true,
+      campaign: inMemoryLaunchCampaign,
+      message: "Configuração da Campanha de Lançamento salva com sucesso!"
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 8.5 CENTRAL DE CUPONS PROMOCIONAIS E VOUCHERS VIP
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/admin/coupons", requireAdminAuth, async (_req, res) => {
+  try {
+    const sb = await getSupabaseAdmin();
+    let coupons: PromotionalCouponRecord[] = [];
+    if (sb) {
+      const { data } = await sb.from('promotional_coupons').select('*').order('created_at', { ascending: false });
+      if (Array.isArray(data) && data.length > 0) {
+        coupons = data as any;
+        data.forEach(c => inMemoryCoupons.set(c.code.toUpperCase(), c as any));
+      }
+    }
+    if (coupons.length === 0) {
+      coupons = Array.from(inMemoryCoupons.values());
+    }
+    res.json({ success: true, coupons });
+  } catch (error: any) {
+    res.json({ success: true, coupons: Array.from(inMemoryCoupons.values()) });
+  }
+});
+
+monetizationRouter.post("/api/admin/coupons", requireAdminAuth, async (req, res) => {
+  try {
+    const { code, tipo, beneficio_detalhes, max_uses = 100, expires_at } = req.body || {};
+    if (!code || !tipo) {
+      return res.status(400).json({ success: false, error: "Código e tipo são obrigatórios." });
+    }
+
+    const cleanCode = String(code).trim().toUpperCase();
+    const newCoupon: PromotionalCouponRecord = {
+      id: 'coupon_' + crypto.randomUUID().substring(0, 8),
+      code: cleanCode,
+      tipo: tipo as any,
+      beneficio_detalhes: beneficio_detalhes || {},
+      max_uses: Number(max_uses) || 100,
+      current_uses: 0,
+      expires_at: expires_at || new Date(Date.now() + 30 * 86400000).toISOString(),
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    inMemoryCoupons.set(cleanCode, newCoupon);
+
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      await sb.from('promotional_coupons').insert(newCoupon).catch(err => {
+        console.warn('[COUPONS] Aviso ao inserir cupom no Supabase:', err.message);
+      });
+    }
+
+    await logSecurityEvent('ADMIN_COUPON_CREATED', undefined, req.ip, req.headers['user-agent'], { code: cleanCode, tipo });
+
+    res.json({ success: true, coupon: newCoupon, message: `Cupom ${cleanCode} criado com sucesso!` });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+monetizationRouter.delete("/api/admin/coupons/:id", requireAdminAuth, async (req, res) => {
+  try {
+    const couponId = req.params.id;
+    for (const [, c] of inMemoryCoupons.entries()) {
+      if (c.id === couponId || c.code === couponId) {
+        c.is_active = false;
+        c.updated_at = new Date().toISOString();
+      }
+    }
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      await sb.from('promotional_coupons').update({ is_active: false, updated_at: new Date().toISOString() }).or(`id.eq.${couponId},code.eq.${couponId}`).catch(() => null);
+    }
+    res.json({ success: true, message: "Cupom desativado com sucesso!" });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 8.6 RESGATE DE CUPOM PELO CLIENTE (LOGADO)
+// ----------------------------------------------------------------------------
+monetizationRouter.post("/api/coupons/redeem", async (req, res) => {
+  try {
+    const identity = await resolveRequestIdentity(req);
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({ success: false, error: "Você precisa estar conectado para resgatar cupons." });
+    }
+
+    const { code } = req.body || {};
+    if (!code) {
+      return res.status(400).json({ success: false, error: "Código do cupom é obrigatório." });
+    }
+
+    const cleanCode = String(code).trim().toUpperCase();
+    const sb = await getSupabaseAdmin();
+
+    let coupon: PromotionalCouponRecord | undefined = inMemoryCoupons.get(cleanCode);
+
+    if (!coupon && sb) {
+      const { data } = await sb.from('promotional_coupons').select('*').eq('code', cleanCode).maybeSingle();
+      if (data) {
+        coupon = data as any;
+        inMemoryCoupons.set(cleanCode, coupon!);
+      }
+    }
+
+    if (!coupon || !coupon.is_active) {
+      return res.status(404).json({ success: false, error: "Cupom inválido ou inativo." });
+    }
+
+    if (new Date(coupon.expires_at) < new Date()) {
+      return res.status(400).json({ success: false, error: "Este cupom já expirou." });
+    }
+
+    if (coupon.current_uses >= coupon.max_uses) {
+      return res.status(400).json({ success: false, error: "O limite de utilizações deste cupom foi atingido." });
+    }
+
+    const redemptionKey = `${cleanCode}:${identity.userId}`;
+    if (inMemoryCouponRedemptions.has(redemptionKey)) {
+      return res.status(400).json({ success: false, error: "Você já resgatou este cupom anteriormente." });
+    }
+
+    if (sb) {
+      const { data: existingRedemption } = await sb
+        .from('coupon_redemptions')
+        .select('id')
+        .eq('coupon_id', coupon.id)
+        .eq('user_id', identity.userId)
+        .maybeSingle();
+
+      if (existingRedemption) {
+        inMemoryCouponRedemptions.add(redemptionKey);
+        return res.status(400).json({ success: false, error: "Você já resgatou este cupom anteriormente." });
+      }
+    }
+
+    // Aplica benefícios do cupom no perfil do usuário
+    let targetProfile = inMemoryProfiles.get(identity.userId);
+    if (!targetProfile && sb) {
+      const { data } = await sb.from('profiles').select('*').eq('id', identity.userId).maybeSingle();
+      if (data) targetProfile = data as any;
+    }
+
+    const profileUpdates: any = { updated_at: new Date().toISOString() };
+    const b = coupon.beneficio_detalhes || {};
+
+    if (coupon.tipo === 'generation_package') {
+      const hwToAdd = Number(b.hardware_credits || 0);
+      const swToAdd = Number(b.software_credits || 0);
+      const expToAdd = Number(b.export_credits || 0);
+      const totalToAdd = hwToAdd + swToAdd;
+
+      profileUpdates.creditos_hardware_limite = (targetProfile?.creditos_hardware_limite || 0) + hwToAdd;
+      profileUpdates.creditos_software_limite = (targetProfile?.creditos_software_limite || 0) + swToAdd;
+      profileUpdates.exportacoes_limite = (targetProfile?.exportacoes_limite || 0) + expToAdd;
+      profileUpdates.geracoes_limite = (targetProfile?.geracoes_limite || 1) + totalToAdd;
+    } else if (coupon.tipo === 'trial_plan') {
+      const targetPlan = b.plan || 'studio';
+      const trialDays = Number(b.trial_days || 30);
+      profileUpdates.plano = targetPlan;
+      profileUpdates.plano_expira_em = new Date(Date.now() + trialDays * 86400000).toISOString();
+      if (b.is_whitelabel) profileUpdates.is_whitelabel = true;
+      if (b.empresa_assentos) profileUpdates.empresa_assentos = Number(b.empresa_assentos);
+
+      const hwCredits = Number(b.hardware_credits || (targetPlan === 'corporate' ? 80 : 25));
+      const swCredits = Number(b.software_credits || (targetPlan === 'corporate' ? 80 : 25));
+      const expCredits = Number(b.export_credits || (targetPlan === 'corporate' ? 80 : 25));
+
+      profileUpdates.creditos_hardware_limite = Math.max(hwCredits, targetProfile?.creditos_hardware_limite || 0);
+      profileUpdates.creditos_software_limite = Math.max(swCredits, targetProfile?.creditos_software_limite || 0);
+      profileUpdates.exportacoes_limite = Math.max(expCredits, targetProfile?.exportacoes_limite || 0);
+      profileUpdates.geracoes_limite = Math.max(hwCredits + swCredits, targetProfile?.geracoes_limite || 0);
+    }
+
+    // Persiste atualização do perfil
+    if (targetProfile) {
+      Object.assign(targetProfile, profileUpdates);
+    }
+    if (sb) {
+      await sb.from('profiles').update(profileUpdates).eq('id', identity.userId);
+    }
+
+    // Incrementa contagem de usos
+    coupon.current_uses += 1;
+    inMemoryCouponRedemptions.add(redemptionKey);
+
+    if (sb) {
+      await sb.from('promotional_coupons').update({ current_uses: coupon.current_uses }).eq('id', coupon.id);
+      await sb.from('coupon_redemptions').insert({
+        coupon_id: coupon.id,
+        user_id: identity.userId,
+        redeemed_at: new Date().toISOString()
+      }).catch(() => null);
+    }
+
+    await logSecurityEvent('COUPON_REDEEMED', identity.userId, req.ip, req.headers['user-agent'], {
+      couponId: coupon.id,
+      code: cleanCode,
+      tipo: coupon.tipo,
+      benefits: b
+    });
+
+    res.json({
+      success: true,
+      message: b.description || `Cupom ${cleanCode} ativado com sucesso!`,
+      benefits: b,
+      profile: profileUpdates
+    });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
   }

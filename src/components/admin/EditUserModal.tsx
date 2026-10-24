@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { apiUrl } from '../../lib/apiConfig';
-import { X, Save, AlertTriangle } from 'lucide-react';
+import { X, Save, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 interface EditUserModalProps {
   user: any;
@@ -11,25 +11,34 @@ interface EditUserModalProps {
 
 export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
   const [plano, setPlano] = useState(user.plano || 'free');
-  const [limite, setLimite] = useState(user.geracoes_limite || 0);
+  const [limite, setLimite] = useState(user.geracoes_limite ?? 1);
+  const [creditosHw, setCreditosHw] = useState(user.creditos_hardware_limite ?? 0);
+  const [creditosSw, setCreditosSw] = useState(user.creditos_software_limite ?? (user.geracoes_limite ?? 1));
+  const [exportacoes, setExportacoes] = useState(user.exportacoes_limite ?? 0);
+  const [expiraEm, setExpiraEm] = useState(user.plano_expira_em ? user.plano_expira_em.split('T')[0] : '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const limitesPadrao: Record<string, number> = {
-    free: 1,
-    single_project: 1,
-    pro: 25,
-    agency: 75,
-    enterprise: 150,
-    admin: 999999,
-    starter: 5,
-    creator: 10
+  const limitesPadrao: Record<string, { gen: number; hw: number; sw: number; exp: number }> = {
+    free: { gen: 1, hw: 0, sw: 1, exp: 0 },
+    single_project: { gen: 6, hw: 3, sw: 3, exp: 1 },
+    studio: { gen: 25, hw: 25, sw: 25, exp: 25 },
+    corporate: { gen: 80, hw: 80, sw: 80, exp: 80 },
+    enterprise: { gen: 250, hw: 250, sw: 250, exp: 250 },
+    admin: { gen: 999999, hw: 999999, sw: 999999, exp: 999999 },
+    // aliases retrocompatíveis
+    pro: { gen: 25, hw: 25, sw: 25, exp: 25 },
+    agency: { gen: 80, hw: 80, sw: 80, exp: 80 }
   };
 
   const handlePlanChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const novoPlano = e.target.value;
     setPlano(novoPlano);
-    setLimite(limitesPadrao[novoPlano] || 25);
+    const def = limitesPadrao[novoPlano] || { gen: 25, hw: 25, sw: 25, exp: 25 };
+    setLimite(def.gen);
+    setCreditosHw(def.hw);
+    setCreditosSw(def.sw);
+    setExportacoes(def.exp);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,7 +46,8 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
     setSaving(true);
     setError('');
 
-    if (plano === 'admin' && (user.email || '').trim().toLowerCase() !== 'rehitutcontato@gmail.com') {
+    const isMasterEmail = (user.email || '').trim().toLowerCase() === 'rehitutcontato@gmail.com';
+    if (plano === 'admin' && !isMasterEmail) {
       setError('O papel de Administrador é exclusivo do e-mail oficial rehitutcontato@gmail.com.');
       setSaving(false);
       return;
@@ -66,7 +76,12 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
           body: JSON.stringify({
             userId: user.id,
             plano,
-            limite
+            limite,
+            creditos_hardware_limite: creditosHw,
+            creditos_software_limite: creditosSw,
+            exportacoes_limite: exportacoes,
+            plano_expira_em: expiraEm ? new Date(expiraEm + 'T23:59:59').toISOString() : null,
+            is_whitelabel: plano === 'corporate' || plano === 'enterprise' || plano === 'admin'
           })
         });
 
@@ -80,14 +95,19 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         serverError = err.message || 'Erro de rede ao conectar ao servidor.';
       }
 
-      // Se o servidor não concluiu ou deu erro, executa fallback direto no Supabase (sessão Master Admin)
+      // Se o servidor não concluiu, executa fallback direto no Supabase (sessão Master Admin)
       if (!updatedOnServer && supabase) {
-        const isMaster = plano === 'admin' && (user.email || '').trim().toLowerCase() === 'rehitutcontato@gmail.com';
+        const isMaster = plano === 'admin' && isMasterEmail;
         const { error: updateError } = await supabase
           .from('profiles')
           .update({
-            plano: plano,
+            plano,
             geracoes_limite: limite,
+            creditos_hardware_limite: creditosHw,
+            creditos_software_limite: creditosSw,
+            exportacoes_limite: exportacoes,
+            plano_expira_em: expiraEm ? new Date(expiraEm + 'T23:59:59').toISOString() : null,
+            is_whitelabel: plano === 'corporate' || plano === 'enterprise' || isMaster,
             is_admin: isMaster,
             role: isMaster ? 'admin' : 'user',
             updated_at: new Date().toISOString()
@@ -97,21 +117,6 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         if (updateError) {
           throw new Error(serverError || updateError.message || "Falha ao salvar alterações no banco de dados.");
         }
-      } else if (!updatedOnServer && !supabase) {
-        // Fallback para desenvolvimento local sem Supabase
-        const registeredUsersKey = 'parvus_registered_users';
-        try {
-          const raw = localStorage.getItem(registeredUsersKey);
-          if (raw) {
-            const list = JSON.parse(raw);
-            const idx = list.findIndex((u: any) => u.id === user.id);
-            if (idx !== -1) {
-              list[idx].plano = plano;
-              list[idx].geracoes_limite = limite;
-              localStorage.setItem(registeredUsersKey, JSON.stringify(list));
-            }
-          }
-        } catch {}
       }
 
       onSave();
@@ -123,80 +128,132 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="bg-[#111111] border border-white/10 rounded-xl max-w-sm w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
+      <div className="bg-[#111111] border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+          className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors cursor-pointer"
         >
           <X size={20} />
         </button>
 
-        <h2 className="text-xl font-bold text-white mb-6">Editar Usuário</h2>
+        <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+          <ShieldCheck size={20} className="text-[#00ff88]" />
+          <span>Editar Permissões & Cotas</span>
+        </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Nome</label>
-            <div className="text-white bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-sm">
-              {user.nome || 'Sem nome'}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Nome</label>
+              <div className="text-white bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate">
+                {user.nome || 'Sem nome'}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Email / ID</label>
+              <div className="text-gray-400 bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate" title={user.email || user.id}>
+                {user.email || user.id}
+              </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">ID Usuário</label>
-            <div className="text-gray-500 bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate">
-              {user.id}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Plano</label>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Plano Comercial</label>
             <select 
               value={plano} 
               onChange={handlePlanChange}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#00ff88]"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#00ff88]"
             >
-              <option value="free">Free Trial (1)</option>
-              <option value="single_project">Passe Projeto Avulso (1)</option>
-              <option value="pro">Pro Maker (25)</option>
-              <option value="agency">Agency & B2B (75)</option>
-              <option value="enterprise">Enterprise (150)</option>
-              <option value="admin">Admin Master (∞)</option>
+              <option value="free">Plano Free (1 geração teste)</option>
+              <option value="single_project">Cota Avulsa (6 gens: 3 HW + 3 SW, 1 export)</option>
+              <option value="studio">Studio Integrador (25 gens, 1 assento)</option>
+              <option value="corporate">Corporate Squad (80 gens, White-Label, 5 assentos)</option>
+              <option value="enterprise">Industrial Enterprise (250 gens, assentos ilimitados)</option>
+              <option value="admin">Master Admin (∞)</option>
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Limite Customizado (/mês)</label>
-            <input 
-              type="number" 
-              value={limite}
-              onChange={(e) => setLimite(Number(e.target.value))}
-              min="0"
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#00ff88]"
-            />
+          <div className="grid grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <label className="block text-[10px] font-semibold text-amber-400 uppercase tracking-widest mb-1">Cotas Hardware</label>
+              <input 
+                type="number" 
+                value={creditosHw}
+                onChange={(e) => setCreditosHw(Number(e.target.value))}
+                min="0"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold text-cyan-400 uppercase tracking-widest mb-1">Cotas Software</label>
+              <input 
+                type="number" 
+                value={creditosSw}
+                onChange={(e) => setCreditosSw(Number(e.target.value))}
+                min="0"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold text-emerald-400 uppercase tracking-widest mb-1">Exportações ZIP</label>
+              <input 
+                type="number" 
+                value={exportacoes}
+                onChange={(e) => setExportacoes(Number(e.target.value))}
+                min="0"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Limite Total Mensal</label>
+              <input 
+                type="number" 
+                value={limite}
+                onChange={(e) => setLimite(Number(e.target.value))}
+                min="0"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-[#00ff88]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Expiração do Teste / Plano</label>
+              <input 
+                type="date" 
+                value={expiraEm}
+                onChange={(e) => setExpiraEm(e.target.value)}
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-[#00ff88]"
+              />
+            </div>
           </div>
 
           {error && (
-             <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-sm flex gap-2 items-start">
-               <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+             <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-xs flex gap-2 items-start">
+               <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                <span>{error}</span>
              </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 mt-6 border-t border-white/5">
+          <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
             <button 
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors"
+              className="px-4 py-2 text-xs text-gray-400 hover:text-white transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button 
               type="submit"
               disabled={saving}
-              className="px-6 py-2 text-sm bg-[#00ff88] text-black font-bold rounded-lg hover:bg-[#00cc6a] transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="px-6 py-2 text-xs bg-[#00ff88] text-black font-bold rounded-xl hover:bg-[#00cc6a] transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-md"
             >
-              <Save size={16} />
-              {saving ? 'Salvando...' : 'Salvar'}
+              <Save size={14} />
+              {saving ? 'Salvando...' : 'Salvar Alterações'}
             </button>
           </div>
         </form>

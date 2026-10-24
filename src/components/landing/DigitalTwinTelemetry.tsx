@@ -71,24 +71,24 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
   }, [history]);
 
   return (
-    <section id="gemeo-digital" className="py-24 bg-[#030305] text-white relative overflow-hidden border-t border-white/[0.06]">
+    <section id="gemeo-digital" className="py-24 bg-[#070A0F] text-white relative overflow-hidden border-t border-white/[0.08]">
       {/* Background glow ambiance */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-gradient-to-r from-amber-500/10 via-cyan-500/10 to-emerald-500/10 blur-[150px] pointer-events-none -z-10" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-gradient-to-r from-sky-500/10 via-slate-800/10 to-transparent blur-[160px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-14">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-4">
-              <Radio size={14} className="animate-pulse" />
-              ECOSSISTEMA EXCLUSIVO PARA ASSINANTES ATIVOS
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
+              <Radio size={14} className="animate-pulse text-sky-400" />
+              TELEMETRIA INDUSTRIAL EM TEMPO REAL // AMBIENTE DE SIMULAÇÃO
             </div>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-              Gêmeo Digital & Monitor de Telemetria ao Vivo
+              Gêmeo Digital &amp; Monitor de Telemetria ao Vivo
             </h2>
-            <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans">
-              No Rvus o engenheiro valida e estressa todo o hardware via simulação antes de gastar um único real comprando peças físicas. Arraste o peso na balança abaixo e assista os sensores responderem em tempo real.
+            <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
+              Na Parvus Intelligence sua equipe valida e estressa o comportamento físico do circuito via simulação e WebSerial antes de enviar para a montagem de bancada. Ajuste a carga e observe os sensores responderem instantaneamente.
             </p>
           </div>
 
@@ -97,8 +97,8 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
               onClick={onUnlockPlan}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-xs font-bold border border-white/20 transition-all cursor-pointer"
             >
-              <Lock size={14} className="text-amber-400" />
-              DESBLOQUEAR ACESSO PRO MAKER
+              <Lock size={14} className="text-sky-400" />
+              SOLICITAR ACESSO CORPORATIVO
             </button>
           </div>
         </div>
@@ -109,14 +109,14 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
           {/* ================================================================= */}
           {/* LEFT: GÊMEO DIGITAL DA BALANÇA INDUSTRIAL                         */}
           {/* ================================================================= */}
-          <div className="lg:col-span-5 bg-[#0C0D14]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative">
+          <div className="lg:col-span-5 bg-[#0E131D]/80 border border-white/[0.08] rounded-3xl p-6 sm:p-7 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative">
             <div>
               {/* Header */}
               <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-6">
                 <div className="flex items-center gap-2.5">
-                  <Cpu size={16} className="text-amber-400" />
+                  <Cpu size={16} className="text-sky-400" />
                   <span className="text-xs font-mono font-bold tracking-wider text-white">
-                    GÊMEO DIGITAL // BALANÇA INDUSTRIAL
+                    GÊMEO DIGITAL // CELULA DE CARGA &amp; PONTE DE TENSÃO
                   </span>
                 </div>
                 <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
@@ -128,15 +128,15 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
               <div className="relative w-full h-52 bg-black/40 rounded-2xl border border-white/[0.05] p-3 flex items-center justify-center mb-6 overflow-hidden">
                 <svg viewBox="0 0 360 200" fill="none" className="w-full h-full select-none">
                   {/* Base Platform Stand */}
-                  <rect x="50" y="140" width="260" height="25" rx="4" fill="#181B24" stroke="#334155" strokeWidth="1.5" />
-                  <rect x="70" y="165" width="30" height="15" rx="2" fill="#0F1117" />
-                  <rect x="260" y="165" width="30" height="15" rx="2" fill="#0F1117" />
+                  <rect x="50" y="140" width="260" height="25" rx="4" fill="#0A0E17" stroke="#334155" strokeWidth="1.5" />
+                  <rect x="70" y="165" width="30" height="15" rx="2" fill="#070A0F" />
+                  <rect x="260" y="165" width="30" height="15" rx="2" fill="#070A0F" />
 
                   {/* Strain Gauge Load Cell Bar (HX711 Bridge) */}
-                  <rect x="130" y="115" width="100" height="25" rx="3" fill="#38BDF8" stroke="#0284C7" strokeWidth="1.2" />
-                  <circle cx="150" cy="127" r="4" fill="#0C4A6E" />
-                  <circle cx="210" cy="127" r="4" fill="#0C4A6E" />
-                  <text x="180" y="131" fill="#082F49" fontSize="8" fontWeight="bold" fontFamily="monospace" textAnchor="middle">HX711 BEAM</text>
+                  <rect x="130" y="115" width="100" height="25" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.2" />
+                  <circle cx="150" cy="127" r="4" fill="#38BDF8" />
+                  <circle cx="210" cy="127" r="4" fill="#38BDF8" />
+                  <text x="180" y="131" fill="#94A3B8" fontSize="8" fontWeight="bold" fontFamily="monospace" textAnchor="middle">HX711 BRIDGE</text>
 
                   {/* Weighing Tray Plate (Dynamically moves slightly down with load) */}
                   {(() => {
@@ -144,16 +144,16 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                     return (
                       <g transform={`translate(0, ${displacement})`} className="transition-transform duration-100">
                         {/* Tray Plate */}
-                        <polygon points="40,85 100,50 320,50 260,85" fill="#252A36" stroke="#475569" strokeWidth="1.5" />
-                        <rect x="40" y="85" width="220" height="12" rx="2" fill="#1C202B" stroke="#334155" strokeWidth="1" />
+                        <polygon points="40,85 100,50 320,50 260,85" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
+                        <rect x="40" y="85" width="220" height="12" rx="2" fill="#0F172A" stroke="#334155" strokeWidth="1" />
                         
                         {/* Material Box on scale with weight scale */}
                         <g transform="translate(130, 20)">
-                          <rect x="0" y="0" width="80" height="45" rx="3" fill="#D97706" stroke="#F59E0B" strokeWidth="1.5" />
-                          <text x="40" y="24" fill="#000000" fontSize="11" fontWeight="bold" fontFamily="monospace" textAnchor="middle">
+                          <rect x="0" y="0" width="80" height="45" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
+                          <text x="40" y="24" fill="#FFFFFF" fontSize="11" fontWeight="bold" fontFamily="monospace" textAnchor="middle">
                             {weight} kg
                           </text>
-                          <text x="40" y="36" fill="#78350F" fontSize="7" fontWeight="bold" fontFamily="monospace" textAnchor="middle">
+                          <text x="40" y="36" fill="#38BDF8" fontSize="7" fontWeight="bold" fontFamily="monospace" textAnchor="middle">
                             CARGA ATIVA
                           </text>
                         </g>
@@ -180,8 +180,8 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                 {/* Weight Slider */}
                 <div>
                   <div className="flex items-center justify-between text-xs font-mono mb-2">
-                    <span className="text-zinc-400">Pressão na Célula de Carga:</span>
-                    <span className="text-amber-400 font-extrabold text-sm">{weight} kg</span>
+                    <span className="text-slate-400">Pressão na Célula de Carga:</span>
+                    <span className="text-white font-extrabold text-sm">{weight} kg</span>
                   </div>
                   <input
                     type="range"
@@ -190,9 +190,9 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                     step="1"
                     value={weight}
                     onChange={(e) => setWeight(parseInt(e.target.value, 10))}
-                    className="w-full accent-amber-500 cursor-pointer h-2 bg-zinc-800 rounded-lg"
+                    className="w-full accent-sky-400 cursor-pointer h-2 bg-zinc-800 rounded-lg"
                   />
-                  <div className="flex justify-between text-[10px] font-mono text-zinc-500 mt-1">
+                  <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
                     <span>0 kg (Tara)</span>
                     <span>250 kg (Médio)</span>
                     <span className="text-rose-400 font-bold">500 kg (Máx)</span>
@@ -212,8 +212,8 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                       onClick={() => setWeight(preset.val)}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-mono transition-all cursor-pointer ${
                         weight === preset.val
-                          ? 'bg-amber-500 text-black font-bold'
-                          : 'bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10'
+                          ? 'bg-white text-black font-bold'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
                       }`}
                     >
                       {preset.label}
@@ -224,15 +224,15 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                 {/* Vibration Noise Toggle */}
                 <div className="flex items-center justify-between pt-3 border-t border-white/[0.05]">
                   <div className="flex items-center gap-2">
-                    <Sliders size={14} className="text-cyan-400" />
-                    <span className="text-xs font-mono text-zinc-300">Ruído Mecânico / Vibração</span>
+                    <Sliders size={14} className="text-sky-400" />
+                    <span className="text-xs font-mono text-slate-300">Ruído Mecânico / Vibração</span>
                   </div>
                   <button
                     onClick={() => setHasVibration(!hasVibration)}
                     className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold transition-all cursor-pointer ${
                       hasVibration
-                        ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                        : 'bg-white/5 text-zinc-500 border border-white/10'
+                        ? 'bg-sky-400/20 text-sky-300 border border-sky-400/30'
+                        : 'bg-white/5 text-slate-500 border border-white/10'
                     }`}
                   >
                     {hasVibration ? 'ATIVO (JITTER ±0.4 mV)' : 'DESLIGADO'}
@@ -242,7 +242,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
             </div>
 
             {/* Bottom Note */}
-            <div className="mt-6 pt-4 border-t border-white/[0.05] text-[10px] font-mono text-zinc-400">
+            <div className="mt-6 pt-4 border-t border-white/[0.05] text-[10px] font-mono text-slate-400">
               Célula de carga modelo CZL601 • Deformação calculada: {((weight / 500) * 0.85).toFixed(2)} mm
             </div>
           </div>
@@ -250,7 +250,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
           {/* ================================================================= */}
           {/* RIGHT: PAINEL DE TELEMETRIA EM TEMPO REAL                         */}
           {/* ================================================================= */}
-          <div className="lg:col-span-7 bg-[#0C0D14]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative">
+          <div className="lg:col-span-7 bg-[#0E131D]/80 border border-white/[0.08] rounded-3xl p-6 sm:p-7 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative">
             <div>
               {/* Telemetry Header */}
               <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-6">
@@ -260,9 +260,9 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                     IOT TELEMETRY MONITOR // TEMPO REAL
                   </span>
                 </div>
-                <div className="flex items-center gap-2 font-mono text-[10px] text-zinc-400">
+                <div className="flex items-center gap-2 font-mono text-[10px] text-slate-400">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  <span>BROKER: rvus.mqtt.mesh:1883</span>
+                  <span>BROKER: parvus.mqtt.internal:1883</span>
                 </div>
               </div>
 
@@ -283,41 +283,41 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                     <ShieldCheck size={15} className="text-emerald-400" />
                     <span>SISTEMA NOMINAL // TELEMETRIA DENTRO DOS PARÂMETROS SEGUROS</span>
                   </div>
-                  <span className="text-[10px] text-zinc-400">TAXA: 10 HZ</span>
+                  <span className="text-[10px] text-slate-400">TAXA: 10 HZ</span>
                 </div>
               )}
 
               {/* Metric Cards Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
                 <div className="p-3.5 rounded-xl bg-black/40 border border-white/[0.05]">
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase">Massa Ativa</span>
-                  <div className="text-xl font-bold font-mono text-amber-400 mt-1">{weight} <span className="text-xs text-zinc-400">kg</span></div>
-                  <span className="text-[9px] font-mono text-zinc-500">Precisão: ±0.05%</span>
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Massa Ativa</span>
+                  <div className="text-xl font-bold font-mono text-white mt-1">{weight} <span className="text-xs text-slate-400">kg</span></div>
+                  <span className="text-[9px] font-mono text-slate-500">Precisão: ±0.05%</span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-black/40 border border-white/[0.05]">
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase">Ponte Wheatstone</span>
-                  <div className="text-xl font-bold font-mono text-cyan-400 mt-1">{calculatedMv} <span className="text-xs text-zinc-400">mV</span></div>
-                  <span className="text-[9px] font-mono text-zinc-500">Amp: HX711 128x</span>
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Ponte Wheatstone</span>
+                  <div className="text-xl font-bold font-mono text-sky-400 mt-1">{calculatedMv} <span className="text-xs text-slate-400">mV</span></div>
+                  <span className="text-[9px] font-mono text-slate-500">Amp: HX711 128x</span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-black/40 border border-white/[0.05]">
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase">Sinal RSSI</span>
-                  <div className="text-xl font-bold font-mono text-emerald-400 mt-1">-56 <span className="text-xs text-zinc-400">dBm</span></div>
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Sinal RSSI</span>
+                  <div className="text-xl font-bold font-mono text-emerald-400 mt-1">-56 <span className="text-xs text-slate-400">dBm</span></div>
                   <span className="text-[9px] font-mono text-emerald-500">Excelente</span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-black/40 border border-white/[0.05]">
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase">Estado Relé</span>
-                  <div className={`text-xl font-bold font-mono mt-1 ${isOverloaded ? 'text-rose-400' : 'text-zinc-400'}`}>
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Estado Relé</span>
+                  <div className={`text-xl font-bold font-mono mt-1 ${isOverloaded ? 'text-rose-400' : 'text-slate-400'}`}>
                     {isOverloaded ? 'ATIVADO' : 'DESLIGADO'}
                   </div>
-                  <span className="text-[9px] font-mono text-zinc-500">Carga 220V</span>
+                  <span className="text-[9px] font-mono text-slate-500">Carga 220V</span>
                 </div>
               </div>
 
               {/* Live SVG Graph Waveform */}
               <div className="bg-black/50 border border-white/[0.06] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pb-2 mb-2 border-b border-white/[0.04]">
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pb-2 mb-2 border-b border-white/[0.04]">
                   <span>OSCILOSCÓPIO VIRTUAL (PESO vs TEMPO)</span>
-                  <span className="text-amber-400">ATUALIZAÇÃO: INSTANTÂNEA</span>
+                  <span className="text-sky-400">ATUALIZAÇÃO: INSTANTÂNEA</span>
                 </div>
 
                 <div className="w-full h-36">
@@ -341,7 +341,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                     {/* Telemetry Polyline */}
                     <polyline
                       fill="none"
-                      stroke={isOverloaded ? "#EF4444" : "#F59E0B"}
+                      stroke={isOverloaded ? "#EF4444" : "#38BDF8"}
                       strokeWidth="2.5"
                       points={pointsString}
                       strokeLinecap="round"
@@ -358,7 +358,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                           cx={cx}
                           cy={cy}
                           r="5"
-                          fill={isOverloaded ? "#EF4444" : "#F59E0B"}
+                          fill={isOverloaded ? "#EF4444" : "#38BDF8"}
                           className="animate-ping"
                         />
                       );
@@ -369,7 +369,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
             </div>
 
             {/* Bottom Payload Preview */}
-            <div className="mt-6 pt-3 border-t border-white/[0.05] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+            <div className="mt-6 pt-3 border-t border-white/[0.05] flex items-center justify-between text-[11px] font-mono text-slate-400">
               <span className="truncate">MQTT PAYLOAD: {`{"peso_kg": ${weight}, "tensao_mv": ${calculatedMv}, "rele": ${isOverloaded ? 1 : 0}}`}</span>
               <span className="text-emerald-400 shrink-0 ml-2">QoS: 1 (ACK)</span>
             </div>

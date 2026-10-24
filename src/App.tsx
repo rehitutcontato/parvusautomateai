@@ -1269,7 +1269,7 @@ PROBLEMA: ${problemDescription}
 TIPO: ${classData.tipo}
 RESPOSTAS DO CLIENTE: \n${answersText}
 
-⚡ PADRÃO VISUAL & DESIGN SYSTEM (NÍVEL AAA - APRESENTAÇÃO DE TCC):
+⚡ PADRÃO VISUAL & DESIGN SYSTEM (NÍVEL AAA - HOMOLOGAÇÃO CORPORATIVA B2B):
 1. TEMA DARK CYBERPUNK LUXUOSO:
    - Fundo principal ultra profundo: bg-[#08090d] ou bg-[#0a0c13] com gradiente radial sutil.
    - Cards e painéis com Glassmorphism refinado: "backdrop-blur-xl bg-white/[0.03] border border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.6)] rounded-2xl".
@@ -1349,7 +1349,7 @@ PROBLEMA: ${problemDescription}
 TIPO: ${classData.tipo}
 RESPOSTAS: \n${answersText}
 
-⚡ ESPECIFICAÇÕES DE ENGENHARIA DE BACKEND (NÍVEL ENTERPRISE PARA APRESENTAÇÃO DE TCC):
+⚡ ESPECIFICAÇÕES DE ENGENHARIA DE BACKEND (NÍVEL ENTERPRISE INDUSTRIAL):
 1. ESTRUTURA DO 'server_js':
    - REGRA CRÍTICA DE SINTAXE JAVASCRIPT:
      * O código JavaScript gerado DEVE ser 100% sintaticamente válido para Node.js CommonJS.
@@ -1740,24 +1740,41 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       setShowUpgradeModal(true);
       return;
     }
-    if (!supabase) return;
+    if (!session) {
+      showToast('Autenticação necessária para exportar projetos.', 'error');
+      setShowLoginModal(true);
+      return;
+    }
     try {
-      const { data: proj, error } = await supabase.from('projects').select('*').eq('id', projectId).single();
-      if (error || !proj) {
-        console.error("Erro no download:", error);
-        showToast('Erro ao carregar arquivos do projeto.', 'error');
-        return;
+      showToast('Verificando autorização no servidor e baixando pacote oficial...', 'info');
+      let apiUrl = import.meta.env.VITE_API_URL || '';
+      if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
+      
+      const authHeaders: Record<string, string> = {};
+      if (session?.access_token) {
+        authHeaders['Authorization'] = `Bearer ${session.access_token}`;
       }
       
-      const blob = await exportCompleteProjectZip({
-        projectName: proj.titulo || nome,
-        problemDescription: proj.problema,
-        projectType: proj.tipo,
-        generatedHtml: proj.html_gerado,
-        generatedNode: proj.node_gerado
+      const res = await fetch(`${apiUrl}/api/projects/${encodeURIComponent(projectId)}/export`, {
+        headers: authHeaders
       });
+      
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          setShowLoginModal(true);
+          throw new Error('Sessão expirada. Faça login novamente.');
+        }
+        if (res.status === 403) {
+          setShowUpgradeModal(true);
+          throw new Error(errJson.error || 'Acesso bloqueado: este projeto requer passe avulso ou plano ativo.');
+        }
+        throw new Error(errJson.error || 'Falha na exportação do projeto.');
+      }
+      
+      const blob = await res.blob();
       const shortName = formatProjectShortSlug(nome || 'projetoparvus1');
-downloadBlob(blob, `${shortName}.zip`);
+      downloadBlob(blob, `${shortName}.zip`);
       showToast('Projeto baixado com sucesso!', 'success');
       setShowExecutionGuideModal(true);
     } catch (err: any) {
@@ -1808,6 +1825,14 @@ downloadBlob(blob, `${shortName}.zip`);
       setShowUpgradeModal(true);
       return;
     }
+    if (!session) {
+      showToast('Autenticação necessária para exportar projetos.', 'error');
+      setShowLoginModal(true);
+      return;
+    }
+    if (currentProjectId) {
+      return downloadPurchasedProject(currentProjectId, classification?.resumo || 'parvus-app');
+    }
     if (!isProjectUnlocked) {
       showToast('O download do backend requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
       setPixCheckoutConfig({
@@ -1833,7 +1858,7 @@ downloadBlob(blob, `${shortName}.zip`);
         generatedNode
       });
       const shortName = formatProjectShortSlug(classification?.resumo || 'projetoparvus1');
-downloadBlob(blob, `${shortName}.zip`);
+      downloadBlob(blob, `${shortName}.zip`);
       showToast('Pacote baixado com sucesso!', 'success');
       setShowExecutionGuideModal(true);
     } catch (err: any) {
@@ -1842,6 +1867,19 @@ downloadBlob(blob, `${shortName}.zip`);
   };
 
   const downloadDockerPkg = async () => {
+    if (isShowroomProject) {
+      showToast('🔒 Projetos do Showroom estão em modo de degustação e inspeção. Ative uma cota ou assine um plano para exportar!', 'info');
+      setShowUpgradeModal(true);
+      return;
+    }
+    if (!session) {
+      showToast('Autenticação necessária para exportar pacotes corporativos.', 'error');
+      setShowLoginModal(true);
+      return;
+    }
+    if (currentProjectId) {
+      return downloadPurchasedProject(currentProjectId, classification?.resumo || 'parvus-app');
+    }
     if (!isProjectUnlocked) {
       showToast('O pacote Docker corporativo requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
       setPixCheckoutConfig({
@@ -2331,7 +2369,7 @@ ${answersText}
 
 TECNOLOGIAS USADAS: ${template.tecnologias?.join(', ')}
 
-⚡ PADRÃO VISUAL & DESIGN SYSTEM (NÍVEL AAA - APRESENTAÇÃO DE TCC):
+⚡ PADRÃO VISUAL & DESIGN SYSTEM (NÍVEL AAA - HOMOLOGAÇÃO CORPORATIVA B2B):
 1. TEMA DARK CYBERPUNK LUXUOSO:
    - Fundo principal ultra profundo: bg-[#08090d] ou bg-[#0a0c13] com gradiente radial sutil.
    - Cards e painéis com Glassmorphism refinado: "backdrop-blur-xl bg-white/[0.03] border border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.6)] rounded-2xl".
@@ -2399,7 +2437,7 @@ ${answersText}
 
 TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
 
-⚡ ESPECIFICAÇÕES DE ENGENHARIA DE BACKEND (NÍVEL ENTERPRISE PARA APRESENTAÇÃO DE TCC):
+⚡ ESPECIFICAÇÕES DE ENGENHARIA DE BACKEND (NÍVEL ENTERPRISE INDUSTRIAL):
 1. ESTRUTURA DO 'server_js':
    - REGRA CRÍTICA DE SINTAXE JAVASCRIPT:
      * O código JavaScript gerado DEVE ser 100% sintaticamente válido para Node.js CommonJS.
@@ -5444,7 +5482,12 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       <main className="flex flex-col md:flex-row flex-1 overflow-hidden relative z-10 w-full min-h-0 pb-14 md:pb-0">
         {/* Persistent IoT Monitor container so switching tabs doesn't destroy state */}
         <div className={currentView === 'iot-generator' || currentView === 'iot' ? "flex-1 flex flex-col overflow-hidden w-full h-full" : "hidden"}>
-          <IotMonitor 
+          <ProtectedRouteGuard
+            session={session}
+            checkingAuth={checkingAuth}
+            onRequireLogin={() => setShowLoginModal(true)}
+          >
+            <IotMonitor 
               onBack={() => setCurrentView('app')} 
               initialProject={activeIotProject}
               userSession={session}
@@ -5549,10 +5592,15 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               showToast(`Falha na síntese IoT: ${err}`, 'error');
             }}
           />
+          </ProtectedRouteGuard>
         </div>
 
         {currentView === 'app' ? (
-          <>
+          <ProtectedRouteGuard
+            session={session}
+            checkingAuth={checkingAuth}
+            onRequireLogin={() => setShowLoginModal(true)}
+          >
             {entryFlow === 'selection' ? (
               <EntrySelection onSelect={handleSelectEntryFlow} />
             ) : entryFlow === 'templates' ? (
@@ -5665,7 +5713,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                 </section>
               </div>
             )}
-          </>
+          </ProtectedRouteGuard>
         ) : currentView === 'marketplace' ? (
           renderMarketplace()
         ) : currentView === 'purchases' ? (

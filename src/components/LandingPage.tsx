@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Zap, ArrowRight, ShieldCheck, Sparkles, Terminal, CheckCircle2, 
   MessageCircle, ExternalLink, Cpu, Code2, Database, Lock, Layers,
-  Play, FileCode, Check, HelpCircle
+  Play, FileCode, Check, HelpCircle, Network, HardDrive
 } from 'lucide-react';
 import { RvusHeader } from './landing/RvusHeader';
 import { BlackHoleCanvas } from './landing/BlackHoleCanvas';
@@ -30,7 +30,7 @@ interface LandingPageProps {
 
 export function LandingPage({ onEnter }: LandingPageProps) {
   useEffect(() => {
-    trackViewContent('Landing Page Parvus Intelligence', 'Plataforma IoT RVUS 4.0');
+    trackViewContent('Landing Page Parvus Intelligence', 'Plataforma Corporativa de Engenharia IoT');
   }, []);
 
   const [showTermsModal, setShowTermsModal] = useState(false);
@@ -72,166 +72,167 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#030305] text-[#F1F5F9] font-sans overflow-x-hidden selection:bg-amber-500/20 selection:text-amber-300 relative">
+    <div className="min-h-screen bg-[#070A0F] text-[#F1F5F9] font-sans overflow-x-hidden selection:bg-sky-500/20 selection:text-white relative">
       
-      {/* Header Fixo de Navegação */}
+      {/* Header Corporativo de Navegação */}
       <RvusHeader onEnter={onEnter} />
 
       {/* ===================================================================== */}
-      {/* 1. PRIMEIRA DOBRA (HERO): PROPOSTA DE VALOR & CONVERSÃO IMEDIATA     */}
+      {/* 1. PRIMEIRA DOBRA (HERO): PROPOSTA DE VALOR & CONVERSÃO EXECUTIVA    */}
       {/* ===================================================================== */}
       <section id="proposta" className="relative min-h-screen w-full flex flex-col justify-between pt-28 pb-12 px-4 sm:px-8 overflow-hidden z-10">
         
-        {/* Fundo Cinematográfico Interativo */}
-        <BlackHoleCanvas className="z-0 opacity-90" />
+        {/* Fundo Cinematográfico Monocromático Interativo */}
+        <BlackHoleCanvas className="z-0 opacity-95" />
 
-        {/* Ambient Top Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-gradient-to-b from-amber-500/15 via-orange-600/5 to-transparent blur-[160px] pointer-events-none -z-1" />
+        {/* Ambient Top Glow (Subtle cold slate sheen) */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-gradient-to-b from-sky-500/10 via-slate-800/5 to-transparent blur-[160px] pointer-events-none -z-1" />
 
         {/* Hero Foreground Content */}
-        <div className="relative z-10 max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center my-auto py-8">
+        <div className="relative z-10 max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center my-auto py-10">
           
-          {/* Badge de Nomenclatura e Relação de Marcas */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full bg-black/60 border border-amber-500/30 backdrop-blur-xl text-[10px] sm:text-xs font-mono tracking-wider text-amber-400 mb-6 w-fit shadow-2xl">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
+          {/* Badge de Nomenclatura Corporativa */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass text-[10px] sm:text-xs font-mono tracking-wider text-slate-300 mb-6 w-fit shadow-2xl">
+            <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping shrink-0" />
             <span className="truncate">
-              ⚡ PARVUS INTELLIGENCE // O FUTURO DO HARDWARE // A 1ª IA GERADORA DE HARDWARE
+              PARVUS INTELLIGENCE // ENGENHARIA DE FIRMWARE &amp; SISTEMAS CIBERFÍSICOS B2B
             </span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             
-            {/* Coluna Esquerda: Comunicação Comercial & CTAs (7 cols) */}
+            {/* Coluna Esquerda: Comunicação Executiva & CTAs (7 cols) */}
             <div className="lg:col-span-7">
-              {/* Título Principal Marcante e Chamativo */}
+              {/* Título Principal Executivo */}
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.12] font-display mb-6">
-                O Futuro do Hardware.{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-200 drop-shadow-[0_0_30px_rgba(245,158,11,0.4)]">
-                  A 1ª IA Geradora de Hardware
+                Infraestrutura Autônoma de Engenharia de Firmware e IoT.{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-200 to-sky-300 drop-shadow-[0_0_35px_rgba(255,255,255,0.3)]">
+                  De 6 Semanas para Minutos.
                 </span>
-                {' '}do Mundo.
               </h1>
 
-              {/* Subtítulo com Resultado Concreto */}
-              <p className="text-sm sm:text-base lg:text-lg text-zinc-300 leading-relaxed font-sans font-normal mb-8 max-w-2xl">
-                A <strong>Parvus Intelligence</strong> é o motor autônomo que revoluciona a engenharia eletrônica e mecatrônica: transforme seus requisitos em <strong>esquemáticos elétricos</strong>, circuitos simulados no Wokwi, <strong>firmware C++ nativo para ESP32</strong> e microsserviço de telemetria em menos de 2 minutos. 100% de soberania sobre o código gerado.
+              {/* Subtítulo com Posicionamento B2B */}
+              <p className="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed font-sans font-normal mb-8 max-w-2xl">
+                A <strong>Parvus Intelligence</strong> é a esteira autônoma de aceleração mecatrônica projetada para indústrias, fábricas de software, centros de P&amp;D e integradores corporativos. Entregamos <strong>pacotes completos auditados</strong>: código C++ nativo para PlatformIO e ESP-IDF, esquemáticos elétricos livres de conflito, simulação Wokwi, painéis locais via WebSerial API, pontes de telemetria MQTT e servidores Docker prontos para implantação.
               </p>
 
-              {/* 3 Benefícios Concretos em Destaque */}
+              {/* 3 Pilares Técnicos Corporativos */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
-                <div className="p-3.5 rounded-2xl bg-[#0C0D14]/80 border border-white/[0.08] backdrop-blur-md">
-                  <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-bold mb-1">
-                    <Cpu size={15} />
-                    <span>Firmware ESP32</span>
+                <div className="p-4 rounded-2xl liquid-glass">
+                  <div className="flex items-center gap-2 text-white font-mono text-xs font-bold mb-1.5">
+                    <Cpu size={16} className="text-sky-400" />
+                    <span>Firmware PlatformIO</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-snug">
-                    C++ nativo pronto para compilar no PlatformIO e Arduino IDE.
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    C++ nativo auditado, livre de travamentos e otimizado para ESP32 e RTOS.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#0C0D14]/80 border border-white/[0.08] backdrop-blur-md">
-                  <div className="flex items-center gap-2 text-cyan-400 font-mono text-xs font-bold mb-1">
-                    <Layers size={15} />
-                    <span>Conexões & Wokwi</span>
+                <div className="p-4 rounded-2xl liquid-glass">
+                  <div className="flex items-center gap-2 text-white font-mono text-xs font-bold mb-1.5">
+                    <Layers size={16} className="text-sky-400" />
+                    <span>Esquemático & Wokwi</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-snug">
-                    Pinagem auditada sem risco de curto com diagrama esquemático.
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Pinagem com verificação determinística de curto e simulação virtual.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#0C0D14]/80 border border-white/[0.08] backdrop-blur-md">
-                  <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold mb-1">
-                    <Database size={15} />
-                    <span>Backend & SQL</span>
+                <div className="p-4 rounded-2xl liquid-glass">
+                  <div className="flex items-center gap-2 text-white font-mono text-xs font-bold mb-1.5">
+                    <Database size={16} className="text-sky-400" />
+                    <span>Docker & WebSerial</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-snug">
-                    Servidor Node.js, broker MQTT e inicializador local 1-clique.
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Painel local via browser, broker MQTT, banco SQL e deploy em container.
                   </p>
                 </div>
               </div>
 
               {/* Botões de Ação Principal & Secundária */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-6">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6">
                 <button
                   onClick={onEnter}
-                  className="px-7 py-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2.5 shadow-[0_0_35px_rgba(245,158,11,0.45)] hover:shadow-[0_0_50px_rgba(245,158,11,0.65)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="px-8 py-4 rounded-xl bg-white hover:bg-slate-200 text-black font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2.5 shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:shadow-[0_0_45px_rgba(255,255,255,0.4)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
                 >
-                  <Zap size={16} fill="currentColor" />
-                  <span>Gerar meu primeiro projeto</span>
+                  <Zap size={16} fill="black" />
+                  <span>Acessar Ambiente de Engenharia</span>
                   <ArrowRight size={15} />
                 </button>
 
                 <button
-                  onClick={() => scrollToSection('como-funciona')}
-                  className="px-6 py-4 rounded-xl bg-[#0C0D14]/80 hover:bg-white/10 text-white font-mono text-xs sm:text-sm font-bold border border-white/15 backdrop-blur-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  onClick={() => scrollToSection('planos')}
+                  className="px-6 py-4 rounded-xl liquid-glass hover:bg-white/10 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
-                  <span>Ver como funciona</span>
-                  <ArrowRight size={14} className="text-zinc-400" />
+                  <span>Conhecer Planos Corporativos</span>
+                  <ArrowRight size={14} className="text-slate-400" />
                 </button>
               </div>
 
-              {/* Informação transparente de degustação */}
-              <div className="text-xs font-mono text-zinc-400 flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                <span>Free Trial disponível com 1 geração de teste sem cartão.</span>
+              {/* Informação Corporativa de Soberania */}
+              <div className="text-xs font-mono text-slate-400 flex items-center gap-2">
+                <ShieldCheck size={15} className="text-sky-400 shrink-0" />
+                <span>100% de soberania sobre o código-fonte gerado • Zero vendor lock-in</span>
               </div>
             </div>
 
-            {/* Coluna Direita: Demonstração Visual Real da Interface do RVUS (5 cols) */}
+            {/* Coluna Direita: Janela Técnica de Demonstração (5 cols) */}
             <div className="lg:col-span-5">
-              <div className="bg-[#0C0D14]/95 border border-white/[0.12] hover:border-amber-500/40 rounded-3xl p-5 sm:p-6 backdrop-blur-2xl shadow-2xl relative transition-all">
+              <div className="liquid-glass-elevated rounded-3xl p-5 sm:p-6 shadow-2xl relative transition-all">
                 
-                {/* Header da Janela de Demonstração */}
+                {/* Header da Janela Técnica */}
                 <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.08] mb-4">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-                    <span className="text-[11px] font-mono text-zinc-400 font-bold ml-1.5">
-                      rvus-orchestrator.cpp
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-600" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                    <span className="text-[11px] font-mono text-slate-300 font-bold ml-1.5">
+                      industrial_core.cpp (PlatformIO)
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    SÍNTESE ATIVA
+                  <span className="text-[10px] font-mono text-sky-400 bg-sky-400/10 px-2.5 py-0.5 rounded border border-sky-400/20 font-bold">
+                    AUDITORIA OK
                   </span>
                 </div>
 
-                {/* Card de Exemplo de Briefing de Entrada */}
-                <div className="mb-4 p-3 rounded-xl bg-black/50 border border-white/[0.06]">
-                  <div className="text-[10px] font-mono text-amber-400 font-bold uppercase mb-1">
-                    Exemplo de Requisição (Briefing):
+                {/* Card de Requisito de Entrada */}
+                <div className="mb-4 p-3.5 rounded-xl bg-black/40 border border-white/[0.06]">
+                  <div className="text-[10px] font-mono text-sky-400 font-bold uppercase mb-1">
+                    Especificação de Engenharia (Briefing):
                   </div>
-                  <p className="text-xs font-sans text-zinc-300 italic">
-                    "Estação meteorológica e irrigação com ESP32, sensor DHT22 no pino GPIO4, relé na GPIO23 e display OLED I2C."
+                  <p className="text-xs font-sans text-slate-300">
+                    "Controlador industrial ESP32 com barramento Modbus RS485 para telemetria de inversores, leitura de sensores 4-20mA, acionamento trifásico e interface WebSerial local."
                   </p>
                 </div>
 
-                {/* Trecho Real de Saída Gerada */}
-                <div className="p-3.5 rounded-xl bg-black/80 font-mono text-[11px] text-zinc-300 space-y-1.5 mb-4 border border-white/[0.05] overflow-hidden">
-                  <div className="text-cyan-400">#include &lt;WiFi.h&gt;</div>
-                  <div className="text-cyan-400">#include &lt;PubSubClient.h&gt;</div>
-                  <div className="text-zinc-400">// Pinagem auditada pelo RVUS 4.0:</div>
-                  <div><span className="text-amber-400 font-bold">#define</span> PIN_DHT 4</div>
-                  <div><span className="text-amber-400 font-bold">#define</span> PIN_RELAY 23</div>
-                  <div className="text-emerald-400">// Conexão MQTT e Telemetria ativa</div>
-                  <div>mqtt.publish(<span className="text-orange-300">"telemetria/estufa"</span>, payload);</div>
+                {/* Código de Saída Sintetizado */}
+                <div className="p-4 rounded-xl bg-black/70 font-mono text-[11px] text-slate-300 space-y-1.5 mb-4 border border-white/[0.06] overflow-hidden">
+                  <div className="text-slate-500">// Pacote Industrial Sintetizado via Parvus Engine:</div>
+                  <div className="text-sky-300">#include &lt;Arduino.h&gt;</div>
+                  <div className="text-sky-300">#include &lt;ModbusMaster.h&gt;</div>
+                  <div className="text-slate-400">// Pinagem auditada sem colisão de periféricos I2C/SPI:</div>
+                  <div><span className="text-white font-bold">#define</span> PIN_RS485_TX 17</div>
+                  <div><span className="text-white font-bold">#define</span> PIN_RS485_RX 16</div>
+                  <div><span className="text-white font-bold">#define</span> PIN_RELAY_TRIP 23</div>
+                  <div className="text-slate-400">// Telemetria MQTT industrial com QoS 1 & WebSerial:</div>
+                  <div className="text-sky-200">mqtt.publish(<span className="text-slate-300">"industrial/substation/telemetry"</span>, payload, true);</div>
                 </div>
 
-                {/* Arquivos Gerados com 1-Clique */}
-                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                {/* Arquivos do Pacote de Entrega */}
+                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-slate-400">
                   <div className="flex items-center gap-1.5">
-                    <FileCode size={13} className="text-amber-400" />
+                    <FileCode size={14} className="text-sky-400" />
                     <span>firmware.cpp</span>
-                    <span className="text-zinc-600">•</span>
+                    <span className="text-slate-600">•</span>
                     <span>wokwi.json</span>
-                    <span className="text-zinc-600">•</span>
-                    <span>server.js</span>
+                    <span className="text-slate-600">•</span>
+                    <span>docker-compose.yml</span>
                   </div>
                   <button
                     onClick={onEnter}
-                    className="text-amber-400 hover:text-amber-300 font-bold cursor-pointer"
+                    className="text-white hover:text-sky-300 font-bold cursor-pointer"
                   >
-                    Testar -&gt;
+                    Examinar -&gt;
                   </button>
                 </div>
 
@@ -242,19 +243,21 @@ export function LandingPage({ onEnter }: LandingPageProps) {
 
         </div>
 
-        {/* Faixa Inferior de Soberania de Código */}
-        <div className="relative z-10 max-w-7xl mx-auto w-full pt-4 border-t border-white/[0.08] flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left text-xs font-mono text-zinc-400 bg-black/40 backdrop-blur-md px-4 py-3 rounded-2xl">
-          <div className="flex items-center gap-2 text-emerald-400 font-bold">
-            <ShieldCheck size={16} className="shrink-0" />
-            <span>100% DA PROPRIEDADE INTELECTUAL PERTENCE A VOCÊ: CÓDIGO NATIVO C++ E NODE.JS SEM ROYALTIES.</span>
+        {/* Faixa Inferior de Soberania Industrial */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full pt-4 border-t border-white/[0.08] flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left text-xs font-mono text-slate-400 liquid-glass px-5 py-3.5 rounded-2xl">
+          <div className="flex items-center gap-2 text-white font-bold">
+            <ShieldCheck size={16} className="text-sky-400 shrink-0" />
+            <span>SOBERANIA DE CÓDIGO INDUSTRIAL: 100% DA PROPRIEDADE INTELECTUAL PERTENCE AO CONTRATANTE.</span>
           </div>
 
-          <div className="flex items-center gap-4 text-[11px] text-zinc-400">
+          <div className="flex items-center gap-4 text-[11px] text-slate-400">
             <span>ZERO LOCK-IN</span>
             <span>•</span>
             <span>EXPORTAÇÃO .ZIP COMPLETA</span>
             <span>•</span>
-            <span>SIMULADOR WOKWI</span>
+            <span>SIMULAÇÃO WOKWI</span>
+            <span>•</span>
+            <span>DOCKER READY</span>
           </div>
         </div>
 
@@ -282,24 +285,24 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       <RealOutputSection onStartProject={onEnter} />
 
       {/* ===================================================================== */}
-      {/* 4. COMO FUNCIONA: FLUXO TRANSPARENTE EM 3 ETAPAS                      */}
+      {/* 4. COMO FUNCIONA: ESTEIRA AUTÔNOMA DE ENGENHARIA                      */}
       {/* ===================================================================== */}
       <HowItWorksSection onStart={onEnter} />
 
       {/* ===================================================================== */}
-      {/* 5. CASOS DE USO: ESTUDANTES, MAKERS, DEVS E ENGENHARIA                */}
+      {/* 5. VERTICAIS B2B: INDÚSTRIAS, SOFTWARE HOUSES, P&D E INTEGRADORES    */}
       {/* ===================================================================== */}
       <UseCasesSection onSelectAudience={onEnter} />
 
       {/* ===================================================================== */}
-      {/* 6. FILOSOFIA TÉCNICA ANTI-SLOP (REPOSICIONADA COM ELEGÂNCIA)          */}
+      {/* 6. FILOSOFIA TÉCNICA ANTI-SLOP (ENGENHARIA DETERMINÍSTICA)            */}
       {/* ===================================================================== */}
       <AntiSlopPhilosophySection 
         onExploreHardware={() => scrollToSection('demonstracao')} 
       />
 
       {/* ===================================================================== */}
-      {/* 7. PLANOS E PREÇOS: TRANSPARÊNCIA DE COTAS, AVULSO E ASSINATURAS     */}
+      {/* 7. PLANOS CORPORATIVOS: STUDIO INTEGRADOR, SQUAD & ENTERPRISE        */}
       {/* ===================================================================== */}
       <PricingCheckoutSection 
         onSelectFree={onEnter}
@@ -307,7 +310,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       />
 
       {/* ===================================================================== */}
-      {/* 8. PERGUNTAS FREQUENTES (FAQ COMPLETO & FACTUAL)                      */}
+      {/* 8. PERGUNTAS FREQUENTES (FAQ CORPORATIVO)                             */}
       {/* ===================================================================== */}
       <FaqSection onStartProject={onEnter} />
 
@@ -319,7 +322,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       <InvestorProposalTerminal />
 
       {/* ===================================================================== */}
-      {/* 10. CHAMADA FINAL (FINAL CTA)                                         */}
+      {/* 10. CHAMADA FINAL (FINAL CTA CORPORATIVO)                             */}
       {/* ===================================================================== */}
       <FinalCtaSection onStart={onEnter} />
 

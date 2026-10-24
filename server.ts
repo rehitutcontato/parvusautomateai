@@ -25,7 +25,7 @@ import { GoogleGenAI } from "@google/genai";
 import { jsonrepair } from "jsonrepair";
 import { safeJsonParseWithRepair, extractJsonString } from "./src/lib/jsonRepairHelper";
 import { repairIncompleteIotProject, sanitizeFirmwareCode } from "./src/lib/iotRepairHelper";
-import { auditIotProjectConsistency, harmonizeProjectPins, runPreDeliverySystemTesterAndHeal } from "./src/lib/iotAuditorHelper";
+import { auditIotProjectConsistency, harmonizeProjectPins, runPreDeliverySystemTesterAndHeal, verifyAndAutoCorrectProjectPackage } from "./src/lib/iotAuditorHelper";
 import { analyzeHardwareSpecificationGaps } from "./src/lib/hardwareOrchestrator";
 import {
   normalizeGeminiModelChain,
@@ -42,6 +42,12 @@ import {
 } from "./src/lib/aiBrokerHelper";
 import { monetizationRouter } from "./src/lib/monetizationRoutes";
 import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationService";
+import { 
+  validateAndSanitizePrompt, 
+  IMMUTABLE_AI_SECURITY_INSTRUCTION, 
+  auditAndSanitizeGeneratedCode,
+  sanitizeLauncherSafeName
+} from "./src/lib/promptSecurityGuard";
 
 // Timeout por chamada ao Gemini (saídas longas de até 65k tokens levam mais tempo)
 const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '600000', 10);
@@ -156,8 +162,8 @@ const aiGenerationLimiter = rateLimit({
 });
 app.use(['/api/ai/', '/api/generate', '/api/generate-iot'], aiGenerationLimiter);
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 /** M7: Mascara chaves de API, senhas ou tokens sensíveis antes de qualquer log no console */
 export function maskSensitiveLog(input: unknown): string {
@@ -269,8 +275,8 @@ async function executeGenerativeTask(
     isUserGeminiKey = Boolean(keyContext.isUserGeminiKey);
   }
 
-  // Fallbacks automáticos nas variáveis de ambiente (.env) caso não informadas
-  if (!nvidiaKey) {
+  // Fallbacks automáticos nas variáveis de ambiente (.env) caso não informadas pelo usuário
+  if (!nvidiaKey && !isUserGeminiKey && !isUserNvidiaKey) {
     nvidiaKey = (
       process.env.NVIDIA_API_KEY ||
       process.env.NVIDIA_KEY ||
@@ -279,7 +285,7 @@ async function executeGenerativeTask(
       getCleanApiKey(undefined, 'NVIDIA_API_KEY')
     );
   }
-  if (!geminiKey) {
+  if (!geminiKey && !isUserNvidiaKey && !isUserGeminiKey) {
     geminiKey = (
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_API_KEY ||
@@ -333,7 +339,7 @@ async function executeGenerativeTask(
           thinkingConfig: {
             thinkingLevel: 'low'
           },
-          systemInstruction: "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.",
+          systemInstruction: "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.\n\n" + IMMUTABLE_AI_SECURITY_INSTRUCTION,
         };
         
         if (config?.responseMimeType === 'application/json' || config?.responseSchema) {
@@ -396,7 +402,7 @@ async function executeGenerativeTask(
         timeout: 60000 
       });
       
-      const SYSTEM_ENGINEERING_INSTRUCTION = "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. If generating hardware/firmware, enforce the 12 Parvus Golden Rules: zero-mock physical sensor sampling (no hardcoded 72 BPM or 120 mmHg), no embedded 127.0.0.1 loopback IP in firmware, strict I2C protocol compliance for optical/bus sensors like MAX30102 and ADS1115 (never treat I2C as analog pins), ADC transducer conditioning (ADS1115 for MPX5700AP), domain-specific actuators (no ghost generic relays), overpressure/overload automatic relief failsafes, non-blocking millis() FSM, resilient dual-link USB Serial and MQTT, and academic/prototype safety disclaimers. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.";
+      const SYSTEM_ENGINEERING_INSTRUCTION = "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. If generating hardware/firmware, enforce the 12 Parvus Golden Rules: zero-mock physical sensor sampling (no hardcoded 72 BPM or 120 mmHg), no embedded 127.0.0.1 loopback IP in firmware, strict I2C protocol compliance for optical/bus sensors like MAX30102 and ADS1115 (never treat I2C as analog pins), ADC transducer conditioning (ADS1115 for MPX5700AP), domain-specific actuators (no ghost generic relays), overpressure/overload automatic relief failsafes, non-blocking millis() FSM, resilient dual-link USB Serial and MQTT, and academic/prototype safety disclaimers. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.\n\n" + IMMUTABLE_AI_SECURITY_INSTRUCTION;
       
       let messages: any[] = [
         { role: "system", content: SYSTEM_ENGINEERING_INSTRUCTION },
@@ -524,28 +530,94 @@ async function executeGenerativeTask(
 const telemetryBuffer = new Map<string, any[]>();
 const deviceCommandBuffer = new Map<string, any[]>();
 
-// Rate Limiter em memória por IP (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
+// Rate Limiter em memória por IP e Usuário (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
 const generationRateLimitMap = new Map<string, number[]>();
-const MAX_PROMPT_CHARS = 80000;
+const MAX_PROMPT_CHARS = 50000;
 
-function checkGenerationRateLimit(ip: string, maxRequestsPerMinute: number = 15): boolean {
+function checkGenerationRateLimit(key: string, maxRequestsPerMinute: number = 15): boolean {
   const now = Date.now();
   const windowStart = now - 60000;
-  let timestamps = generationRateLimitMap.get(ip) || [];
+  let timestamps = generationRateLimitMap.get(key) || [];
   timestamps = timestamps.filter(t => t > windowStart);
   
   if (timestamps.length >= maxRequestsPerMinute) {
-    generationRateLimitMap.set(ip, timestamps);
+    generationRateLimitMap.set(key, timestamps);
     return false;
   }
   
   timestamps.push(now);
-  generationRateLimitMap.set(ip, timestamps);
+  generationRateLimitMap.set(key, timestamps);
   return true;
 }
 
+// Limpeza periódica de memória da taxa limite a cada 10 minutos
+setInterval(() => {
+  const now = Date.now();
+  const windowStart = now - 60000;
+  for (const [key, timestamps] of generationRateLimitMap.entries()) {
+    const active = timestamps.filter(t => t > windowStart);
+    if (active.length === 0) {
+      generationRateLimitMap.delete(key);
+    } else {
+      generationRateLimitMap.set(key, active);
+    }
+  }
+}, 10 * 60 * 1000).unref();
+
+// Mutex de concorrência por usuário (elimina Race Conditions no consumo simultâneo de créditos)
+const userLocks = new Map<string, Promise<any>>();
+
+async function runWithUserLock<T>(userId: string, task: () => Promise<T>): Promise<T> {
+  const currentLock = userLocks.get(userId) || Promise.resolve();
+  let release: () => void;
+  const nextLock = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  userLocks.set(userId, currentLock.then(() => nextLock));
+
+  try {
+    await currentLock;
+    return await task();
+  } finally {
+    release!();
+    if (userLocks.get(userId) === nextLock) {
+      userLocks.delete(userId);
+    }
+  }
+}
+
 /**
- * M1: Verifica autenticação e saldo de cotas no servidor antes de consumir chaves NVIDIA/Gemini do proprietário.
+ * Reembolsa atomicamente 1 cota de geração caso a IA falhe antes de entregar o projeto
+ */
+async function refundUserGenerationCredit(userId: string): Promise<void> {
+  if (!userId) return;
+  try {
+    if (inMemoryProfiles.has(userId)) {
+      const memProf = inMemoryProfiles.get(userId)!;
+      if (typeof memProf.geracoes_usadas_mes === 'number' && memProf.geracoes_usadas_mes > 0) {
+        memProf.geracoes_usadas_mes -= 1;
+        memProf.updated_at = new Date().toISOString();
+      }
+      return;
+    }
+    const sb = await getSupabaseAdmin();
+    if (sb && !userId.startsWith('anon_')) {
+      const { data: profile } = await sb.from('profiles').select('geracoes_usadas_mes').eq('id', userId).maybeSingle();
+      if (profile && typeof profile.geracoes_usadas_mes === 'number' && profile.geracoes_usadas_mes > 0) {
+        await sb.from('profiles').update({
+          geracoes_usadas_mes: profile.geracoes_usadas_mes - 1,
+          updated_at: new Date().toISOString()
+        }).eq('id', userId);
+      }
+    }
+  } catch (err) {
+    console.error(`[REFUND] Falha ao reembolsar cota do usuário ${userId}:`, err);
+  }
+}
+
+/**
+ * M1: Verifica autenticação estrita no servidor e saldo de cotas antes de consumir o motor de IA.
+ * Rejeita qualquer tentativa de bypass por envio de chaves de teste ou headers não-autenticados.
  */
 async function verifyServerAiEntitlement(
   req: express.Request,
@@ -553,21 +625,16 @@ async function verifyServerAiEntitlement(
   consumeCredit = false,
   options?: { isHardware?: boolean }
 ): Promise<{ allowed: boolean; status?: number; error?: string; userId?: string }> {
-  // Se o cliente enviou sua própria chave pessoal válida de IA, não consome cota do servidor
-  if (keyContext?.isUserNvidiaKey || keyContext?.isUserGeminiKey) {
-    return { allowed: true };
-  }
-
   const authHeader = String(req.headers['authorization'] || '').trim();
   const rawToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
   const jwt = rawToken && !rawToken.startsWith('nvapi-') && !rawToken.startsWith('AIzaSy') ? rawToken : '';
 
-  // Exige token JWT válido para consumir chaves de IA do servidor (sem bypass por header falso)
+  // Exige token JWT de sessão estritamente para QUALQUER chamada de geração (inclusive com BYOK pessoal)
   if (!jwt) {
     return {
       allowed: false,
       status: 401,
-      error: 'Autenticação obrigatória: forneça um token JWT válido no header Authorization: Bearer <token> para consumir as cotas de IA da plataforma.'
+      error: 'Autenticação obrigatória: forneça um token JWT válido no header Authorization: Bearer <token> para utilizar o motor de geração de IA da plataforma.'
     };
   }
 
@@ -607,110 +674,184 @@ async function verifyServerAiEntitlement(
     return { allowed: false, status: 401, error: 'Token JWT inválido, revogado ou expirado.' };
   }
 
+  // Se o usuário estiver autenticado e forneceu sua própria chave pessoal válida (BYOK), permite sem debitar cota
+  if (keyContext?.isUserNvidiaKey || keyContext?.isUserGeminiKey) {
+    return { allowed: true, userId: resolvedUserId };
+  }
+
   if (resolvedEmail === 'rehitutcontato@gmail.com') {
     return { allowed: true, userId: resolvedUserId };
   }
 
-  // 1. Verifica perfil em memória (para testes automatizados ou cache local)
-  if (resolvedUserId && inMemoryProfiles.has(resolvedUserId)) {
-    const memProf = inMemoryProfiles.get(resolvedUserId)!;
-    if ((memProf.email || '').toLowerCase().trim() === 'rehitutcontato@gmail.com') {
-      return { allowed: true, userId: resolvedUserId };
-    }
-    const memPlan = (memProf.plano || 'free').toLowerCase();
-    if (options?.isHardware && memPlan === 'free') {
-      return {
-        allowed: false,
-        status: 403,
-        error: 'A geração de hardware/IoT está bloqueada no plano gratuito. Adquira um plano Pro Maker, Agency ou Enterprise, ou utilize o Showroom para inspecionar projetos demonstrativos.'
-      };
-    }
-    const limit = typeof memProf.geracoes_limite === 'number' ? memProf.geracoes_limite : 0;
-    const used = typeof memProf.geracoes_usadas_mes === 'number' ? memProf.geracoes_usadas_mes : 0;
-    if (used >= limit) {
-      return {
-        allowed: false,
-        status: 403,
-        error: 'Saldo de cotas insuficiente para gerar projetos. Adquira uma nova cota ou faça upgrade do plano.'
-      };
-    }
-    if (consumeCredit) {
-      memProf.geracoes_usadas_mes = used + 1;
-      memProf.updated_at = new Date().toISOString();
-    }
-    return { allowed: true, userId: resolvedUserId };
-  }
+  // Serialização transacional defensiva contra condições de corrida (Race Condition Mutex)
+  return await runWithUserLock(resolvedUserId, async () => {
+    const isHardware = Boolean(options?.isHardware);
 
-  // 2. Verifica perfil real no Supabase
-  if (sb && resolvedUserId && !resolvedUserId.startsWith('anon_')) {
-    try {
-      const { data: profile } = await sb
-        .from('profiles')
-        .select('id, email, plano, geracoes_usadas_mes, geracoes_limite, mes_referencia')
-        .eq('id', resolvedUserId)
-        .maybeSingle();
+    // 1. Verifica perfil em memória (para testes automatizados ou cache local)
+    if (resolvedUserId && inMemoryProfiles.has(resolvedUserId)) {
+      const memProf = inMemoryProfiles.get(resolvedUserId)!;
+      if ((memProf.email || '').toLowerCase().trim() === 'rehitutcontato@gmail.com') {
+        return { allowed: true, userId: resolvedUserId };
+      }
+      const memPlan = (memProf.plano || 'free').toLowerCase();
 
-      if (profile) {
-        const email = (profile.email || resolvedEmail || '').toLowerCase().trim();
-        if (email === 'rehitutcontato@gmail.com') {
-          return { allowed: true, userId: resolvedUserId };
-        }
-        const plan = (profile.plano || 'free').toLowerCase();
-        const safePlan = plan === 'admin' ? 'free' : plan;
-        const mesAtual = new Date().toISOString().slice(0, 7);
-        const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
+      // Granular Hardware Check
+      if (isHardware) {
+        const hwLimit = typeof memProf.creditos_hardware_limite === 'number'
+          ? memProf.creditos_hardware_limite
+          : (['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(memPlan) ? (memProf.geracoes_limite || 25) : 0);
+        const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : 0;
 
-        if (options?.isHardware && safePlan === 'free') {
+        if (hwUsed >= hwLimit) {
           return {
             allowed: false,
             status: 403,
-            error: 'A geração de hardware/IoT está bloqueada no plano gratuito. Adquira um plano Pro Maker, Agency ou Enterprise, ou utilize o Showroom para inspecionar projetos demonstrativos.'
-          };
-        }
-
-        let limit = safePlan === 'free' ? 1 : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : 0);
-        let used = isSameMonth ? (typeof profile.geracoes_usadas_mes === 'number' ? profile.geracoes_usadas_mes : 0) : 0;
-
-        if (!isSameMonth) {
-          if (safePlan === 'single_project') limit = 0;
-          else if (safePlan === 'pro') limit = 25;
-          else if (safePlan === 'agency') limit = 75;
-          else if (safePlan === 'enterprise') limit = 150;
-        }
-
-        if (used >= limit) {
-          return {
-            allowed: false,
-            status: 403,
-            error: 'Saldo de cotas esgotado no servidor. Adquira uma nova cota avulsa (R$ 97) ou faça upgrade do plano.'
+            error: memPlan === 'free'
+              ? 'A geração de hardware e firmwares ESP32 está bloqueada no Plano Free. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+              : 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
           };
         }
 
         if (consumeCredit) {
-          if (typeof (sb as any).rpc === 'function') {
-            const { error: rpcErr } = await (sb as any).rpc('consume_generation_credit', { p_user_id: resolvedUserId });
-            if (rpcErr) {
+          memProf.creditos_hardware_usados = hwUsed + 1;
+          memProf.geracoes_usadas_mes = (memProf.geracoes_usadas_mes || 0) + 1;
+          memProf.updated_at = new Date().toISOString();
+        }
+        return { allowed: true, userId: resolvedUserId };
+      }
+
+      // Granular Software Check
+      const swLimit = typeof memProf.creditos_software_limite === 'number'
+        ? memProf.creditos_software_limite
+        : (memProf.geracoes_limite ?? (memPlan === 'free' ? 1 : 25));
+      const swUsed = typeof memProf.creditos_software_usados === 'number'
+        ? memProf.creditos_software_usados
+        : (memProf.geracoes_usadas_mes || 0);
+
+      if (swUsed >= swLimit) {
+        return {
+          allowed: false,
+          status: 403,
+          error: memPlan === 'free'
+            ? 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00) para continuar gerando ou assine o Plano Studio Integrador.'
+            : 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Cota Avulsa (R$ 49,00) ou faça upgrade do seu plano.'
+        };
+      }
+
+      if (consumeCredit) {
+        memProf.creditos_software_usados = swUsed + 1;
+        memProf.geracoes_usadas_mes = (memProf.geracoes_usadas_mes || 0) + 1;
+        memProf.updated_at = new Date().toISOString();
+      }
+      return { allowed: true, userId: resolvedUserId };
+    }
+
+    // 2. Verifica perfil real no Supabase com transação atômica
+    if (sb && resolvedUserId && !resolvedUserId.startsWith('anon_')) {
+      try {
+        const { data: profile } = await sb
+          .from('profiles')
+          .select('id, email, plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, mes_referencia, plano_expira_em')
+          .eq('id', resolvedUserId)
+          .maybeSingle();
+
+        if (profile) {
+          const email = (profile.email || resolvedEmail || '').toLowerCase().trim();
+          if (email === 'rehitutcontato@gmail.com') {
+            return { allowed: true, userId: resolvedUserId };
+          }
+          const rawPlan = (profile.plano || 'free').toLowerCase();
+          const safePlan = rawPlan === 'admin' ? 'free' : rawPlan;
+          const mesAtual = new Date().toISOString().slice(0, 7);
+          const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
+
+          // Verifica se plano temporário expirou
+          if (profile.plano_expira_em && new Date() > new Date(profile.plano_expira_em)) {
+            await sb.from('profiles').update({
+              plano: 'free',
+              plano_expira_em: null,
+              updated_at: new Date().toISOString()
+            }).eq('id', resolvedUserId);
+          }
+
+          // Hardware Entitlement Check
+          if (isHardware) {
+            let hwLimit = typeof profile.creditos_hardware_limite === 'number'
+              ? profile.creditos_hardware_limite
+              : (['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(safePlan) ? (profile.geracoes_limite || 25) : 0);
+            let hwUsed = isSameMonth && typeof profile.creditos_hardware_usados === 'number'
+              ? profile.creditos_hardware_usados
+              : 0;
+
+            if (safePlan === 'free' && hwLimit <= 0) {
+              return {
+                allowed: false,
+                status: 403,
+                error: 'A geração de hardware e firmwares ESP32 está bloqueada no Plano Free. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+              };
+            }
+
+            if (hwUsed >= hwLimit) {
+              return {
+                allowed: false,
+                status: 403,
+                error: 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
+              };
+            }
+
+            if (consumeCredit) {
               await sb.from('profiles').update({
-                geracoes_usadas_mes: used + 1,
+                creditos_hardware_usados: hwUsed + 1,
+                geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
                 mes_referencia: mesAtual,
                 updated_at: new Date().toISOString()
               }).eq('id', resolvedUserId);
             }
-          } else {
+
+            return { allowed: true, userId: resolvedUserId };
+          }
+
+          // Software Entitlement Check
+          let swLimit = typeof profile.creditos_software_limite === 'number'
+            ? profile.creditos_software_limite
+            : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : (safePlan === 'free' ? 1 : 25));
+          let swUsed = isSameMonth && typeof profile.creditos_software_usados === 'number'
+            ? profile.creditos_software_usados
+            : (isSameMonth ? (profile.geracoes_usadas_mes || 0) : 0);
+
+          if (!isSameMonth && safePlan !== 'free' && safePlan !== 'single_project') {
+            swUsed = 0;
+            if (safePlan === 'studio' || safePlan === 'pro') swLimit = 25;
+            else if (safePlan === 'corporate' || safePlan === 'agency') swLimit = 80;
+            else if (safePlan === 'enterprise') swLimit = 250;
+          }
+
+          if (swUsed >= swLimit) {
+            return {
+              allowed: false,
+              status: 403,
+              error: safePlan === 'free'
+                ? 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00) para continuar gerando ou assine o Plano Studio Integrador.'
+                : 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do plano.'
+            };
+          }
+
+          if (consumeCredit) {
             await sb.from('profiles').update({
-              geracoes_usadas_mes: used + 1,
+              creditos_software_usados: swUsed + 1,
+              geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             }).eq('id', resolvedUserId);
           }
         }
+      } catch (dbErr) {
+        console.warn('[AUTH ENTITLEMENT] Aviso ao verificar banco de dados:', dbErr);
       }
-    } catch {
-      // ignore DB lookup error if offline
     }
-  }
 
-  return { allowed: true, userId: resolvedUserId };
+    return { allowed: true, userId: resolvedUserId };
+  });
 }
 
 app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (req, res) => {
@@ -737,6 +878,17 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
       });
     }
 
+    // 1. Validação estrita e sanitização defensiva contra Prompt Injection e extração de instruções (executada ANTES de debitar cota)
+    const promptValidation = validateAndSanitizePrompt(prompt, MAX_PROMPT_CHARS);
+    if (!promptValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMPT_SECURITY_VIOLATION',
+        error: promptValidation.reason || 'Prompt rejeitado por violação das políticas de segurança ofensiva.'
+      });
+    }
+    const safePrompt = promptValidation.sanitized;
+
     const keyContext = resolveServerApiKeys(req.headers, req.body);
     const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
     const entitlement = await verifyServerAiEntitlement(req, keyContext, isUsingPlatformKeys, { isHardware: true });
@@ -745,6 +897,14 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
         success: false,
         code: 'QUOTA_OR_AUTH_DENIED',
         error: entitlement.error
+      });
+    }
+
+    // Rate limiting por usuário autenticado
+    if (entitlement.userId && !checkGenerationRateLimit(`user:${entitlement.userId}`, 15)) {
+      return res.status(429).json({
+        success: false,
+        error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova geração."
       });
     }
 
@@ -757,7 +917,7 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
     };
 
     try {
-      const aiText = await executeGenerativeTask(prompt, config, keyContext, reqId);
+      const aiText = await executeGenerativeTask(safePrompt, config, keyContext, reqId);
       const cleanedText = extractJsonSubstring(aiText);
       
       console.log(`[REQ ${reqId}] Sucesso na geração IoT usando broker unificado. Tamanho: ${cleanedText.length}`);
@@ -770,10 +930,10 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
         throw new Error(`Falha ao converter e reparar resposta JSON da IA: ${parseErr.message}`);
       }
 
-      // Sanitiza e valida completude do código de firmware
+      // Sanitiza, audita e valida completude do código de firmware contra payloads maliciosos
       if (parsedJson?.codigo) {
         if (typeof parsedJson.codigo.codigo_completo === 'string') {
-          parsedJson.codigo.codigo_completo = sanitizeFirmwareCode(parsedJson.codigo.codigo_completo);
+          parsedJson.codigo.codigo_completo = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(parsedJson.codigo.codigo_completo));
         }
       }
 
@@ -829,12 +989,18 @@ ${telemList}
 4. PROIBIDO LOOPBACK NO EMBARCADO: O microcontrolador NUNCA deve tentar conectar em 127.0.0.1. Use sempre IP configurável na rede local LAN (#ifndef MQTT_BROKER_IP #define MQTT_BROKER_IP "192.168.1.100") ou DNS do broker.
 5. PROTOCOLO I2C VS ANALÓGICO: Sensores digitais I2C (ex: MAX30102, BMP280, ADS1115) DEVEM ser mapeados estritamente como digitais I2C nos pinos SDA/SCL com seus endereços hexadecimais, JAMAIS como pinos analógicos (proibido analogRead(PIN_MAX30102)).
 6. CONDICIONAMENTO DE TRANSDUTORES: Transdutores analógicos com escala incompatível (ex: MPX5700AP) devem utilizar ADC dedicado (ex: ADS1115) com cálculo de tensão diferencial real e conversão para unidade de engenharia (kPa, mmHg).
-7. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio (ex: válvula solenoide de desinsuflação e microbomba para NIBP; cooler/aquecedor para climatização).
-8. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente proteção física por software na FSM (ex: se pressão arterial ultrapassar 180 mmHg, acione imediatamente a abertura total da válvula de alívio e desligamento imediato da microbomba).
-9. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal. Implemente a máquina de estados completa tratando limiares de segurança, alertas e failsafes.
-10. MULTI-PLATAFORMA E GUARDS: Use guards de compilação (#if defined(ESP32) ... #endif) para suporte multi-arquitetura.
-11. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial USB (115200 baud) e via Wi-Fi/MQTT resiliente.
-12. AVISO LEGAL E DE SEGURANÇA: Todo projeto de risco médico ou alta tensão deve conter cabeçalho declarando finalidade de bancada/acadêmica sem certificação clínica.
+7. PROIBIÇÃO DE PINOS DE STRAPPING (ESP32): NUNCA aloque sensores, atuadores ou barramentos nos pinos GPIO 0, 2, 12 ou 15 do ESP32, pois flutuações lógicas durante a energização (power-on reset) travam o boot do microcontrolador.
+8. PROIBIÇÃO DE ADC2 COM WI-FI (ESP32): Quando a pilha de rede Wi-Fi estiver ativa, NUNCA utilize pinos do canal ADC2 (GPIOs 0, 2, 4, 12, 13, 14, 15, 25, 26, 27) para leitura analógica, pois o hardware do rádio Wi-Fi desativa/corrompe o ADC2. Use canais do ADC1 (GPIOs 32 a 39) ou ADC 16-bit ADS1115 via I2C.
+9. HARDWARE WATCHDOG TIMER (WDT): Inicialize no setup() e alimente no loop() o Hardware Watchdog Timer (esp_task_wdt_init(8, true) e esp_task_wdt_reset()) para recuperação autônoma contínua contra travamentos de campo.
+10. RECONEXÃO ASSÍNCRONA SEM DELAY BLOQUEANTE: Rotinas de reconexão de Wi-Fi e MQTT DEVEM ser assíncronas baseadas em máquina de estados com millis(), SEM delays obstrutivos.
+11. FILTRO DIGITAL DE RUÍDO: Implemente filtro digital de média móvel exponencial (EMA) nas leituras analógicas para mitigar ruído eletromagnético industrial.
+12. SAÍDA SERIAL USB STRICT RAW JSON (STRICT_RAW_JSON_LINE): Na porta Serial USB (115200 baud), emita estritamente uma linha JSON estruturada por ciclo (serializeJson(doc, Serial); Serial.println();), SEM prefixos de texto para leitura humana como '[TELEMETRIA]', alimentando diretamente o WebSerial e a companion_bridge.
+13. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio.
+14. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente proteção física por software na FSM com corte imediato de cargas em condições anômalas.
+15. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal. Implemente a máquina de estados completa tratando limiares de segurança, alertas e failsafes.
+16. MULTI-PLATAFORMA E GUARDS: Use guards de compilação (#if defined(ESP32) ... #endif) para suporte multi-arquitetura.
+17. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial USB (115200 baud) e via Wi-Fi/MQTT resiliente.
+18. AVISO LEGAL E DE SEGURANÇA: Todo projeto de risco médico ou alta tensão deve conter cabeçalho declarando finalidade de bancada/acadêmica sem certificação clínica.
 
 Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos fora do código).`;
 
@@ -845,7 +1011,7 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
 
           const rawFirmware = await executeGenerativeTask(firmwarePrompt, fwConfig, keyContext, reqId);
           if (rawFirmware && rawFirmware.length > 300) {
-            const cleanFirmware = sanitizeFirmwareCode(rawFirmware);
+            const cleanFirmware = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(rawFirmware));
             if (cleanFirmware.includes('void loop') || cleanFirmware.includes('setup')) {
               parsedJson.codigo = parsedJson.codigo || {};
               parsedJson.codigo.codigo_completo = cleanFirmware;
@@ -873,11 +1039,12 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
         }
       }
 
-      // Harmoniza pinagem para garantir SSOT em todo o pacote e executa auditoria final
-      parsedJson = harmonizeProjectPins(parsedJson);
-      audit = auditIotProjectConsistency(parsedJson, prompt);
+      // Inspeciona e autocorrige profundamente o pacote completo antes da entrega
+      const verified = verifyAndAutoCorrectProjectPackage(parsedJson);
+      parsedJson = verified.project;
+      audit = auditIotProjectConsistency(parsedJson, safePrompt);
       parsedJson.auditoria = audit;
-      console.log(`[REQ ${reqId}] Conclusão da auditoria pré-entrega: Score=${audit.score}, Aprovado=${audit.aprovado}`);
+      console.log(`[REQ ${reqId}] Conclusão da auditoria pré-entrega: Score=${audit.score}, Aprovado=${audit.aprovado}, Correções=[${verified.correctionsApplied.join('; ')}]`);
 
       return res.json(parsedJson);
     } catch (error: any) {
@@ -1074,13 +1241,30 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
       });
     }
 
+    if (entitlement.userId && !checkGenerationRateLimit(`user:${entitlement.userId}`, 15)) {
+      return res.status(429).json({
+        success: false,
+        error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova simulação."
+      });
+    }
+
+    const codeValidation = validateAndSanitizePrompt(codigo, MAX_PROMPT_CHARS);
+    if (!codeValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMPT_SECURITY_VIOLATION',
+        error: codeValidation.reason || 'Código de simulação rejeitado por violação de segurança.'
+      });
+    }
+    const safeCodigo = codeValidation.sanitized;
+
     console.log(`[REQ ${reqId}] POST /api/ai/simulate-iot - Placa: ${String(placa || 'ESP32').slice(0, 40)} (IP: ${clientIp})`);
     
     const prompt = `Você é um emulador de hardware industrial e console serial de alta precisão para a plataforma: ${placa}.
 Execute o seguinte código de ${linguagem} e simule o output do Serial Monitor / console de depuração por exatamente 10 ciclos de execução em tempo real.
 
 CÓDIGO-FONTE A EXECUTAR:
-${codigo}
+${safeCodigo}
 
 DIRETRIZES DE EMULAÇÃO DE ALTA FIDELIDADE:
 1. ETAPA DE BOOTLOADER / INICIALIZAÇÃO (Primeiras 4-6 linhas):
@@ -1152,6 +1336,17 @@ app.post("/api/ai/generate", async (req, res) => {
       });
     }
 
+    // 1. Validação estrita e sanitização defensiva contra Prompt Injection e extração de instruções (executada ANTES de debitar cota)
+    const promptValidation = validateAndSanitizePrompt(contents, MAX_PROMPT_CHARS);
+    if (!promptValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMPT_SECURITY_VIOLATION',
+        error: promptValidation.reason || 'Prompt rejeitado por violação das políticas de segurança ofensiva.'
+      });
+    }
+    const safeContents = promptValidation.sanitized;
+
     const keyContext = resolveServerApiKeys(req.headers, req.body);
     const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
     const entitlement = await verifyServerAiEntitlement(req, keyContext, isUsingPlatformKeys);
@@ -1163,6 +1358,13 @@ app.post("/api/ai/generate", async (req, res) => {
       });
     }
 
+    if (entitlement.userId && !checkGenerationRateLimit(`user:${entitlement.userId}`, 15)) {
+      return res.status(429).json({
+        success: false,
+        error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova requisição de IA."
+      });
+    }
+
     console.log(`[REQ ${reqId}] POST /api/ai/generate - Recebendo pedido geral de IA (IP: ${clientIp}).`);
 
     try {
@@ -1170,9 +1372,10 @@ app.post("/api/ai/generate", async (req, res) => {
         ...config,
         model: model || config?.model || DEFAULT_GEMINI_MODEL
       };
-      const aiText = await executeGenerativeTask(contents, effectiveConfig, keyContext, reqId);
-      console.log(`[REQ ${reqId}] Sucesso na geração geral usando broker de IA. Tamanho: ${aiText.length} chars.`);
-      return res.json({ text: aiText });
+      const aiText = await executeGenerativeTask(safeContents, effectiveConfig, keyContext, reqId);
+      const safeAiText = auditAndSanitizeGeneratedCode(aiText);
+      console.log(`[REQ ${reqId}] Sucesso na geração geral usando broker de IA. Tamanho: ${safeAiText.length} chars.`);
+      return res.json({ text: safeAiText });
     } catch (error: any) {
       const safeErrMsg = maskSensitiveLog(error.message || String(error));
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);

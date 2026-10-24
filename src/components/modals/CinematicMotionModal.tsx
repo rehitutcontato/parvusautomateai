@@ -77,8 +77,8 @@ const SCENES: Scene[] = [
     duration: 14,
     tag: "O FUTURO COMEÇA AGORA // ESCALA IMEDIATA",
     headline: "O FUTURO DA PROGRAMAÇÃO NÃO É CODAR. É ORQUESTRAR.",
-    subheadline: "De R$ 97 por cota de projeto para criadores a projetos de R$ 10.000 para agências e indústria.",
-    narration: "Do estudante de engenharia entregando seu TCC à agência fechando contratos de dez mil reais. O futuro da programação não é codar. É orquestrar. Acesse parvus.space e construa o futuro agora."
+    subheadline: "De integradores de automação a fábricas de software e operações industriais de alto valor.",
+    narration: "Do integrador independente ao centro de P&D corporativo. O futuro da engenharia ciberfísica não é programar manualmente. É orquestrar com precisão determinística. Acesse parvus.space e lidere o mercado."
   }
 ];
 
@@ -355,7 +355,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.fillText('⚠️ WARNING: GPIO 34 strapping pin collision detected. ESP32 halted.', w / 2 - 370, 365);
         ctx.fillText('⏳ 14 DIAS GASTOS COM SETUP DE REDE, BROKER E SQL MOCKS...', w / 2 - 370, 400);
         ctx.fillText('>_ Stack Overflow: 48 abas abertas sem solução definitiva.', w / 2 - 370, 435);
-        ctx.fillText('>_ PRAZO DO CLIENTE / BANCA DO TCC: EXPIRANDO HOJE.', w / 2 - 370, 470);
+        ctx.fillText('>_ DEADLINE CRÍTICO DE HOMOLOGAÇÃO: EXPIRANDO HOJE.', w / 2 - 370, 470);
         ctx.restore();
       }
 
@@ -541,7 +541,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
         ctx.font = '16px "Inter", sans-serif';
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText('COTAS AVULSAS POR R$ 97 // PLANO PRO R$ 297/MÊS // PLANO AGENCY R$ 897/MÊS', w / 2, 440);
+        ctx.fillText('STUDIO INTEGRADOR R$ 1.290/MÊS // CORPORATE SQUAD R$ 2.890/MÊS // INDUSTRIAL ENTERPRISE R$ 6.900/MÊS', w / 2, 440);
 
         // Big CTA Pill Button
         ctx.fillStyle = '#00ff88';

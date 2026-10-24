@@ -632,10 +632,15 @@ AMBIENTE DE OPERAÇÃO: ${iotBriefing.ambiente || 'Industrial/Comum padrão'}
 2. PROIBIDO LOOPBACK NO EMBARCADO: O microcontrolador NUNCA deve tentar conectar em 127.0.0.1. Use IP local LAN configurável (#ifndef MQTT_BROKER_IP #define MQTT_BROKER_IP "192.168.1.100") ou DNS do broker.
 3. PROTOCOLO I2C VS ANALÓGICO: Sensores digitais I2C (ex: MAX30102, BMP280, ADS1115) DEVEM ser declarados e tratados como I2C (SDA/SCL) com endereços corretos, JAMAIS como pinos analógicos (proibido analogRead(PIN_MAX30102)).
 4. CONDICIONAMENTO DE TRANSDUTORES: Transdutores analógicos de alta escala (ex: MPX5700AP) devem utilizar ADC dedicado (ex: ADS1115) com cálculo de tensão diferencial real e conversão para unidade de engenharia (kPa, mmHg).
-5. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio (ex: válvula solenoide de alívio e microbomba para NIBP; cooler/aquecedor para climatização).
-6. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente alívio imediato contra sobrepressão/sobrecorrente/sobreaquecimento na FSM (ex: pressão > 180 mmHg aciona imediatamente abertura de válvula de alívio e corte da microbomba).
-7. CÓDIGO NÃO-BLOQUEANTE: PROIBIDO usar delay() no loop principal! Use máquinas de estado temporizadas com millis().
-8. CONECTIVIDADE RESILIENTE & WATCHDOG: Rotina de reconexão automática Wi-Fi/MQTT sem congelar as leituras locais de sensores, watchdog ativo e porta Serial a 115200 baud.
+5. PROIBIÇÃO DE PINOS DE STRAPPING (ESP32): NUNCA aloque sensores ou atuadores nos GPIOs 0, 2, 12 ou 15 do ESP32 para evitar travamento de boot no power-on reset.
+6. PROIBIÇÃO DE ADC2 COM WI-FI (ESP32): NUNCA aloque leituras analógicas nos canais ADC2 (GPIOs 0, 2, 4, 12, 13, 14, 15, 25, 26, 27) quando Wi-Fi estiver ativo, pois o rádio Wi-Fi desativa o ADC2. Use canais do ADC1 (GPIOs 32 a 39) ou ADS1115 via I2C.
+7. HARDWARE WATCHDOG TIMER & RECONEXÃO ASSÍNCRONA: Inicialize WDT (esp_task_wdt_init(8, true)) e rotinas de reconexão Wi-Fi/MQTT 100% assíncronas com millis() sem delay() obstrutivo.
+8. SAÍDA SERIAL USB STRICT RAW JSON (STRICT_RAW_JSON_LINE): Na porta Serial USB (115200 baud), emita estritamente uma linha JSON estruturada por ciclo (serializeJson(doc, Serial); Serial.println();), SEM prefixos de texto para leitura humana como '[TELEMETRIA]'.
+9. SSOT DETERMINÍSTICA DE PORTAS E ROTAS: Backend Express escuta na porta 3000 em /api/v1/telemetry e /api/v1/commands. O frontend React DEVE consumir estritamente a porta 3000 em /api/v1/telemetry.
+10. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio (ex: válvula solenoide de alívio e microbomba para NIBP; cooler/aquecedor para climatização).
+11. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente alívio imediato contra sobrepressão/sobrecorrente/sobreaquecimento na FSM (ex: pressão > 180 mmHg aciona imediatamente abertura de válvula de alívio e corte da microbomba).
+12. CÓDIGO NÃO-BLOQUEANTE: PROIBIDO usar delay() no loop principal! Use máquinas de estado temporizadas com millis().
+13. CONECTIVIDADE RESILIENTE & WATCHDOG: Rotina de reconexão automática Wi-Fi/MQTT sem congelar as leituras locais de sensores, watchdog ativo e porta Serial a 115200 baud.
 
 ${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova referências à Parvus InTelligence, crie documentação white-label pronta para entrega ao cliente final corporativo.\n' : ''}
 
@@ -796,6 +801,11 @@ DESCRIÇÃO DO PROJETO: ${descricao}
 - ZERO MOCKS: PROIBIDO simular valores estáticos ou fixos (como bpm=72 ou pressao=120). Leituras devem ser reais.
 - ZERO LOOPBACK 127.0.0.1: O microcontrolador deve usar IP configurável na LAN local (#define MQTT_BROKER_IP "192.168.1.100") e nunca 127.0.0.1.
 - PROTOCOLOS REAIS: I2C para sensores I2C (MAX30102, BMP280, ADS1115), ADC dedicado para transdutores industriais (MPX5700AP).
+- PROIBIÇÃO DE PINOS DE STRAPPING (ESP32): NUNCA aloque sensores ou atuadores nos GPIOs 0, 2, 12 ou 15 do ESP32 para evitar travamento de boot no power-on reset.
+- PROIBIÇÃO DE ADC2 COM WI-FI (ESP32): NUNCA aloque leituras analógicas nos canais ADC2 (GPIOs 0, 2, 4, 12, 13, 14, 15, 25, 26, 27) quando Wi-Fi estiver ativo, pois o rádio Wi-Fi desativa o ADC2. Use canais do ADC1 (GPIOs 32 a 39) ou ADS1115 via I2C.
+- HARDWARE WATCHDOG TIMER & RECONEXÃO ASSÍNCRONA: Inicialize WDT (esp_task_wdt_init(8, true)) e rotinas de reconexão Wi-Fi/MQTT 100% assíncronas com millis() sem delay() obstrutivo.
+- SAÍDA SERIAL USB STRICT RAW JSON (STRICT_RAW_JSON_LINE): Na porta Serial USB (115200 baud), emita estritamente uma linha JSON estruturada por ciclo (serializeJson(doc, Serial); Serial.println();), SEM prefixos de texto para leitura humana como '[TELEMETRIA]'.
+- SSOT DETERMINÍSTICA DE PORTAS E ROTAS: Backend Express escuta na porta 3000 em /api/v1/telemetry e /api/v1/commands. O frontend React DEVE consumir estritamente a porta 3000 em /api/v1/telemetry.
 - ATUADORES DE DOMÍNIO: Proibido inventar relé genérico se o projeto não usa relé. Use atuadores do domínio (ex: válvula e bomba).
 - FAILSAFE FSM: Intertravamento de alívio de segurança imediato em caso de sobrepressão/limite crítico.
 - Código NÃO-BLOQUEANTE: NUNCA use delay() no loop principal; utilize controle temporal com millis() e máquinas de estado.
@@ -916,8 +926,8 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
   "aplicativo": {
     "framework": "React (Web Dashboard)",
     "arquivo_principal": "DashboardIot.jsx",
-    "codigo": "Código React completo com interface Cyberpunk luxuosa, cards de telemetria em tempo real, botões interativos para controle de relés e status de conexão.",
-    "instrucoes": "Como executar o dashboard e conectar ao broker MQTT ou API REST."
+    "codigo": "Código React completo conectado ao backend Express na porta 3000 sob /api/v1/telemetry e /api/v1/commands, com interface Cyberpunk luxuosa, cards de telemetria em tempo real, botões interativos para controle de atuadores e status de conexão.",
+    "instrucoes": "Como executar o dashboard e conectar ao broker MQTT ou API REST na porta 3000."
   },
   "avisos_seguranca": [
     "Aviso técnico de segurança real específico para este circuito e tensão de operação."
@@ -1389,112 +1399,112 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 </button>
               </div>
             </div>
-            {/* Card Pro Maker (R$ 297/mês) */}
-            <div className="border border-[#00ff88]/40 bg-[#10131a] rounded-2xl p-6 flex flex-col justify-between hover:border-[#00ff88] hover:shadow-[0_0_30px_rgba(0,255,136,0.15)] transition-all relative group">
-              <div className="absolute -top-3 right-4 bg-[#00ff88] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                Mais Escolhido
+            {/* Card Studio Integrador (R$ 1.290/mês) */}
+            <div className="border border-sky-400/30 bg-[#0E131D] rounded-2xl p-6 flex flex-col justify-between hover:border-sky-400 hover:shadow-[0_0_30px_rgba(56,189,248,0.15)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-sky-400 text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                1 Assento
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-[#00ff88] rounded-full flex-shrink-0 animate-pulse"></span>
-                  <h3 className="text-white font-bold text-lg">PRO MAKER</h3>
+                  <span className="w-3 h-3 bg-sky-400 rounded-full flex-shrink-0 animate-pulse"></span>
+                  <h3 className="text-white font-bold text-lg">STUDIO INTEGRADOR</h3>
                 </div>
-                <p className="text-xs text-gray-400 mb-4 font-sans">Para desenvolvedores, engenheiros e integradores IoT.</p>
+                <p className="text-xs text-zinc-400 mb-4 font-sans">Para integradores, projetistas e estúdios IoT.</p>
                 
                 <div className="border-y border-white/10 py-3 mb-4">
-                  <span className="text-gray-500 text-[10px] block uppercase">Investimento:</span>
-                  <div className="text-2xl font-black text-[#00ff88] font-display">
-                    R$ 297<span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
+                  <span className="text-zinc-500 text-[10px] block uppercase">Investimento:</span>
+                  <div className="text-2xl font-black text-sky-400 font-display">
+                    R$ 1.290<span className="text-xs font-normal text-zinc-400 font-sans">/mês</span>
                   </div>
-                  <span className="text-[10px] text-gray-400 font-sans">Cobrança à vista no cartão ou PIX</span>
+                  <span className="text-[10px] text-zinc-400 font-sans">Cobrança mensal no cartão ou PIX</span>
                 </div>
 
-                <ul className="text-xs text-gray-300 space-y-2 mb-6 font-sans">
+                <ul className="text-xs text-zinc-300 space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00ff88] font-bold">✓</span>
+                    <span className="text-sky-400 font-bold">✓</span>
                     <span>Síntese C++ PlatformIO & Wokwi</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00ff88] font-bold">✓</span>
-                    <span>Gêmeo Digital com FSM & Alertas</span>
+                    <span className="text-sky-400 font-bold">✓</span>
+                    <span>Painéis locais via WebSerial API</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00ff88] font-bold">✓</span>
-                    <span>Esquemas SVG determinísticos</span>
+                    <span className="text-sky-400 font-bold">✓</span>
+                    <span>Servidor Docker com broker MQTT</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00ff88] font-bold">✓</span>
-                    <span>Exportação ZIP com WebSerial USB</span>
+                    <span className="text-sky-400 font-bold">✓</span>
+                    <span>Esquemas auditados livres de curto</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#00ff88] font-bold">✓</span>
-                    <span>25 Gerações industriais/mês</span>
+                    <span className="text-sky-400 font-bold">✓</span>
+                    <span>Até 25 gerações e revisões/mês</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro', 'Plano Pro Maker Mensal') : null}
-                  className="w-full text-center bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro', 'Studio Integrador Mensal') : null}
+                  className="w-full text-center bg-sky-400 hover:bg-sky-300 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(56,189,248,0.3)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Zap size={14} fill="black" />
-                  <span>Assinar Pro Maker (R$ 297)</span>
+                  <span>Assinar Studio Integrador (R$ 1.290)</span>
                 </button>
               </div>
             </div>
 
-            {/* Card Agency & B2B (R$ 897/mês) */}
-            <div className="border border-[#f1c40f]/40 bg-[#10131a] rounded-2xl p-6 flex flex-col justify-between hover:border-[#f1c40f] hover:shadow-[0_0_30px_rgba(241,196,15,0.15)] transition-all relative group">
-              <div className="absolute -top-3 right-4 bg-[#f1c40f] text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                White-label & B2B
+            {/* Card Corporate Squad (R$ 2.890/mês) */}
+            <div className="border border-white/30 bg-[#0E131D] rounded-2xl p-6 flex flex-col justify-between hover:border-white hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-white text-black font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                Mais Escolhido • 5 Assentos
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-[#f1c40f] rounded-full flex-shrink-0"></span>
-                  <h3 className="text-white font-bold text-lg">AGENCY & B2B</h3>
+                  <span className="w-3 h-3 bg-white rounded-full flex-shrink-0"></span>
+                  <h3 className="text-white font-bold text-lg">CORPORATE SQUAD</h3>
                 </div>
-                <p className="text-xs text-gray-400 mb-4 font-sans">Para escritórios, agências e fábricas de software.</p>
+                <p className="text-xs text-zinc-400 mb-4 font-sans">Para fábricas de software, integradores B2B e equipes.</p>
                 
                 <div className="border-y border-white/10 py-3 mb-4">
-                  <span className="text-gray-500 text-[10px] block uppercase">Investimento:</span>
-                  <div className="text-2xl font-black text-[#f1c40f] font-display">
-                    R$ 897<span className="text-xs font-normal text-gray-400 font-sans">/mês</span>
+                  <span className="text-zinc-500 text-[10px] block uppercase">Investimento:</span>
+                  <div className="text-2xl font-black text-white font-display">
+                    R$ 2.890<span className="text-xs font-normal text-zinc-400 font-sans">/mês</span>
                   </div>
-                  <span className="text-[10px] text-gray-400 font-sans">Cobrança à vista no cartão ou PIX</span>
+                  <span className="text-[10px] text-zinc-400 font-sans">Cobrança mensal com NF-e</span>
                 </div>
 
-                <ul className="text-xs text-gray-300 space-y-2 mb-6 font-sans">
+                <ul className="text-xs text-zinc-300 space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#f1c40f] font-bold">✓</span>
-                    <span>Tudo incluso no Pro Maker</span>
+                    <span className="text-white font-bold">✓</span>
+                    <span>Tudo incluso no Studio Integrador</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#f1c40f] font-bold">✓</span>
-                    <span>Modo Agência White-label</span>
+                    <span className="text-white font-bold">✓</span>
+                    <span>Documentação 100% White-Label sem marca Parvus</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#f1c40f] font-bold">✓</span>
-                    <span>75 Gerações completas/mês</span>
+                    <span className="text-white font-bold">✓</span>
+                    <span>Protocolos industriais (Modbus, CAN, Serial)</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#f1c40f] font-bold">✓</span>
-                    <span>SLA e suporte prioritário</span>
+                    <span className="text-white font-bold">✓</span>
+                    <span>Até 80 gerações e revisões/mês</span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <span className="text-[#f1c40f] font-bold">✓</span>
-                    <span>Contratos e documentação customizada</span>
+                    <span className="text-white font-bold">✓</span>
+                    <span>5 assentos de engenharia & SLA prioritário</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_agency', 'Plano Agency & B2B Mensal') : null}
-                  className="w-full text-center bg-[#f1c40f] hover:bg-[#f1c40f]/90 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(241,196,15,0.3)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_agency', 'Corporate Squad Mensal') : null}
+                  className="w-full text-center bg-white hover:bg-zinc-200 text-black font-extrabold text-xs uppercase py-3 rounded-xl tracking-wider transition-all shadow-[0_0_20px_rgba(255,255,255,0.25)] hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Zap size={14} fill="black" />
-                  <span>Assinar Agency (R$ 897)</span>
+                  <span>Assinar Corporate Squad (R$ 2.890)</span>
                 </button>
               </div>
             </div>

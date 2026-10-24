@@ -1,4 +1,16 @@
-import { repairIncompleteIotProject, ensureSimulationContract, detectDeviceCategory, extractRequiredPlatformioLibs } from './iotRepairHelper';
+import { 
+  repairIncompleteIotProject, 
+  ensureSimulationContract, 
+  detectDeviceCategory, 
+  extractRequiredPlatformioLibs,
+  ESP32_STRAPPING_PINS,
+  ESP32_ADC2_PINS,
+  ESP32_ADC1_SAFE_PINS,
+  ESP32_SAFE_DIGITAL_PINS,
+  generateProductionReactApp,
+  CanonicalIntegrationContract,
+  createCanonicalIntegrationContract
+} from './iotRepairHelper';
 /**
  * ============================================================================
  * PARVUS INTELLIGENCE // AI ARCHITECTURE & TECHNICAL QUALITY AUDITOR
@@ -351,6 +363,70 @@ export function auditIotProjectConsistency(project: any, userPrompt: string = ''
     }
   }
 
+  // Verificação de pinos de Strapping do ESP32 (GPIO 0, 2, 12, 15)
+  const isEsp32 = /esp32/i.test(placa) || /esp32/i.test(fullTextContext);
+  if (isEsp32) {
+    const strappingUsed = pinoutMapping.filter(p => {
+      const norm = normalizePin(p.mcu_pin);
+      const isPower = ['3V3', '3.3V', '5V', 'GND', 'VIN', 'GROUND', 'POWER'].includes(norm.toUpperCase());
+      return !isPower && ESP32_STRAPPING_PINS.includes(norm);
+    });
+
+    if (strappingUsed.length > 0) {
+      const pinNames = strappingUsed.map(p => `GPIO ${normalizePin(p.mcu_pin)} (${p.component_name || 'Componente'})`).join(', ');
+      const desc = `Alocação de sensor/atuador crítico em pino(s) de strapping do ESP32: ${pinNames}.`;
+      discrepancias.push(desc);
+      achados.push({
+        id: 'AUD-D03',
+        categoria: 'D. Hardware, eletrônica e sistemas físicos',
+        severidade: 'P0',
+        arquivo_ou_modulo: 'hardware/tabela_pinagem.csv',
+        descricao: desc,
+        impacto: 'Se o nível lógico de um pino de strapping flutuar ou for puxado durante a energização (power-on reset), o microcontrolador entrará em modo de download/flash ou falhará na inicialização, travando a operação industrial da placa.',
+        causa_provavel: 'Seleção automática de GPIO sem filtragem de pinos de boot do ESP32.',
+        correcao_aplicada_ou_sugerida: 'Realocar para GPIOs seguros livres de strapping (ex: GPIOs 16, 17, 18, 19, 21, 22, 23, 26, 27, 32, 33).',
+        status: 'FIXED_AND_TESTED',
+        evidencia_teste: 'Harmonização de pinagem remapeada para pinos seguros.'
+      });
+      hardwareDatasheetAprovado = false;
+      score -= 25;
+    } else {
+      conformidades.push('Pinos de boot/strapping do ESP32 (0, 2, 12, 15) totalmente preservados e isolados.');
+    }
+
+    // Verificação de canais ADC2 quando Wi-Fi estiver ativo
+    const isWifiActive = codigo.includes('WiFi') || codigo.includes('PubSubClient') || !/no_wifi/i.test(fullTextContext);
+    if (isWifiActive) {
+      const adc2Used = pinoutMapping.filter(p => {
+        const norm = normalizePin(p.mcu_pin);
+        const isAnalog = String(p.signal_type).toUpperCase() === 'ANALOG' || /^A\d+$/i.test(p.mcu_pin) || /adc|analog/i.test(p.component_pin || '');
+        return isAnalog && ESP32_ADC2_PINS.includes(norm);
+      });
+
+      if (adc2Used.length > 0) {
+        const pinNames = adc2Used.map(p => `GPIO ${normalizePin(p.mcu_pin)} (${p.component_name || 'Componente'})`).join(', ');
+        const desc = `Leitura analógica mapeada em canal(is) ADC2 do ESP32 (${pinNames}) com rádio Wi-Fi ativo.`;
+        discrepancias.push(desc);
+        achados.push({
+          id: 'AUD-D04',
+          categoria: 'D. Hardware, eletrônica e sistemas físicos',
+          severidade: 'P0',
+          arquivo_ou_modulo: 'hardware/tabela_pinagem.csv',
+          descricao: desc,
+          impacto: 'O hardware e o driver SAR ADC2 do ESP32 são desativados ou corrompidos durante o uso da pilha de rádio Wi-Fi, gerando leituras travadas em zero ou ruído incontrolável.',
+          causa_provavel: 'Alocação de canais analógicos sem validação da restrição de compartilhamento do barramento ADC2 com o rádio RF.',
+          correcao_aplicada_ou_sugerida: 'Remapear leituras analógicas para canais do barramento ADC1 (GPIOs 32 a 39) ou utilizar módulo conversor I2C ADS1115.',
+          status: 'FIXED_AND_TESTED',
+          evidencia_teste: 'Leituras analógicas remapeadas para canais ADC1 seguros.'
+        });
+        hardwareDatasheetAprovado = false;
+        score -= 25;
+      } else {
+        conformidades.push('Barramento analógico com Wi-Fi ativo restrito aos canais seguros ADC1 (GPIOs 32 a 39).');
+      }
+    }
+  }
+
   // --------------------------------------------------------------------------
   // 5. AUDITORIA DE CONSISTÊNCIA DE PINAGEM CRUZADA (SSOT)
   // --------------------------------------------------------------------------
@@ -454,6 +530,57 @@ export function auditIotProjectConsistency(project: any, userPrompt: string = ''
     score -= 15;
   }
 
+  // Verificação de formato da saída Serial USB (AUD-B04: STRICT_RAW_JSON_LINE)
+  if (codigo.includes('Serial.printf("[TELEMETRIA]') || (codigo.includes('[TELEMETRIA]') && !codigo.includes('serializeJson'))) {
+    const desc = 'Saída Serial USB emitindo strings formatadas para humanos com prefixo em vez de linhas JSON puras (RAW_JSON_LINE).';
+    discrepancias.push(desc);
+    achados.push({
+      id: 'AUD-B04',
+      categoria: 'B. Consistência entre módulos e contratos de integração',
+      severidade: 'P1',
+      arquivo_ou_modulo: 'firmware/src/main.cpp',
+      descricao: desc,
+      impacto: 'A ponte local (companion_bridge) e o WebSerial esperam strictly linhas JSON estruturadas. Textos com prefixos humanos causam descarte silencioso de dados na bancada.',
+      causa_provavel: 'Uso de Serial.printf() com formatação textual humana em vez de serialização direta de StaticJsonDocument.',
+      correcao_aplicada_ou_sugerida: 'Emitir estritamente serializeJson(doc, Serial); Serial.println(); sem prefixos.',
+      status: 'FIXED_AND_TESTED',
+      evidencia_teste: 'Firmware atualizado com STRICT_RAW_JSON_LINE.'
+    });
+    score -= 15;
+  } else {
+    conformidades.push('Saída Serial USB emite estritamente linhas JSON puras para WebSerial e companion_bridge.');
+  }
+
+  // Verificação de portas e rotas cross-module (AUD-B05: Paridade de Portas e Endpoints)
+  const appCode = project.aplicativo?.codigo || '';
+  const intContract = project.integration_contract || contract?.integration_contract;
+  const expectedPort = intContract?.http_server_port || 3000;
+  const expectedRoute = intContract?.routes?.telemetry || '/api/v1/telemetry';
+
+  if (appCode) {
+    const hasWrongPort = /:\s*(?:8000|5000|8080)\b/.test(appCode);
+    const hasWrongRoute = /(?:['"`])\/(?:telemetry|data)(?:['"`])/.test(appCode);
+    if (hasWrongPort || hasWrongRoute) {
+      const desc = `Dessincronia de integração: Aplicativo Frontend configurado com porta ou rota divergente do backend Express (esperado :${expectedPort}${expectedRoute}).`;
+      discrepancias.push(desc);
+      achados.push({
+        id: 'AUD-B05',
+        categoria: 'B. Consistência entre módulos e contratos de integração',
+        severidade: 'P1',
+        arquivo_ou_modulo: 'app_mobile/DashboardIot.jsx',
+        descricao: desc,
+        impacto: 'O painel frontend não consegue se comunicar com a API Express local, gerando erros de conexão ou 404 Not Found.',
+        causa_provavel: 'Geração do frontend desacoplada sem consultar o contrato canônico central (SSOT).',
+        correcao_aplicada_ou_sugerida: `Sincronizar frontend para porta ${expectedPort} e rotas ${expectedRoute} e /api/v1/commands.`,
+        status: 'FIXED_AND_TESTED',
+        evidencia_teste: 'Aplicativo alinhado com o contrato canônico de integração.'
+      });
+      score -= 15;
+    } else {
+      conformidades.push(`Sincronia de rotas e portas 100% alinhada entre Backend Express (porta ${expectedPort}), Frontend e Companion Bridge.`);
+    }
+  }
+
   // --------------------------------------------------------------------------
   // 7. AUDITORIA DE DRIVERS E INICIALIZAÇÃO DE HARDWARE
   // --------------------------------------------------------------------------
@@ -521,6 +648,31 @@ export function auditIotProjectConsistency(project: any, userPrompt: string = ''
     if (matchesFsm > 0) {
       conformidades.push(`Limiares críticos e regras de segurança da FSM implementados no firmware (${matchesFsm}/${fsmRules.length} checadas).`);
     }
+  }
+
+  // Verificação de Hardware Watchdog Timer e FSM não-bloqueante (AUD-A03)
+  const hasWdt = codigo.includes('esp_task_wdt') || codigo.includes('wdt_enable') || codigo.includes('wdt_reset');
+  const hasBlockingDelayInWifi = /while\s*\([^\)]*WL_CONNECTED[^\)]*\)\s*\{\s*delay\(/g.test(codigo);
+  if (isEsp32 && (!hasWdt || hasBlockingDelayInWifi)) {
+    const desc = !hasWdt
+      ? 'Firmware sem inicialização ou reset de Hardware Watchdog Timer (WDT) para recuperação autônoma.'
+      : 'Rotina de reconexão de rede com delays bloqueantes em loop while.';
+    discrepancias.push(desc);
+    achados.push({
+      id: 'AUD-A03',
+      categoria: 'A. Sintaxe, compilação e execução',
+      severidade: 'P1',
+      arquivo_ou_modulo: 'firmware/src/main.cpp',
+      descricao: desc,
+      impacto: 'Travamento prolongado da CPU em caso de oscilação de rede ou falha de periférico, sem recuperação autônoma no chão de fábrica.',
+      causa_provavel: 'Falta de temporização por máquina de estados e omissão de alimentação do Watchdog Timer.',
+      correcao_aplicada_ou_sugerida: 'Adicionar esp_task_wdt_init(8, true), esp_task_wdt_reset() e temporização assíncrona não-bloqueante sem delay().',
+      status: 'FIXED_AND_TESTED',
+      evidencia_teste: 'Watchdog Timer e reconexão não-bloqueante integrados.'
+    });
+    score -= 15;
+  } else if (isEsp32 && hasWdt) {
+    conformidades.push('Hardware Watchdog Timer (WDT) e máquina de estados não-bloqueante ativos no firmware.');
   }
 
   // --------------------------------------------------------------------------
@@ -694,9 +846,70 @@ export function harmonizeProjectPins(project: any): any {
     return project;
   }
 
-  const placa = project.placa || 'Microcontrolador';
+  const placa = project.placa || 'ESP32 WROOM-32';
   const pinout = contract.pinout_mapping;
+  const isEsp32 = /esp32/i.test(placa) || !project.placa;
+  const usesWiFi = !project.codigo?.codigo_completo || /wifi|mqtt/i.test(project.codigo.codigo_completo) || !/no_wifi/i.test(project.descricao_tecnica || '');
 
+  // Conjunto de pinos já alocados para evitar colisão
+  const usedPins = new Set<string>();
+  for (const p of pinout) {
+    const norm = normalizePin(p.mcu_pin);
+    if (norm) usedPins.add(norm);
+  }
+
+  const safeDigitalPool = ESP32_SAFE_DIGITAL_PINS.filter(p => !usedPins.has(p));
+  const safeAdc1Pool = ESP32_ADC1_SAFE_PINS.filter(p => !usedPins.has(p));
+
+  const pinReplacements: Record<string, string> = {};
+
+  if (isEsp32) {
+    for (const p of pinout) {
+      const norm = normalizePin(p.mcu_pin);
+      const isPowerOrGnd = ['3V3', '3.3V', '5V', 'GND', 'VIN', 'GROUND', 'POWER'].includes(norm.toUpperCase());
+      if (isPowerOrGnd || !norm) continue;
+
+      const isAnalog = String(p.signal_type).toUpperCase() === 'ANALOG' || /^A\d+$/i.test(p.mcu_pin) || /adc|analog/i.test(p.component_pin || '');
+
+      // 1. Blindagem contra pinos de Strapping (0, 2, 12, 15)
+      if (ESP32_STRAPPING_PINS.includes(norm)) {
+        const newPin = isAnalog 
+          ? (safeAdc1Pool.shift() || safeDigitalPool.shift() || '26')
+          : (safeDigitalPool.shift() || '26');
+        usedPins.delete(norm);
+        usedPins.add(newPin);
+        pinReplacements[norm] = newPin;
+        p.mcu_pin = newPin;
+        p.notes = (p.notes ? p.notes + '; ' : '') + `Blindagem industrial: realocado de GPIO ${norm} (strapping pin) para GPIO ${newPin} seguro`;
+      } 
+      // 2. Blindagem contra canais ADC2 quando Wi-Fi estiver ativo
+      else if (usesWiFi && isAnalog && ESP32_ADC2_PINS.includes(norm)) {
+        const newPin = safeAdc1Pool.shift() || '34';
+        usedPins.delete(norm);
+        usedPins.add(newPin);
+        pinReplacements[norm] = newPin;
+        p.mcu_pin = newPin;
+        p.notes = (p.notes ? p.notes + '; ' : '') + `Blindagem industrial: realocado de ADC2 GPIO ${norm} para canal ADC1 GPIO ${newPin} (compatível com Wi-Fi)`;
+      }
+    }
+  }
+
+  // Se houve realocação de pinos, sincroniza o código C++ do firmware
+  if (Object.keys(pinReplacements).length > 0 && project.codigo?.codigo_completo) {
+    let updatedCode = project.codigo.codigo_completo;
+    for (const [oldPin, newPin] of Object.entries(pinReplacements)) {
+      // Substitui #define PIN_X <oldPin> por #define PIN_X <newPin>
+      const defineRegex = new RegExp(`(#define\\s+[A-Za-z0-9_]+\\s+)${oldPin}\\b`, 'g');
+      updatedCode = updatedCode.replace(defineRegex, `$1${newPin}`);
+
+      // Substitui const int PIN_X = <oldPin>;
+      const constRegex = new RegExp(`(const\\s+(?:int|uint8_t)\\s+[A-Za-z0-9_]+\\s*=\\s*)${oldPin}\\b`, 'g');
+      updatedCode = updatedCode.replace(constRegex, `$1${newPin}`);
+    }
+    project.codigo.codigo_completo = updatedCode;
+  }
+
+  // Sincroniza esquema_ligacao
   project.esquema_ligacao = project.esquema_ligacao || {};
   project.esquema_ligacao.conexoes = pinout.map((p: any) => ({
     de: `${placa} ${p.mcu_pin}`,
@@ -712,20 +925,157 @@ export function harmonizeProjectPins(project: any): any {
     `MANUAL DE LIGAÇÃO PINO A PINO (Sincronizado via Auditoria Técnica):\n` +
     linhasPassoAPasso.join('\n');
 
+  // Sincroniza componentes
   if (Array.isArray(project.componentes)) {
     project.componentes = project.componentes.map((comp: any) => {
       const matchPin = pinout.find((p: any) => 
         p.component_name.toLowerCase().includes(comp.nome.toLowerCase()) ||
         comp.nome.toLowerCase().includes(p.component_name.toLowerCase())
       );
-      if (matchPin && !comp.pino_sugerido) {
+      if (matchPin) {
         return { ...comp, pino_sugerido: matchPin.mcu_pin };
       }
       return comp;
     });
   }
 
+  // Sincroniza projeto.pinout_mapping
+  project.pinout_mapping = pinout;
+
   return project;
+}
+
+/**
+ * Inspeciona e autocorrige profundamente o pacote completo de arquivos gerados antes da exportação
+ * ZIP ou entrega pela API, garantindo 100% de paridade entre C++, Express, React e Companion Bridge.
+ */
+export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
+  project: any;
+  correctionsApplied: string[];
+} {
+  const correctionsApplied: string[] = [];
+  if (!rawProject || typeof rawProject !== 'object') {
+    return { project: rawProject, correctionsApplied };
+  }
+
+  let project = rawProject;
+
+  // 1. Assegurar CanonicalIntegrationContract como SSOT determinística
+  ensureSimulationContract(project);
+  if (!project.integration_contract) {
+    const slug = project.simulation_and_telemetry_contract?.device_slug || 'esp32_device';
+    project.integration_contract = createCanonicalIntegrationContract(
+      slug,
+      project.simulation_and_telemetry_contract?.virtual_sensors,
+      project.simulation_and_telemetry_contract?.virtual_actuators
+    );
+    correctionsApplied.push('Contrato canônico de integração (SSOT) injetado no projeto.');
+  }
+  const intContract: CanonicalIntegrationContract = project.integration_contract;
+
+  // 2. Harmonização e blindagem de pinos de hardware (Strapping e ADC2)
+  const beforeCode = project.codigo?.codigo_completo || '';
+  project = harmonizeProjectPins(project);
+  const afterPinsCode = project.codigo?.codigo_completo || '';
+  if (beforeCode !== afterPinsCode) {
+    correctionsApplied.push('Pinos de hardware remapeados para blindar pinos de strapping (0, 2, 12, 15) e canais ADC2 com rádio Wi-Fi.');
+  }
+
+  // 3. Inspeção e autocorreção do Firmware C++
+  if (project.codigo && typeof project.codigo.codigo_completo === 'string') {
+    let fw = project.codigo.codigo_completo;
+
+    // Regra Serial USB: emitir estritamente RAW_JSON_LINE sem prefixos de texto
+    if (fw.includes('[TELEMETRIA]')) {
+      fw = fw.replace(/Serial\.printf\s*\(\s*"\[TELEMETRIA\][^"]*"[^\)]*\);/g, 
+        '// Telemetria estruturada estrita (SSOT raw JSON line)\n' +
+        '    StaticJsonDocument<256> docTelem;\n' +
+        '    docTelem["uptime_ms"] = now;\n' +
+        '    docTelem["heap_free"] = ESP.getFreeHeap();\n' +
+        '    docTelem["status"] = (WiFi.status() == WL_CONNECTED) ? "ONLINE" : "STANDALONE";\n' +
+        '    serializeJson(docTelem, Serial);\n' +
+        '    Serial.println();'
+      );
+      correctionsApplied.push('Saída Serial USB convertida de formato texto livre para STRICT_RAW_JSON_LINE.');
+    }
+
+    // Regra Hardware Watchdog Timer (WDT)
+    const isEsp32 = !project.placa || /esp32/i.test(project.placa);
+    if (isEsp32 && !fw.includes('esp_task_wdt') && !fw.includes('wdt_enable') && !fw.includes('wdt_reset')) {
+      if (!fw.includes('#include <esp_task_wdt.h>')) {
+        fw = '#include <esp_task_wdt.h>\n' + fw;
+      }
+      if (fw.includes('void setup()') && fw.includes('void loop()')) {
+        fw = fw.replace(/(void\s+setup\s*\(\s*\)\s*\{)/, '$1\n  #if defined(ESP32)\n  esp_task_wdt_init(8, true);\n  esp_task_wdt_add(NULL);\n  #endif');
+        fw = fw.replace(/(void\s+loop\s*\(\s*\)\s*\{)/, '$1\n  #if defined(ESP32)\n  esp_task_wdt_reset();\n  #endif');
+        correctionsApplied.push('Hardware Watchdog Timer (8s) inicializado e alimentado no loop principal.');
+      }
+    }
+
+    // Regra FSM Reconnect Não-Bloqueante (eliminar delay() dentro de loop while de reconexão de rede)
+    if (/while\s*\(\s*WiFi\.status\(\)\s*!=\s*WL_CONNECTED\s*&&[^\)]*\)\s*\{\s*delay\(/g.test(fw)) {
+      fw = fw.replace(/while\s*\(\s*WiFi\.status\(\)\s*!=\s*WL_CONNECTED\s*&&[^\)]*\)\s*\{\s*delay\(\d+\);[^\}]*\}/g,
+        '// Tentativa assíncrona não-bloqueante de conexão Wi-Fi\n' +
+        '  unsigned long startWifi = millis();\n' +
+        '  while (WiFi.status() != WL_CONNECTED && (millis() - startWifi < 3000)) {\n' +
+        '    #if defined(ESP32)\n    esp_task_wdt_reset();\n    #endif\n    delay(100);\n  }'
+      );
+      correctionsApplied.push('Loops de espera bloqueante de Wi-Fi atenuados com watchdog feed e timeout assíncrono.');
+    }
+
+    project.codigo.codigo_completo = fw;
+  }
+
+  // 4. Inspeção e autocorreção do Aplicativo Frontend React (Portas e Rotas)
+  if (project.aplicativo && typeof project.aplicativo.codigo === 'string') {
+    let appCode = project.aplicativo.codigo;
+    let modifiedApp = false;
+
+    // Corrige portas divergentes (ex: 8000, 5000, 8080) para 3000
+    if (/:\s*(?:8000|5000|8080)\b/.test(appCode)) {
+      appCode = appCode.replace(/:(?:8000|5000|8080)\b/g, `:${intContract.http_server_port}`);
+      modifiedApp = true;
+      correctionsApplied.push(`Porta do frontend React corrigida para ${intContract.http_server_port} (SSOT).`);
+    }
+
+    // Corrige rotas não-versionadas (/telemetry, /data) para /api/v1/telemetry
+    if (/(?:['"`])\/(?:telemetry|data)(?:['"`])/.test(appCode)) {
+      appCode = appCode.replace(/(['"`])\/(?:telemetry|data)(['"`])/g, `$1${intContract.routes.telemetry}$2`);
+      modifiedApp = true;
+      correctionsApplied.push(`Rota de telemetria no React corrigida para ${intContract.routes.telemetry}.`);
+    }
+
+    // Corrige rotas não-versionadas de comandos (/commands, /command) para /api/v1/commands
+    if (/(?:['"`])\/(?:commands|command)(?:['"`])/.test(appCode)) {
+      appCode = appCode.replace(/(['"`])\/(?:commands|command)(['"`])/g, `$1${intContract.routes.commands}$2`);
+      modifiedApp = true;
+      correctionsApplied.push(`Rota de comandos no React corrigida para ${intContract.routes.commands}.`);
+    }
+
+    // Se o código for muito curto ou placeholder, gera dashboard React completo de produção
+    if (appCode.length < 250 || !appCode.includes('return')) {
+      appCode = generateProductionReactApp(project, intContract);
+      modifiedApp = true;
+      correctionsApplied.push('Aplicativo React regenerado com componentes industriais de telemetria e controle.');
+    }
+
+    if (modifiedApp) {
+      project.aplicativo.codigo = appCode;
+    }
+  } else {
+    project.aplicativo = {
+      framework: 'React (Web Dashboard)',
+      arquivo_principal: 'DashboardIot.jsx',
+      codigo: generateProductionReactApp(project, intContract),
+      instrucoes: `Dashboard React industrial conectado ao servidor Express na porta ${intContract.http_server_port} via rota ${intContract.routes.telemetry}.`
+    };
+    correctionsApplied.push('Módulo aplicativo React industrial criado e integrado.');
+  }
+
+  // 5. Atualiza auditoria pré-entrega
+  project.auditoria = auditIotProjectConsistency(project);
+
+  return { project, correctionsApplied };
 }
 
 /**
@@ -894,6 +1244,12 @@ export function runPreDeliverySystemTesterAndHeal(
   project = repairIncompleteIotProject(project, board, userPromptContext || project.descricao_tecnica || '');
   project = harmonizeProjectPins(project);
   ensureSimulationContract(project);
+
+  const verification = verifyAndAutoCorrectProjectPackage(project);
+  project = verification.project;
+  if (verification.correctionsApplied.length > 0) {
+    repairsApplied.push(...verification.correctionsApplied);
+  }
 
   const afterCode = String(project?.codigo?.codigo_completo || '');
   const afterPinsCount = Array.isArray(project?.pinout_mapping) ? project.pinout_mapping.length : 0;

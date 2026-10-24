@@ -200,30 +200,30 @@ async function runVerificationSuite() {
   // ---------------------------------------------------------------------------
   console.log('\n▶ [2/4] Verificando Sistema de Cotas, Preços Mínimos e Idempotência de Webhook (C2, M5, M11, L5, L6)...');
 
-  assert.equal(PLANS.enterprise.generations, 150, 'Plano Enterprise deve ter 150 projetos mensais');
+  assert.equal(PLANS.enterprise.generations, 250, 'Plano Enterprise deve ter 250 projetos mensais');
   assert.ok(isUnlimitedQuota(PLANS.admin.generations), 'Plano Admin deve usar Infinity semântico (L6)');
   assert.equal(formatQuotaLimit(999999, 'admin'), '∞', 'formatQuotaLimit deve exibir ∞ e nunca 999999 (L5)');
   assert.equal(formatQuotaUsage(8, 999999, 'admin'), '8 / ∞', 'formatQuotaUsage deve formatar admin como 8 / ∞ (L5)');
   assert.equal(formatQuotaUsage(2, 4, 'single_project'), '2 / 4', 'formatQuotaUsage deve formatar cotas numéricas corretamente');
-  assert.equal(getExpectedMinimumPrice('single_project_unlock'), 97, 'Preço mínimo avulso deve ser R$ 97');
-  assert.equal(getExpectedMinimumPrice('plan_enterprise'), 2497, 'Preço mínimo enterprise deve ser R$ 2.497');
+  assert.equal(getExpectedMinimumPrice('single_project_unlock'), 49, 'Preço mínimo avulso deve ser R$ 49');
+  assert.equal(getExpectedMinimumPrice('plan_enterprise'), 6900, 'Preço mínimo enterprise deve ser R$ 6.900');
 
   const testUserId = 'usr_quota_audit_' + Date.now();
-  // Comprar 3 cotas avulsas (R$ 97 cada) com IDs de pagamento distintos
+  // Comprar 3 cotas avulsas (R$ 49 cada) com IDs de pagamento distintos
   await applyPaymentApproval('mp_pay_001', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_1' });
   await applyPaymentApproval('mp_pay_002', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_2' });
   await applyPaymentApproval('mp_pay_003', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_3' });
 
   const profAfter3 = inMemoryProfiles.get(testUserId)!;
   assert.ok(profAfter3, 'Perfil deve existir após compra de cotas');
-  assert.equal(profAfter3.geracoes_limite, 4, 'Limite total deve ser 1 (free) + 3 (avulsas) = 4');
+  assert.equal(profAfter3.geracoes_limite, 19, 'Limite total deve ser 1 (free) + 3 * 6 (avulsas) = 19');
 
   // Teste de Webhook Duplicado (Idempotência): reenviar mp_pay_003 NÃO deve somar mais cota
   const dupRes = await applyPaymentApproval('mp_pay_003', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_3' });
   assert.equal(dupRes.duplicate, true, 'Segundo envio do mesmo paymentId deve ser marcado como duplicate');
   assert.equal(
     inMemoryProfiles.get(testUserId)!.geracoes_limite,
-    4,
+    19,
     'Webhook duplicado (mesmo paymentId) não pode incrementar cotas duas vezes'
   );
 
@@ -231,7 +231,7 @@ async function runVerificationSuite() {
   profAfter3.geracoes_usadas_mes += 1;
   const secondDeviceProfile = inMemoryProfiles.get(testUserId)!;
   assert.equal(secondDeviceProfile.geracoes_usadas_mes, 1, 'Segundo navegador deve enxergar geracoes_usadas_mes = 1');
-  assert.equal(secondDeviceProfile.geracoes_limite - secondDeviceProfile.geracoes_usadas_mes, 3, 'Devem restar exatamente 3 cotas');
+  assert.equal(secondDeviceProfile.geracoes_limite - secondDeviceProfile.geracoes_usadas_mes, 18, 'Devem restar exatamente 18 cotas');
   console.log('   ✅ Ciclo de Cotas (Comprar 3 -> Usar 1 -> Verificar em 2 sessões -> Idempotência de Webhook) aprovado!');
 
   // ---------------------------------------------------------------------------

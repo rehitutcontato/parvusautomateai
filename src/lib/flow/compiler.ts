@@ -414,6 +414,10 @@ CREATE POLICY "Logs acessíveis ao proprietário" ON public.automation_logs FOR 
 #include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
+#include <ArduinoJson.h>
+#if defined(ESP32)
+#include <esp_task_wdt.h>
+#endif
 
 // Definição de Pinos GPIO Mapeados no Canvas
 ${pinDefs}
@@ -430,35 +434,41 @@ const unsigned long TELEMETRY_INTERVAL = ${firstIot.data.config.telemetryInterva
 
 void setup() {
   Serial.begin(${firstIot.data.config.baudRate || 115200});
-  Serial.println("\n[BOOT] Iniciando sistema embarcado Parvus InTelligence...");
+  #if defined(ESP32)
+  esp_task_wdt_init(8, true);
+  esp_task_wdt_add(NULL);
+  #endif
   
 ${pinSetups}
 
-  // Conexão Wi-Fi
+  // Conexão Wi-Fi com timeout e alimentação de watchdog
   WiFi.begin(ssid, password);
-  Serial.print("[WIFI] Conectando");
-  int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
-    delay(500);
-    Serial.print(".");
-    attempts++;
-  }
-  
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\n[WIFI] Conectado! IP: " + WiFi.localIP().toString());
-  } else {
-    Serial.println("\n[WARN] Wi-Fi em modo offline.");
+  unsigned long startWifi = millis();
+  while (WiFi.status() != WL_CONNECTED && (millis() - startWifi < 3000)) {
+    #if defined(ESP32)
+    esp_task_wdt_reset();
+    #endif
+    delay(100);
   }
 }
 
 void loop() {
+  #if defined(ESP32)
+  esp_task_wdt_reset();
+  #endif
+
   unsigned long now = millis();
   
   if (now - lastTelemetryTime >= TELEMETRY_INTERVAL) {
     lastTelemetryTime = now;
     
-    // Leitura dos canais virtuais definidos no Canvas Studio
-    Serial.printf("[TELEMETRIA] Uptime: %lu ms | Heap Livre: %u bytes\\n", now, ESP.getFreeHeap());
+    // Telemetria estruturada estrita (SSOT raw JSON line para WebSerial e companion_bridge)
+    StaticJsonDocument<256> doc;
+    doc["uptime_ms"] = now;
+    doc["heap_free"] = ESP.getFreeHeap();
+    doc["status"] = (WiFi.status() == WL_CONNECTED) ? "ONLINE" : "STANDALONE";
+    serializeJson(doc, Serial);
+    Serial.println();
   }
 }
 `;
