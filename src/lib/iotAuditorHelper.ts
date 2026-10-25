@@ -11,6 +11,7 @@ import {
   CanonicalIntegrationContract,
   createCanonicalIntegrationContract
 } from './iotRepairHelper';
+import { runIndustrialThinkerReflectionAndHealing } from './industrialThinker';
 /**
  * ============================================================================
  * PARVUS INTELLIGENCE // AI ARCHITECTURE & TECHNICAL QUALITY AUDITOR
@@ -1124,7 +1125,13 @@ export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
     correctionsApplied.push('Módulo aplicativo React industrial criado e integrado.');
   }
 
-  // 5. Atualiza auditoria pré-entrega
+  // 5. Aciona o Pensador Industrial de Engenharia (Self-Healing de Firmware e Contratos)
+  const thinkerRes = runIndustrialThinkerReflectionAndHealing(project);
+  project = thinkerRes.project;
+  project.pensamento_industrial = thinkerRes.verdict;
+  correctionsApplied.push(...thinkerRes.verdict.inconsistencias_corrigidas);
+
+  // 6. Atualiza auditoria pré-entrega
   project.auditoria = auditIotProjectConsistency(project);
 
   return { project, correctionsApplied };

@@ -3957,7 +3957,7 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
   return mergedProject;
 }
 
-export function generatePlatformioIni(placaInput: any = 'ESP32 WROOM-32', category: DeviceCategory = 'generic'): string {
+export function generatePlatformioIni(placaInput: any = 'ESP32 WROOM-32', category: DeviceCategory = 'generic', projectOrCode?: any): string {
   const rawPlaca = typeof placaInput === 'string' ? placaInput : (placaInput?.placa || placaInput?.hardware || 'ESP32 WROOM-32');
   const profile = getSiliconProfile(rawPlaca);
   const platform = profile.platformio.platform;
@@ -3966,20 +3966,54 @@ export function generatePlatformioIni(placaInput: any = 'ESP32 WROOM-32', catego
   const uploadSpeed = profile.platformio.uploadSpeed;
   const buildFlags = [...profile.platformio.buildFlags];
 
-  const libs: string[] = [...profile.defaultLibs];
+  const rawLibs: string[] = [...profile.defaultLibs];
 
   if (category === 'scale') {
-    libs.push('bogde/HX711 @ ^0.7.5');
+    rawLibs.push('bogde/HX711 @ ^0.7.5');
   } else if (category === 'weather') {
-    libs.push('adafruit/DHT sensor library @ ^1.4.6');
-    libs.push('adafruit/Adafruit Unified Sensor @ ^1.1.14');
+    rawLibs.push('adafruit/DHT sensor library @ ^1.4.6');
+    rawLibs.push('adafruit/Adafruit Unified Sensor @ ^1.1.14');
   } else if (category === 'medical') {
-    libs.push('adafruit/Adafruit ADS1X15 @ ^2.5.0');
-    if (!libs.includes('Wire')) libs.push('Wire');
+    rawLibs.push('adafruit/Adafruit ADS1X15 @ ^2.5.0');
+    if (!rawLibs.includes('Wire')) rawLibs.push('Wire');
   }
 
-  // Deduplica bibliotecas preservando a ordem
-  const uniqueLibs = Array.from(new Set(libs));
+  // Extrai bibliotecas dinâmicas do código-fonte ou objeto do projeto
+  let codeStr = '';
+  if (typeof projectOrCode === 'string') {
+    codeStr = projectOrCode;
+  } else if (projectOrCode && typeof projectOrCode === 'object') {
+    codeStr = projectOrCode.codigo?.codigo_completo || '';
+    if (Array.isArray(projectOrCode.codigo?.dependencias)) {
+      rawLibs.push(...projectOrCode.codigo.dependencias);
+    }
+    if (Array.isArray(projectOrCode.dependencias)) {
+      rawLibs.push(...projectOrCode.dependencias);
+    }
+  }
+
+  if (codeStr) {
+    const extracted = extractRequiredPlatformioLibs(codeStr, category);
+    rawLibs.push(...extracted);
+  }
+
+  // Normalização e deduplicação inteligente de bibliotecas
+  const cleanLibMap = new Map<string, string>();
+  for (const lib of rawLibs) {
+    if (!lib || typeof lib !== 'string') continue;
+    const trimmed = lib.trim();
+    if (!trimmed) continue;
+    // Identificador base (ex: "bblanchon/ArduinoJson @ ^6.21.3" -> "arduinojson")
+    const baseMatch = trimmed.match(/(?:[a-zA-Z0-9_-]+\/)?([a-zA-Z0-9_\s.-]+)(?:@|\^|\s*$)/);
+    const baseKey = baseMatch ? baseMatch[1].trim().toLowerCase().replace(/[^a-z0-9]/g, '') : trimmed.toLowerCase();
+    
+    // Prioriza declaração mais completa (com author/version)
+    if (!cleanLibMap.has(baseKey) || trimmed.includes('/') || trimmed.includes('@')) {
+      cleanLibMap.set(baseKey, trimmed);
+    }
+  }
+
+  const uniqueLibs = Array.from(cleanLibMap.values());
 
   return `; ============================================================================
 ; PARVUS INTELLIGENCE - PLATFORMIO CONFIGURATION
@@ -4274,17 +4308,27 @@ export function extractRequiredPlatformioLibs(code: string, category: DeviceCate
   const codeStr = String(code || '');
   if (codeStr.includes('WiFi.h') || codeStr.includes('WiFiClient.h')) libs.add('WiFi');
   if (codeStr.includes('PubSubClient.h')) libs.add('knolleary/PubSubClient@^2.8');
-  if (codeStr.includes('ArduinoJson.h')) libs.add('bblanchon/ArduinoJson@^7.0.0');
+  if (codeStr.includes('ArduinoJson.h')) libs.add('bblanchon/ArduinoJson@^6.21.3');
   if (codeStr.includes('Wire.h')) libs.add('Wire');
   if (codeStr.includes('SPI.h')) libs.add('SPI');
+  if (codeStr.includes('OneWire.h')) libs.add('paulstoffregen/OneWire@^2.3.7');
+  if (codeStr.includes('DallasTemperature.h')) libs.add('milesburton/DallasTemperature@^3.9.1');
+  if (codeStr.includes('Adafruit_MPU6050.h')) libs.add('adafruit/Adafruit MPU6050@^2.2.4');
+  if (codeStr.includes('MPU6050.h')) libs.add('electroniccats/MPU6050@^1.3.1');
+  if (codeStr.includes('Adafruit_Sensor.h')) libs.add('adafruit/Adafruit Unified Sensor@^1.1.14');
   if (codeStr.includes('Adafruit_GFX.h')) libs.add('adafruit/Adafruit GFX Library@^1.11.9');
   if (codeStr.includes('Adafruit_SSD1306.h')) libs.add('adafruit/Adafruit SSD1306@^2.5.9');
   if (codeStr.includes('DHT.h')) libs.add('adafruit/DHT sensor library@^1.4.6');
-  if (codeStr.includes('Adafruit_Sensor.h')) libs.add('adafruit/Adafruit Unified Sensor@^1.1.14');
   if (codeStr.includes('Adafruit_BMP280.h')) libs.add('adafruit/Adafruit BMP280 Library@^2.6.8');
   if (codeStr.includes('Adafruit_BME280.h')) libs.add('adafruit/Adafruit BME280 Library@^2.2.4');
   if (codeStr.includes('HX711.h')) libs.add('bogde/HX711@^0.7.5');
   if (codeStr.includes('Adafruit_ADS1X15.h')) libs.add('adafruit/Adafruit ADS1X15@^2.4.0');
+  if (codeStr.includes('LiquidCrystal_I2C.h')) libs.add('marcoschwartz/LiquidCrystal_I2C@^1.1.4');
+  if (codeStr.includes('EmonLib.h')) libs.add('openenergymonitor/EmonLib@^1.1.0');
+  if (codeStr.includes('RTClib.h')) libs.add('adafruit/RTClib@^2.1.3');
+  if (codeStr.includes('AccelStepper.h')) libs.add('waspinator/AccelStepper@^1.64');
+  if (codeStr.includes('MAX30105.h') || codeStr.includes('MAX30102.h')) libs.add('sparkfun/SparkFun MAX3010x Pulse and Proximity Sensor Library@^1.1.2');
+  if (codeStr.includes('ModbusMaster.h')) libs.add('4-20ma/ModbusMaster@^2.0.1');
   if (codeStr.includes('ESPAsyncWebServer.h')) libs.add('ESP32Async/ESPAsyncWebServer@^3.6.0');
   return Array.from(libs);
 }

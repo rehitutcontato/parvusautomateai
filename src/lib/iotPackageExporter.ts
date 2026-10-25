@@ -27,6 +27,10 @@ import {
   generateAuditReportJson,
   verifyAndAutoCorrectProjectPackage
 } from './iotAuditorHelper';
+import { 
+  runIndustrialThinkerReflectionAndHealing, 
+  generateIndustrialThinkerMarkdown 
+} from './industrialThinker';
 import { generateSystemDocumentationPdf } from './pdfDocumentationHelper';
 import { toShortProjectSlug, formatProjectShortSlug } from './serverSanitizer';
 import { sanitizeLauncherSafeName, sanitizeZipEntryPath } from './promptSecurityGuard';
@@ -41,7 +45,8 @@ export interface IotPackageExportResult {
  */
 export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   const verified = verifyAndAutoCorrectProjectPackage(repairIncompleteIotProject(rawProject));
-  const project = verified.project;
+  const thinkerResult = runIndustrialThinkerReflectionAndHealing(verified.project);
+  const project = thinkerResult.project;
   const category = detectDeviceCategory(project);
   const placa = project.placa || 'ESP32 WROOM-32';
   const titulo = project.titulo || 'Projeto IoT';
@@ -58,7 +63,7 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
     if (includeFolder) {
       includeFolder.file('config.h', generateHardwareConfigH(project));
     }
-    firmwareFolder.file('platformio.ini', generatePlatformioIni(placa, category));
+    firmwareFolder.file('platformio.ini', generatePlatformioIni(placa, category, project));
     if (project.codigo?.instrucoes_upload) {
       firmwareFolder.file('INSTRUCOES_UPLOAD.md', project.codigo.instrucoes_upload);
     }
@@ -173,6 +178,10 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   const auditJson = generateAuditReportJson(auditReport, project);
   zip.file('AUDITORIA_TECNICA.md', auditMd);
   zip.file('auditoria.json', auditJson);
+
+  // 5.2.1 PENSAMENTO DE ENGENHARIA INDUSTRIAL (PARECER COGNITIVO DO PENSADOR)
+  const thinkerMd = generateIndustrialThinkerMarkdown(thinkerResult.verdict, project);
+  zip.file('PENSAMENTO_DE_ENGENHARIA_INDUSTRIAL.md', thinkerMd);
 
   // 5.3 DOCUMENTAÇÃO EM PDF PROFISSIONAL (MANUAIS CONVERTIDOS)
   try {

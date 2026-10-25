@@ -100,6 +100,16 @@ export function generateWokwiDiagram(projeto: any): WokwiBundle {
       return;
     }
 
+    // Ignora componentes discretos auxiliares, passivos ou circuitos de condicionamento de sinal
+    // para evitar que resistores de pull-up ou divisores virem sensores NTC ou potenciômetros órfãos
+    const isPassiveDiscrete = 
+      /\b(resistor|capacitor|diodo|snubber|varistor|divisor|pull-?up|desacoplamento|filtro\s+rc|condicionamento|flyback|1n4007)\b/i.test(nomeRaw) ||
+      (/\b(resistor|capacitor|diodo|snubber|varistor|divisor|pull-?up|condicionamento)\b/i.test(fullText) && !/\b(sensor|atuador|m[oó]dulo\s+rel[eé]|display|motor|v[aá]lvula|cooler)\b/i.test(nomeRaw));
+
+    if (isPassiveDiscrete) {
+      return;
+    }
+
     partCounter++;
     const id = `part_${partCounter}`;
     let partType = 'wokwi-led';

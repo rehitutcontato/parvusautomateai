@@ -26,6 +26,7 @@ import { jsonrepair } from "jsonrepair";
 import { safeJsonParseWithRepair, extractJsonString } from "./src/lib/jsonRepairHelper";
 import { repairIncompleteIotProject, sanitizeFirmwareCode } from "./src/lib/iotRepairHelper";
 import { auditIotProjectConsistency, harmonizeProjectPins, runPreDeliverySystemTesterAndHeal, verifyAndAutoCorrectProjectPackage } from "./src/lib/iotAuditorHelper";
+import { runIndustrialThinkerReflectionAndHealing } from "./src/lib/industrialThinker";
 import { analyzeHardwareSpecificationGaps } from "./src/lib/hardwareOrchestrator";
 import {
   normalizeGeminiModelChain,
@@ -1039,6 +1040,10 @@ ${telemList}
 16. MULTI-PLATAFORMA E GUARDS: Use guards de compilação (#if defined(ESP32) ... #endif) para suporte multi-arquitetura.
 17. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial USB (115200 baud) e via Wi-Fi/MQTT resiliente.
 18. AVISO LEGAL E DE SEGURANÇA: Todo projeto de risco médico ou alta tensão deve conter cabeçalho declarando finalidade de bancada/acadêmica sem certificação clínica.
+19. INGESTÃO DE COMANDOS PELA SERIAL USB (DUAL-LINK): No loop(), implemente leitura ativa e não-bloqueante (if (Serial.available() > 0)) para comandos recebidos via WebSerial e Companion Bridge (ex: RESET_TRIP, MANUAL_STOP, CMD:KEY=VAL), emitindo confirmação JSON na Serial.
+20. CONTRATO CANÔNICO DE CHAVES NO JSON: Na rotina publishTelemetry(), inclua estritamente doc["device_id"] = "${targetPlaca.toLowerCase().replace(/[^a-z0-9]/g, '-')}-01"; doc["uptime_s"] = millis() / 1000; e utilize os identificadores exatos dos atuadores e sensores previstos no contrato.
+21. OFFSET DC DINÂMICO PARA TRANSDUTORES AC: Em sensores de corrente alternada (SCT-013 / ACS712), NUNCA use offset estático 2048. Calcule o offset DC dinamicamente através da média aritmética das amostras da janela para neutralizar desvios térmicos do ADC do ESP32.
+22. SEGURANÇA DE DESARME INDUSTRIAL FAIL-SAFE: Para relés acionando contatores de potência, aplique a filosofia industrial fail-safe: estado energizado em operação normal, desenergizando em caso de alarme ou intertravamento.
 
 Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos fora do código).`;
 
@@ -1079,10 +1084,16 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
 
       // Inspeciona e autocorrige profundamente o pacote completo antes da entrega
       const verified = verifyAndAutoCorrectProjectPackage(parsedJson);
-      parsedJson = verified.project;
+      
+      // Aciona o Pensador Industrial de Engenharia para validação de fábrica e self-healing
+      const thinkerResult = runIndustrialThinkerReflectionAndHealing(verified.project, safePrompt);
+      parsedJson = thinkerResult.project;
+
       audit = auditIotProjectConsistency(parsedJson, safePrompt);
       parsedJson.auditoria = audit;
-      console.log(`[REQ ${reqId}] Conclusão da auditoria pré-entrega: Score=${audit.score}, Aprovado=${audit.aprovado}, Correções=[${verified.correctionsApplied.join('; ')}]`);
+      parsedJson.pensamento_industrial = thinkerResult.verdict;
+
+      console.log(`[REQ ${reqId}] Conclusão da auditoria e Pensador pré-entrega: Score=${audit.score}, Industrial=${thinkerResult.verdict.score_industrial}, Aprovado=${audit.aprovado}, Correções=[${[...verified.correctionsApplied, ...thinkerResult.verdict.inconsistencias_corrigidas].join('; ')}]`);
 
       return res.json(parsedJson);
     } catch (error: any) {

@@ -25,6 +25,7 @@ import { ErrorRecoveryModal } from '../modals/ErrorRecoveryModal';
 import { renderCyberSchematicSvg } from '../../lib/schematicSvgHelper';
 import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContract } from '../../lib/iotRepairHelper';
 import { auditIotProjectConsistency, harmonizeProjectPins, generateAuditReportMd, generateAuditReportJson } from '../../lib/iotAuditorHelper';
+import { runIndustrialThinkerReflectionAndHealing } from '../../lib/industrialThinker';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
 import { trackGenerateTest } from '../../lib/metaPixel';
@@ -691,6 +692,10 @@ AMBIENTE DE OPERAÇÃO: ${iotBriefing.ambiente || 'Industrial/Comum padrão'}
 11. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente alívio imediato contra sobrepressão/sobrecorrente/sobreaquecimento na FSM (ex: pressão > 180 mmHg aciona imediatamente abertura de válvula de alívio e corte da microbomba).
 12. CÓDIGO NÃO-BLOQUEANTE: PROIBIDO usar delay() no loop principal! Use máquinas de estado temporizadas com millis().
 13. CONECTIVIDADE RESILIENTE & WATCHDOG: Rotina de reconexão automática Wi-Fi/MQTT sem congelar as leituras locais de sensores, watchdog ativo e porta Serial a 115200 baud.
+14. INGESTÃO DE COMANDOS PELA SERIAL USB (DUAL-LINK): No loop(), implemente leitura ativa e não-bloqueante (if (Serial.available() > 0)) para comandos recebidos via WebSerial e Companion Bridge (ex: RESET_TRIP, MANUAL_STOP, CMD:KEY=VAL), emitindo confirmação JSON na Serial.
+15. CONTRATO CANÔNICO DE CHAVES NO JSON: Na rotina publishTelemetry(), inclua estritamente doc["device_id"] = "${selectedPlaca.toLowerCase().replace(/[^a-z0-9]/g, '-')}-01"; doc["uptime_s"] = millis() / 1000; e utilize os identificadores exatos dos atuadores e sensores previstos no contrato.
+16. OFFSET DC DINÂMICO PARA TRANSDUTORES AC: Em sensores de corrente alternada (SCT-013 / ACS712), NUNCA use offset estático 2048. Calcule o offset DC dinamicamente através da média aritmética das amostras da janela para neutralizar desvios térmicos do ADC do ESP32.
+17. SEGURANÇA DE DESARME INDUSTRIAL FAIL-SAFE: Para relés acionando contatores de potência, aplique a filosofia industrial fail-safe: estado energizado em operação normal, desenergizando em caso de alarme ou intertravamento.
 
 ${agencyMode ? '- MODO AGÊNCIA ATIVADO: Remova referências à Parvus InTelligence, crie documentação white-label pronta para entrega ao cliente final corporativo.\n' : ''}
 
@@ -1041,6 +1046,9 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
         data.estudo_viabilidade_industrial = industrialStudy;
       }
       data = harmonizeProjectPins(data);
+      const thinkerRes = runIndustrialThinkerReflectionAndHealing(data, contextPromptText);
+      data = thinkerRes.project;
+      data.pensamento_industrial = thinkerRes.verdict;
       if (!data.auditoria) {
         data.auditoria = auditIotProjectConsistency(data, contextPromptText);
       }
