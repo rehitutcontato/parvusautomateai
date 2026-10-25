@@ -430,6 +430,47 @@ export const SILICON_PROFILES: Record<string, SiliconArchitectureProfile> = {
     defaultLibs: [
       'bblanchon/ArduinoJson @ ^6.21.3'
     ]
+  },
+
+  'arduino-uno-r4': {
+    id: 'arduino-uno-r4',
+    name: 'Arduino Uno R4 (RA4M1 48MHz 5V)',
+    family: 'AVR',
+    badge: '32-bit ARM + 5V Nativo',
+    core: 'Renesas RA4M1 (ARM Cortex-M4)',
+    clockMhz: 48,
+    flashKb: 256,
+    sramKb: 32,
+    logicVoltage: 5.0,
+    inputVoltageRange: '5V USB-C / 6-24V Vin',
+    emcRating: 'MUITO_ALTA',
+    connectivity: ['WIFI', 'BLE', 'USB_CDC'],
+    industrialFeatures: [
+      'Microcontrolador Renesas RA4M1 32-bit Cortex-M4',
+      'Lógica nativa de 5V robusta para ambientes ruidosos',
+      'Módulo ESP32-S3 secundário dedicado para rádio Wi-Fi e BLE',
+      'Conector Qwiic / I2C de 3.3V dedicado'
+    ],
+    recommendedApplication: 'Aplicações industriais que necessitam de sinalização 5V com Wi-Fi/BLE moderno.',
+    pinout: {
+      i2c: { sda: 'A4', scl: 'A5' },
+      spi: { mosi: 'D11', miso: 'D12', sck: 'D13', cs: 'D10' },
+      uart: { tx: 'D1', rx: 'D0' },
+      pwmSafePins: ['D3', 'D5', 'D6', 'D9', 'D10', 'D11'],
+      adcSafePins: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'],
+      safeDigitalPins: ['D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'],
+      reservedPins: ['D0', 'D1']
+    },
+    platformio: {
+      platform: 'renesas-ra',
+      board: 'uno_r4_wifi',
+      framework: 'arduino',
+      uploadSpeed: '115200',
+      buildFlags: ['-D MONITOR_BAUD=115200', '-D ARDUINO_UNOR4_WIFI']
+    },
+    defaultLibs: [
+      'bblanchon/ArduinoJson @ ^6.21.3'
+    ]
   }
 };
 
@@ -440,6 +481,7 @@ export function resolveSiliconProfileKey(input: any = ''): string {
   const str = typeof input === 'string' ? input : (input?.placa || input?.hardware || input?.name || input?.id || String(input || ''));
   const norm = str.toLowerCase();
   if (norm.includes('opta')) return 'arduino-opta';
+  if (norm.includes('r4') || norm.includes('uno_r4') || norm.includes('uno r4')) return 'arduino-uno-r4';
   if (norm.includes('mega') || norm.includes('2560')) return 'arduino-mega';
   if (norm.includes('nano')) return 'arduino-nano';
   if (norm.includes('stm32f4') || norm.includes('blackpill') || norm.includes('f401') || norm.includes('f411')) return 'stm32f4';
