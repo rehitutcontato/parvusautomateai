@@ -1075,7 +1075,7 @@ export default function App() {
     }
 
     if (isFreePlan && generationLimit.usedThisMonth >= 1) {
-      showToast("Sua cota gratuita única de software já foi utilizada. Adquira uma cota avulsa ou assine um plano para continuar gerando!", "error");
+      showToast("Sua cota gratuita única de teste já foi utilizada. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou assine um plano para continuar gerando!", "error");
       setShowUpgradeModal(true);
       return;
     }
@@ -5932,6 +5932,10 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         <UpgradeModal 
           onClose={() => setShowUpgradeModal(false)} 
           onUpgradeSuccess={() => generationLimit.refreshLimit()}
+          onContinueFree={() => {
+            setShowUpgradeModal(false);
+            setEntryFlow('ai');
+          }}
         />
       )}
 

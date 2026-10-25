@@ -106,6 +106,43 @@ export function verifyMpWebhookSignature(req: express.Request, dataId: string): 
 
 const processedApprovedPayments = new Set<string>();
 
+/**
+ * Atualiza o perfil no Supabase de forma resiliente (Graceful Schema Degradation).
+ * Se colunas granulares não existirem no schema cache do PostgREST (PGRST204),
+ * efetua fallback automático atualizando apenas as colunas canônicas universais.
+ */
+export async function safeUpdateSupabaseProfile(sb: any, targetId: string, updates: Record<string, any>) {
+  if (!sb || !targetId) return { success: false, error: 'Supabase ou targetId ausente' };
+  try {
+    const { error } = await sb.from('profiles').update(updates).eq('id', targetId);
+    if (!error) return { success: true };
+
+    console.warn('[SAFE PROFILE UPDATE] PostgREST schema cache desatualizado, aplicando fallback canônico:', error.message);
+    const coreUpdates: Record<string, any> = {
+      updated_at: updates.updated_at || new Date().toISOString()
+    };
+    if (updates.plano !== undefined) coreUpdates.plano = updates.plano;
+    if (updates.geracoes_limite !== undefined) coreUpdates.geracoes_limite = updates.geracoes_limite;
+    if (updates.geracoes_usadas_mes !== undefined) coreUpdates.geracoes_usadas_mes = updates.geracoes_usadas_mes;
+    if (updates.is_admin !== undefined) coreUpdates.is_admin = updates.is_admin;
+    if (updates.role !== undefined) coreUpdates.role = updates.role;
+    if (updates.is_whitelabel !== undefined) coreUpdates.is_whitelabel = updates.is_whitelabel;
+    if (updates.nome !== undefined) coreUpdates.nome = updates.nome;
+    if (updates.whatsapp_contato !== undefined) coreUpdates.whatsapp_contato = updates.whatsapp_contato;
+    if (updates.mes_referencia !== undefined) coreUpdates.mes_referencia = updates.mes_referencia;
+
+    const { error: coreErr } = await sb.from('profiles').update(coreUpdates).eq('id', targetId);
+    if (coreErr) {
+      console.error('[SAFE PROFILE UPDATE] Erro também no fallback canônico:', coreErr.message);
+      return { success: false, error: coreErr.message };
+    }
+    return { success: true };
+  } catch (err: any) {
+    console.error('[SAFE PROFILE UPDATE] Exceção na atualização do perfil:', err);
+    return { success: false, error: err.message };
+  }
+}
+
 /** Aplica a aprovação (desbloqueia projeto / ativa plano) de forma estritamente idempotente. */
 export async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string; userEmail?: string }) {
   const txn = inMemoryTransactions.get(paymentId);
@@ -221,7 +258,16 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
             .select('id, plano, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, mes_referencia')
             .eq('id', userId)
             .maybeSingle();
-          targetProfile = data;
+          if (!data) {
+            const { data: legacy } = await sb
+              .from('profiles')
+              .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+              .eq('id', userId)
+              .maybeSingle();
+            targetProfile = legacy;
+          } else {
+            targetProfile = data;
+          }
         }
         if (!targetProfile && userEmail) {
           const { data } = await sb
@@ -229,12 +275,21 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
             .select('id, plano, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, mes_referencia')
             .eq('email', userEmail)
             .maybeSingle();
-          targetProfile = data;
+          if (!data) {
+            const { data: legacy } = await sb
+              .from('profiles')
+              .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+              .eq('email', userEmail)
+              .maybeSingle();
+            targetProfile = legacy;
+          } else {
+            targetProfile = data;
+          }
         }
 
         if (targetProfile) {
           if (tipo === 'plan_studio' || tipo === 'plan_pro') {
-            await sb.from('profiles').update({
+            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'studio',
               geracoes_limite: 25,
               creditos_hardware_limite: 25,
@@ -244,9 +299,9 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
-            }).eq('id', targetProfile.id);
+            });
           } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
-            await sb.from('profiles').update({
+            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'corporate',
               geracoes_limite: 80,
               creditos_hardware_limite: 80,
@@ -257,9 +312,9 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
-            }).eq('id', targetProfile.id);
+            });
           } else if (tipo === 'plan_enterprise') {
-            await sb.from('profiles').update({
+            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'enterprise',
               geracoes_limite: 250,
               creditos_hardware_limite: 250,
@@ -270,21 +325,21 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
-            }).eq('id', targetProfile.id);
+            });
           } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
             const currentPlan = (targetProfile.plano || 'free').toLowerCase();
             const nextPlan = ['studio', 'corporate', 'enterprise', 'pro', 'agency', 'admin'].includes(currentPlan)
               ? targetProfile.plano
               : 'single_project';
 
-            await sb.from('profiles').update({
+            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: nextPlan,
               geracoes_limite: (targetProfile.geracoes_limite || 0) + 6,
               creditos_hardware_limite: (targetProfile.creditos_hardware_limite || 0) + 3,
               creditos_software_limite: (targetProfile.creditos_software_limite || 0) + 3,
               exportacoes_limite: (targetProfile.exportacoes_limite || 0) + 1,
               updated_at: new Date().toISOString()
-            }).eq('id', targetProfile.id);
+            });
           }
         }
       }
@@ -389,11 +444,23 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
     const email = (userData.user.email || "").toLowerCase().trim();
     const isMasterAdmin = email === "rehitutcontato@gmail.com";
 
-    const { data: profile } = await sb
+    let profile: any = null;
+    const { data: granularProf, error: profErr } = await sb
       .from("profiles")
       .select("plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, is_whitelabel, empresa_assentos, plano_expira_em, mes_referencia, is_admin, role")
       .eq("id", userId)
       .maybeSingle();
+
+    if (profErr || !granularProf) {
+      const { data: legacyProf } = await sb
+        .from("profiles")
+        .select("plano, geracoes_usadas_mes, geracoes_limite, is_whitelabel, mes_referencia, is_admin, role")
+        .eq("id", userId)
+        .maybeSingle();
+      profile = legacyProf;
+    } else {
+      profile = granularProf;
+    }
 
     if (isMasterAdmin) {
       return res.json({
@@ -2426,16 +2493,31 @@ monetizationRouter.post("/api/admin/update-user", requireAdminAuth, async (req, 
           whatsapp_contato: whatsapp_contato || undefined,
           updated_at: new Date().toISOString()
         };
-        const { error: insertErr } = await sb.from('profiles').upsert(insertData, { onConflict: 'id' });
+        let { error: insertErr } = await sb.from('profiles').upsert(insertData, { onConflict: 'id' });
         if (insertErr) {
-          console.error('[ADMIN UPDATE USER INSERT ERROR]', insertErr);
-          return res.status(500).json({ success: false, error: insertErr.message });
+          console.warn('[ADMIN UPDATE USER INSERT] Retrying with core schema fallback:', insertErr.message);
+          const coreInsert = {
+            id: insertData.id,
+            email: insertData.email,
+            nome: insertData.nome,
+            plano: insertData.plano,
+            geracoes_limite: insertData.geracoes_limite,
+            geracoes_usadas_mes: insertData.geracoes_usadas_mes,
+            is_admin: insertData.is_admin,
+            role: insertData.role,
+            whatsapp_contato: insertData.whatsapp_contato,
+            updated_at: insertData.updated_at
+          };
+          const { error: coreErr } = await sb.from('profiles').upsert(coreInsert, { onConflict: 'id' });
+          if (coreErr) {
+            console.error('[ADMIN UPDATE USER INSERT ERROR]', coreErr);
+            return res.status(500).json({ success: false, error: coreErr.message });
+          }
         }
       } else {
-        const { error: updateErr } = await sb.from('profiles').update(updateData).eq('id', userId);
-        if (updateErr) {
-          console.error('[ADMIN UPDATE USER UPDATE ERROR]', updateErr);
-          return res.status(500).json({ success: false, error: updateErr.message });
+        const updateResult = await safeUpdateSupabaseProfile(sb, userId, updateData);
+        if (!updateResult.success) {
+          return res.status(500).json({ success: false, error: updateResult.error });
         }
       }
     }
@@ -2530,7 +2612,7 @@ monetizationRouter.post("/api/admin/users/quick-action", requireAdminAuth, async
       Object.assign(memUser, updates);
     }
     if (sb) {
-      await sb.from('profiles').update(updates).eq('id', userId);
+      await safeUpdateSupabaseProfile(sb, userId, updates);
     }
 
     await logSecurityEvent('ADMIN_USER_QUICK_ACTION', userId, req.ip, req.headers['user-agent'], {
@@ -2799,7 +2881,7 @@ monetizationRouter.post("/api/coupons/redeem", async (req, res) => {
       Object.assign(targetProfile, profileUpdates);
     }
     if (sb) {
-      await sb.from('profiles').update(profileUpdates).eq('id', identity.userId);
+      await safeUpdateSupabaseProfile(sb, identity.userId, profileUpdates);
     }
 
     // Incrementa contagem de usos

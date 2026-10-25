@@ -14,9 +14,10 @@ import { trackInitiateCheckout, trackContact, trackViewContent } from '../../lib
 interface UpgradeModalProps {
   onClose: () => void;
   onUpgradeSuccess?: () => void;
+  onContinueFree?: () => void;
 }
 
-export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
+export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: UpgradeModalProps) {
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [userId, setUserId] = useState('');
@@ -49,6 +50,12 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
       if (res.ok && data.success) {
         setCouponFeedback({ type: 'success', message: data.message || 'Cupom VIP ativado com sucesso!' });
         setCouponInput('');
+        if (data.profile?.plano) {
+          setCurrentUserPlan(data.profile.plano.toLowerCase());
+          try {
+            localStorage.setItem('parvus_user_plan', data.profile.plano.toLowerCase());
+          } catch {}
+        }
         window.dispatchEvent(new Event('parvus_entitlements_updated'));
         window.dispatchEvent(new Event('parvus_plan_updated'));
         if (onUpgradeSuccess) onUpgradeSuccess();
@@ -489,13 +496,27 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
               </form>
 
               {couponFeedback && (
-                <div className={`mt-2 p-2.5 rounded-xl text-xs font-mono font-bold flex items-center gap-2 ${
+                <div className={`mt-2 p-2.5 rounded-xl text-xs font-mono font-bold flex items-center justify-between gap-2 ${
                   couponFeedback.type === 'success' 
                     ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400' 
                     : 'bg-red-500/20 border border-red-500/40 text-red-400'
                 }`}>
-                  {couponFeedback.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
-                  <span>{couponFeedback.message}</span>
+                  <div className="flex items-center gap-2">
+                    {couponFeedback.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                    <span>{couponFeedback.message}</span>
+                  </div>
+                  {couponFeedback.type === 'success' && onContinueFree && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onContinueFree();
+                      }}
+                      className="px-2.5 py-1 bg-emerald-400 text-black rounded-lg text-[10px] font-sans font-black uppercase tracking-wider hover:bg-emerald-300 transition-colors cursor-pointer"
+                    >
+                      Iniciar Geração
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -642,7 +663,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess }: UpgradeModalProps) {
                           {isFree ? (
                             <button
                               type="button"
-                              onClick={(e) => { e.stopPropagation(); onClose(); }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onClose();
+                                if (onContinueFree) onContinueFree();
+                              }}
                               className="w-full text-center bg-white/10 hover:bg-white/15 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer border border-white/15"
                             >
                               {isCurrent ? 'Plano Atual' : 'Continuar no Free'}

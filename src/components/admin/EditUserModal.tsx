@@ -115,7 +115,22 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
           .eq('id', user.id);
 
         if (updateError) {
-          throw new Error(serverError || updateError.message || "Falha ao salvar alterações no banco de dados.");
+          // Fallback resiliente se as colunas granulares não existirem no schema cache do PostgREST
+          const { error: coreErr } = await supabase
+            .from('profiles')
+            .update({
+              plano,
+              geracoes_limite: limite,
+              is_whitelabel: plano === 'corporate' || plano === 'enterprise' || isMaster,
+              is_admin: isMaster,
+              role: isMaster ? 'admin' : 'user',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
+
+          if (coreErr) {
+            throw new Error(serverError || coreErr.message || "Falha ao salvar alterações no banco de dados.");
+          }
         }
       }
 

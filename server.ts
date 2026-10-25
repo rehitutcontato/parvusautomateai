@@ -697,18 +697,25 @@ async function verifyServerAiEntitlement(
 
       // Granular Hardware Check
       if (isHardware) {
+        const totalUsed = memProf.geracoes_usadas_mes || 0;
+        const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : totalUsed;
         const hwLimit = typeof memProf.creditos_hardware_limite === 'number'
           ? memProf.creditos_hardware_limite
-          : (['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(memPlan) ? (memProf.geracoes_limite || 25) : 0);
-        const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : 0;
+          : (memPlan === 'free' ? 1 : (memPlan === 'single_project' ? 3 : (memProf.geracoes_limite || 25)));
 
-        if (hwUsed >= hwLimit) {
+        if (memPlan === 'free' && (totalUsed >= 1 || hwUsed >= 1)) {
           return {
             allowed: false,
             status: 403,
-            error: memPlan === 'free'
-              ? 'A geração de hardware e firmwares ESP32 está bloqueada no Plano Free. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
-              : 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
+            error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+          };
+        }
+
+        if (memPlan !== 'free' && hwUsed >= hwLimit) {
+          return {
+            allowed: false,
+            status: 403,
+            error: 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
           };
         }
 
@@ -746,14 +753,27 @@ async function verifyServerAiEntitlement(
       return { allowed: true, userId: resolvedUserId };
     }
 
-    // 2. Verifica perfil real no Supabase com transação atômica
+    // 2. Verifica perfil real no Supabase com transação atômica e fallback de schema
     if (sb && resolvedUserId && !resolvedUserId.startsWith('anon_')) {
       try {
-        const { data: profile } = await sb
+        let profile: any = null;
+        const { data: rawProf, error: selectErr } = await sb
           .from('profiles')
           .select('id, email, plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, mes_referencia, plano_expira_em')
           .eq('id', resolvedUserId)
           .maybeSingle();
+
+        if (selectErr) {
+          // Degradação elegante caso colunas granulares não existam no schema cache
+          const { data: legacyProf } = await sb
+            .from('profiles')
+            .select('id, email, plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, plano_expira_em')
+            .eq('id', resolvedUserId)
+            .maybeSingle();
+          profile = legacyProf;
+        } else {
+          profile = rawProf;
+        }
 
         if (profile) {
           const email = (profile.email || resolvedEmail || '').toLowerCase().trim();
@@ -776,22 +796,23 @@ async function verifyServerAiEntitlement(
 
           // Hardware Entitlement Check
           if (isHardware) {
+            const totalUsed = isSameMonth ? (profile.geracoes_usadas_mes || 0) : 0;
             let hwLimit = typeof profile.creditos_hardware_limite === 'number'
               ? profile.creditos_hardware_limite
-              : (['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(safePlan) ? (profile.geracoes_limite || 25) : 0);
+              : (safePlan === 'free' ? 1 : (safePlan === 'single_project' ? 3 : (profile.geracoes_limite || 25)));
             let hwUsed = isSameMonth && typeof profile.creditos_hardware_usados === 'number'
               ? profile.creditos_hardware_usados
-              : 0;
+              : totalUsed;
 
-            if (safePlan === 'free' && hwLimit <= 0) {
+            if (safePlan === 'free' && (totalUsed >= 1 || hwUsed >= 1)) {
               return {
                 allowed: false,
                 status: 403,
-                error: 'A geração de hardware e firmwares ESP32 está bloqueada no Plano Free. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+                error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
               };
             }
 
-            if (hwUsed >= hwLimit) {
+            if (safePlan !== 'free' && hwUsed >= hwLimit) {
               return {
                 allowed: false,
                 status: 403,
@@ -800,12 +821,20 @@ async function verifyServerAiEntitlement(
             }
 
             if (consumeCredit) {
-              await sb.from('profiles').update({
+              const { error: updErr } = await sb.from('profiles').update({
                 creditos_hardware_usados: hwUsed + 1,
                 geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
                 mes_referencia: mesAtual,
                 updated_at: new Date().toISOString()
               }).eq('id', resolvedUserId);
+
+              if (updErr) {
+                await sb.from('profiles').update({
+                  geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
+                  mes_referencia: mesAtual,
+                  updated_at: new Date().toISOString()
+                }).eq('id', resolvedUserId);
+              }
             }
 
             return { allowed: true, userId: resolvedUserId };
@@ -837,12 +866,20 @@ async function verifyServerAiEntitlement(
           }
 
           if (consumeCredit) {
-            await sb.from('profiles').update({
+            const { error: updErr } = await sb.from('profiles').update({
               creditos_software_usados: swUsed + 1,
               geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             }).eq('id', resolvedUserId);
+
+            if (updErr) {
+              await sb.from('profiles').update({
+                geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
+                mes_referencia: mesAtual,
+                updated_at: new Date().toISOString()
+              }).eq('id', resolvedUserId);
+            }
           }
         }
       } catch (dbErr) {
