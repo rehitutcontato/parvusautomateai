@@ -4,6 +4,9 @@
 // Dual-link (USB Serial 115200 JSON por linha + Wi-Fi/MQTT resiliente)
 // ============================================================================
 
+import { getSiliconProfile, resolveSiliconProfileKey, SiliconArchitectureProfile } from './siliconProfiles';
+import { performIndustrialFeasibilityStudy, EstudoViabilidadeIndustrial } from './industrialSizingEngine';
+
 export type DeviceCategory = 'scale' | 'weather' | 'energy' | 'tank' | 'access' | 'medical' | 'generic';
 
 export interface VirtualSensor {
@@ -80,8 +83,8 @@ export const ESP32_SAFE_DIGITAL_PINS = ['16', '17', '18', '19', '21', '22', '23'
 
 export function createCanonicalIntegrationContract(
   slug: string,
-  sensors: VirtualSensor[] = [],
-  actuators: VirtualActuator[] = []
+  sensors: Array<{ id: string; [key: string]: any }> = [],
+  actuators: Array<{ id: string; [key: string]: any }> = []
 ): CanonicalIntegrationContract {
   const safeSlug = slug || 'node_01';
   const requiredKeys = ['device_id', 'uptime_s'];
@@ -2951,17 +2954,25 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       });
     } else {
       // Constrói pinout a partir dos sensores e atuadores
+      const silicon = getSiliconProfile(placa);
+      const defVcc = silicon.logicVoltage === 5.0 ? '5V' : '3V3';
+      const defSda = silicon.pinout.i2c.sda.startsWith('P') || silicon.pinout.i2c.sda.startsWith('G') || silicon.pinout.i2c.sda.startsWith('A') || silicon.pinout.i2c.sda.startsWith('I')
+        ? silicon.pinout.i2c.sda : `GPIO ${silicon.pinout.i2c.sda}`;
+      const defScl = silicon.pinout.i2c.scl.startsWith('P') || silicon.pinout.i2c.scl.startsWith('G') || silicon.pinout.i2c.scl.startsWith('A') || silicon.pinout.i2c.scl.startsWith('I')
+        ? silicon.pinout.i2c.scl : `GPIO ${silicon.pinout.i2c.scl}`;
+
       sensors.forEach((s, idx) => {
         const isI2c = /bme280|bmp280|aht10|aht20|mpu6050|ads1115|max3010|bh1750|ina219|pcf8574|oled/i.test(s.sensor_hardware);
         const is1Wire = /ds18b20|dht11|dht22|am2302/i.test(s.sensor_hardware);
 
+        const vccMcuPin = s.sensor_hardware.includes('HC-SR04') || s.sensor_hardware.includes('5V') ? '5V' : defVcc;
         pinout.push({
           component_name: s.sensor_hardware,
           component_pin: "VCC",
-          mcu_pin: s.sensor_hardware.includes('HC-SR04') || s.sensor_hardware.includes('5V') ? '5V' : '3V3',
+          mcu_pin: vccMcuPin,
           signal_type: "POWER",
           wire_color_hex: "#ef4444",
-          notes: "Alimentação regulada"
+          notes: `Alimentação regulada de ${vccMcuPin}`
         });
         pinout.push({
           component_name: s.sensor_hardware,
@@ -2976,36 +2987,40 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
           pinout.push({
             component_name: s.sensor_hardware,
             component_pin: "SDA",
-            mcu_pin: "GPIO 21",
+            mcu_pin: defSda,
             signal_type: "I2C",
             wire_color_hex: "#00d4ff",
-            notes: "Barramento I2C Dados (SDA)"
+            notes: `Barramento I2C Dados (${defSda})`
           });
           pinout.push({
             component_name: s.sensor_hardware,
             component_pin: "SCL",
-            mcu_pin: "GPIO 22",
+            mcu_pin: defScl,
             signal_type: "I2C",
             wire_color_hex: "#00ff88",
-            notes: "Barramento I2C Clock (SCL)"
+            notes: `Barramento I2C Clock (${defScl})`
           });
         } else if (is1Wire) {
+          const raw1WirePin = silicon.pinout.safeDigitalPins[idx] || silicon.pinout.safeDigitalPins[0] || '4';
+          const p1Wire = raw1WirePin.startsWith('P') || raw1WirePin.startsWith('G') || raw1WirePin.startsWith('D') ? raw1WirePin : `GPIO ${raw1WirePin}`;
           pinout.push({
             component_name: s.sensor_hardware,
             component_pin: "DATA",
-            mcu_pin: idx === 0 ? "GPIO 4" : "GPIO 16",
+            mcu_pin: p1Wire,
             signal_type: "DIGITAL",
             wire_color_hex: "#00d4ff",
-            notes: "Comunicação digital com resistor pull-up de 4.7kΩ para 3.3V"
+            notes: `Comunicação digital com resistor pull-up de 4.7kΩ para ${defVcc}`
           });
         } else {
+          const rawAdc = silicon.pinout.adcSafePins[idx] || silicon.pinout.adcSafePins[0] || '34';
+          const pAdc = rawAdc.startsWith('P') || rawAdc.startsWith('G') || rawAdc.startsWith('A') ? rawAdc : `GPIO ${rawAdc}`;
           pinout.push({
             component_name: s.sensor_hardware,
             component_pin: "OUT / SINAL",
-            mcu_pin: idx === 0 ? "GPIO 34" : idx === 1 ? "GPIO 35" : "GPIO 36",
+            mcu_pin: pAdc,
             signal_type: "ANALOG",
             wire_color_hex: "#ffaa00",
-            notes: "Entrada de amostragem analógica ADC (0 a 3.3V)"
+            notes: `Entrada de amostragem analógica ADC (0 a ${silicon.logicVoltage}V)`
           });
         }
       });
@@ -3930,48 +3945,28 @@ export function repairIncompleteIotProject(project: any, promptText: string = ''
 
   mergedProject.integration_contract = contract.integration_contract;
 
+  // --- ESTUDO DE VIABILIDADE E DIMENSIONAMENTO INDUSTRIAL AUTÔNOMO ---
+  if (!mergedProject.estudo_viabilidade_industrial) {
+    mergedProject.estudo_viabilidade_industrial = performIndustrialFeasibilityStudy(
+      mergedProject.descricao_tecnica || mergedProject.titulo || promptText,
+      placa,
+      mergedProject
+    );
+  }
+
   return mergedProject;
 }
 
-export function generatePlatformioIni(placa: string = 'ESP32 WROOM-32', category: DeviceCategory = 'generic'): string {
-  const placaLower = placa.toLowerCase();
-  const isEsp32 = placaLower.includes('esp32');
-  const isEsp8266 = placaLower.includes('8266') || placaLower.includes('nodemcu');
-  const isUnoR4 = placaLower.includes('r4');
-  const isNano = placaLower.includes('nano');
-  const isArduinoAvr = !isUnoR4 && (placaLower.includes('arduino') || placaLower.includes('uno') || isNano);
-  const isPico = placaLower.includes('pico');
+export function generatePlatformioIni(placaInput: any = 'ESP32 WROOM-32', category: DeviceCategory = 'generic'): string {
+  const rawPlaca = typeof placaInput === 'string' ? placaInput : (placaInput?.placa || placaInput?.hardware || 'ESP32 WROOM-32');
+  const profile = getSiliconProfile(rawPlaca);
+  const platform = profile.platformio.platform;
+  const board = profile.platformio.board;
+  const framework = profile.platformio.framework;
+  const uploadSpeed = profile.platformio.uploadSpeed;
+  const buildFlags = [...profile.platformio.buildFlags];
 
-  let platform = 'espressif32';
-  let board = 'esp32dev';
-  let uploadSpeed = '921600';
-
-  if (isUnoR4) {
-    platform = 'renesas-ra';
-    board = 'uno_r4_wifi';
-    uploadSpeed = '115200';
-  } else if (isNano) {
-    platform = 'atmelavr';
-    board = 'nanoatmega328';
-    uploadSpeed = '115200';
-  } else if (isArduinoAvr) {
-    platform = 'atmelavr';
-    board = 'uno';
-    uploadSpeed = '115200';
-  } else if (isEsp8266) {
-    platform = 'espressif8266';
-    board = 'nodemcuv2';
-    uploadSpeed = '460800';
-  } else if (isPico) {
-    platform = 'raspberrypi';
-    board = 'rpipicow';
-    uploadSpeed = '115200';
-  }
-
-  const libs: string[] = [
-    'bblanchon/ArduinoJson @ ^6.21.3',
-    'knolleary/PubSubClient @ ^2.8'
-  ];
+  const libs: string[] = [...profile.defaultLibs];
 
   if (category === 'scale') {
     libs.push('bogde/HX711 @ ^0.7.5');
@@ -3980,13 +3975,16 @@ export function generatePlatformioIni(placa: string = 'ESP32 WROOM-32', category
     libs.push('adafruit/Adafruit Unified Sensor @ ^1.1.14');
   } else if (category === 'medical') {
     libs.push('adafruit/Adafruit ADS1X15 @ ^2.5.0');
-    libs.push('Wire');
+    if (!libs.includes('Wire')) libs.push('Wire');
   }
+
+  // Deduplica bibliotecas preservando a ordem
+  const uniqueLibs = Array.from(new Set(libs));
 
   return `; ============================================================================
 ; PARVUS INTELLIGENCE - PLATFORMIO CONFIGURATION
 ; Projeto: Firmware Embarcado Industrial Deployable
-; Placa Alvo: ${placa}
+; Placa Alvo: ${profile.name} (${profile.family})
 ; ============================================================================
 
 [platformio]
@@ -3995,16 +3993,15 @@ default_envs = main_target
 [env:main_target]
 platform = ${platform}
 board = ${board}
-framework = arduino
+framework = ${framework}
 monitor_speed = 115200
 upload_speed = ${uploadSpeed}
 
 build_flags =
-    -D MONITOR_BAUD=115200
-    -D CORE_DEBUG_LEVEL=3
+${buildFlags.map(l => '    ' + l).join('\n')}
 
 lib_deps =
-${libs.map(l => '    ' + l).join('\n')}
+${uniqueLibs.map(l => '    ' + l).join('\n')}
 `;
 }
 
@@ -4013,6 +4010,7 @@ ${libs.map(l => '    ' + l).join('\n')}
  */
 export function generateHardwareConfigH(project: any): string {
   const placa = project?.placa || 'ESP32 WROOM-32';
+  const profile = getSiliconProfile(placa);
   const titulo = project?.titulo || 'Projeto IoT';
   const contract = project?.simulation_and_telemetry_contract;
   const topicTelem = contract?.mqtt_topic_telemetry || "parvus/devices/telemetry";
@@ -4021,12 +4019,20 @@ export function generateHardwareConfigH(project: any): string {
 
   return `// ============================================================================
 // PARVUS INTELLIGENCE - CONFIGURAÇÕES DE HARDWARE E INFRAESTRUTURA
-// ${titulo.toUpperCase()} (${placa})
+// ${titulo.toUpperCase()} (${profile.name})
 // ZERO LOCK-IN: Preencha com as credenciais da sua rede local e broker próprio
 // ============================================================================
 
 #ifndef PARVUS_CONFIG_H
 #define PARVUS_CONFIG_H
+
+// --- 0. PERFIL DE ARQUITETURA DE SILÍCIO & HARDENING INDUSTRIAL ---
+#define TARGET_SILICON_NAME     "${profile.name}"
+#define TARGET_SILICON_CORE     "${profile.core}"
+#define TARGET_CLOCK_MHZ        ${profile.clockMhz}
+#define LOGIC_VOLTAGE_V         ${profile.logicVoltage}
+#define INDUSTRIAL_FAILSAFE_DEFAULT 1
+#define WATCHDOG_TIMEOUT_SECONDS 8
 
 // --- 1. CREDENCIAIS DE REDE WI-FI LOCAL ---
 #define WIFI_SSID       "SEU_WIFI_AQUI"
@@ -4064,6 +4070,8 @@ export function generateHardwareConfigH(project: any): string {
 export function generatePinoutCsv(project: any): string {
   const headers = 'Componente,Pino Componente,Pino da Placa,Nivel Logico (V),Tipo Sinal,Observacao Eletrica\n';
   const contract = project?.simulation_and_telemetry_contract;
+  const profile = getSiliconProfile(project?.placa || 'ESP32 WROOM-32');
+  const logicVolt = `${profile.logicVoltage}V`;
   
   if (contract?.pinout_mapping && Array.isArray(contract.pinout_mapping) && contract.pinout_mapping.length > 0) {
     const rows = contract.pinout_mapping.map((m: any) => {
@@ -4072,21 +4080,22 @@ export function generatePinoutCsv(project: any): string {
       const mcuPin = `"${(m.mcu_pin || 'GPIO').replace(/"/g, '""')}"`;
       const sigType = `"${(m.signal_type || 'DIGITAL').replace(/"/g, '""')}"`;
       const notes = `"${(m.notes || m.wire_color_hex || 'Conexão direta').replace(/"/g, '""')}"`;
-      return `${comp},${compPin},${mcuPin},3.3V,${sigType},${notes}`;
+      const pinVolt = ['POWER', 'GROUND'].includes(m.signal_type) ? (m.mcu_pin === '5V' ? '5.0V' : logicVolt) : logicVolt;
+      return `${comp},${compPin},${mcuPin},${pinVolt},${sigType},${notes}`;
     }).join('\n');
     return headers + rows + '\n';
   }
 
   const componentes = project?.componentes || [];
   if (componentes.length === 0) {
-    return headers + 'Sensor Principal,VCC,3.3V,3.3V,Alimentação,Alimentação direta regulada\nSensor Principal,GND,GND,0V,Terra,Linha comum de terra\nSensor Principal,DATA,GPIO 4,3.3V,Digital,Resistor pull-up 10k\nModulo Rele,IN,GPIO 16,3.3V / 5.0V,Digital Saida,Rele com optoacoplador e diodo flyback\n';
+    return headers + `Sensor Principal,VCC,${logicVolt},${logicVolt},Alimentação,Alimentação direta regulada\nSensor Principal,GND,GND,0V,Terra,Linha comum de terra\nSensor Principal,DATA,GPIO 4,${logicVolt},Digital,Resistor pull-up 10k\nModulo Rele,IN,GPIO 16,${logicVolt},Digital Saida,Rele com optoacoplador e diodo flyback\n`;
   }
 
   const rows = componentes.map((c: any) => {
     const nome = `"${(c.nome || 'Componente').replace(/"/g, '""')}"`;
     const pinoSugerido = `"${(c.pino_sugerido || 'N/A').replace(/"/g, '""')}"`;
     const spec = `"${(c.especificacao || 'Padrão').replace(/"/g, '""')}"`;
-    return `${nome},Conexao,${pinoSugerido},3.3V,Sinal,${spec}`;
+    return `${nome},Conexao,${pinoSugerido},${logicVolt},Sinal,${spec}`;
   }).join('\n');
 
   return headers + rows + '\n';

@@ -14,6 +14,10 @@ import {
   repairIncompleteIotProject,
   ensureSimulationContract
 } from './iotRepairHelper';
+import { 
+  performIndustrialFeasibilityStudy, 
+  generateIndustrialFeasibilityStudyMd 
+} from './industrialSizingEngine';
 import { generateWokwiDiagram } from './wokwiHelper';
 import { renderCyberSchematicSvg } from './schematicSvgHelper';
 import { 
@@ -83,6 +87,14 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
     if (project.esquema_ligacao?.descricao_textual) {
       hardwareFolder.file('LIGACOES.md', project.esquema_ligacao.descricao_textual);
     }
+
+    // Injeta o Estudo de Viabilidade e Dimensionamento Industrial Completo
+    const estudo = project.estudo_viabilidade_industrial || performIndustrialFeasibilityStudy(
+      project.descricao_tecnica || project.titulo,
+      project.placa,
+      project
+    );
+    hardwareFolder.file('ESTUDO_DIMENSIONAMENTO_INDUSTRIAL.md', generateIndustrialFeasibilityStudyMd(estudo));
   }
 
   // 2.5 PASTA APP_MOBILE/ (se presente)

@@ -28,16 +28,27 @@ import { auditIotProjectConsistency, harmonizeProjectPins, generateAuditReportMd
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
 import { trackGenerateTest } from '../../lib/metaPixel';
-import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders } from 'lucide-react';
+import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders, Check } from 'lucide-react';
+import { SILICON_PROFILES, getSiliconProfile, SiliconProfile } from '../../lib/siliconProfiles';
+import {
+  performIndustrialFeasibilityStudy,
+  generateIndustrialFeasibilityStudyMd,
+  IndustrialFeasibilityStudy
+} from '../../lib/industrialSizingEngine';
+import { IndustrialStudyViewer } from './IndustrialStudyViewer';
 
-const PLACAS = [
-  { id: 'esp32', name: 'ESP32 WROOM-32' },
-  { id: 'arduino', name: 'Arduino UNO/MEGA' },
-  { id: 'rasp', name: 'Rasp. Pi 4B/Zero' },
-  { id: 'esp8266', name: 'ESP8266 NodeMCU' },
-  { id: 'mqtt', name: 'MQTT Broker' },
-  { id: 'http', name: 'HTTP Genérico' },
-];
+const PLACAS = Object.values(SILICON_PROFILES).map((profile) => ({
+  id: profile.id,
+  name: profile.name,
+  badge: profile.badge,
+  family: profile.family,
+  voltage: `${profile.logicVoltage}V`,
+  clock: `${profile.clockMhz}MHz`,
+  flash: `${profile.flashKb}KB`,
+  sram: `${profile.sramKb}KB`,
+  description: profile.recommendedApplication,
+  recommendedUse: profile.recommendedApplication
+}));
 
 const IOT_QUICK_TEMPLATES = [
   {
@@ -166,6 +177,7 @@ export function IotMonitor({
   const draftStorage = useAutoSaveDraft('parvus_draft_iot', {
     descricao: '',
     selectedPlaca: 'ESP32 WROOM-32',
+    architectMode: 'autonomous' as 'autonomous' | 'direct',
     iotConstructionMode: 'simple' as 'simple' | 'agency',
     iotBriefing: {
       hardware: '',
@@ -178,6 +190,9 @@ export function IotMonitor({
       ambiente: ''
     }
   });
+
+  // Architectural Mode: Autonomous Researcher vs Direct Selection
+  const [architectMode, setArchitectMode] = useState<'autonomous' | 'direct'>(() => draftStorage.data.architectMode || 'autonomous');
 
   // Agency Way IoT States
   const [iotConstructionMode, setIotConstructionMode] = useState<'simple' | 'agency'>(() => draftStorage.data.iotConstructionMode || 'simple');
@@ -220,10 +235,11 @@ export function IotMonitor({
     draftStorage.save({
       descricao,
       selectedPlaca,
+      architectMode,
       iotConstructionMode,
       iotBriefing
     });
-  }, [descricao, selectedPlaca, iotConstructionMode, iotBriefing]);
+  }, [descricao, selectedPlaca, architectMode, iotConstructionMode, iotBriefing]);
 
   // Result States
   const [projeto, setProjeto] = useState<any>(null);
@@ -486,7 +502,10 @@ export function IotMonitor({
     }
 
     setErrorMsg("");
-    const analysis = analyzeHardwareSpecificationGaps(descricao, selectedPlaca, clarificationHistory, 1);
+    const preliminaryBoard = architectMode === 'autonomous' 
+      ? performIndustrialFeasibilityStudy(descricao, 'autonomous').controladora_eleita.modelo 
+      : selectedPlaca;
+    const analysis = analyzeHardwareSpecificationGaps(descricao, preliminaryBoard, clarificationHistory, 1);
     if (!analysis.pronto_para_gerar && analysis.perguntas.length > 0) {
       const initialDefaults: Record<string, string> = {};
       analysis.perguntas.forEach(q => {
@@ -517,7 +536,10 @@ export function IotMonitor({
     setClarificationHistory(updatedHistory);
 
     const nextRound = (clarificationAnalysis.rodada_atual || 1) + 1;
-    const nextAnalysis = analyzeHardwareSpecificationGaps(descricao, selectedPlaca, updatedHistory, nextRound);
+    const preliminaryBoard = architectMode === 'autonomous' 
+      ? performIndustrialFeasibilityStudy(descricao, 'autonomous').controladora_eleita.modelo 
+      : selectedPlaca;
+    const nextAnalysis = analyzeHardwareSpecificationGaps(descricao, preliminaryBoard, updatedHistory, nextRound);
 
     if (!nextAnalysis.pronto_para_gerar && nextAnalysis.perguntas.length > 0 && nextRound <= 4) {
       const nextDefaults: Record<string, string> = {};
@@ -594,8 +616,36 @@ export function IotMonitor({
       return;
     }
 
+    const contextPromptText = iotConstructionMode === 'agency' 
+      ? `${iotBriefing.hardware} ${iotBriefing.objetivo}` 
+      : descricao;
+
+    let targetPlaca = selectedPlaca;
+    let industrialStudy: IndustrialFeasibilityStudy | null = null;
+
+    if (architectMode === 'autonomous') {
+      industrialStudy = performIndustrialFeasibilityStudy(contextPromptText, 'autonomous');
+      targetPlaca = industrialStudy.controladora_eleita.modelo;
+      setSelectedPlaca(targetPlaca);
+    } else {
+      industrialStudy = performIndustrialFeasibilityStudy(contextPromptText, selectedPlaca);
+      targetPlaca = selectedPlaca;
+    }
+
     setIsGenerating(true);
-    setLoadingMsg('Analisando especificações...');
+    setLoadingMsg(architectMode === 'autonomous' ? 'Auditoria autônoma e dimensionamento elétrico...' : 'Analisando especificações...');
+
+    setGenerationLogs([
+      { message: "Motor Parvus Industrial v2.0 inicializado", status: "done" },
+      { message: architectMode === 'autonomous' 
+          ? `Modo Arquiteto Autônomo: dissecando requisitos operacionais...` 
+          : `Modo Seleção Direta: silício ${targetPlaca} fixado...`, status: "done" },
+      { message: `Controladora eleita: ${targetPlaca} (Adequação: ${industrialStudy.controladora_eleita.score_decisao_ponderado}/100)`, status: "done" },
+      { message: `Imunidade EMC/EMI auditada: ${industrialStudy.controladora_eleita.justificativa_escolha.imunidade_eletromagnetica_emc}`, status: "done" },
+      { message: `Dimensionamento elétrico: ${industrialStudy.dimensionamento_eletrico.corrente_especificada_fonte_a}A / ${industrialStudy.dimensionamento_eletrico.potencia_minima_fonte_w}W (Margem ${industrialStudy.dimensionamento_eletrico.margem_seguranca_industrial_pct}%)`, status: "done" },
+      { message: `Ocupação de memória: SRAM ${industrialStudy.perfil_memoria_firmware.sram_estimada_estatica_kb}KB, Flash ${industrialStudy.perfil_memoria_firmware.flash_estimada_kb}KB (${industrialStudy.perfil_memoria_firmware.avaliacao_risco_estouro})`, status: "done" },
+      { message: "Sintetizando firmware C++, contrato JSON, esquemático SVG e BOM industrial...", status: "active" }
+    ]);
 
     trackGenerateTest({
       projectName: (iotConstructionMode === 'agency' ? iotBriefing.objetivo : descricao).substring(0, 50) || 'Projeto IoT Industrial',
@@ -606,9 +656,9 @@ export function IotMonitor({
 
     onGenerationStart?.({
       title: (iotConstructionMode === 'agency' ? iotBriefing.objetivo : descricao).substring(0, 45),
-      placa: selectedPlaca
+      placa: targetPlaca
     });
-    onGenerationProgress?.(20, 'Analisando especificações e pinagem da placa...');
+    onGenerationProgress?.(25, `Perfilando arquitetura ${targetPlaca} e barramentos...`);
 
     try {
       let prompt = '';
@@ -958,7 +1008,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
         req = await fetch(`${apiUrl}/api/ai/generate-iot`, {
           method: 'POST',
           headers: getSavedIotHeaders(userSession?.access_token),
-          body: JSON.stringify({ prompt, placa: selectedPlaca }),
+          body: JSON.stringify({ prompt, placa: targetPlaca }),
           signal: controller.signal
         });
         clearTimeout(timeoutId);
@@ -986,17 +1036,17 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
       if (data.codigo?.codigo_completo) {
         data.codigo.codigo_completo = sanitizeFirmwareCode(data.codigo.codigo_completo);
       }
-      const contextPromptText = iotConstructionMode === 'agency' 
-        ? `${iotBriefing.hardware} ${iotBriefing.objetivo}` 
-        : descricao;
-      data = repairIncompleteIotProject(data, contextPromptText, selectedPlaca);
+      data = repairIncompleteIotProject(data, contextPromptText, targetPlaca);
+      if (!data.estudo_viabilidade_industrial && industrialStudy) {
+        data.estudo_viabilidade_industrial = industrialStudy;
+      }
       data = harmonizeProjectPins(data);
       if (!data.auditoria) {
         data.auditoria = auditIotProjectConsistency(data, contextPromptText);
       }
 
       setProjeto(data);
-      setActiveTab('VISÃO GERAL');
+      setActiveTab(architectMode === 'autonomous' ? 'ESTUDO INDUSTRIAL' : 'VISÃO GERAL');
       setMobileSection('result');
       onGenerationProgress?.(95, 'Finalizando documentação técnica e simulador...');
       onGenerationComplete?.(data);
@@ -2016,29 +2066,105 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             </p>
           </div>
 
-          <div className="text-xs font-semibold text-zinc-200 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <Cpu size={14} className="text-zinc-400" />
-            Selecione a Placa Base
-          </div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 mb-6">
-            {PLACAS.map((p) => {
-              const isSel = selectedPlaca === p.name;
-              return (
-                <div 
-                  key={p.id}
-                  onClick={() => setSelectedPlaca(p.name)}
-                  className={`cursor-pointer p-3 rounded-xl border text-center transition-all ${
-                    isSel 
-                      ? 'border-white/40 bg-white/10 text-white shadow-[0_0_20px_rgba(255,255,255,0.08)]' 
-                      : 'border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
-                  }`}
-                >
-                  <Cpu size={18} className={`mb-1.5 mx-auto ${isSel ? 'text-white' : 'text-zinc-500'}`} />
-                  <div className="text-[11px] font-medium tracking-tight truncate">{p.name}</div>
+          {/* SELETOR DE MODO DE ENGENHARIA */}
+          <div className="mb-6">
+            <div className="text-xs font-semibold text-zinc-200 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <Cpu size={14} className="text-cyan-400" />
+                Modo de Determinação de Hardware
+              </span>
+              <span className="text-[10px] font-mono text-cyan-400 font-bold">
+                {architectMode === 'autonomous' ? '100% AUTÔNOMO' : 'SELEÇÃO DIRETA'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 p-1 bg-white/[0.03] border border-white/10 rounded-2xl mb-3">
+              <button
+                type="button"
+                onClick={() => setArchitectMode('autonomous')}
+                className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  architectMode === 'autonomous'
+                    ? 'bg-white text-black font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Sparkles size={13} className={architectMode === 'autonomous' ? 'text-black' : 'text-cyan-400'} />
+                <span>✦ Modo Autônomo</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setArchitectMode('direct')}
+                className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  architectMode === 'direct'
+                    ? 'bg-white text-black font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Sliders size={13} className={architectMode === 'direct' ? 'text-black' : 'text-zinc-400'} />
+                <span>⚙ Seleção Direta</span>
+              </button>
+            </div>
+
+            {architectMode === 'autonomous' ? (
+              <div className="p-4 rounded-2xl bg-[#070A0F] border border-cyan-500/30 relative overflow-hidden shadow-lg animate-in fade-in duration-200">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5">
+                    <Sparkles size={16} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-xs font-bold text-white">Arquiteto Sênior de Sistemas Embarcados</span>
+                      <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        IA INDUSTRIAL
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-300 leading-relaxed font-light">
+                      Descreva apenas a necessidade operacional ou ambiente físico. O motor analisa ruído eletromagnético (EMC/EMI), contagem de I/O e <strong>elege matematicamente a controladora ideal</strong> (ESP32, STM32, RP2040, Arduino Mega, Opta), com dimensionamento de carga (margem ≥ 35%) e cálculo de memória.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      <span className="text-[9px] font-mono text-zinc-400 px-2 py-0.5 rounded bg-white/5 border border-white/10">Zero Lock-In</span>
+                      <span className="text-[9px] font-mono text-zinc-400 px-2 py-0.5 rounded bg-white/5 border border-white/10">Margem ≥ 35%</span>
+                      <span className="text-[9px] font-mono text-zinc-400 px-2 py-0.5 rounded bg-white/5 border border-white/10">BOM 1k Escala</span>
+                      <span className="text-[9px] font-mono text-zinc-400 px-2 py-0.5 rounded bg-white/5 border border-white/10">WDT Failsafe</span>
+                    </div>
+                  </div>
                 </div>
-              );
-            })}
+              </div>
+            ) : (
+              <div className="space-y-2 animate-in fade-in duration-200">
+                <div className="text-[11px] font-medium text-zinc-400 mb-1.5">
+                  Catálogo Industrial Expandido de Silício:
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {PLACAS.map((p) => {
+                    const isSel = selectedPlaca === p.name;
+                    return (
+                      <div 
+                        key={p.id}
+                        onClick={() => setSelectedPlaca(p.name)}
+                        className={`cursor-pointer p-3 rounded-xl border text-left transition-all ${
+                          isSel 
+                            ? 'border-white/50 bg-white/10 text-white shadow-[0_0_20px_rgba(255,255,255,0.08)]' 
+                            : 'border-white/[0.08] bg-white/[0.02] text-zinc-400 hover:border-white/25 hover:text-zinc-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                            isSel ? 'bg-white text-black' : 'bg-white/5 text-zinc-400 border border-white/10'
+                          }`}>
+                            {p.badge}
+                          </span>
+                          <span className="text-[10px] font-mono text-zinc-400">{p.voltage}</span>
+                        </div>
+                        <div className="text-xs font-semibold tracking-tight text-white truncate">{p.name}</div>
+                        <p className="text-[10px] text-zinc-500 mt-1 line-clamp-1">{p.description}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {iotConstructionMode === 'agency' ? (
@@ -2368,7 +2494,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               <div className="flex flex-wrap lg:flex-nowrap border-b border-white/[0.08] px-3 sm:px-4 liquid-glass items-center justify-between gap-2 shrink-0">
                 <div className="flex overflow-x-auto no-scrollbar py-2 gap-1.5">
                   {(() => {
-                    const tabs = ['VISÃO GERAL', 'ESQUEMA', 'CÓDIGO', 'AUDITORIA'];
+                    const tabs = ['VISÃO GERAL'];
+                    if (projeto.estudo_viabilidade_industrial) {
+                      tabs.push('ESTUDO INDUSTRIAL');
+                    }
+                    tabs.push('ESQUEMA', 'CÓDIGO', 'AUDITORIA');
                     if (projeto.aplicativo) {
                       tabs.push('APP MOBILE');
                     }
@@ -2385,6 +2515,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                             : 'text-zinc-400 hover:text-white hover:bg-white/5'
                         }`}>
                         {t === 'AUDITORIA' && <ShieldCheck size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
+                        {t === 'ESTUDO INDUSTRIAL' && <Zap size={12} className={activeTab === t ? 'text-black' : 'text-cyan-400'} />}
                         {t === 'GÊMEO DIGITAL (SIMULADOR)' && <Activity size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
                         {t === 'SIMULADOR WOKWI' && <Sparkles size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
                         {t === 'WEB SERIAL (USB)' && <Usb size={12} className={activeTab === t ? 'text-black' : 'text-cyan-400'} />}
@@ -2519,6 +2650,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                        </div>
                     </div>
                   </div>
+                )}
+
+                {/* ESTUDO INDUSTRIAL */}
+                {activeTab === 'ESTUDO INDUSTRIAL' && projeto?.estudo_viabilidade_industrial && (
+                  <IndustrialStudyViewer study={projeto.estudo_viabilidade_industrial} />
                 )}
 
                  {/* 2. ESQUEMA */}
