@@ -261,3 +261,7 @@ BEGIN
       FOR EACH ROW EXECUTE FUNCTION public.handle_new_user_v3();
   END IF;
 END $$;
+
+-- 8. RECARREGAMENTO FORÇADO DO SCHEMA CACHE DO POSTGREST
+NOTIFY pgrst, 'reload schema';
+
