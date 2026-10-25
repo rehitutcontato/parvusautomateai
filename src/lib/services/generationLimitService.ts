@@ -3,10 +3,20 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
     // 1. Identificação do usuário e verificação prioritária de Master Admin
     let userEmail = '';
     try {
-      const { data: userData } = await supabaseClient.auth.getUser();
-      userEmail = (userData?.user?.email || '').toLowerCase().trim();
-    } catch {
-      // Falha ao ler auth session
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      userEmail = (sessionData?.session?.user?.email || '').toLowerCase().trim();
+    } catch {}
+    if (!userEmail) {
+      try {
+        const { data: userData } = await supabaseClient.auth.getUser();
+        userEmail = (userData?.user?.email || '').toLowerCase().trim();
+      } catch {}
+    }
+    if (!userEmail) {
+      try {
+        const { data: profEmail } = await supabaseClient.from('profiles').select('email').eq('id', userId).maybeSingle();
+        if (profEmail?.email) userEmail = profEmail.email.toLowerCase().trim();
+      } catch {}
     }
 
     const isMasterAdmin = userEmail === 'rehitutcontato@gmail.com';
@@ -46,7 +56,7 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
 
     const { data: granularProfile, error: granularError } = await supabaseClient
       .from('profiles')
-      .select('plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, mes_referencia, is_admin, is_whitelabel')
+      .select('email, plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, mes_referencia, is_admin, is_whitelabel')
       .eq('id', userId)
       .maybeSingle();
 
@@ -55,7 +65,7 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
       hasGranularColumns = false;
       const { data: legacyProfile, error: legacyError } = await supabaseClient
         .from('profiles')
-        .select('plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, is_admin, is_whitelabel')
+        .select('email, plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, is_admin, is_whitelabel')
         .eq('id', userId)
         .maybeSingle();
 
@@ -84,7 +94,10 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
     }
 
     // 4. Sanitização de segurança: apenas rehitutcontato@gmail.com pode ter plano admin
-    if (profile.plano === 'admin' || profile.is_admin || (profile.geracoes_limite && profile.geracoes_limite >= 99999)) {
+    const profileEmail = (profile.email || userEmail || '').toLowerCase().trim();
+    const isProfileMasterAdmin = profileEmail === 'rehitutcontato@gmail.com' || isMasterAdmin;
+
+    if (!isProfileMasterAdmin && (profile.plano === 'admin' || profile.is_admin || (profile.geracoes_limite && profile.geracoes_limite >= 99999))) {
       const mesAtualSanitize = new Date().toISOString().slice(0, 7);
       const safeSanitizeUpdate: any = {
         plano: 'free',
@@ -172,22 +185,22 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
       } catch {}
     }
 
-    const isPaid = isRecurringPlan || planoLimpo === 'single_project';
+    const isPaid = isRecurringPlan || planoLimpo === 'single_project' || planoLimpo === 'cota_avulsa';
 
-    // 6. Cálculo dos limites e saldos (com fallback harmônico para colunas legadas)
+    // 6. Cálculo dos limites e saldos (com fallback harmônico para colunas legadas e suporte a cupons/campanhas)
     let limiteSeguro = 1;
-    if (isPaid) {
-      limiteSeguro = typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : 0;
+    if (isPaid || (typeof profile.geracoes_limite === 'number' && profile.geracoes_limite > 1)) {
+      limiteSeguro = typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : 1;
     }
     const usadasSeguras = typeof profile.geracoes_usadas_mes === 'number' ? profile.geracoes_usadas_mes : 0;
 
     const remaining = Math.max(0, limiteSeguro - usadasSeguras);
     const allowed = remaining > 0;
 
-    // Cotas de hardware: no plano Free, se o usuário ainda não usou sua cota de teste, ele tem 1 geração disponível
+    // Cotas de hardware: no plano Free ou com cota avulsa/campanha, permite conforme limite granular
     const hwLim = profile.creditos_hardware_limite !== undefined && profile.creditos_hardware_limite !== null
       ? profile.creditos_hardware_limite
-      : (planoLimpo === 'free' ? 1 : (isPaid ? profile.geracoes_limite : 0));
+      : (planoLimpo === 'free' ? 1 : (isPaid ? profile.geracoes_limite : 1));
     const hwUsed = profile.creditos_hardware_usados || usadasSeguras;
     const hwRemaining = Math.max(0, hwLim - hwUsed);
 

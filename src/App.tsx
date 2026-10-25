@@ -1074,8 +1074,8 @@ export default function App() {
       return;
     }
 
-    if (isFreePlan && generationLimit.usedThisMonth >= 1) {
-      showToast("Sua cota gratuita única de teste já foi utilizada. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou assine um plano para continuar gerando!", "error");
+    if (isFreePlan && generationLimit.remainingGenerations <= 0 && generationLimit.usedThisMonth >= generationLimit.limit) {
+      showToast("Sua cota gratuita de teste já foi utilizada. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou resgate um Cupom VIP para continuar gerando!", "error");
       setShowUpgradeModal(true);
       return;
     }
@@ -5935,6 +5935,10 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           onContinueFree={() => {
             setShowUpgradeModal(false);
             setEntryFlow('ai');
+            generationLimit.refreshLimit();
+            if (generationLimit.remainingGenerations > 0) {
+              showToast(`Você possui ${generationLimit.remainingGenerations} geração(ões) liberada(s)!`, 'success');
+            }
           }}
         />
       )}

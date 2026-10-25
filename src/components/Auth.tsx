@@ -4,6 +4,7 @@ import { Cpu, Loader2, Shield, Lock, Scale, Mail, Key, CheckCircle2, AlertCircle
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
 import { ParvusLogo } from './common/ParvusLogo';
 import { trackLead, trackCompleteRegistration, setMetaPixelUserData } from '../lib/metaPixel';
+import { apiUrl } from '../lib/apiConfig';
 
 export type AuthMode = 'login' | 'signup' | 'forgot_password' | 'reset_password';
 
@@ -226,17 +227,63 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         if (userId) {
           try {
             const isMaster = (email.trim().toLowerCase() === 'rehitutcontato@gmail.com');
-            await supabase.from('profiles').upsert({
+            let freeHw = 0;
+            let freeSw = 1;
+            let freeExp = 0;
+            let freeLimit = 1;
+            let initialPlan = isMaster ? 'admin' : 'free';
+
+            if (!isMaster) {
+              try {
+                const campRes = await fetch(apiUrl('/api/campaign/active')).then(r => r.json()).catch(() => null);
+                if (campRes?.success && campRes.campaign?.is_active) {
+                  const now = new Date();
+                  const start = new Date(campRes.campaign.start_date);
+                  const end = new Date(campRes.campaign.end_date);
+                  if (now >= start && now <= end) {
+                    freeHw = Number(campRes.campaign.free_hardware_credits ?? campRes.campaign.free_generations_hardware ?? 3);
+                    freeSw = Number(campRes.campaign.free_software_credits ?? campRes.campaign.free_generations_software ?? 3);
+                    freeExp = Number(campRes.campaign.free_export_credits ?? campRes.campaign.free_exports ?? 3);
+                    freeLimit = freeHw + freeSw;
+                    initialPlan = 'cota_avulsa';
+                  }
+                }
+              } catch {}
+            }
+
+            const fullProfile = {
               id: userId,
               email: email.trim(),
               nome: name || email.trim().split('@')[0],
-              plano: isMaster ? 'admin' : 'free',
+              plano: initialPlan,
               role: isMaster ? 'admin' : 'user',
-              geracoes_limite: isMaster ? 999999 : 1,
+              geracoes_limite: isMaster ? 999999 : freeLimit,
               geracoes_usadas_mes: 0,
               is_admin: isMaster,
+              creditos_hardware_limite: isMaster ? 999999 : freeHw,
+              creditos_hardware_usados: 0,
+              creditos_software_limite: isMaster ? 999999 : freeSw,
+              creditos_software_usados: 0,
+              exportacoes_limite: isMaster ? 999999 : freeExp,
+              exportacoes_usadas: 0,
               created_at: new Date().toISOString()
-            }, { onConflict: 'id' });
+            };
+
+            const { error: insErr } = await supabase.from('profiles').upsert(fullProfile, { onConflict: 'id' });
+            if (insErr) {
+              console.warn('[AUTH SIGNUP] Retrying upsert with core columns:', insErr.message);
+              await supabase.from('profiles').upsert({
+                id: userId,
+                email: email.trim(),
+                nome: name || email.trim().split('@')[0],
+                plano: initialPlan,
+                role: isMaster ? 'admin' : 'user',
+                geracoes_limite: isMaster ? 999999 : freeLimit,
+                geracoes_usadas_mes: 0,
+                is_admin: isMaster,
+                created_at: new Date().toISOString()
+              }, { onConflict: 'id' });
+            }
           } catch (e) {
             console.warn('Aviso ao sincronizar perfil do usuário no cadastro:', e);
           }

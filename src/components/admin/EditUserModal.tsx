@@ -98,39 +98,47 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
       // Se o servidor não concluiu, executa fallback direto no Supabase (sessão Master Admin)
       if (!updatedOnServer && supabase) {
         const isMaster = plano === 'admin' && isMasterEmail;
-        const { error: updateError } = await supabase
-          .from('profiles')
-          .update({
-            plano,
-            geracoes_limite: limite,
-            creditos_hardware_limite: creditosHw,
-            creditos_software_limite: creditosSw,
-            exportacoes_limite: exportacoes,
-            plano_expira_em: expiraEm ? new Date(expiraEm + 'T23:59:59').toISOString() : null,
-            is_whitelabel: plano === 'corporate' || plano === 'enterprise' || isMaster,
-            is_admin: isMaster,
-            role: isMaster ? 'admin' : 'user',
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', user.id);
+        const baseUpdates: any = {
+          plano,
+          geracoes_limite: limite,
+          creditos_hardware_limite: creditosHw,
+          creditos_software_limite: creditosSw,
+          exportacoes_limite: exportacoes,
+          plano_expira_em: expiraEm ? new Date(expiraEm + 'T23:59:59').toISOString() : null,
+          is_whitelabel: plano === 'corporate' || plano === 'enterprise' || isMaster,
+          is_admin: isMaster,
+          role: isMaster ? 'admin' : 'user',
+          updated_at: new Date().toISOString()
+        };
 
-        if (updateError) {
-          // Fallback resiliente se as colunas granulares não existirem no schema cache do PostgREST
-          const { error: coreErr } = await supabase
-            .from('profiles')
-            .update({
+        let currentPayload = { ...baseUpdates };
+        let updateSucceeded = false;
+
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const { error: updErr } = await supabase.from('profiles').update(currentPayload).eq('id', user.id);
+          if (!updErr) {
+            updateSucceeded = true;
+            break;
+          }
+          const msg = updErr.message || '';
+          const colMatch = msg.match(/Could not find the '([^']+)' column/i) || msg.match(/column "([^"]+)" of relation "profiles" does not exist/i);
+          if (colMatch && colMatch[1]) {
+            delete currentPayload[colMatch[1]];
+            continue;
+          }
+          if (attempt === 0) {
+            currentPayload = {
               plano,
               geracoes_limite: limite,
-              is_whitelabel: plano === 'corporate' || plano === 'enterprise' || isMaster,
-              is_admin: isMaster,
-              role: isMaster ? 'admin' : 'user',
               updated_at: new Date().toISOString()
-            })
-            .eq('id', user.id);
-
-          if (coreErr) {
-            throw new Error(serverError || coreErr.message || "Falha ao salvar alterações no banco de dados.");
+            };
+            continue;
           }
+          break;
+        }
+
+        if (!updateSucceeded && serverError) {
+          throw new Error(serverError);
         }
       }
 

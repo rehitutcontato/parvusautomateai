@@ -139,7 +139,7 @@ export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
   [
     'VIP-LINKEDIN-LAUNCH',
     {
-      id: 'coupon_vip_linkedin',
+      id: '00000000-0000-4000-8000-000000000001',
       code: 'VIP-LINKEDIN-LAUNCH',
       tipo: 'package',
       beneficio_detalhes: {
@@ -159,7 +159,7 @@ export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
   [
     'STUDIO-30DIAS-VIP',
     {
-      id: 'coupon_studio_30d',
+      id: '00000000-0000-4000-8000-000000000002',
       code: 'STUDIO-30DIAS-VIP',
       tipo: 'trial_plan',
       beneficio_detalhes: {
@@ -179,7 +179,7 @@ export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
     }
   ]
 ]);
-export const inMemoryCouponRedemptions = new Set<string>(); // "couponCode:userId"
+export const inMemoryCouponRedemptions = new Set<string>(); // "couponCode:user:userId", "couponCode:email:email", "couponCode:ip:ip"
 export let inMemoryLaunchCampaign: LaunchCampaignRecord = {
   id: 'campaign_default',
   nome: 'Campanha Oficial de Lançamento LinkedIn',

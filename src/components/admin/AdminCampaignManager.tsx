@@ -110,14 +110,24 @@ export function AdminCampaignManager() {
     setSavingCampaign(true);
     try {
       const headers = await getAuthHeaders();
+      const payload = {
+        ...campaign,
+        start_date: campaign.start_date ? new Date(campaign.start_date + 'T00:00:00').toISOString() : new Date().toISOString(),
+        end_date: campaign.end_date ? new Date(campaign.end_date + 'T23:59:59').toISOString() : new Date(Date.now() + 14 * 86400000).toISOString(),
+        free_hardware_credits: Number(campaign.free_generations_hardware || 3),
+        free_software_credits: Number(campaign.free_generations_software || 3),
+        free_export_credits: Number(campaign.free_exports || 3),
+      };
+
       const res = await fetch(apiUrl('/api/admin/campaign'), {
         method: 'POST',
         headers,
-        body: JSON.stringify(campaign)
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (res.ok && data.success) {
         showNotification('success', 'Campanha de lançamento atualizada com sucesso!');
+        await fetchData();
       } else {
         showNotification('error', data.error || 'Erro ao salvar campanha.');
       }

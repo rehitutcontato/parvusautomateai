@@ -50,12 +50,14 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
       if (res.ok && data.success) {
         setCouponFeedback({ type: 'success', message: data.message || 'Cupom VIP ativado com sucesso!' });
         setCouponInput('');
-        if (data.profile?.plano) {
-          setCurrentUserPlan(data.profile.plano.toLowerCase());
-          try {
-            localStorage.setItem('parvus_user_plan', data.profile.plano.toLowerCase());
-          } catch {}
-        }
+        const newPlan = (data.profile?.plano || 'cota_avulsa').toLowerCase();
+        setCurrentUserPlan(newPlan);
+        try {
+          localStorage.setItem('parvus_user_plan', newPlan);
+          if (data.profile?.geracoes_limite) {
+            localStorage.setItem('parvus_project_cotas', String(data.profile.geracoes_limite));
+          }
+        } catch {}
         window.dispatchEvent(new Event('parvus_entitlements_updated'));
         window.dispatchEvent(new Event('parvus_plan_updated'));
         if (onUpgradeSuccess) onUpgradeSuccess();
