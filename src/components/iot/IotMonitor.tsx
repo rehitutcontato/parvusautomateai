@@ -3,6 +3,7 @@ import { GenerationArcadeScreen } from '../common/GenerationArcadeScreen';
 import {
   orchestrateHardwareBuildAndAudit,
   analyzeHardwareSpecificationGaps,
+  analyzeHardwareSpecificationGapsAI,
   buildEnrichedHardwarePrompt,
   HardwareClarificationQuestion,
   HardwareClarificationRound,
@@ -434,20 +435,47 @@ export function IotMonitor({
 
   const carregarMeusProjetos = async () => {
     try {
+      if (!supabase) return;
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       
+      const { data: projData, error: projErr } = await supabase.from('projects')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+        
+      if (!projErr && projData && projData.length > 0) {
+        const formatted = projData.map(p => {
+          const payload = p.full_source_payload || {};
+          const preview = p.preview_metadata || {};
+          const iotProj = payload.iotProject || payload.structuredHardware || p.iotProject || null;
+          return {
+            id: p.id,
+            nome: p.titulo || preview.titulo || 'Projeto IoT',
+            hardware: iotProj?.placa || preview.hardware_placa || 'ESP32 WROOM-32',
+            descricao: p.problema || preview.descricao || '',
+            dados_atuais: iotProj || payload,
+            created_at: p.created_at || new Date().toISOString()
+          };
+        }).filter(p => p.dados_atuais && (p.dados_atuais.titulo || p.dados_atuais.codigo || p.dados_atuais.placa));
+        
+        if (formatted.length > 0) {
+          setMyProjects(formatted);
+          return;
+        }
+      }
+
+      // Fallback para iot_devices
       const { data, error } = await supabase.from('iot_devices')
         .select('*')
         .eq('user_id', user.id)
-        .eq('tipo', 'PROJETO_GERADO')
         .order('created_at', { ascending: false });
         
       if (!error && data) {
         setMyProjects(data);
       }
     } catch (err) {
-      console.error(err);
+      console.error("Erro ao carregar projetos:", err);
     }
   };
 
@@ -459,10 +487,12 @@ export function IotMonitor({
   const deleteProjeto = async (id: string) => {
     if(!confirm("Deletar projeto?")) return;
     try {
+      if (!supabase) return;
+      await supabase.from('projects').delete().eq('id', id);
       await supabase.from('iot_devices').delete().eq('id', id);
       carregarMeusProjetos();
     } catch (e) {
-      console.error(e);
+      console.error("Erro ao deletar projeto:", e);
     }
   };
 
@@ -485,8 +515,8 @@ export function IotMonitor({
     ]);
   };
 
-  // Consultor Multi-Rodadas de Especificação de Bancada ("Perguntas até não ter mais lacuna nenhuma")
-  const handleStartHardwareFlow = () => {
+  // Consultor Multi-Rodadas de Especificação Especializada por IA (Zero Lacunas)
+  const handleStartHardwareFlow = async () => {
     if (iotConstructionMode === 'agency') {
       const isValido = validateIotForm();
       if (!isValido) {
@@ -503,27 +533,46 @@ export function IotMonitor({
     }
 
     setErrorMsg("");
-    const preliminaryBoard = architectMode === 'autonomous' 
-      ? performIndustrialFeasibilityStudy(descricao, 'autonomous').controladora_eleita.modelo 
-      : selectedPlaca;
-    const analysis = analyzeHardwareSpecificationGaps(descricao, preliminaryBoard, clarificationHistory, 1);
-    if (!analysis.pronto_para_gerar && analysis.perguntas.length > 0) {
-      const initialDefaults: Record<string, string> = {};
-      analysis.perguntas.forEach(q => {
-        if (q.opcoes_rapidas && q.opcoes_rapidas.length > 0) {
-          initialDefaults[q.id] = q.opcoes_rapidas[0];
-        }
-      });
-      setCurrentQuestionAnswers(initialDefaults);
-      setClarificationAnalysis(analysis);
-      setShowClarificationModal(true);
-      return;
-    }
+    setIsLoadingClarification(true);
+    setLoadingMsg("Arquiteto de IA analisando o escopo do projeto...");
 
-    generateProject(clarificationHistory);
+    try {
+      const preliminaryBoard = architectMode === 'autonomous' 
+        ? performIndustrialFeasibilityStudy(descricao, 'autonomous').controladora_eleita.modelo 
+        : selectedPlaca;
+      const analysis = await analyzeHardwareSpecificationGapsAI(
+        descricao, 
+        preliminaryBoard, 
+        clarificationHistory, 
+        1, 
+        userSession
+      );
+      if (!analysis.pronto_para_gerar && analysis.perguntas.length > 0) {
+        const initialDefaults: Record<string, string> = {};
+        analysis.perguntas.forEach(q => {
+          if (q.opcoes_rapidas && q.opcoes_rapidas.length > 0) {
+            initialDefaults[q.id] = q.opcoes_rapidas[0];
+          }
+        });
+        setCurrentQuestionAnswers(initialDefaults);
+        setClarificationAnalysis(analysis);
+        setShowClarificationModal(true);
+        return;
+      }
+
+      generateProject(clarificationHistory);
+    } catch (err: any) {
+      console.warn("Falha ao analisar lacunas com IA, usando fallback heurístico:", err);
+      const fallbackAnalysis = analyzeHardwareSpecificationGaps(descricao, selectedPlaca, clarificationHistory, 1);
+      setClarificationAnalysis(fallbackAnalysis);
+      setShowClarificationModal(true);
+    } finally {
+      setIsLoadingClarification(false);
+      setLoadingMsg("");
+    }
   };
 
-  const handleConfirmClarificationRound = () => {
+  const handleConfirmClarificationRound = async () => {
     if (!clarificationAnalysis) return;
     const newEntries: Array<{ id?: string; pergunta: string; resposta: string }> = [];
     for (const q of clarificationAnalysis.perguntas) {
@@ -540,18 +589,34 @@ export function IotMonitor({
     const preliminaryBoard = architectMode === 'autonomous' 
       ? performIndustrialFeasibilityStudy(descricao, 'autonomous').controladora_eleita.modelo 
       : selectedPlaca;
-    const nextAnalysis = analyzeHardwareSpecificationGaps(descricao, preliminaryBoard, updatedHistory, nextRound);
 
-    if (!nextAnalysis.pronto_para_gerar && nextAnalysis.perguntas.length > 0 && nextRound <= 4) {
-      const nextDefaults: Record<string, string> = {};
-      nextAnalysis.perguntas.forEach(q => {
-        if (q.opcoes_rapidas && q.opcoes_rapidas.length > 0) {
-          nextDefaults[q.id] = q.opcoes_rapidas[0];
-        }
-      });
-      setCurrentQuestionAnswers(nextDefaults);
-      setClarificationAnalysis(nextAnalysis);
-      return;
+    setIsLoadingClarification(true);
+    setLoadingMsg("Arquiteto de IA refinando especificações complementares...");
+    try {
+      const nextAnalysis = await analyzeHardwareSpecificationGapsAI(
+        descricao, 
+        preliminaryBoard, 
+        updatedHistory, 
+        nextRound, 
+        userSession
+      );
+
+      if (!nextAnalysis.pronto_para_gerar && nextAnalysis.perguntas.length > 0 && nextRound <= 4) {
+        const nextDefaults: Record<string, string> = {};
+        nextAnalysis.perguntas.forEach(q => {
+          if (q.opcoes_rapidas && q.opcoes_rapidas.length > 0) {
+            nextDefaults[q.id] = q.opcoes_rapidas[0];
+          }
+        });
+        setCurrentQuestionAnswers(nextDefaults);
+        setClarificationAnalysis(nextAnalysis);
+        return;
+      }
+    } catch (err) {
+      console.warn("Erro ao avançar rodada com IA:", err);
+    } finally {
+      setIsLoadingClarification(false);
+      setLoadingMsg("");
     }
 
     setShowClarificationModal(false);
@@ -1109,17 +1174,11 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
           await supabase.from('projects').insert({
             user_id: user.id,
             titulo: packed.titulo,
-            problema: packed.problema,
             tipo: packed.tipo,
             complexidade: packed.complexidade,
-            tecnologias: packed.tecnologias,
-            html_gerado: packed.html_gerado,
-            node_gerado: packed.node_gerado,
-            arquitetura_ascii: packed.arquitetura_ascii,
-            respostas: packed.respostas,
-            status: packed.status,
             preview_metadata: packed.preview_metadata,
-            full_source_payload: packed.full_source_payload
+            full_source_payload: packed.full_source_payload,
+            is_unlocked: true
           });
         }
       } catch (err) {
@@ -1247,17 +1306,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
           await supabase.from('projects').insert({
             user_id: user.id,
             titulo: packed.titulo,
-            problema: packed.problema,
             tipo: packed.tipo,
             complexidade: packed.complexidade,
-            tecnologias: packed.tecnologias,
-            html_gerado: packed.html_gerado,
-            node_gerado: packed.node_gerado,
-            arquitetura_ascii: packed.arquitetura_ascii,
-            respostas: packed.respostas,
-            status: packed.status,
             preview_metadata: packed.preview_metadata,
-            full_source_payload: packed.full_source_payload
+            full_source_payload: packed.full_source_payload,
+            is_unlocked: true
           });
         }
       } catch (err) {
@@ -1779,27 +1832,24 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               </button>
             </div>
 
-            {/* Indicadores das 5 Dimensões Físicas */}
+            {/* Indicadores das Dimensões Técnicas Dinâmicas */}
             <div className="px-4 sm:px-6 py-2.5 bg-black/50 border-b border-white/10 flex flex-wrap items-center gap-2 text-[10px] font-mono">
-              <span className="text-gray-400 uppercase">Checklist de Bancada:</span>
-              {[
-                { key: 'sensores', label: 'Sensores', ok: clarificationAnalysis.dimensoes_cobertas.sensores },
-                { key: 'atuadores', label: 'Atuadores', ok: clarificationAnalysis.dimensoes_cobertas.atuadores },
-                { key: 'alimentacao', label: 'Alimentação', ok: clarificationAnalysis.dimensoes_cobertas.alimentacao },
-                { key: 'ihm', label: 'Display & Rede', ok: clarificationAnalysis.dimensoes_cobertas.ihm_conectividade },
-                { key: 'failsafe', label: 'Failsafe', ok: clarificationAnalysis.dimensoes_cobertas.failsafe }
-              ].map(dim => (
-                <span
-                  key={dim.key}
-                  className={`px-2 py-0.5 rounded border flex items-center gap-1 ${
-                    dim.ok
-                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-bold'
-                      : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                  }`}
-                >
-                  {dim.ok ? '✓' : '?'} {dim.label}
-                </span>
-              ))}
+              <span className="text-gray-400 uppercase">Checklist de Especificação:</span>
+              {clarificationAnalysis.perguntas.map((q) => {
+                const isAnswered = Boolean((currentQuestionAnswers[q.id] || '').trim());
+                return (
+                  <span
+                    key={q.id}
+                    className={`px-2 py-0.5 rounded border flex items-center gap-1 ${
+                      isAnswered
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-bold'
+                        : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                    }`}
+                  >
+                    {isAnswered ? '✓' : '?'} {q.titulo_curto || q.dimensao}
+                  </span>
+                );
+              })}
             </div>
 
             {/* Corpo das Perguntas */}

@@ -98,9 +98,41 @@ CREATE POLICY "Admin visualiza todos os listings"
   ON public.marketplace_listings FOR SELECT
   USING ( status = 'approved' OR auth.uid() = creator_id OR public.is_admin_jwt() );
 
+-- 5.1 GARANTIR COLUNAS E POLÍTICAS RLS COMPLETAS PARA PROJECTS
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS user_id UUID;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS titulo TEXT DEFAULT 'Projeto Parvus';
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS tipo TEXT DEFAULT 'SOFTWARE';
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS complexidade TEXT DEFAULT 'INTERMEDIARIO';
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS preview_metadata JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS full_source_payload JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS is_unlocked BOOLEAN DEFAULT false;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS is_showroom BOOLEAN DEFAULT false;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS unlocked_at TIMESTAMPTZ;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now();
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
+
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Admin visualiza todos os projetos" ON public.projects;
-CREATE POLICY "Admin visualiza todos os projetos"
+DROP POLICY IF EXISTS "projects_select_policy" ON public.projects;
+CREATE POLICY "projects_select_policy"
   ON public.projects FOR SELECT
+  USING ( auth.uid() = user_id OR is_showroom = true OR public.is_admin_jwt() );
+
+DROP POLICY IF EXISTS "projects_insert_policy" ON public.projects;
+CREATE POLICY "projects_insert_policy"
+  ON public.projects FOR INSERT
+  WITH CHECK ( auth.uid() = user_id OR public.is_admin_jwt() );
+
+DROP POLICY IF EXISTS "projects_update_policy" ON public.projects;
+CREATE POLICY "projects_update_policy"
+  ON public.projects FOR UPDATE
+  USING ( auth.uid() = user_id OR public.is_admin_jwt() )
+  WITH CHECK ( auth.uid() = user_id OR public.is_admin_jwt() );
+
+DROP POLICY IF EXISTS "projects_delete_policy" ON public.projects;
+CREATE POLICY "projects_delete_policy"
+  ON public.projects FOR DELETE
   USING ( auth.uid() = user_id OR public.is_admin_jwt() );
 
 DROP POLICY IF EXISTS "Admin visualiza todos os workflows" ON workflows;

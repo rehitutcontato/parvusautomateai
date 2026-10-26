@@ -823,7 +823,7 @@ export default function App() {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
         setSession(session);
-        fetchProjects();
+        fetchProjects(session);
         checkAdmin(session.user.id);
         try {
           const isMaster = (session.user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
@@ -873,7 +873,7 @@ export default function App() {
         }
         sessionStorage.setItem('parvus_active_uid', session.user.id);
         setSession(session);
-        fetchProjects();
+        fetchProjects(session);
         checkAdmin(session.user.id);
       }
     });
@@ -1006,35 +1006,105 @@ export default function App() {
     }
   };
 
-  const fetchProjects = async () => {
-    if (!supabase || !session) return;
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .order('created_at', { ascending: false });
-      
-    if (data && !error) {
-      const formatted: HistoryItem[] = data.map(dbItem => {
-        const unpacked = unpackProjectFromStorage(dbItem);
-        return {
-          id: unpacked.id,
-          titulo: unpacked.titulo,
-          tipo: unpacked.tipo,
-          data: unpacked.data,
-          problema: unpacked.problema,
-          complexidade: unpacked.complexidade,
-          tecnologias: unpacked.tecnologias,
-          htmlGerado: unpacked.htmlGerado,
-          nodeGerado: unpacked.nodeGerado,
-          iotProject: unpacked.iotProject,
-          simulation_and_telemetry_contract: unpacked.simulation_and_telemetry_contract,
-          preview_metadata: unpacked.preview_metadata,
-          full_source_payload: unpacked.full_source_payload,
-          is_unlocked: unpacked.is_unlocked
-        };
-      });
-      setHistory(formatted);
+  const fetchProjects = async (activeSession?: Session | null) => {
+    let effectiveSession = activeSession !== undefined ? activeSession : session;
+    if (!effectiveSession && supabase) {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session) {
+          effectiveSession = data.session;
+        }
+      } catch (err) {
+        console.warn("Falha ao recuperar sessão no fetchProjects:", err);
+      }
+    }
+
+    if (!supabase || !effectiveSession) {
+      // Visitante ou offline: carrega do localStorage
+      const local = JSON.parse(localStorage.getItem('parvus_history') || '[]');
+      setHistory(local);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('user_id', effectiveSession.user.id)
+        .order('created_at', { ascending: false });
+        
+      const localHistory: HistoryItem[] = JSON.parse(localStorage.getItem('parvus_history') || '[]');
+
+      if (error) {
+        console.error("Erro ao carregar projetos do Supabase:", error);
+        if (localHistory.length > 0) {
+          setHistory(localHistory);
+        }
+        return;
+      }
+
+      if (data) {
+        const formatted: HistoryItem[] = data.map(dbItem => {
+          const unpacked = unpackProjectFromStorage(dbItem);
+          return {
+            id: unpacked.id,
+            titulo: unpacked.titulo,
+            tipo: unpacked.tipo,
+            data: unpacked.data,
+            problema: unpacked.problema,
+            complexidade: unpacked.complexidade,
+            tecnologias: unpacked.tecnologias,
+            htmlGerado: unpacked.htmlGerado,
+            nodeGerado: unpacked.nodeGerado,
+            iotProject: unpacked.iotProject,
+            simulation_and_telemetry_contract: unpacked.simulation_and_telemetry_contract,
+            preview_metadata: unpacked.preview_metadata,
+            full_source_payload: unpacked.full_source_payload,
+            is_unlocked: unpacked.is_unlocked
+          };
+        });
+
+        // Mesclar com projetos locais pendentes para que NUNCA sumam da tela
+        const existingIds = new Set(formatted.map(f => String(f.id)));
+        const unsynced = localHistory.filter(l => !existingIds.has(String(l.id)));
+        const combined = [...formatted, ...unsynced];
+        setHistory(combined);
+
+        // Se houver projetos locais que ainda não foram pro Supabase, sincroniza em background
+        if (unsynced.length > 0) {
+          for (const item of unsynced) {
+            const packed = packProjectForStorage({
+              titulo: item.titulo,
+              problema: item.problema,
+              tipo: item.tipo,
+              complexidade: item.complexidade,
+              tecnologias: item.tecnologias,
+              htmlGerado: item.htmlGerado,
+              nodeGerado: item.nodeGerado,
+              iotProject: item.iotProject,
+              simulation_and_telemetry_contract: item.simulation_and_telemetry_contract,
+              is_unlocked: item.is_unlocked
+            });
+            supabase.from('projects').insert({
+              user_id: effectiveSession.user.id,
+              titulo: packed.titulo,
+              tipo: packed.tipo,
+              complexidade: packed.complexidade,
+              preview_metadata: packed.preview_metadata,
+              full_source_payload: packed.full_source_payload,
+              is_unlocked: item.is_unlocked ?? false
+            }).then(({ data: syncData, error: syncErr }) => {
+              if (!syncErr) {
+                console.log("Projeto local sincronizado com Supabase:", item.titulo);
+              }
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Exceção ao buscar projetos:", e);
+      const local = JSON.parse(localStorage.getItem('parvus_history') || '[]');
+      if (local.length > 0) setHistory(local);
     }
   };
 
@@ -1088,7 +1158,8 @@ export default function App() {
 Sua missão é realizar uma auditoria de engenharia profunda no problema descrito pelo usuário para categorizar o sistema e formular de 2 a 3 perguntas críticas de arquitetura que definirão as variáveis-chave da solução.
 
 DIRETRIZES DE AUDITORIA & FORMULAÇÃO DE PERGUNTAS DE ALTO IMPACTO:
-- As perguntas NÃO devem ser genéricas (ex: evite perguntas vagas como "qual sua cor favorita?").
+- NUNCA use mockups do sistema ou perguntas pré-fabricadas desvinculadas da necessidade real.
+- Analise a ideia/problema real do usuário e formule perguntas especializadas para a necessidade técnica específica (ex: se envolver e-mails e WhatsApp, foque em protocolos de ingestão e regras de disparo; se for bancada física, foque nas grandezas e atuadores reais).
 - As perguntas DEVEM ser cirúrgicas e técnicas, preferencialmente do tipo 'opcoes' com alternativas concretas de alto valor para o projeto:
   1. Para CRMs / Gestão de Leads / Pipelines: Pergunte a estrutura de etapas do funil desejada ou regra de distribuição de leads (ex: Roleta Round-Robin, Por Região, Por Valor).
   2. Para Agenda / Reservas / Calendário: Pergunte a regra de validação de colisão de horários ou duração padrão dos atendimentos.
@@ -1606,17 +1677,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         const { data, error } = await supabase.from('projects').insert({
           user_id: session.user.id,
           titulo: packed.titulo,
-          problema: packed.problema,
           tipo: packed.tipo,
-          complexidade: packed.complexidade,
-          tecnologias: packed.tecnologias,
-          html_gerado: packed.html_gerado,
-          node_gerado: packed.node_gerado,
-          arquitetura_ascii: packed.arquitetura_ascii,
-          respostas: packed.respostas,
-          status: packed.status,
+          complexidade: packed.complexidade || 'INTERMEDIARIO',
           preview_metadata: packed.preview_metadata,
-          full_source_payload: packed.full_source_payload
+          full_source_payload: packed.full_source_payload,
+          is_unlocked: isProjectUnlocked ?? false
         }).select().single();
 
         if (error) {
@@ -2671,17 +2736,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         const { data, error } = await supabase.from('projects').insert({
           user_id: session.user.id,
           titulo: packed.titulo,
-          problema: packed.problema,
           tipo: packed.tipo,
-          complexidade: packed.complexidade,
-          tecnologias: packed.tecnologias,
-          html_gerado: packed.html_gerado,
-          node_gerado: packed.node_gerado,
-          arquitetura_ascii: packed.arquitetura_ascii,
-          respostas: packed.respostas,
-          status: packed.status,
+          complexidade: packed.complexidade || 'INTERMEDIARIO',
           preview_metadata: packed.preview_metadata,
-          full_source_payload: packed.full_source_payload
+          full_source_payload: packed.full_source_payload,
+          is_unlocked: isProjectUnlocked ?? false
         }).select().single();
 
         if (error) {
@@ -5578,17 +5637,11 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                     const { data } = await supabase.from('projects').insert({
                       user_id: session.user.id,
                       titulo: packed.titulo,
-                      problema: packed.problema,
                       tipo: packed.tipo,
-                      complexidade: packed.complexidade,
-                      tecnologias: packed.tecnologias,
-                      html_gerado: packed.html_gerado,
-                      node_gerado: packed.node_gerado,
-                      arquitetura_ascii: packed.arquitetura_ascii,
-                      respostas: packed.respostas,
-                      status: packed.status,
+                      complexidade: packed.complexidade || 'INTERMEDIARIO',
                       preview_metadata: packed.preview_metadata,
-                      full_source_payload: packed.full_source_payload
+                      full_source_payload: packed.full_source_payload,
+                      is_unlocked: true
                     }).select();
                     if (data && (data as any)[0]?.id) {
                       newHistItem.id = (data as any)[0].id;

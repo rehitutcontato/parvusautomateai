@@ -15,10 +15,15 @@ import {
   HardwareBlockId
 } from './iotAuditorHelper';
 import { repairIncompleteIotProject, ensureSimulationContract, sanitizeFirmwareCode } from './iotRepairHelper';
+import { safeJsonParseWithRepair } from './jsonRepairHelper';
+import { safeJsonParseWithRepair } from './jsonRepairHelper';
+import { safeJsonParseWithRepair } from './jsonRepairHelper';
+import { safeJsonParseWithRepair } from './jsonRepairHelper';
+import { safeJsonParseWithRepair } from './jsonRepairHelper';
 
 export interface HardwareClarificationQuestion {
   id: string;
-  dimensao: 'ALIMENTACAO' | 'SENSORES' | 'ATUADORES' | 'IHM_CONECTIVIDADE' | 'FAILSAFE';
+  dimensao: 'ALIMENTACAO' | 'SENSORES' | 'ATUADORES' | 'IHM_CONECTIVIDADE' | 'FAILSAFE' | string;
   titulo_curto: string;
   pergunta: string;
   por_que_importa: string;
@@ -37,6 +42,7 @@ export interface HardwareClarificationAnalysis {
     atuadores: boolean;
     ihm_conectividade: boolean;
     failsafe: boolean;
+    [key: string]: boolean;
   };
   perguntas: HardwareClarificationQuestion[];
 }
@@ -208,6 +214,147 @@ export function analyzeHardwareSpecificationGaps(
     },
     perguntas
   };
+}
+
+/**
+ * Analisa dinamicamente com IA (Gemini 3.8 Flash) o problema/ideia real do usuário
+ * para formular perguntas cirúrgicas, especializadas e contextualizadas ao caso concreto.
+ * Evita mockups genéricos e investiga as verdadeiras variáveis de engenharia.
+ */
+export async function analyzeHardwareSpecificationGapsAI(
+  rawPrompt: string,
+  placa: string,
+  answeredHistory: Array<{ id?: string; pergunta: string; resposta: string }> = [],
+  roundNumber: number = 1,
+  userSession?: any
+): Promise<HardwareClarificationAnalysis> {
+  if (!rawPrompt || rawPrompt.trim().length < 5) {
+    return analyzeHardwareSpecificationGaps(rawPrompt, placa, answeredHistory, roundNumber);
+  }
+
+  try {
+    let apiUrl = (import.meta as any).env?.VITE_API_URL || '';
+    if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
+
+    const answeredText = answeredHistory.length > 0
+      ? answeredHistory.map(a => `- [${a.id || 'RESPOSTA'}] ${a.pergunta}: ${a.resposta}`).join('\n')
+      : 'Nenhuma resposta prévia.';
+
+    const systemPrompt = `Você é o Arquiteto Chefe de Engenharia e Sistemas da Parvus.
+Sua missão é analisar minuciosamente a ideia ou problema descrito pelo usuário e formular de 2 a 3 perguntas cirúrgicas, técnicas e altamente especializadas para fechar todas as lacunas de especificação antes da geração do código e arquitetura.
+
+PROBLEMA DO USUÁRIO: "${rawPrompt}"
+PLATAFORMA / HARDWARE: "${placa || 'ESP32 WROOM-32'}"
+RODADA ATUAL: ${roundNumber}
+RESPOSTAS JÁ FORNECIDAS PELO USUÁRIO:
+${answeredText}
+
+DIRETRIZES CRÍTICAS:
+1. NUNCA use mockups estáticos ou perguntas genéricas desvinculadas da necessidade real do usuário!
+   - Se o usuário pediu automação de software (ex: ler e-mails e avisar no WhatsApp, cadastrar clientes, API, painel web), as perguntas DEVEM ser sobre ingestão de dados, regras de negócio, banco de dados, provedor de mensageria WhatsApp (Z-API/Evolution) ou autenticação. NÃO faça perguntas de protoboard ou solda se não for pertinente!
+   - Se o usuário pediu circuito/IoT (ex: chocadeira, esteira de pesagem, dosador, monitor de poço), as perguntas DEVEM ser específicas sobre grandezas, sensores específicos daquele domínio (ex: célula de carga HX711, sensor de fluxo, termopar), atuador específico (válvula solenóide, motor de passo, contatora) e acionamento real de bancada.
+2. Formule de 2 a 3 perguntas essenciais (se o problema já estiver 100% claro e detalhado sem lacunas, você pode retornar "pronto_para_gerar": true e 0 perguntas).
+3. Para cada pergunta:
+   - Forneça de 3 a 4 "opcoes_rapidas" práticas, realistas e tecnicamente sólidas.
+   - A PRIMEIRA opção deve ser sempre a recomendada para produção e começar com "(Recomendado)".
+4. Retorne APENAS um JSON válido seguindo a estrutura:
+{
+  "pronto_para_gerar": boolean,
+  "resumo_entendimento": "Resumo em 1 frase do que o sistema faz",
+  "perguntas": [
+    {
+      "id": "slug_curto_unico",
+      "dimensao": "SENSORES | ATUADORES | ALIMENTACAO | IHM_CONECTIVIDADE | FAILSAFE | INTEGRACAO | BANCO_DADOS",
+      "titulo_curto": "Título Curto Técnico",
+      "pergunta": "Pergunta técnica cirúrgica?",
+      "por_que_importa": "Explicação técnica de por que essa escolha é necessária para a implementação.",
+      "opcoes_rapidas": [
+        "(Recomendado) Opção A detalhada",
+        "Opção B",
+        "Opção C"
+      ],
+      "obrigatoria": true
+    }
+  ]
+}`;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-parvus-client': 'web-ui'
+    };
+
+    if (userSession?.access_token) {
+      headers['Authorization'] = `Bearer ${userSession.access_token}`;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+
+    const res = await fetch(`${apiUrl}/api/ai/generate`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash',
+        contents: systemPrompt,
+        config: {
+          temperature: 0.15,
+          responseMimeType: 'application/json'
+        }
+      }),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      const parsed = safeJsonParseWithRepair<any>(data.text || '{}');
+      if (parsed && Array.isArray(parsed.perguntas) && parsed.perguntas.length > 0) {
+        const coveredDims: Record<string, boolean> = {
+          alimentacao: false,
+          sensores: false,
+          atuadores: false,
+          ihm_conectividade: false,
+          failsafe: false
+        };
+
+        const sanitizedQuestions: HardwareClarificationQuestion[] = parsed.perguntas.map((q: any, i: number) => {
+          const rawDim = String(q.dimensao || 'SENSORES').toUpperCase();
+          if (rawDim.includes('ALIMEN') || rawDim.includes('ENERGIA')) coveredDims.alimentacao = true;
+          if (rawDim.includes('SENSOR') || rawDim.includes('ENTRADA') || rawDim.includes('DADO')) coveredDims.sensores = true;
+          if (rawDim.includes('ATUADOR') || rawDim.includes('SAIDA') || rawDim.includes('POTENCIA') || rawDim.includes('ACAO')) coveredDims.atuadores = true;
+          if (rawDim.includes('IHM') || rawDim.includes('DISPLAY') || rawDim.includes('REDE') || rawDim.includes('COMUN')) coveredDims.ihm_conectividade = true;
+          if (rawDim.includes('FAIL') || rawDim.includes('SEGUR') || rawDim.includes('PROTE')) coveredDims.failsafe = true;
+
+          return {
+            id: q.id || `q_${roundNumber}_${i + 1}`,
+            dimensao: q.dimensao || 'ESPECIFICACAO',
+            titulo_curto: q.titulo_curto || `Especificação ${i + 1}`,
+            pergunta: q.pergunta || 'Defina o parâmetro de operação:',
+            por_que_importa: q.por_que_importa || 'Garante a precisão do código gerado.',
+            opcoes_rapidas: Array.isArray(q.opcoes_rapidas) && q.opcoes_rapidas.length > 0
+              ? q.opcoes_rapidas
+              : ['(Recomendado) Padrão de produção', 'Alternativa simplificada'],
+            obrigatoria: q.obrigatoria !== false
+          };
+        });
+
+        return {
+          pronto_para_gerar: Boolean(parsed.pronto_para_gerar),
+          lacunas_restantes: sanitizedQuestions.length,
+          rodada_atual: roundNumber,
+          resumo_entendimento: parsed.resumo_entendimento || `Especificações refinadas pela IA para ${placa || 'o sistema'}.`,
+          dimensoes_cobertas: coveredDims,
+          perguntas: sanitizedQuestions
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("Aviso ao conectar com a IA para perguntas especializadas. Usando fallback heurístico:", err);
+  }
+
+  // Fallback heurístico inteligente
+  return analyzeHardwareSpecificationGaps(rawPrompt, placa, answeredHistory, roundNumber);
 }
 
 /**
