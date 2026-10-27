@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe2, GraduationCap, Award, Compass, MessageCircle, ArrowUpRight, BookOpen, Sparkles } from 'lucide-react';
+import { Globe2, GraduationCap, Compass, MessageCircle, ArrowUpRight, BookOpen, Sparkles } from 'lucide-react';
 
 export const FounderEditorialSection: React.FC = () => {
   return (
@@ -64,26 +64,59 @@ export const FounderEditorialSection: React.FC = () => {
           {/* Right Strategic Credential Card (5 cols) */}
           <div className="lg:col-span-5 flex flex-col justify-between bg-[#0E131D]/80 border border-white/[0.08] hover:border-sky-400/30 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl transition-all">
             <div>
+              {/* Founder Portrait & Identity */}
+              <div className="relative mb-6 rounded-2xl overflow-hidden border border-white/[0.12] bg-zinc-950/80 shadow-2xl group">
+                <div className="relative aspect-[4/4.5] w-full overflow-hidden">
+                  <img
+                    src="/pablo-pereira.jpg"
+                    alt="Pablo Pereira - Fundador da Parvus Space e Rvus Autonomous"
+                    className="w-full h-full object-cover object-top filter brightness-95 contrast-[1.02] group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+                    loading="lazy"
+                  />
+                  {/* Subtle vignette and bottom gradient for seamless text overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0C0D14] via-[#0C0D14]/30 to-transparent pointer-events-none" />
+
+                  {/* Badges on the photo */}
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-amber-500/30 text-[10px] font-mono text-amber-300 font-semibold shadow-lg">
+                    <Sparkles size={11} className="text-amber-400" />
+                    FOUNDER &amp; CHIEF ARCHITECT
+                  </div>
+
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-emerald-500/30 text-[10px] font-mono text-emerald-400 shadow-lg">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    ACTIVE LEAD
+                  </div>
+
+                  {/* Bottom info overlay */}
+                  <div className="absolute bottom-3 left-4 right-4">
+                    <div className="flex items-end justify-between gap-3">
+                      <div>
+                        <h3 className="text-2xl font-extrabold font-display text-white tracking-tight drop-shadow-md">
+                          Pablo Pereira
+                        </h3>
+                        <p className="text-xs font-mono text-sky-400 font-medium">
+                          "O Parvo" • Founder &amp; Chief Architect
+                        </p>
+                        <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                          Parvus Space &amp; Parvus Intelligence
+                        </p>
+                      </div>
+                      <div className="w-10 h-10 rounded-xl bg-sky-400/10 border border-sky-400/30 flex items-center justify-center text-sky-400 font-mono font-bold text-sm shadow-inner shrink-0">
+                        PP
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Header Badge */}
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-6">
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-5">
                 <span className="text-xs font-mono font-bold text-sky-400">
                   BIO MATRIX // 2026
                 </span>
                 <span className="text-[10px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded border border-white/10">
                   PARVUS SPACE
                 </span>
-              </div>
-
-              {/* Founder Monogram & Title */}
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-16 h-16 rounded-2xl bg-white text-[#070A0F] flex items-center justify-center font-extrabold text-2xl font-mono shadow-lg shadow-white/10 shrink-0">
-                  PP
-                </div>
-                <div>
-                  <div className="text-xl font-extrabold font-display text-white">Pablo Pereira</div>
-                  <div className="text-xs font-mono text-sky-400">"O Parvo" • Founder &amp; Chief Architect</div>
-                  <div className="text-[11px] font-mono text-slate-400 mt-0.5">Parvus Space &amp; Parvus Intelligence</div>
-                </div>
               </div>
 
               {/* Language Matrix */}

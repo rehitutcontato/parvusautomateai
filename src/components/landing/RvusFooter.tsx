@@ -58,8 +58,18 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
             <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
               ATENDIMENTO EXECUTIVO & SUPORTE B2B
             </span>
-            <div className="p-4 rounded-xl bg-black/40 border border-white/[0.06] space-y-2.5">
-              <div className="text-white font-bold">Pablo Pereira (Fundador & Arquiteto Chefe)</div>
+            <div className="p-4 rounded-xl bg-black/40 border border-white/[0.06] space-y-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/pablo-pereira.jpg"
+                  alt="Pablo Pereira"
+                  className="w-11 h-11 rounded-full object-cover object-top border-2 border-sky-400/40 shadow-md shrink-0"
+                />
+                <div>
+                  <div className="text-white font-bold leading-tight">Pablo Pereira</div>
+                  <div className="text-[10px] text-sky-400 font-mono">Fundador &amp; Arquiteto Chefe</div>
+                </div>
+              </div>
               <div className="text-xs text-slate-400 font-sans">
                 Atendimento consultivo sobre esteiras de firmware industrial, homologação de componentes e contratos sob medida.
               </div>
