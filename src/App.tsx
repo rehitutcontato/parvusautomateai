@@ -1355,8 +1355,8 @@ RESPOSTAS DO CLIENTE: \n${answersText}
 
 ⚡ MOTOR DE ESTADO REATIVO & INTERATIVIDADE REAL (ZERO TELAS ESTÁTICAS):
 1. STORE DE DADOS LOCAL:
-   - Crie no Javascript um store de dados reativo completo: "const store = { items: [...], stats: {...}, filter: 'ALL', search: '', demoActive: true };"
-   - PRÉ-CARREGUE com 10 a 15 registros hiper-realistas e detalhados em português (nomes completos, empresas brasileiras, valores em R$, status reais, datas e métricas).
+   - Crie no Javascript um store de dados reativo completo: "const store = { items: [], stats: {}, filter: 'ALL', search: '' };"
+   - BANCO DE DADOS LIMPO E PERSISTÊNCIA REAL: O sistema DEVE iniciar pronto para uso em produção, com o store hidratado via fetch('/api/v1/storage') ou rotas da API local. Se o banco estiver inicialmente vazio, exiba um Empty State elegante com botão para cadastrar o primeiro registro real. NUNCA gere registros fictícios com datas estáticas do passado.
 2. BARRA DE BUSCA & FILTROS EM TEMPO REAL:
    - Um campo de pesquisa (<input>) funcional que filtra instantaneamente as linhas da tabela/cards conforme o usuário digita.
    - Botões de filtro (ex: "Todos", "Ativos", "Pendentes", "Concluídos") com estado ativo visual e filtragem imediata.
@@ -1370,27 +1370,26 @@ RESPOSTAS DO CLIENTE: \n${answersText}
 6. CONSOLE DE TELEMETRIA & TERMINAL DE EVENTOS AO VIVO:
    - Painel terminal estilizado (no rodapé ou lateral) simulando o recebimento contínuo de eventos/webhooks em tempo real com timestamps [15:30:12].
    - Controles do Terminal:
-     * Botão "Simular Disparo / Novo Evento" (injeta manualmente um novo evento realista ao vivo para demonstrar na apresentação!).
-     * Botão "Limpar Logs".
-     * Botão de alternância "Modo Demo: ON/OFF" (ao desligar, a simulação automática por setInterval é completamente pausada).
+     * O terminal deve registrar eventos REAIS do sistema e da API local (ex: requisições HTTP, respostas do backend, logs de persistência, alterações de estado).
+     * Botão "Limpar Logs" funcional.
+     * PROIBIDO botão de 'Modo Demo' ou injeção automática periódica com setInterval e dados randômicos. O sistema deve operar estritamente a partir de ações reais do usuário ou sensores conectados.
 7. COMPONENTES ESPECÍFICOS POR DOMÍNIO:
    - Se for CRM/Pipelines: Quadro Kanban drag-and-drop ou com botões de avançar estágio, cálculo de valor total do pipeline.
    - Se for Agenda/Reservas: Grade de horários com slots clicáveis para reserva imediata e indicador de ocupação.
    - Se for WhatsApp/Chat/Bots: Simulador de conversa ao vivo onde o usuário digita e recebe resposta automática da regra configurada, além de editor visual de nós.
    - Se for IoT/Painéis Industriais: Toggles animados para ligar/desligar atuadores/relés virtuais com som visual, e telemetria de sensores flutuando em tempo real.
     - Se for Finanças/Calculadoras/Fórmulas: Simulador de taxas/cálculos em lote com recálculo instantâneo de totais e projeções.
-8. DIRETRIZ ABSOLUTA: ERRADICAÇÃO DE CÓDIGO CENOGRÁFICO (ZERO BOTÕES INERTES):
-   - PROIBIÇÃO SUMÁRIA DE HANDLERS VAZIOS: Nenhum botão pode conter apenas "console.log('click')" ou ser uma casca vazia.
-   - INTEGRAÇÃO FULL-STACK REAL VIA FETCH: Todo botão de ação no frontend DEVE disparar chamadas fetch() assíncronas reais para os endpoints do servidor (/api/...).
-   - SE O ESCOPO FOR STREAMING, VÍDEO OU PLAYER DE MÍDIA:
-     * PROIBIDO VÍDEO CONGELADO OU LINK MOCKADO REPETIDO.
-     * O player DEVE ter controles reais: Play/Pause funcional, barra de progresso com busca, controle de volume, botão de Fullscreen.
-     * O campo de busca DEVE consultar o endpoint '/api/media/search?q=...' via fetch, renderizando dinamicamente a grade de vídeos com thumbnail, título, autor e duração.
-     * Clicar em um vídeo DEVE tocar o stream resolvido via '/api/media/stream/:id' ou embed funcional (https://www.youtube-nocookie.com/embed/VIDEO_ID?autoplay=1), registrando no histórico e atualizando a interface.
-     * Ações de 'Adicionar à Fila' e 'Favoritar' DEVEM enviar POST para '/api/media/queue' e '/api/media/favorites', persistindo no backend e atualizando os contadores e listas na tela instantaneamente.
-     * Exiba telemetria de reprodução com indicador de bitrate e status de buffer consultados de '/api/v1/metrics'.
-   - SE FOR FERRAMENTA DE DADOS, CRM OU DASHBOARD:
-     * Botões de 'Novo Registro', 'Excluir', 'Filtrar' e 'Disparar Webhook' DEVEM invocar a API local (/api/v1/...) via fetch(), atualizando o DOM e os gráficos SVG com feedback de toast.
+8. DIRETRIZ ABSOLUTA: SOFTWARE REAL DE PRODUÇÃO (ZERO MOCKS, ZERO CENOGRAFIA):
+   - PROIBIÇÃO SUMÁRIA DE MOCKAR OU INTERCEPTAR window.fetch: É terminantemente PROIBIDO reescrever window.fetch para retornar dados falsos locais. Todas as requisições assíncronas DEVEM bater nos endpoints HTTP reais do servidor local Express (/api/...).
+   - INTEGRAÇÃO FULL-STACK REAL VIA FETCH: Todo botão de ação no frontend (Criar, Editar, Excluir, Filtrar, Salvar) DEVE disparar chamadas fetch() reais para a API local, sincronizando imediatamente com o arquivo de persistência em disco.
+   - PERSISTÊNCIA BIDIRECIONAL: Ao carregar a página (DOMContentLoaded), o frontend DEVE buscar os dados persistidos no servidor (via GET /api/v1/storage ou endpoints de domínio) e preencher a interface.
+   - SE O DOMÍNIO DEMANDAR VISÃO COMPUTACIONAL, CÂMERA OU SENSORES (Ex: Monitoramento de Fadiga/Sono, Leitura Facial, Detecção de Objetos):
+     * A inferência DEVE ser REAL: carregue via CDN scripts funcionais de visão computacional (ex: MediaPipe FaceMesh via unpkg/cdn.jsdelivr.net: '@mediapipe/camera_utils' e '@mediapipe/face_mesh', ou processamento nativo de frames via Canvas getImageData analisando variação de luminosidade e contraste de pixels oculares).
+     * O cálculo biométrico (como EAR - Eye Aspect Ratio e MAR - Mouth Aspect Ratio) deve ser matematicamente computado a partir das coordenadas reais dos marcos faciais (pálpebras superiores/inferiores, comissuras labiais) ou frames da câmera capturados via getUserMedia().
+     * PROIBIDO simular piscadas, sono ou bocejos com Math.random(), funções de seno/cosseno ou botões de "Simular Micro-sono". Se o operador fechar os olhos de verdade em frente à webcam, o sistema detecta a queda real do EAR e aciona os alertas reais.
+   - SE O DOMÍNIO FOR GESTÃO, CRM, FINANÇAS, INVENTÁRIO OU BIBLIOTECA:
+     * Implemente o modelo de dados completo do domínio (ex: para Biblioteca: Livros com título, autor, ISBN, status de empréstimo; para Investimentos: Ativos, quantidade, preço médio, cotação, rentabilidade real calculada).
+     * Todas as operações de CRUD devem persistir diretamente no backend local em data/database.json.
 
 REGRAS TÉCNICAS ABSOLUTAS:
 - Retorne APENAS o código HTML/JS/CSS limpo. NÃO inclua delimitadores markdown de bloco HTML (como as três crases com a palavra html). Comece diretamente com <!DOCTYPE html>.
@@ -1440,8 +1439,10 @@ RESPOSTAS: \n${answersText}
      * cors({ origin: '*' }) com tratamento de pre-flight OPTIONS.
      * express.json({ limit: '10mb' }) e express.urlencoded({ extended: true }).
      * LOGGER CUSTOMIZADO: Middleware que registra no console todas as requisições recebidas com método, rota, status HTTP, IP e tempo de resposta em milissegundos formatado com cores e timestamps [ISO 8601].
-   - REPOSITÓRIO LOCAL COM DADOS PRÉ-CARREGADOS:
-     * Implemente repositório com dados pré-carregados estruturados (mínimo 10 registros fictícios realistas) integrados ao database.json.
+   - BANCO DE DADOS LOCAL E PERSISTÊNCIA INTEGRAL (data/database.json):
+     * Inicialize o repositório em disco limpo e estruturado (chaves vazias com arrays prontos: ex: { records: [], items: [], settings: {} }), persistido em './data/database.json'.
+     * PROIBIDO pré-carregar registros fictícios com datas defasadas. Todos os dados devem ser criados dinamicamente pelos endpoints POST da aplicação.
+     * Implemente endpoints compatíveis com as necessidades do frontend, além das rotas universais de persistência (/api/v1/storage e /api/v1/storage/:key).
      * Geração de IDs usando crypto.randomUUID().
      * Suporte a buscas por texto, filtros por status e paginação (?page=1&limit=10) retornando meta-informações (total, page, totalPages).
    - ENDPOINTS RESTFUL DE PRODUÇÃO:
@@ -2449,8 +2450,8 @@ TECNOLOGIAS USADAS: ${template.tecnologias?.join(', ')}
 
 ⚡ MOTOR DE ESTADO REATIVO & INTERATIVIDADE REAL (ZERO TELAS ESTÁTICAS):
 1. STORE DE DADOS LOCAL:
-   - Crie no Javascript um store de dados reativo completo: "const store = { items: [...], stats: {...}, filter: 'ALL', search: '', demoActive: true };"
-   - PRÉ-CARREGUE com 10 a 15 registros hiper-realistas e detalhados em português (nomes completos, empresas brasileiras, valores em R$, status reais, datas e métricas).
+   - Crie no Javascript um store de dados reativo completo: "const store = { items: [], stats: {}, filter: 'ALL', search: '' };"
+   - BANCO DE DADOS LIMPO E PERSISTÊNCIA REAL: O sistema DEVE iniciar pronto para uso em produção, com o store hidratado via fetch('/api/v1/storage') ou rotas da API local. Se o banco estiver inicialmente vazio, exiba um Empty State elegante com botão para cadastrar o primeiro registro real. NUNCA gere registros fictícios com datas estáticas do passado.
 2. BARRA DE BUSCA & FILTROS EM TEMPO REAL:
    - Um campo de pesquisa (<input>) funcional que filtra instantaneamente as linhas da tabela/cards conforme o usuário digita.
    - Botões de filtro (ex: "Todos", "Ativos", "Pendentes", "Concluídos") com estado ativo visual e filtragem imediata.
@@ -2464,13 +2465,13 @@ TECNOLOGIAS USADAS: ${template.tecnologias?.join(', ')}
 6. CONSOLE DE TELEMETRIA & TERMINAL DE EVENTOS AO VIVO:
    - Painel terminal estilizado (no rodapé ou lateral) simulando o recebimento contínuo de eventos/webhooks em tempo real com timestamps [15:30:12].
    - Controles do Terminal:
-     * Botão "Simular Disparo / Novo Evento" (injeta manualmente um novo evento realista ao vivo para demonstrar na apresentação!).
-     * Botão "Limpar Logs".
-     * Botão de alternância "Modo Demo: ON/OFF" (ao desligar, a simulação automática por setInterval é completamente pausada).
+     * O terminal deve registrar eventos REAIS do sistema e da API local (ex: requisições HTTP, respostas do backend, logs de persistência, alterações de estado).
+     * Botão "Limpar Logs" funcional.
+     * PROIBIDO botão de 'Modo Demo' ou injeção automática periódica com setInterval e dados randômicos. O sistema deve operar estritamente a partir de ações reais do usuário ou sensores conectados.
 7. COMPONENTES ESPECÍFICOS DO TEMPLATE (${template.nome}):
    - Se for WhatsApp/Chat/Leads: Simulador de conversa ao vivo onde o usuário digita e vê a resposta automática, lista de disparos com status (Entregue/Lido) e nós conectáveis.
    - Se for IoT/Dashboard em Tempo Real: Gráficos dinâmicos SVG atualizados continuamente e toggles com som visual para controle de relés/dispositivos.
-   - Se for Detecção de EPI/Visão Computacional: Feed simulado de câmera IP com caixas delimitadoras (bounding boxes) dinâmicas identificando capacete/colete, e alerta sonoro/visual de infração.
+   - Se for Visão Computacional / Câmera: Feed real via getUserMedia com processamento autêntico de frames via Canvas/MediaPipe, executando detecção algorítmica real (zero simulação sintética com Math.random).
    - Se for Automação de E-mails: Caixa de entrada dinâmica com classificação inteligente por sentimento/urgência e respostas automáticas sugeridas.
 
 REGRAS TÉCNICAS ABSOLUTAS:
@@ -2522,8 +2523,10 @@ TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
      * cors({ origin: '*' }) com tratamento de pre-flight.
      * express.json({ limit: '10mb' }) e express.urlencoded({ extended: true }).
      * LOGGER CUSTOMIZADO: Middleware que registra no console todas as requisições recebidas com método, rota, status HTTP, IP e tempo de resposta em milissegundos formatado com cores e timestamps [ISO 8601].
-   - REPOSITÓRIO LOCAL COM DADOS PRÉ-CARREGADOS:
-     * Implemente repositório com dados pré-carregados estruturados (mínimo 10 registros fictícios realistas) integrados ao database.json.
+   - BANCO DE DADOS LOCAL E PERSISTÊNCIA INTEGRAL (data/database.json):
+     * Inicialize o repositório em disco limpo e estruturado (chaves vazias com arrays prontos: ex: { records: [], items: [], settings: {} }), persistido em './data/database.json'.
+     * PROIBIDO pré-carregar registros fictícios com datas defasadas. Todos os dados devem ser criados dinamicamente pelos endpoints POST da aplicação.
+     * Implemente endpoints compatíveis com as necessidades do frontend, além das rotas universais de persistência (/api/v1/storage e /api/v1/storage/:key).
      * Geração de IDs usando crypto.randomUUID().
      * Suporte a buscas por texto, filtros por status e paginação (?page=1&limit=10) retornando meta-informações (total, page, totalPages).
    - ENDPOINTS RESTFUL DE PRODUÇÃO:

@@ -112,38 +112,9 @@ function readDb() {
     __localStorage__: {},
     records: [],
     items: [],
-    queue: [
-      {
-        id: "dQw4w9WgXcQ",
-        title: "Rick Astley - Never Gonna Give You Up (Official Music Video)",
-        author: "Rick Astley",
-        duration: "3:33",
-        thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80",
-        streamUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"
-      },
-      {
-        id: "jfKfPfyJRdk",
-        title: "Lofi Hip Hop Radio - Beats to Relax/Study to",
-        author: "Lofi Girl",
-        duration: "LIVE",
-        thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80",
-        streamUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1"
-      },
-      {
-        id: "kJQP7kiw5Fk",
-        title: "Luis Fonsi - Despacito ft. Daddy Yankee",
-        author: "Luis Fonsi",
-        duration: "4:42",
-        thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80",
-        streamUrl: "https://www.youtube-nocookie.com/embed/kJQP7kiw5Fk?autoplay=1"
-      }
-    ],
-    favorites: [],
-    history: [],
     settings: {
-      autoplay: true,
-      quality: "1080p",
-      adBlockEngine: "active"
+      theme: "dark",
+      persistenceMode: "local_json_file"
     },
     logs: [],
     lastUpdated: new Date().toISOString()
@@ -756,7 +727,7 @@ process.on('uncaughtException', (err) => {
   }
 
   // 12.2 Se o escopo for streaming/mídia e não contiver rotas de mídia, injeta rotas reais
-  const isStreamingScope = /stream|video|player|mídia|midia|youtube|audio|nexus/i.test(projName + ' ' + code);
+  const isStreamingScope = /\b(nexus\s*stream|tocador\s*de\s*(m[uú]sica|v[ií]deo)|media\s*player|music\s*player|reprodutor\s*de\s*(m[uú]sica|v[ií]deo))\b/i.test(projName) && !/fadiga|sono|dms|vis[aã]o|camera|webcam|iot|telemetr|sensor|hospital|livr|bibliotec|invest/i.test(projName + ' ' + code);
   if (isStreamingScope && !code.includes('/api/media/')) {
     const mediaRoutesSnippet = `
 // --- ROTAS REAIS DE STREAMING E MÍDIA (NexusStream Anti-Cenográfico) ---
@@ -1234,30 +1205,11 @@ export function initialDatabaseJson(projectName: string = 'parvus-app'): any {
     __localStorage__: {},
     records: [],
     items: [],
-    queue: [
-      {
-        id: "dQw4w9WgXcQ",
-        title: "Rick Astley - Never Gonna Give You Up (Official Music Video)",
-        author: "Rick Astley",
-        duration: "3:33",
-        thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80",
-        streamUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"
-      },
-      {
-        id: "jfKfPfyJRdk",
-        title: "Lofi Hip Hop Radio - Beats to Relax/Study to",
-        author: "Lofi Girl",
-        duration: "LIVE",
-        thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80",
-        streamUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1"
-      }
-    ],
-    favorites: [],
-    history: [],
     settings: {
       theme: "dark",
       persistenceMode: "local_json_file"
     },
+    logs: [],
     lastUpdated: new Date().toISOString()
   };
 }
