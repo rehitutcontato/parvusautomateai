@@ -75,11 +75,12 @@ app.use(cors({
     // Permite requisições sem origin (mobile apps, chamadas internas same-origin)
     if (!origin) return callback(null, true);
     if (OFFICIAL_ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
-    // Permite origens de instâncias Render e Vercel
-    if (
-      origin.endsWith('.onrender.com') ||
-      origin.endsWith('.vercel.app')
-    ) {
+    // Permite origens oficiais Parvus em Vercel e Render
+    const isOfficialDeployment = 
+      origin === 'https://parvusautomateai.vercel.app' ||
+      origin === 'https://parvusautomateai-1.onrender.com' ||
+      /^https:\/\/parvus(?:a)?-[a-z0-9-]+\.vercel\.app$/.test(origin);
+    if (isOfficialDeployment) {
       return callback(null, true);
     }
     if (process.env.NODE_ENV !== 'production') {
@@ -122,7 +123,7 @@ app.use(cors({
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
-      defaultSrc: ["'self'", "https:", "data:", "blob:", "'unsafe-inline'", "'unsafe-eval'"],
+      defaultSrc: ["'self'", "https:", "data:", "blob:", "'unsafe-inline'"],
       connectSrc: [
         "'self'",
         "https:",
@@ -131,7 +132,12 @@ app.use(helmet({
         ...(process.env.NODE_ENV !== 'production' ? ["http://localhost:*", "http://127.0.0.1:*"] : [])
       ],
       imgSrc: ["'self'", "https:", "data:", "blob:"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https:"],
+      scriptSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        ...(process.env.NODE_ENV !== 'production' ? ["'unsafe-eval'"] : []),
+        "https://connect.facebook.net"
+      ],
       frameAncestors: ["'self'"],
     }
   },
@@ -533,7 +539,35 @@ const deviceCommandBuffer = new Map<string, any[]>();
 
 // Rate Limiter em memória por IP e Usuário (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
 const generationRateLimitMap = new Map<string, number[]>();
-const MAX_PROMPT_CHARS = 50000;
+const MAX_PROMPT_CHARS = 10000;
+
+// Whitelist estrita de modelos permitidos para evitar bypass de custo (H4)
+const ALLOWED_AI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+  'meta/llama-3.1-70b-instruct',
+  'meta/llama-3.1-8b-instruct'
+]);
+
+// Controle de cota diária por usuário contra drenagem automatizada (H2 / H3)
+const userDailyGenerationsMap = new Map<string, { count: number; dateStr: string }>();
+
+function checkUserDailyGenerationLimit(userId: string, isFreeUser: boolean, increment: boolean = true): boolean {
+  if (!userId) return false;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const entry = userDailyGenerationsMap.get(userId);
+  const currentCount = (!entry || entry.dateStr !== todayStr) ? 0 : entry.count;
+  const maxDaily = isFreeUser ? 5 : 60;
+  if (currentCount >= maxDaily) {
+    return false;
+  }
+  if (increment) {
+    userDailyGenerationsMap.set(userId, { count: currentCount + 1, dateStr: todayStr });
+  }
+  return true;
+}
 
 function checkGenerationRateLimit(key: string, maxRequestsPerMinute: number = 15): boolean {
   const now = Date.now();
@@ -588,28 +622,50 @@ async function runWithUserLock<T>(userId: string, task: () => Promise<T>): Promi
 }
 
 /**
- * Reembolsa atomicamente 1 cota de geração caso a IA falhe antes de entregar o projeto
+ * Reembolsa atomicamente 1 cota de geração (hardware ou software) caso a IA falhe antes de entregar o projeto (M4)
  */
-async function refundUserGenerationCredit(userId: string): Promise<void> {
-  if (!userId) return;
+async function refundUserGenerationCredit(userId: string, isHardware: boolean = false): Promise<void> {
+  if (!userId || userId.startsWith('anon_')) return;
   try {
     if (inMemoryProfiles.has(userId)) {
       const memProf = inMemoryProfiles.get(userId)!;
       if (typeof memProf.geracoes_usadas_mes === 'number' && memProf.geracoes_usadas_mes > 0) {
         memProf.geracoes_usadas_mes -= 1;
-        memProf.updated_at = new Date().toISOString();
       }
+      if (isHardware) {
+        if (typeof memProf.creditos_hardware_usados === 'number' && memProf.creditos_hardware_usados > 0) {
+          memProf.creditos_hardware_usados -= 1;
+        }
+      } else {
+        if (typeof memProf.creditos_software_usados === 'number' && memProf.creditos_software_usados > 0) {
+          memProf.creditos_software_usados -= 1;
+        }
+      }
+      memProf.updated_at = new Date().toISOString();
       return;
     }
     const sb = await getSupabaseAdmin();
-    if (sb && !userId.startsWith('anon_')) {
-      const { data: profile } = await sb.from('profiles').select('geracoes_usadas_mes').eq('id', userId).maybeSingle();
-      if (profile && typeof profile.geracoes_usadas_mes === 'number' && profile.geracoes_usadas_mes > 0) {
-        await sb.from('profiles').update({
-          geracoes_usadas_mes: profile.geracoes_usadas_mes - 1,
-          updated_at: new Date().toISOString()
-        }).eq('id', userId);
+    if (sb) {
+      const { data: profile } = await sb.from('profiles').select('geracoes_usadas_mes, creditos_hardware_usados, creditos_software_usados').eq('id', userId).maybeSingle();
+      if (profile) {
+        const updates: any = { updated_at: new Date().toISOString() };
+        if (typeof profile.geracoes_usadas_mes === 'number' && profile.geracoes_usadas_mes > 0) {
+          updates.geracoes_usadas_mes = profile.geracoes_usadas_mes - 1;
+        }
+        if (isHardware && typeof profile.creditos_hardware_usados === 'number' && profile.creditos_hardware_usados > 0) {
+          updates.creditos_hardware_usados = profile.creditos_hardware_usados - 1;
+        } else if (!isHardware && typeof profile.creditos_software_usados === 'number' && profile.creditos_software_usados > 0) {
+          updates.creditos_software_usados = profile.creditos_software_usados - 1;
+        }
+        await sb.from('profiles').update(updates).eq('id', userId);
       }
+    }
+
+    // Reembolsa contagem diária se falhou
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const dailyEntry = userDailyGenerationsMap.get(userId);
+    if (dailyEntry && dailyEntry.dateStr === todayStr && dailyEntry.count > 0) {
+      dailyEntry.count -= 1;
     }
   } catch (err) {
     console.error(`[REFUND] Falha ao reembolsar cota do usuário ${userId}:`, err);
@@ -694,7 +750,22 @@ async function verifyServerAiEntitlement(
       if ((memProf.email || '').toLowerCase().trim() === 'rehitutcontato@gmail.com') {
         return { allowed: true, userId: resolvedUserId };
       }
+
+      // Expiração de plano de teste (C4)
+      if (memProf.plano_expira_em && new Date() > new Date(memProf.plano_expira_em)) {
+        memProf.plano = 'free';
+        memProf.plano_expira_em = null;
+      }
       const memPlan = (memProf.plano || 'free').toLowerCase();
+
+      // Limite diário por usuário contra bots/drenagem (H2)
+      if (!checkUserDailyGenerationLimit(resolvedUserId, memPlan === 'free', consumeCredit)) {
+        return {
+          allowed: false,
+          status: 429,
+          error: 'Limite diário de gerações atingido para o perfil. Tente novamente amanhã ou faça upgrade do seu plano.'
+        };
+      }
 
       // Granular Hardware Check
       if (isHardware) {
@@ -702,7 +773,7 @@ async function verifyServerAiEntitlement(
         const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : totalUsed;
         const hwLimit = typeof memProf.creditos_hardware_limite === 'number'
           ? memProf.creditos_hardware_limite
-          : (memPlan === 'free' ? 1 : (memPlan === 'single_project' ? 3 : (memProf.geracoes_limite || 25)));
+          : (memPlan === 'free' ? 1 : (memPlan === 'single_project' || memPlan === 'cota_avulsa' ? 3 : (memProf.geracoes_limite || 25)));
 
         if (memPlan === 'free' && (totalUsed >= 1 || hwUsed >= 1)) {
           return {
@@ -754,8 +825,29 @@ async function verifyServerAiEntitlement(
       return { allowed: true, userId: resolvedUserId };
     }
 
-    // 2. Verifica perfil real no Supabase com transação atômica e fallback de schema
+    // 2. Verifica perfil real no Supabase com atomicidade estrita e fail-closed (C1 / C2)
     if (sb && resolvedUserId && !resolvedUserId.startsWith('anon_')) {
+      try {
+        // Tenta executar procedure atômica consume_generation_credit com FOR UPDATE no PostgreSQL (C1)
+        const { data: rpcRes, error: rpcErr } = await sb.rpc('consume_generation_credit', {
+          p_user_id: resolvedUserId,
+          p_is_hardware: isHardware,
+          p_consume: consumeCredit
+        });
+        if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
+          if (rpcRes.allowed === true) {
+            return { allowed: true, userId: resolvedUserId };
+          }
+          return {
+            allowed: false,
+            status: rpcRes.status || 403,
+            error: rpcRes.error || 'Acesso negado ou cotas esgotadas.'
+          };
+        }
+      } catch {
+        // Fallback defensivo fail-closed caso procedure ainda não esteja registrada no remote DB
+      }
+
       try {
         let profile: any = null;
         const { data: rawProf, error: selectErr } = await sb
@@ -766,135 +858,211 @@ async function verifyServerAiEntitlement(
 
         if (selectErr) {
           // Degradação elegante caso colunas granulares não existam no schema cache
-          const { data: legacyProf } = await sb
+          const { data: legacyProf, error: legacyErr } = await sb
             .from('profiles')
             .select('id, email, plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, plano_expira_em')
             .eq('id', resolvedUserId)
             .maybeSingle();
+          if (legacyErr || !legacyProf) {
+            return {
+              allowed: false,
+              status: 403,
+              error: 'Perfil de usuário não encontrado ou inacessível no banco de dados.'
+            };
+          }
           profile = legacyProf;
         } else {
           profile = rawProf;
         }
 
-        if (profile) {
-          const email = (profile.email || resolvedEmail || '').toLowerCase().trim();
-          if (email === 'rehitutcontato@gmail.com') {
-            return { allowed: true, userId: resolvedUserId };
+        if (!profile) {
+          return {
+            allowed: false,
+            status: 403,
+            error: 'Perfil de usuário não encontrado no banco de dados. Cadastre-se ou entre em sua conta.'
+          };
+        }
+
+        const email = (profile.email || resolvedEmail || '').toLowerCase().trim();
+        if (email === 'rehitutcontato@gmail.com') {
+          return { allowed: true, userId: resolvedUserId };
+        }
+        const rawPlan = (profile.plano || 'free').toLowerCase();
+        let safePlan = rawPlan === 'admin' ? 'free' : rawPlan;
+        const mesAtual = new Date().toISOString().slice(0, 7);
+        const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
+
+        // Verifica se plano temporário expirou (C4)
+        if (profile.plano_expira_em && new Date() > new Date(profile.plano_expira_em)) {
+          await sb.from('profiles').update({
+            plano: 'free',
+            plano_expira_em: null,
+            updated_at: new Date().toISOString()
+          }).eq('id', resolvedUserId);
+          safePlan = 'free';
+        }
+
+        // Limite diário por usuário contra abusos automatizados (H2)
+        if (!checkUserDailyGenerationLimit(resolvedUserId, safePlan === 'free', consumeCredit)) {
+          return {
+            allowed: false,
+            status: 429,
+            error: 'Limite diário de gerações atingido para sua conta. Tente novamente amanhã ou faça upgrade do seu plano.'
+          };
+        }
+
+        // Reset de virada de mês SOMENTE para assinaturas recorrentes; Cota avulsa NUNCA reseta (H1)
+        const isRecurringPlan = ['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(safePlan);
+        if (!isSameMonth && isRecurringPlan) {
+          let recSwLimit = 25;
+          let recHwLimit = 25;
+          if (safePlan === 'corporate' || safePlan === 'agency') {
+            recSwLimit = 80;
+            recHwLimit = 80;
+          } else if (safePlan === 'enterprise') {
+            recSwLimit = 250;
+            recHwLimit = 250;
           }
-          const rawPlan = (profile.plano || 'free').toLowerCase();
-          const safePlan = rawPlan === 'admin' ? 'free' : rawPlan;
-          const mesAtual = new Date().toISOString().slice(0, 7);
-          const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
+          await sb.from('profiles').update({
+            geracoes_usadas_mes: 0,
+            creditos_hardware_usados: 0,
+            creditos_software_usados: 0,
+            geracoes_limite: recSwLimit,
+            creditos_hardware_limite: recHwLimit,
+            creditos_software_limite: recSwLimit,
+            mes_referencia: mesAtual,
+            updated_at: new Date().toISOString()
+          }).eq('id', resolvedUserId);
+          profile.geracoes_usadas_mes = 0;
+          profile.creditos_hardware_usados = 0;
+          profile.creditos_software_usados = 0;
+        }
 
-          // Verifica se plano temporário expirou
-          if (profile.plano_expira_em && new Date() > new Date(profile.plano_expira_em)) {
-            await sb.from('profiles').update({
-              plano: 'free',
-              plano_expira_em: null,
-              updated_at: new Date().toISOString()
-            }).eq('id', resolvedUserId);
-          }
+        // Hardware Entitlement Check
+        if (isHardware) {
+          const totalUsed = profile.geracoes_usadas_mes || 0;
+          const hwLimit = typeof profile.creditos_hardware_limite === 'number'
+            ? profile.creditos_hardware_limite
+            : (safePlan === 'free' ? 1 : (['single_project', 'cota_avulsa'].includes(safePlan) ? 3 : (profile.geracoes_limite || 25)));
+          const hwUsed = typeof profile.creditos_hardware_usados === 'number'
+            ? profile.creditos_hardware_usados
+            : totalUsed;
 
-          // Hardware Entitlement Check
-          if (isHardware) {
-            const totalUsed = isSameMonth ? (profile.geracoes_usadas_mes || 0) : 0;
-            let hwLimit = typeof profile.creditos_hardware_limite === 'number'
-              ? profile.creditos_hardware_limite
-              : (safePlan === 'free' ? 1 : (safePlan === 'single_project' ? 3 : (profile.geracoes_limite || 25)));
-            let hwUsed = isSameMonth && typeof profile.creditos_hardware_usados === 'number'
-              ? profile.creditos_hardware_usados
-              : totalUsed;
-
-            if (safePlan === 'free' && (totalUsed >= 1 || hwUsed >= 1)) {
-              return {
-                allowed: false,
-                status: 403,
-                error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
-              };
-            }
-
-            if (safePlan !== 'free' && hwUsed >= hwLimit) {
-              return {
-                allowed: false,
-                status: 403,
-                error: 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
-              };
-            }
-
-            if (consumeCredit) {
-              const { error: updErr } = await sb.from('profiles').update({
-                creditos_hardware_usados: hwUsed + 1,
-                geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
-                mes_referencia: mesAtual,
-                updated_at: new Date().toISOString()
-              }).eq('id', resolvedUserId);
-
-              if (updErr) {
-                await sb.from('profiles').update({
-                  geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
-                  mes_referencia: mesAtual,
-                  updated_at: new Date().toISOString()
-                }).eq('id', resolvedUserId);
-              }
-            }
-
-            return { allowed: true, userId: resolvedUserId };
-          }
-
-          // Software Entitlement Check
-          let swLimit = typeof profile.creditos_software_limite === 'number'
-            ? profile.creditos_software_limite
-            : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : (safePlan === 'free' ? 1 : 25));
-          let swUsed = isSameMonth && typeof profile.creditos_software_usados === 'number'
-            ? profile.creditos_software_usados
-            : (isSameMonth ? (profile.geracoes_usadas_mes || 0) : 0);
-
-          if (!isSameMonth && safePlan !== 'free' && safePlan !== 'single_project') {
-            swUsed = 0;
-            if (safePlan === 'studio' || safePlan === 'pro') swLimit = 25;
-            else if (safePlan === 'corporate' || safePlan === 'agency') swLimit = 80;
-            else if (safePlan === 'enterprise') swLimit = 250;
-          }
-
-          if (swUsed >= swLimit) {
+          if (safePlan === 'free' && hwUsed >= 1) {
             return {
               allowed: false,
               status: 403,
-              error: safePlan === 'free'
-                ? 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00) para continuar gerando ou assine o Plano Studio Integrador.'
-                : 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do plano.'
+              error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+            };
+          }
+
+          if (safePlan !== 'free' && hwUsed >= hwLimit) {
+            return {
+              allowed: false,
+              status: 403,
+              error: 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
             };
           }
 
           if (consumeCredit) {
-            const { error: updErr } = await sb.from('profiles').update({
+            // Operação atômica em PostgreSQL com predicado WHERE contra race conditions (C1)
+            const { data: updatedRows, error: updErr } = await sb
+              .from('profiles')
+              .update({
+                creditos_hardware_usados: hwUsed + 1,
+                geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
+                mes_referencia: mesAtual,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', resolvedUserId)
+              .lt('creditos_hardware_usados', hwLimit)
+              .select('id');
+
+            if (updErr || !updatedRows || updatedRows.length === 0) {
+              return {
+                allowed: false,
+                status: 403,
+                error: 'Saldo de cotas de hardware esgotado ou requisição simultânea consumiu a cota restante.'
+              };
+            }
+          }
+
+          return { allowed: true, userId: resolvedUserId };
+        }
+
+        // Software Entitlement Check
+        const swLimit = typeof profile.creditos_software_limite === 'number'
+          ? profile.creditos_software_limite
+          : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : (safePlan === 'free' ? 1 : 25));
+        const swUsed = typeof profile.creditos_software_usados === 'number'
+          ? profile.creditos_software_usados
+          : (profile.geracoes_usadas_mes || 0);
+
+        if (safePlan === 'free' && swUsed >= 1) {
+          return {
+            allowed: false,
+            status: 403,
+            error: 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00) para continuar gerando ou assine o Plano Studio Integrador.'
+          };
+        }
+
+        if (safePlan !== 'free' && swUsed >= swLimit) {
+          return {
+            allowed: false,
+            status: 403,
+            error: 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do plano.'
+          };
+        }
+
+        if (consumeCredit) {
+          // Operação atômica em PostgreSQL com predicado WHERE contra race conditions (C1)
+          const { data: updatedRows, error: updErr } = await sb
+            .from('profiles')
+            .update({
               creditos_software_usados: swUsed + 1,
               geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
-            }).eq('id', resolvedUserId);
+            })
+            .eq('id', resolvedUserId)
+            .lt('creditos_software_usados', swLimit)
+            .select('id');
 
-            if (updErr) {
-              await sb.from('profiles').update({
-                geracoes_usadas_mes: (profile.geracoes_usadas_mes || 0) + 1,
-                mes_referencia: mesAtual,
-                updated_at: new Date().toISOString()
-              }).eq('id', resolvedUserId);
-            }
+          if (updErr || !updatedRows || updatedRows.length === 0) {
+            return {
+              allowed: false,
+              status: 403,
+              error: 'Saldo de cotas de software esgotado ou requisição simultânea consumiu a cota restante.'
+            };
           }
         }
+
+        return { allowed: true, userId: resolvedUserId };
       } catch (dbErr) {
-        console.warn('[AUTH ENTITLEMENT] Aviso ao verificar banco de dados:', dbErr);
+        console.error('[AUTH ENTITLEMENT] Erro ao consultar banco de dados (fail-closed):', dbErr);
+        return {
+          allowed: false,
+          status: 503,
+          error: 'Serviço de verificação de saldo temporariamente indisponível no banco de dados.'
+        };
+      }
+    } else if (!inMemoryProfiles.has(resolvedUserId)) {
+      if (process.env.NODE_ENV === 'production') {
+        return {
+          allowed: false,
+          status: 503,
+          error: 'Serviço de banco de dados indisponível no servidor.'
+        };
       }
     }
 
-    return { allowed: true, userId: resolvedUserId };
+    return { allowed: false, status: 403, error: 'Acesso negado: Perfil de usuário inexistente ou sem permissão de geração.' };
   });
 }
 
 app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
+  const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
 
   // Trava de Rate Limiting Anti-Scraping / Anti-Spam (M1)
   if (!checkGenerationRateLimit(clientIp, 15)) {
@@ -948,10 +1116,16 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
 
     console.log(`[REQ ${reqId}] POST ${req.path} - Placa: ${ String(placa || 'ESP32').slice(0, 40) } (IP: ${clientIp})`);
     
-    // Gemini é o motor principal (limite de saída do modelo); NVIDIA NIM é fallback e clampa internamente
+    // Restringe modelo estritamente à whitelist de segurança de custo e força maxOutputTokens (H4)
+    const requestedModel = req.body?.model;
+    const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
+      ? requestedModel
+      : DEFAULT_GEMINI_MODEL;
+
     const config = {
       responseMimeType: 'application/json',
-      model: req.body?.model || DEFAULT_GEMINI_MODEL
+      model: safeModel,
+      maxOutputTokens: 8192
     };
 
     try {
@@ -976,11 +1150,11 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
         }
       }
 
-      // Garante integridade do contrato básico de hardware
-      parsedJson = repairIncompleteIotProject(parsedJson, prompt, placa);
+      // Garante integridade do contrato básico de hardware usando safePrompt (H5)
+      parsedJson = repairIncompleteIotProject(parsedJson, safePrompt, placa);
 
       // --- MÓDULO AUDITOR PRÉ-ENTREGA (GATEKEEPER & ZERO-MOCK ENFORCER) ---
-      let audit = auditIotProjectConsistency(parsedJson, prompt);
+      let audit = auditIotProjectConsistency(parsedJson, safePrompt);
       console.log(`[REQ ${reqId}] Auditoria inicial IoT: Aprovado=${audit.aprovado}, Score=${audit.score}, ZeroMock=${audit.zero_mock_aprovado}, Pinos=${audit.conformidade_pinagem}`);
 
       // Se o código foi considerado mock estático, incompleto ou truncado, dispara o Estágio 2 de síntese especializada
@@ -1005,12 +1179,20 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
             `- Métrica ${s.id} (${s.label}): unidade [${s.unit}], princípio [${s.physical_principle || ''}]`
           ).join('\n');
 
+          // Sanitiza variáveis inseridas no prompt do Estágio 2 contra injeção e jailbreak (H5)
+          const safeTitle = typeof parsedJson.titulo === 'string'
+            ? parsedJson.titulo.replace(/[^\w\s\-.,()áéíóúãõçÁÉÍÓÚÃÕÇ]/gi, '').slice(0, 100)
+            : 'Projeto IoT';
+          const safeDesc = typeof parsedJson.descricao_tecnica === 'string'
+            ? parsedJson.descricao_tecnica.replace(/[^\w\s\-.,()áéíóúãõçÁÉÍÓÚÃÕÇ]/gi, '').slice(0, 600)
+            : safePrompt.slice(0, 600);
+
           const firmwarePrompt = `Você é um Engenheiro Especialista em Firmware e Sistemas Embarcados para Produção Industrial.
 Escreva o CÓDIGO C++ COMPLETO, FUNCIONAL E REAL DE PRODUÇÃO para o seguinte projeto:
 
-PROJETO: ${parsedJson.titulo}
+PROJETO: ${safeTitle}
 PLACA-ALVO: ${targetPlaca}
-DESCRIÇÃO: ${parsedJson.descricao_tecnica || prompt.slice(0, 600)}
+DESCRIÇÃO: ${safeDesc}
 
 == MAPEAMENTO OFICIAL DE PINOS E PERIFÉRICOS (DEVE SER SEGUIDO ESTRITAMENTE) ==
 ${pinoutList || 'Configure os pinos ideais sem restrições de strapping.'}
@@ -1097,6 +1279,9 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
 
       return res.json(parsedJson);
     } catch (error: any) {
+      if (entitlement.userId && isUsingPlatformKeys) {
+        await refundUserGenerationCredit(entitlement.userId, true);
+      }
       const safeErrMsg = maskSensitiveLog(error.message);
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
       return res.status(500).json({ error: safeErrMsg });
@@ -1264,7 +1449,7 @@ app.post("/api/iot/command", async (req, res) => {
 
 app.post("/api/ai/simulate-iot", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
+  const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
 
   // Trava de Rate Limiting Anti-Scraping / Anti-Spam (M1)
   if (!checkGenerationRateLimit(clientIp, 15)) {
@@ -1362,7 +1547,7 @@ Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não incl
 
 app.post("/api/ai/generate", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
-  const clientIp = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || req.ip || '127.0.0.1').trim();
+  const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
 
   // M1: Rate-limit também em /api/ai/generate
   if (!checkGenerationRateLimit(clientIp, 15)) {
@@ -1417,9 +1602,15 @@ app.post("/api/ai/generate", async (req, res) => {
     console.log(`[REQ ${reqId}] POST /api/ai/generate - Recebendo pedido geral de IA (IP: ${clientIp}).`);
 
     try {
+      const requestedModel = req.body?.model || model || config?.model;
+      const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
+        ? requestedModel
+        : DEFAULT_GEMINI_MODEL;
+
       const effectiveConfig = {
         ...config,
-        model: model || config?.model || DEFAULT_GEMINI_MODEL
+        model: safeModel,
+        maxOutputTokens: 8192
       };
       const aiText = await executeGenerativeTask(safeContents, effectiveConfig, keyContext, reqId);
       const safeAiText = auditAndSanitizeGeneratedCode(aiText).sanitizedCode;

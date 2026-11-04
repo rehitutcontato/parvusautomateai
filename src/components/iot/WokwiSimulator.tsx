@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Download, Copy, ExternalLink, Cpu, Layers, Sparkles, Check, Code, Terminal, Info } from 'lucide-react';
 import { generateWokwiDiagram } from '../../lib/wokwiHelper';
+import { Button, Badge } from '../ui';
 
 interface WokwiSimulatorProps {
   projeto: any;
@@ -31,7 +32,6 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
   };
 
   const openInWokwi = () => {
-    // Open Wokwi new project matching board
     let target = 'https://wokwi.com/projects/new/esp32';
     if (placa.includes('ARDUINO')) {
       target = 'https://wokwi.com/projects/new/arduino-uno';
@@ -42,90 +42,61 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#050505] border border-[rgba(0,212,255,0.2)] rounded-lg overflow-hidden font-mono text-xs">
+    <div className="flex flex-col h-full bg-[var(--bg-0)] border border-[var(--line-1)] rounded-lg overflow-hidden font-mono text-xs">
       {/* Top Banner */}
-      <div className="bg-[#0f0f0f] border-b border-[#222] p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--bg-1)] border-b border-[var(--line-1)] p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded bg-[#00ff88]/10 text-[#00ff88] border border-[#00ff88]/30">
-            <Cpu size={20} />
+          <div className="p-2 rounded bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-1)]">
+            <Cpu size={18} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white uppercase tracking-wider text-sm">Simulador Wokwi IoT Integrado</span>
-              <span className="text-[10px] bg-[#00d4ff]/10 text-[#00d4ff] border border-[#00d4ff]/30 px-2 py-0.5 rounded">
-                {placa}
-              </span>
+              <span className="font-semibold text-[var(--fg-1)] text-sm tracking-tight font-sans">Simulador Wokwi IoT</span>
+              <Badge variant="neutral">{placa}</Badge>
             </div>
-            <p className="text-[11px] text-gray-400 font-sans">
+            <p className="text-[11px] text-[var(--fg-3)] font-sans">
               Diagrama de conexões eletrônicas automatizado e compatível com o simulador Wokwi
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={openInWokwi}
-            className="flex items-center gap-2 bg-[#00ff88] hover:bg-[#00e676] text-black font-bold px-4 py-2 rounded uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(0,255,136,0.25)]"
+            icon={<ExternalLink size={13} />}
           >
-            <ExternalLink size={14} /> Abrir no Wokwi Web
-          </button>
+            Abrir no Wokwi Web
+          </Button>
         </div>
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex overflow-x-auto no-scrollbar shrink-0 border-b border-[#222] bg-[#0a0a0a] px-2 sm:px-4">
-        <button
-          onClick={() => setActiveTab('visual')}
-          className={`px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-            activeTab === 'visual'
-              ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5'
-              : 'text-gray-500 border-transparent hover:text-gray-300'
-          }`}
-        >
-          <Layers size={14} /> Mapa de Conexões ({diagram.parts.length} componentes)
-        </button>
-        <button
-          onClick={() => setActiveTab('diagram')}
-          className={`px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-            activeTab === 'diagram'
-              ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5'
-              : 'text-gray-500 border-transparent hover:text-gray-300'
-          }`}
-        >
-          <Code size={14} /> diagram.json
-        </button>
-        <button
-          onClick={() => setActiveTab('toml')}
-          className={`px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-            activeTab === 'toml'
-              ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5'
-              : 'text-gray-500 border-transparent hover:text-gray-300'
-          }`}
-        >
-          <Terminal size={14} /> wokwi.toml
-        </button>
-        {librariesTxt && (
-          <button
-            onClick={() => setActiveTab('libraries')}
-            className={`px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-              activeTab === 'libraries'
-                ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5'
-                : 'text-gray-500 border-transparent hover:text-gray-300'
-            }`}
-          >
-            <Code size={14} /> libraries.txt
-          </button>
-        )}
-        <button
-          onClick={() => setActiveTab('instructions')}
-          className={`px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-            activeTab === 'instructions'
-              ? 'text-[#00d4ff] border-[#00d4ff] bg-[#00d4ff]/5'
-              : 'text-gray-500 border-transparent hover:text-gray-300'
-          }`}
-        >
-          <Info size={14} /> Guia de Simulação
-        </button>
+      <div className="flex overflow-x-auto no-scrollbar shrink-0 border-b border-[var(--line-1)] bg-[var(--bg-1)] px-2 sm:px-4">
+        {[
+          { id: 'visual', label: `Mapa de Conexões (${diagram.parts.length})`, icon: Layers },
+          { id: 'diagram', label: 'diagram.json', icon: Code },
+          { id: 'toml', label: 'wokwi.toml', icon: Terminal },
+          ...(librariesTxt ? [{ id: 'libraries', label: 'libraries.txt', icon: Code }] : []),
+          { id: 'instructions', label: 'Guia de Simulação', icon: Info },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 font-sans cursor-pointer ${
+                isActive
+                  ? 'text-[var(--fg-1)] border-[var(--fg-1)]'
+                  : 'text-[var(--fg-4)] border-transparent hover:text-[var(--fg-2)]'
+              }`}
+            >
+              <Icon size={13} /> {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Contents */}
@@ -134,66 +105,70 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Placa Master */}
-              <div className="border border-[#00d4ff]/30 bg-[#0a0a0a] p-5 rounded-lg">
-                <div className="text-[#00d4ff] font-bold text-xs uppercase mb-1">Microcontrolador Master</div>
-                <div className="text-white text-base font-bold mb-3">{diagram.parts[0]?.type}</div>
-                <div className="text-gray-400 text-xs font-sans">
+              <div className="border border-[var(--line-1)] bg-[var(--bg-1)] p-4 rounded-lg">
+                <div className="text-[var(--fg-4)] text-[10px] uppercase tracking-wider font-sans mb-1">Microcontrolador Master</div>
+                <div className="text-[var(--fg-1)] text-sm font-semibold mb-2 font-mono">{diagram.parts[0]?.type}</div>
+                <div className="text-[var(--fg-3)] text-xs font-sans">
                   Porta lógica principal para execução do firmware C/C++.
                 </div>
               </div>
 
               {/* Contagem de Periféricos */}
-              <div className="border border-white/10 bg-[#0a0a0a] p-5 rounded-lg">
-                <div className="text-[#00ff88] font-bold text-xs uppercase mb-1">Periféricos Simulados</div>
-                <div className="text-white text-base font-bold mb-3">{diagram.parts.length - 1} Módulos/Sensores</div>
-                <div className="text-gray-400 text-xs font-sans">
-                  Mapeados automaticamente a partir do Bill of Materials do projeto.
+              <div className="border border-[var(--line-1)] bg-[var(--bg-1)] p-4 rounded-lg">
+                <div className="text-[var(--fg-4)] text-[10px] uppercase tracking-wider font-sans mb-1">Periféricos Simulados</div>
+                <div className="text-[var(--fg-1)] text-sm font-semibold mb-2 font-mono">{diagram.parts.length - 1} Módulos/Sensores</div>
+                <div className="text-[var(--fg-3)] text-xs font-sans">
+                  Mapeados automaticamente a partir do Bill of Materials.
                 </div>
               </div>
 
               {/* Conexões VCC/GND/GPIO */}
-              <div className="border border-white/10 bg-[#0a0a0a] p-5 rounded-lg">
-                <div className="text-[#ffaa00] font-bold text-xs uppercase mb-1">Total de Barramentos</div>
-                <div className="text-white text-base font-bold mb-3">{diagram.connections.length} Linhas de Sinal</div>
-                <div className="text-gray-400 text-xs font-sans">
+              <div className="border border-[var(--line-1)] bg-[var(--bg-1)] p-4 rounded-lg">
+                <div className="text-[var(--fg-4)] text-[10px] uppercase tracking-wider font-sans mb-1">Total de Barramentos</div>
+                <div className="text-[var(--fg-1)] text-sm font-semibold mb-2 font-mono">{diagram.connections.length} Linhas de Sinal</div>
+                <div className="text-[var(--fg-3)] text-xs font-sans">
                   Trilhas virtuais para barramentos I2C, SPI, PWM e digitais.
                 </div>
               </div>
             </div>
 
             {/* Lista de Conexões Virtuais */}
-            <div className="border border-[#222] bg-[#0a0a0a] rounded-lg p-5">
-              <h4 className="text-white font-bold uppercase tracking-wider mb-4 flex items-center justify-between">
-                <span>Trilhas de Ligação no Simulador</span>
-                <button
+            <div className="border border-[var(--line-1)] bg-[var(--bg-1)] rounded-lg p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-[var(--fg-1)] font-medium text-xs font-sans">
+                  Trilhas de Ligação no Simulador
+                </h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => copyToClipboard(diagramJson, 'diagram')}
-                  className="text-xs text-[#00d4ff] hover:underline flex items-center gap-1"
+                  icon={copiedType === 'diagram' ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
                 >
-                  {copiedType === 'diagram' ? <Check size={12} /> : <Copy size={12} />} Copiar Configuração JSON
-                </button>
-              </h4>
+                  {copiedType === 'diagram' ? 'Copiado!' : 'Copiar Configuração JSON'}
+                </Button>
+              </div>
 
               <div className="space-y-2">
                 {diagram.connections.length > 0 ? (
                   diagram.connections.map(([from, to, color], idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between bg-[#111] p-3 rounded border border-white/5"
+                      className="flex items-center justify-between bg-[var(--bg-2)] p-2.5 rounded border border-[var(--line-1)]"
                     >
                       <div className="flex items-center gap-3">
                         <span
-                          className="w-3 h-3 rounded-full shrink-0"
-                          style={{ backgroundColor: color || '#00d4ff' }}
-                        ></span>
-                        <span className="text-white font-bold">{from}</span>
-                        <span className="text-gray-500">─── ligar em ───&gt;</span>
-                        <span className="text-[#00ff88] font-bold">{to}</span>
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: color || 'var(--fg-3)' }}
+                        />
+                        <span className="text-[var(--fg-1)] font-mono">{from}</span>
+                        <span className="text-[var(--fg-4)] text-[11px]">─── ligar em ───&gt;</span>
+                        <span className="text-[var(--fg-2)] font-mono">{to}</span>
                       </div>
-                      <span className="text-[10px] text-gray-500 uppercase">{color} wire</span>
+                      <span className="text-[10px] text-[var(--fg-4)] uppercase">{color} wire</span>
                     </div>
                   ))
                 ) : (
-                  <p className="text-gray-500 italic">Nenhuma trilha virtual direta configurada.</p>
+                  <p className="text-[var(--fg-4)] italic text-xs font-sans">Nenhuma trilha virtual direta configurada.</p>
                 )}
               </div>
             </div>
@@ -203,24 +178,27 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
         {activeTab === 'diagram' && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-gray-400 text-xs">Arquivo de Layout do Wokwi:</span>
+              <span className="text-[var(--fg-3)] text-xs font-sans">Arquivo de Layout do Wokwi:</span>
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => copyToClipboard(diagramJson, 'json')}
-                  className="flex items-center gap-1.5 bg-[#1a1a1a] hover:bg-[#252525] text-white border border-[#333] px-3 py-1.5 rounded transition-colors"
+                  icon={copiedType === 'json' ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
                 >
-                  {copiedType === 'json' ? <Check size={14} className="text-[#00ff88]" /> : <Copy size={14} />}
                   {copiedType === 'json' ? 'Copiado!' : 'Copiar'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => downloadFile('diagram.json', diagramJson)}
-                  className="flex items-center gap-1.5 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/30 px-3 py-1.5 rounded transition-colors"
+                  icon={<Download size={13} />}
                 >
-                  <Download size={14} /> Baixar diagram.json
-                </button>
+                  Baixar diagram.json
+                </Button>
               </div>
             </div>
-            <pre className="p-4 bg-[#0a0a0a] border border-[#222] rounded overflow-auto max-h-[400px] text-[#00d4ff]">
+            <pre className="p-4 bg-[var(--bg-0)] border border-[var(--line-1)] rounded overflow-auto max-h-[400px] text-[var(--fg-2)] font-mono text-xs custom-scrollbar">
               <code>{diagramJson}</code>
             </pre>
           </div>
@@ -229,24 +207,27 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
         {activeTab === 'toml' && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-gray-400 text-xs">Configuração do Compilador Wokwi:</span>
+              <span className="text-[var(--fg-3)] text-xs font-sans">Configuração do Compilador Wokwi:</span>
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => copyToClipboard(wokwiToml, 'toml')}
-                  className="flex items-center gap-1.5 bg-[#1a1a1a] hover:bg-[#252525] text-white border border-[#333] px-3 py-1.5 rounded transition-colors"
+                  icon={copiedType === 'toml' ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
                 >
-                  {copiedType === 'toml' ? <Check size={14} className="text-[#00ff88]" /> : <Copy size={14} />}
                   {copiedType === 'toml' ? 'Copiado!' : 'Copiar'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => downloadFile('wokwi.toml', wokwiToml)}
-                  className="flex items-center gap-1.5 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/30 px-3 py-1.5 rounded transition-colors"
+                  icon={<Download size={13} />}
                 >
-                  <Download size={14} /> Baixar wokwi.toml
-                </button>
+                  Baixar wokwi.toml
+                </Button>
               </div>
             </div>
-            <pre className="p-4 bg-[#0a0a0a] border border-[#222] rounded overflow-auto max-h-[400px] text-[#00ff88]">
+            <pre className="p-4 bg-[var(--bg-0)] border border-[var(--line-1)] rounded overflow-auto max-h-[400px] text-[var(--fg-2)] font-mono text-xs custom-scrollbar">
               <code>{wokwiToml}</code>
             </pre>
           </div>
@@ -255,55 +236,58 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
         {activeTab === 'libraries' && librariesTxt && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-gray-400 text-xs">Bibliotecas Wokwi (libraries.txt):</span>
+              <span className="text-[var(--fg-3)] text-xs font-sans">Bibliotecas Wokwi (libraries.txt):</span>
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => copyToClipboard(librariesTxt, 'libraries')}
-                  className="flex items-center gap-1.5 bg-[#1a1a1a] hover:bg-[#252525] text-white border border-[#333] px-3 py-1.5 rounded transition-colors"
+                  icon={copiedType === 'libraries' ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
                 >
-                  {copiedType === 'libraries' ? <Check size={14} className="text-[#00ff88]" /> : <Copy size={14} />}
                   {copiedType === 'libraries' ? 'Copiado!' : 'Copiar'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => downloadFile('libraries.txt', librariesTxt)}
-                  className="flex items-center gap-1.5 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/30 px-3 py-1.5 rounded transition-colors"
+                  icon={<Download size={13} />}
                 >
-                  <Download size={14} /> Baixar libraries.txt
-                </button>
+                  Baixar libraries.txt
+                </Button>
               </div>
             </div>
-            <pre className="p-4 bg-[#0a0a0a] border border-[#222] rounded overflow-auto max-h-[400px] text-[#ffaa00]">
+            <pre className="p-4 bg-[var(--bg-0)] border border-[var(--line-1)] rounded overflow-auto max-h-[400px] text-[var(--fg-2)] font-mono text-xs custom-scrollbar">
               <code>{librariesTxt}</code>
             </pre>
           </div>
         )}
 
         {activeTab === 'instructions' && (
-          <div className="space-y-6 font-sans text-sm text-gray-300 max-w-3xl leading-relaxed">
-            <div className="border-l-2 border-[#00ff88] pl-4">
-              <h3 className="text-white font-bold text-base mb-1">Como rodar este projeto no Wokwi</h3>
-              <p className="text-gray-400 text-xs">
+          <div className="space-y-6 font-sans text-xs text-[var(--fg-2)] max-w-3xl leading-relaxed">
+            <div className="border-l-2 border-[var(--fg-1)] pl-3">
+              <h3 className="text-[var(--fg-1)] font-semibold text-sm mb-0.5">Como rodar este projeto no Wokwi</h3>
+              <p className="text-[var(--fg-3)] text-xs">
                 Você pode simular o microcontrolador e todos os sensores sem precisar comprar o hardware físico primeiro.
               </p>
             </div>
 
-            <div className="space-y-4">
-              <div className="bg-[#0a0a0a] border border-white/10 p-4 rounded-lg flex gap-4 items-start">
-                <span className="w-6 h-6 rounded-full bg-[#00ff88]/20 text-[#00ff88] font-bold font-mono flex items-center justify-center shrink-0">1</span>
+            <div className="space-y-3">
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] p-4 rounded-lg flex gap-3.5 items-start">
+                <span className="w-5 h-5 rounded-full bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)] font-mono text-xs flex items-center justify-center shrink-0">1</span>
                 <div>
-                  <h4 className="text-white font-bold text-xs uppercase font-mono mb-1">Opção A: No Navegador (Wokwi Web)</h4>
-                  <p className="text-xs text-gray-400">
-                    Clique no botão verde <strong>"Abrir no Wokwi Web"</strong> acima. Na aba do Wokwi, cole o código C/C++ do firmware na aba <code>sketch.ino</code> ou <code>main.cpp</code> e cole o conteúdo de <code>diagram.json</code> na aba <strong>Diagram</strong>. Caso seu projeto tenha dependências, busque-as na aba Library Manager do Wokwi.
+                  <h4 className="text-[var(--fg-1)] font-medium text-xs mb-1">Opção A: No Navegador (Wokwi Web)</h4>
+                  <p className="text-[var(--fg-3)] text-xs">
+                    Clique no botão <strong>"Abrir no Wokwi Web"</strong> acima. Na aba do Wokwi, cole o código C/C++ do firmware na aba <code>sketch.ino</code> ou <code>main.cpp</code> e cole o conteúdo de <code>diagram.json</code> na aba <strong>Diagram</strong>.
                   </p>
                 </div>
               </div>
 
-              <div className="bg-[#0a0a0a] border border-white/10 p-4 rounded-lg flex gap-4 items-start">
-                <span className="w-6 h-6 rounded-full bg-[#00d4ff]/20 text-[#00d4ff] font-bold font-mono flex items-center justify-center shrink-0">2</span>
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] p-4 rounded-lg flex gap-3.5 items-start">
+                <span className="w-5 h-5 rounded-full bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)] font-mono text-xs flex items-center justify-center shrink-0">2</span>
                 <div>
-                  <h4 className="text-white font-bold text-xs uppercase font-mono mb-1">Opção B: No VS Code (Extensão Wokwi)</h4>
-                  <p className="text-xs text-gray-400">
-                    Baixe o <strong>ZIP completo do Projeto IoT</strong> no botão superior. A exportação ZIP <strong>já inclui o arquivo <code>libraries.txt</code></strong> e todos os metadados do Wokwi. Abra a pasta descompactada no VS Code, instale a extensão <strong>"Wokwi Simulator"</strong> e pressione <code>F1 &gt; Wokwi: Start Simulator</code> para depurar em tempo real. O Wokwi instalará as bibliotecas automaticamente!
+                  <h4 className="text-[var(--fg-1)] font-medium text-xs mb-1">Opção B: No VS Code (Extensão Wokwi)</h4>
+                  <p className="text-[var(--fg-3)] text-xs">
+                    Baixe o ZIP completo do Projeto IoT. A exportação ZIP inclui o arquivo <code>libraries.txt</code> e metadados do Wokwi. Abra a pasta no VS Code, instale a extensão "Wokwi Simulator" e execute <code>F1 &gt; Wokwi: Start Simulator</code>.
                   </p>
                 </div>
               </div>

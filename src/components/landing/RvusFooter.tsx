@@ -50,6 +50,7 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
               <li><a href="#casos-de-uso" className="hover:text-white transition-colors">Verticais B2B</a></li>
               <li><a href="#planos" className="hover:text-white transition-colors">Planos & Governança</a></li>
               <li><a href="#faq" className="hover:text-white transition-colors">Perguntas Frequentes</a></li>
+              <li><a href="#investidores" className="hover:text-white transition-colors">Mesa de Investidores</a></li>
             </ul>
           </div>
 

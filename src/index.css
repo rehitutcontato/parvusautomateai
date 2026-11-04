@@ -1,103 +1,148 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Syne", -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-display: var(--font-sans); /* compat */
+  --color-bg-0: var(--bg-0);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-line-1: var(--line-1);
+  --color-line-2: var(--line-2);
+  --color-line-3: var(--line-3);
+  --color-fg-1: var(--fg-1);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-4: var(--fg-4);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-err: var(--err);
+  --color-info: var(--info);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
 :root {
-  /* Dynamic Palette & Theme Tokens */
-  --pv-accent-h: 158;
-  --pv-accent-s: 85%;
-  --pv-accent-l: 48%;
-  --pv-accent: hsl(var(--pv-accent-h), var(--pv-accent-s), var(--pv-accent-l));
-  --pv-accent-subtle: hsla(var(--pv-accent-h), var(--pv-accent-s), var(--pv-accent-l), 0.12);
-  --pv-accent-glow: hsla(var(--pv-accent-h), var(--pv-accent-s), var(--pv-accent-l), 0.35);
+  /* ── Vazio → matéria (dark, padrão) ── */
+  --bg-0: #000000;          /* app background (vazio) */
+  --bg-1: #0a0a0a;          /* surface: cards, painéis */
+  --bg-2: #111111;          /* elevated: hover de card, popover */
+  --bg-3: #1a1a1a;          /* pressed / input bg / tab ativa em segmented */
+  --line-1: #1f1f1f;        /* borda padrão (horizonte) */
+  --line-2: #2e2e2e;        /* borda hover / divisores fortes */
+  --line-3: #454545;        /* borda focus não-acentuada */
+  --fg-1: #ededed;          /* texto principal (não #fff puro: menos vibração) */
+  --fg-2: #a1a1a1;          /* texto secundário */
+  --fg-3: #707070;          /* labels, metadado */
+  --fg-4: #4d4d4d;          /* desabilitado */
+  --inverse-bg: #ededed;    /* botão primário */
+  --inverse-fg: #0a0a0a;
 
-  --pv-secondary-h: 195;
-  --pv-secondary: hsl(var(--pv-secondary-h), 95%, 50%);
+  /* ── Sinais (únicas cores permitidas) ── */
+  --ok: #3ecf8e;    --ok-bg: rgba(62,207,142,.08);   --ok-line: rgba(62,207,142,.24);
+  --warn: #f5a524;  --warn-bg: rgba(245,165,36,.07); --warn-line: rgba(245,165,36,.22);
+  --err: #f2555a;   --err-bg: rgba(242,85,90,.08);   --err-line: rgba(242,85,90,.24);
+  --info: #6e9bff;  --info-bg: rgba(110,155,255,.08);--info-line: rgba(110,155,255,.24);
+  /* data-viz (gráficos de telemetria, no máx. 4 séries) */
+  --viz-1: #ededed; --viz-2: #6e9bff; --viz-3: #3ecf8e; --viz-4: #f5a524;
 
-/* Surface Hierarchy Tokens (Dark OLED Default) */
-  --pv-bg-app: #08090d;
-  --pv-bg-surface: #0f1117;
-  --pv-bg-elevated: #151822;
-  --pv-bg-glass: rgba(15, 17, 23, 0.82);
-  --pv-border-subtle: rgba(255, 255, 255, 0.08);
-  --pv-border-prominent: rgba(255, 255, 255, 0.15);
-  --pv-text-main: #ffffff;
-  --pv-text-muted: #94a3b8;
-  --pv-text-subtle: #64748b;
-  --pv-input-bg: rgba(0, 0, 0, 0.5);
-  --pv-input-border: rgba(255, 255, 255, 0.12);
-  --pv-input-text: #ffffff;
+  /* ── Forma ── */
+  --r-sm: 6px;  --r-md: 8px;  --r-lg: 12px;  --r-full: 9999px;
+  --ring: 0 0 0 1px var(--bg-0), 0 0 0 3px rgba(237,237,237,.35);
+  --shadow-pop: 0 0 0 1px var(--line-1), 0 8px 24px -8px rgba(0,0,0,.8);
 
-  /* IoT Legacy Tokens (Bridged smoothly) */
-  --iot-accent: #00d4ff;
-  --iot-accent-2: #00ff88;
-  --iot-alert: #ff4444;
-  --iot-warning: #ffaa00;
-  --iot-glow: rgba(0, 212, 255, 0.2);
-  --iot-border: rgba(0, 212, 255, 0.15);
+  /* ── Movimento ── */
+  --ease-out: cubic-bezier(.22,1,.36,1);
+  --ease-spring: cubic-bezier(.34,1.56,.64,1);
+  --dur-1: 90ms; --dur-2: 160ms; --dur-3: 240ms;
+
+  /* ── Aliases de compatibilidade (NÃO remover até Fase 7) ── */
+  --pv-accent-h: 0;
+  --pv-accent-s: 0%;
+  --pv-accent-l: 93%;
+  --pv-bg-app: var(--bg-0); --pv-bg-surface: var(--bg-1); --pv-bg-elevated: var(--bg-2);
+  --pv-bg-glass: var(--bg-1); --pv-border-subtle: var(--line-1); --pv-border-prominent: var(--line-2);
+  --pv-text-main: var(--fg-1); --pv-text-muted: var(--fg-2); --pv-text-subtle: var(--fg-3);
+  --pv-input-bg: var(--bg-1); --pv-input-border: var(--line-2); --pv-input-text: var(--fg-1);
+  --pv-accent: var(--fg-1); --pv-accent-subtle: rgba(237,237,237,.08); --pv-accent-glow: transparent;
+  --pv-secondary: var(--fg-1);
+  --pv-card-bg: var(--bg-1);
+  --pv-card-border: var(--line-1);
+  --iot-accent: var(--fg-1); --iot-accent-2: var(--ok); --iot-alert: var(--err); --iot-warning: var(--warn);
+  --iot-glow: transparent; --iot-border: var(--line-1);
 }
 
 /* Light / Mineral Mode Override (When .theme-mineral is applied) */
 body.theme-mineral {
-  --pv-bg-app: #f8f9fa;
-  --pv-bg-surface: #ffffff;
-  --pv-bg-elevated: #f1f3f5;
-  --pv-bg-glass: rgba(255, 255, 255, 0.94);
-  --pv-border-subtle: rgba(0, 0, 0, 0.08);
-  --pv-border-prominent: rgba(0, 0, 0, 0.16);
-  --pv-text-main: #0f172a;
-  --pv-text-muted: #475569;
-  --pv-text-subtle: #64748b;
-  --pv-input-bg: #ffffff;
-  --pv-input-border: rgba(0, 0, 0, 0.14);
-  --pv-input-text: #0f172a;
-  background-color: #f8f9fa !important;
-  color: #0f172a !important;
+  --bg-0: #fafafa; --bg-1: #ffffff; --bg-2: #f5f5f5; --bg-3: #ebebeb;
+  --line-1: #eaeaea; --line-2: #d4d4d4; --line-3: #a3a3a3;
+  --fg-1: #0a0a0a; --fg-2: #525252; --fg-3: #737373; --fg-4: #a3a3a3;
+  --inverse-bg: #0a0a0a; --inverse-fg: #fafafa;
+  --ok: #14915f; --warn: #b26b00; --err: #d1242f; --info: #2f5fd0;
+
+  --pv-bg-app: var(--bg-0);
+  --pv-bg-surface: var(--bg-1);
+  --pv-bg-elevated: var(--bg-2);
+  --pv-bg-glass: var(--bg-1);
+  --pv-border-subtle: var(--line-1);
+  --pv-border-prominent: var(--line-2);
+  --pv-text-main: var(--fg-1);
+  --pv-text-muted: var(--fg-2);
+  --pv-text-subtle: var(--fg-3);
+  --pv-input-bg: var(--bg-1);
+  --pv-input-border: var(--line-2);
+  --pv-input-text: var(--fg-1);
+  --pv-accent: var(--fg-1);
+  --pv-accent-subtle: rgba(10,10,10,.08);
+  --pv-card-bg: var(--bg-1);
+  --pv-card-border: var(--line-1);
+
+  background-color: #fafafa !important;
+  color: #0a0a0a !important;
 }
 
 body.theme-mineral .liquid-glass {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-color: rgba(0, 0, 0, 0.09) !important;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.06), inset 0 1px 0 0 rgba(255, 255, 255, 0.9) !important;
+  background: #ffffff !important;
+  border-color: #eaeaea !important;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.06) !important;
 }
 
 body.theme-mineral .liquid-glass-elevated {
-  background: rgba(255, 255, 255, 0.98) !important;
-  border-color: rgba(0, 0, 0, 0.14) !important;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.1), inset 0 1px 0 0 rgba(255, 255, 255, 1) !important;
+  background: #f5f5f5 !important;
+  border-color: #d4d4d4 !important;
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.1) !important;
 }
 
 body.theme-mineral input,
 body.theme-mineral textarea,
 body.theme-mineral select {
   background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(0, 0, 0, 0.16) !important;
+  color: #0a0a0a !important;
+  border-color: #d4d4d4 !important;
 }
 
 body.theme-mineral input::placeholder,
 body.theme-mineral textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #737373 !important;
 }
 
 body.theme-mineral .glass-btn-secondary {
   background: rgba(0, 0, 0, 0.04) !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
-  color: #0f172a !important;
+  border-color: #d4d4d4 !important;
+  color: #0a0a0a !important;
 }
 
 body.theme-mineral .glass-btn-secondary:hover {
   background: rgba(0, 0, 0, 0.08) !important;
-  border-color: rgba(0, 0, 0, 0.2) !important;
+  border-color: #a3a3a3 !important;
   color: #000000 !important;
 }
 
-/* Comprehensive Mineral Light Overrides for hardcoded dark utilities */
+/* Comprehensive Mineral Light Overrides for hardcoded dark utilities (kept until Phase 7) */
 body.theme-mineral .bg-\[\#0a0a0a\],
 body.theme-mineral .bg-\[\#08090d\],
 body.theme-mineral .bg-\[\#07080c\],
@@ -111,11 +156,11 @@ body.theme-mineral .bg-\[\#160e00\],
 body.theme-mineral .bg-\[\#151822\],
 body.theme-mineral .bg-\[\#0f1117\] {
   background-color: #ffffff !important;
-  color: #0f172a !important;
+  color: #0a0a0a !important;
 }
 
 body.theme-mineral .text-white {
-  color: #0f172a !important;
+  color: #0a0a0a !important;
 }
 
 body.theme-mineral .text-zinc-100,
@@ -172,6 +217,8 @@ body.theme-mineral .bg-black\/60 {
 
 @layer base {
   html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     height: 100%;
   }
@@ -181,12 +228,12 @@ body.theme-mineral .bg-black\/60 {
     min-height: 100dvh;
     height: 100%;
     overflow-x: hidden;
-    background-color: var(--pv-bg-app);
-    color: var(--pv-text-main);
+    background: var(--bg-0);
+    color: var(--fg-1);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    selection-background-color: var(--pv-accent-subtle);
+    font-feature-settings: "ss01", "cv11";
   }
   #root {
     min-height: 100vh;
@@ -195,176 +242,158 @@ body.theme-mineral .bg-black\/60 {
     display: flex;
     flex-direction: column;
   }
+  ::selection {
+    background: rgba(237, 237, 237, 0.18);
+    color: var(--fg-1);
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+    border-radius: inherit;
+  }
+  .tnum, [data-num] {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-/* ============================================================================
-   LIQUID GLASS & APPLE HIG DESIGN SYSTEM CLASSES
-   ============================================================================ */
-
-/* Surface Panel with Liquid Glass reflection */
-.liquid-glass {
-  background: var(--pv-bg-glass);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid var(--pv-border-subtle);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5),
-              inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+/* Pressão física: todo elemento clicável afunda e escurece; sem translateY pra cima no hover */
+.pressable {
+  transition: background-color var(--dur-2) var(--ease-out),
+              border-color var(--dur-2) var(--ease-out),
+              color var(--dur-2),
+              transform var(--dur-1) var(--ease-out);
+}
+.pressable:active {
+  transform: scale(0.97);
+  transition-duration: 40ms;
 }
 
+/* Utilitários faltantes */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.font-syne {
+  font-family: var(--font-sans);
+}
+
+/* Entrada de conteúdo */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in, .enter {
+  animation: enter var(--dur-3) var(--ease-out) both;
+}
+
+/* Skeleton realista */
+@keyframes skel {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+.skeleton {
+  background: var(--bg-2);
+  border-radius: var(--r-sm);
+  animation: skel 1.6s ease-in-out infinite;
+}
+
+/* Aliases sólidos para compatibilidade de liquid glass */
+.liquid-glass, .liquid-glass-subtle {
+  background: var(--bg-1);
+  border: 1px solid var(--line-1);
+}
 .liquid-glass-elevated {
-  background: rgba(22, 26, 36, 0.82);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-  border: 1px solid var(--pv-border-prominent);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7),
-              inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-pop);
 }
-
-/* Liquid Pill / Badge */
 .liquid-pill {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-2);
+  border: 1px solid var(--line-1);
   border-radius: 9999px;
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
 }
-
-/* Primary Glass Button */
 .glass-btn-primary {
-  position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.02) 100%), var(--pv-accent);
-  color: #030712;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 4px 14px -2px var(--pv-accent-glow),
-              inset 0 1px 1px 0 rgba(255, 255, 255, 0.5);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  transition: all var(--dur-2) var(--ease-out);
 }
-
 .glass-btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px -2px var(--pv-accent-glow),
-              inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
-  filter: brightness(1.05);
+  background: #ffffff;
 }
-
-.glass-btn-primary:active {
-  transform: translateY(0.5px) scale(0.98);
-}
-
-/* Secondary Ghost Glass Button */
 .glass-btn-secondary {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--pv-border-subtle);
-  color: #e2e8f0;
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--bg-1);
+  color: var(--fg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  transition: all var(--dur-2) var(--ease-out);
 }
-
 .glass-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: var(--pv-border-prominent);
-  color: #ffffff;
-  transform: translateY(-1px);
+  background: var(--bg-2);
+  border-color: var(--line-3);
 }
 
-.glass-btn-secondary:active {
-  transform: translateY(0.5px) scale(0.98);
-}
-
-/* Shimmer Wave for Skeletons & Progress */
-@keyframes shimmer-wave {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
-}
-
-.animate-shimmer {
-  position: relative;
-  overflow: hidden;
-}
-
-.animate-shimmer::after {
-  content: "";
-  position: absolute;
-  top: 0; right: 0; bottom: 0; left: 0;
-  transform: translateX(-100%);
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.07) 20%,
-    rgba(255, 255, 255, 0.15) 60%,
-    rgba(255, 255, 255, 0)
-  );
-  animation: shimmer-wave 2s infinite;
-}
-
-/* Custom modern Apple-style scrollbars */
+/* Scrollbar global */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--line-2);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-/* Ping Radar & Attention animations */
-@keyframes ping-radar {
-  0% { transform: scale(0.8); opacity: 0.8; }
-  100% { transform: scale(2.5); opacity: 0; }
-}
-
-.animate-ping-radar {
-  animation: ping-radar 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  background: var(--line-3);
 }
 
 /* Markdown typography styling */
 .markdown-body {
-  color: #cbd5e1;
+  color: var(--fg-2);
   font-size: 0.875rem;
   line-height: 1.625;
 }
-
 .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
-  color: #ffffff;
-  font-weight: 700;
-  margin-top: 1.5rem;
+  color: var(--fg-1);
+  font-weight: 600;
+  margin-top: 1.25rem;
   margin-bottom: 0.5rem;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
-
 .markdown-body code {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-2);
   padding: 0.15rem 0.35rem;
-  border-radius: 0.25rem;
-  color: var(--pv-accent);
+  border-radius: var(--r-sm);
+  color: var(--fg-1);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--line-1);
 }
-
 .markdown-body pre {
-  background: #090b10;
+  background: var(--bg-0);
   padding: 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--r-md);
   overflow-x: auto;
   margin-bottom: 1rem;
-  border: 1px solid var(--pv-border-subtle);
+  border: 1px solid var(--line-1);
 }
-
 .markdown-body pre code {
   background: transparent;
   padding: 0;
-  color: #e2e8f0;
+  border: none;
+  color: var(--fg-1);
 }
 
 /* Reduced Motion Preference */

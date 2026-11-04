@@ -10,8 +10,7 @@ interface ParvusLogoProps {
 export const ParvusLogo: React.FC<ParvusLogoProps> = ({
   size = 32,
   className = '',
-  glow = false,
-  variant = 'badge'
+  variant = 'glyph'
 }) => {
   return (
     <div
@@ -19,14 +18,9 @@ export const ParvusLogo: React.FC<ParvusLogoProps> = ({
       style={{ width: size, height: size }}
       aria-label="Logo Parvus Intelligence"
     >
-      {glow && (
-        <div 
-          className="absolute inset-0 rounded-2xl blur-md bg-sky-400/15 -z-10 animate-pulse pointer-events-none" 
-        />
-      )}
       <svg
         viewBox="0 0 512 512"
-        className="w-full h-full transition-transform duration-300 hover:scale-105"
+        className="w-full h-full"
         xmlns="http://www.w3.org/2000/svg"
       >
         {variant === 'badge' ? (

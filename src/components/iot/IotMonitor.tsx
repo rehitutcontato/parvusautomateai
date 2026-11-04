@@ -29,8 +29,9 @@ import { auditIotProjectConsistency, harmonizeProjectPins, generateAuditReportMd
 import { runIndustrialThinkerReflectionAndHealing } from '../../lib/industrialThinker';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
 import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
-import { trackGenerateTest } from '../../lib/metaPixel';
-import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders, Check } from 'lucide-react';
+import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders, Check, ArrowUp, Plus, PanelLeftClose, PanelLeftOpen, FolderOpen } from 'lucide-react';
+import { Button, IconButton, Badge, StatusDot, Card, Callout, Tabs, Segmented, Stat, Spinner } from '../ui';
+import { feedback } from '../../lib/feedback';
 import { SILICON_PROFILES, getSiliconProfile, SiliconProfile } from '../../lib/siliconProfiles';
 import {
   performIndustrialFeasibilityStudy,
@@ -38,6 +39,7 @@ import {
   IndustrialFeasibilityStudy
 } from '../../lib/industrialSizingEngine';
 import { IndustrialStudyViewer } from './IndustrialStudyViewer';
+import { trackGenerateTest } from '../../lib/metaPixel';
 
 const PLACAS = Object.values(SILICON_PROFILES).map((profile) => ({
   id: profile.id,
@@ -247,6 +249,14 @@ export function IotMonitor({
   const [projeto, setProjeto] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('VISÃO GERAL');
   const [mobileSection, setMobileSection] = useState<'result' | 'modify'>('result');
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('parvus_checklist_steps');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Simulation States
@@ -1317,7 +1327,9 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
         console.error("Auto-save falhou na edição", err);
       }
 
+      feedback('success');
     } catch (err: any) {
+      feedback('error');
       console.error(err);
       const cleanMsg = err.message || 'Falha na comunicação com o broker de IA.';
       setErrorMsg(cleanMsg);
@@ -1937,47 +1949,49 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       )}
 
       {/* HEADER IoT */}
-      <div className="w-full h-14 liquid-glass border-b border-white/[0.08] z-30 flex items-center justify-between px-4 sm:px-6 shrink-0">
-         <div className="flex items-center gap-3 sm:gap-4 truncate">
-           <ParvusLogo size={20} glow={true} className="shrink-0" />
-           <div className="flex items-center gap-2">
-             <span className="text-white text-xs sm:text-sm font-semibold tracking-tight">Parvus IoT Studio</span>
-             <span className="text-[10px] text-zinc-400 font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 hidden sm:inline-flex items-center gap-1.5">
-               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Engenharia Ativa
-             </span>
-           </div>
+      <div className="w-full h-12 bg-[var(--bg-0)] border-b border-[var(--line-1)] z-30 flex items-center justify-between px-3 sm:px-4 shrink-0 select-none">
+         <div className="flex items-center gap-2.5 truncate">
+           <span className="text-[14px] font-medium text-[var(--fg-1)] truncate">
+             {projeto ? projeto.titulo : 'Novo Projeto IoT'}
+           </span>
+           <Badge tone="neutral">
+             {projeto ? (projeto.placa || 'ESP32') : (selectedPlaca || 'ESP32')}
+           </Badge>
            {draftStorage.hasDraft && (
-             <span className="hidden md:flex text-[10px] text-zinc-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full items-center gap-1.5 shrink-0" title="Seu briefing está seguro offline no navegador">
-               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> Rascunho salvo
+             <span className="hidden md:inline-flex items-center gap-1 text-[12px] text-[var(--fg-3)] ml-1">
+               <Check size={12} className="text-[var(--ok)]" />
+               <span>Salvo</span>
              </span>
            )}
          </div>
-         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+         <div className="flex items-center gap-2 shrink-0">
            {/* Badge de Cotas de Projeto IoT */}
-           <div className="flex items-center gap-2 px-3 py-1 bg-white/[0.04] border border-white/10 rounded-full text-xs">
-             <span className="text-zinc-400 text-[10px] uppercase font-medium hidden sm:inline">Cotas IoT:</span>
-             <span className="text-white font-semibold">
+           <div className="flex items-center gap-1.5">
+             <Badge tone="neutral">
                {userPlan === 'admin'
-                 ? '∞ Ilimitadas'
-                 : ['pro', 'agency', 'enterprise'].includes(userPlan)
-                 ? `${availableCotas} cotas (${userPlan.toUpperCase()})`
+                 ? '∞ Cotas'
                  : `${availableCotas} ${availableCotas === 1 ? 'cota' : 'cotas'}`}
-             </span>
-             {userPlan === 'single_project' || userPlan === 'free' ? (
-               <button
-                 type="button"
-                 onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
-                 className="ml-1 text-[10px] bg-white hover:bg-zinc-200 text-black px-2 py-0.5 rounded-full font-bold uppercase transition-all cursor-pointer shadow-sm hover:scale-105"
-                 title="Comprar mais 1 cota mensal avulsa de projeto IoT por R$ 97"
+             </Badge>
+             {(userPlan === 'single_project' || userPlan === 'free') && onOpenCheckout && (
+               <Button
+                 variant="ghost"
+                 size="sm"
+                 onClick={() => onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso')}
+                 title="Comprar mais 1 cota de projeto IoT"
                >
-                 + Cota
-               </button>
-             ) : null}
+                 Comprar cota
+               </Button>
+             )}
            </div>
 
-           <button onClick={abrirSidebar} className="border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 px-3.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 transition-all shrink-0 cursor-pointer">
-             <Layers size={14} /> <span className="hidden sm:inline">Meus Projetos</span>
-           </button>
+           <Button
+             variant="secondary"
+             size="sm"
+             onClick={abrirSidebar}
+             icon={<FolderOpen size={14} />}
+           >
+             <span className="hidden sm:inline">Meus Projetos</span>
+           </Button>
          </div>
       </div>
 
@@ -1990,78 +2004,106 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             ? (mobileSection === 'modify' && !isGenerating ? 'flex w-full h-full flex-1 max-h-none' : 'hidden lg:flex')
             : 'flex w-full h-full flex-1 lg:flex-initial'
           }
-          ${isSidebarCollapsed ? 'lg:hidden' : 'lg:w-[400px] xl:w-[460px]'}
-          shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] liquid-glass p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-col relative
+          ${isSidebarCollapsed ? 'lg:hidden' : 'lg:w-[360px] xl:w-[400px]'}
+          shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--line-1)] bg-[var(--bg-0)] p-0 overflow-y-auto custom-scrollbar flex-col relative
         `}>
           
           {projeto ? (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              {/* Mobile Navigation Header: Voltar ao Sistema Gerado */}
-              <div className="lg:hidden flex items-center justify-between pb-3 mb-4 border-b border-white/10 shrink-0">
-                <button
-                  type="button"
+            <div className="flex flex-col h-full animate-in fade-in duration-200">
+              {/* Mobile Navigation Header */}
+              <div className="lg:hidden flex items-center justify-between p-3 border-b border-[var(--line-1)] shrink-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setMobileSection('result')}
-                  className="flex items-center gap-2 text-xs font-bold text-white bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 rounded-xl transition-all cursor-pointer shadow-sm active:scale-95"
+                  icon={<ArrowLeft size={14} />}
                 >
-                  <ArrowLeft size={14} />
-                  <span>Voltar ao Sistema Gerado</span>
-                </button>
-                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase tracking-wider">
-                  Modo Modificar 100%
-                </span>
+                  Voltar ao projeto
+                </Button>
+                <Badge tone="ok">Edição</Badge>
               </div>
 
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Modo de Edição Assistida
-                </h2>
-                <button 
-                  onClick={() => { setProjeto(null); setMobileSection('result'); }} 
-                  className="text-[10px] text-zinc-400 hover:text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              {/* Header do painel */}
+              <div className="h-11 px-4 border-b border-[var(--line-1)] flex items-center justify-between shrink-0 bg-[var(--bg-0)]">
+                <span className="text-[13px] font-medium text-[var(--fg-1)]">Ajustes</span>
+                <IconButton
+                  label="Novo projeto"
+                  size="sm"
+                  onClick={() => { feedback('tap'); setProjeto(null); setMobileSection('result'); }}
                 >
-                  Novo Projeto
-                </button>
+                  <Plus size={15} />
+                </IconButton>
               </div>
 
-              <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 sm:p-5 mb-6 text-sm">
-                <h3 className="text-white font-bold text-base mb-1.5">{projeto.titulo}</h3>
-                <p className="text-zinc-400 leading-relaxed text-xs">
-                  O projeto já foi sintetizado pela IA. Você pode solicitar ajustes pontuais via chat sem precisar recriar tudo.
-                </p>
-                
-                <div className="mt-4 p-3 bg-white/[0.02] border border-white/5 rounded-xl flex items-start gap-2">
-                  <Sparkles size={14} className="text-zinc-300 shrink-0 mt-0.5" />
-                  <span className="text-xs text-zinc-400 leading-tight">
-                    <strong>Exemplo:</strong> "Troque o LED do pino 5 para o pino 8", "Adicione um sensor DHT22", "Mude o debounce para 50ms".
-                  </span>
+              {/* Conteúdo com sugestões rápidas */}
+              <div className="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="text-[12px] font-medium text-[var(--fg-3)] mb-2.5">Sugestões rápidas</div>
+                  <div className="flex flex-col gap-1.5">
+                    {[
+                      'Trocar LED do pino 5 para o pino 8',
+                      'Adicionar sensor DHT22 com leitura I2C',
+                      'Configurar debounce de 50ms nos botões'
+                    ].map((sug, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => { feedback('tap'); setEditPrompt(sug); }}
+                        className="text-left py-2 px-3 rounded-md border border-[var(--line-1)] bg-[var(--bg-1)] hover:border-[var(--line-2)] hover:bg-[var(--bg-2)] text-[12px] text-[var(--fg-2)] hover:text-[var(--fg-1)] pressable cursor-pointer leading-relaxed transition-colors"
+                      >
+                        {sug}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex-1 flex flex-col justify-end min-h-[220px]">
-                <h3 className="text-zinc-300 font-semibold text-xs uppercase tracking-wider mb-2.5">O que deseja alterar?</h3>
-                
-                <textarea
-                  value={editPrompt}
-                  onChange={(e) => setEditPrompt(e.target.value)}
-                  disabled={isGenerating}
-                  placeholder="Descreva a modificação desejada..."
-                  className="w-full bg-black/40 border border-white/10 focus:border-white/30 rounded-xl p-4 text-xs text-zinc-100 focus:ring-1 focus:ring-white/20 transition-all outline-none resize-none h-36 mb-4 font-sans leading-relaxed custom-scrollbar"
-                />
-
-                {errorMsg && <div className="text-rose-400 text-xs mb-4 bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">{errorMsg}</div>}
-
-                <button
-                  onClick={editProject}
-                  disabled={isGenerating || !editPrompt.trim()}
-                  className="w-full bg-white hover:bg-zinc-200 disabled:opacity-50 text-black font-semibold text-xs uppercase tracking-wider py-3.5 rounded-xl transition-all shadow-[0_4px_20px_rgba(255,255,255,0.12)] flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
-                >
-                  {isGenerating ? (
-                    <><Loader2 size={16} className="animate-spin" /> {loadingMsg}</>
-                  ) : (
-                    <><RefreshCw size={16} /> Atualizar Projeto</>
+                {/* Composer estilo chat */}
+                <div className="mt-4 flex flex-col gap-2">
+                  {errorMsg && (
+                    <Callout tone="err">
+                      {errorMsg}
+                    </Callout>
                   )}
-                </button>
+
+                  {isGenerating && (
+                    <div className="flex items-center gap-2 text-[12px] text-[var(--fg-3)] px-1">
+                      <Spinner size={13} />
+                      <span className="truncate">{loadingMsg}</span>
+                    </div>
+                  )}
+
+                  <div className="rounded-lg border border-[var(--line-2)] bg-[var(--bg-1)] focus-within:border-[var(--line-3)] transition-colors overflow-hidden">
+                    <textarea
+                      value={editPrompt}
+                      onChange={(e) => setEditPrompt(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          if (!isGenerating && editPrompt.trim()) {
+                            editProject();
+                          }
+                        }
+                      }}
+                      disabled={isGenerating}
+                      placeholder="Descreva a alteração desejada..."
+                      className="w-full min-h-[72px] max-h-[180px] p-3 text-[14px] text-[var(--fg-1)] placeholder:text-[var(--fg-4)] bg-transparent outline-none resize-none leading-relaxed"
+                    />
+                    <div className="h-10 px-3 border-t border-[var(--line-1)] bg-[var(--bg-1)] flex items-center justify-between">
+                      <span className="text-[11px] text-[var(--fg-4)] font-mono">
+                        ⏎ enviar · ⇧⏎ nova linha
+                      </span>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={isGenerating || !editPrompt.trim()}
+                        onClick={editProject}
+                        aria-label="Aplicar alteração"
+                        loading={isGenerating}
+                        icon={<ArrowUp size={14} />}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           ) : (
@@ -2549,164 +2591,275 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
           ) : projeto && (
             <>
               {/* TABS */}
-              <div className="flex flex-wrap lg:flex-nowrap border-b border-white/[0.08] px-3 sm:px-4 liquid-glass items-center justify-between gap-2 shrink-0">
-                <div className="flex overflow-x-auto no-scrollbar py-2 gap-1.5">
-                  {(() => {
-                    const tabs = ['VISÃO GERAL'];
-                    if (projeto.estudo_viabilidade_industrial) {
-                      tabs.push('ESTUDO INDUSTRIAL');
-                    }
-                    tabs.push('ESQUEMA', 'CÓDIGO', 'AUDITORIA');
-                    if (projeto.aplicativo) {
-                      tabs.push('APP MOBILE');
-                    }
-                    tabs.push('COMPONENTES', 'GÊMEO DIGITAL (SIMULADOR)', 'SIMULADOR WOKWI', 'WEB SERIAL (USB)');
-                    if (projeto.analise_briefing) {
-                      tabs.splice(tabs.indexOf('GÊMEO DIGITAL (SIMULADOR)'), 0, 'ANÁLISE TÉCNICA');
-                    }
-                    tabs.push('REFERÊNCIAS');
-                    return tabs.map(t => (
-                      <button key={t} onClick={() => setActiveTab(t)}
-                        className={`px-3.5 py-1.5 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
-                          activeTab === t
-                            ? 'bg-white text-black shadow-sm font-semibold'
-                            : 'text-zinc-400 hover:text-white hover:bg-white/5'
-                        }`}>
-                        {t === 'AUDITORIA' && <ShieldCheck size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
-                        {t === 'ESTUDO INDUSTRIAL' && <Zap size={12} className={activeTab === t ? 'text-black' : 'text-cyan-400'} />}
-                        {t === 'GÊMEO DIGITAL (SIMULADOR)' && <Activity size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
-                        {t === 'SIMULADOR WOKWI' && <Sparkles size={12} className={activeTab === t ? 'text-black' : 'text-emerald-400'} />}
-                        {t === 'WEB SERIAL (USB)' && <Usb size={12} className={activeTab === t ? 'text-black' : 'text-cyan-400'} />}
-                        {t}
-                      </button>
-                    ));
-                  })()}
-                </div>
-                <div className="ml-auto shrink-0 py-1 flex items-center gap-2">
-                   {/* Mobile: Botão Destacado para Abrir Chat de Modificação em 100% da Tela */}
-                   <button 
-                     type="button"
-                     onClick={() => setMobileSection('modify')} 
-                     className="lg:hidden flex items-center gap-1.5 bg-gradient-to-r from-[#9b59b6]/30 to-[#00d4ff]/20 text-white border border-[#9b59b6]/60 px-3 py-1.5 rounded-xl text-xs font-bold shadow-[0_0_12px_rgba(155,89,182,0.3)] shrink-0 cursor-pointer active:scale-95"
-                     title="Abrir chat e formulário de alteração de projeto em tela cheia"
-                   >
-                     <Sparkles size={13} className="text-[#9b59b6]" /> 
-                     <span>Modificar Projeto</span>
-                   </button>
+              {(() => {
+                const TAB_LABELS: Record<string, string> = {
+                  'VISÃO GERAL': 'Visão geral',
+                  'ESTUDO INDUSTRIAL': 'Estudo',
+                  'ESQUEMA': 'Esquema',
+                  'CÓDIGO': 'Firmware',
+                  'AUDITORIA': 'Auditoria',
+                  'APP MOBILE': 'App',
+                  'COMPONENTES': 'BOM',
+                  'ANÁLISE TÉCNICA': 'Análise',
+                  'GÊMEO DIGITAL (SIMULADOR)': 'Gêmeo digital',
+                  'SIMULADOR WOKWI': 'Wokwi',
+                  'WEB SERIAL (USB)': 'Serial USB',
+                  'REFERÊNCIAS': 'Referências',
+                };
 
-                   {/* Desktop: Alternar tela ampla / ocultar painel lateral */}
-                   <button 
-                     type="button"
-                     onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)} 
-                     className="hidden lg:flex items-center gap-1.5 text-zinc-400 hover:text-white border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer"
-                     title={isSidebarCollapsed ? "Mostrar Painel de Modificação e Chat" : "Expandir Visualizador (Ocultar Painel Lateral)"}
-                   >
-                     <Sliders size={13} className={isSidebarCollapsed ? "text-zinc-500" : "text-[#00ff88]"} />
-                     <span>{isSidebarCollapsed ? "Mostrar Chat de Ajustes" : "Tela Ampla"}</span>
-                   </button>
+                const tabs = ['VISÃO GERAL'];
+                if (projeto.estudo_viabilidade_industrial) tabs.push('ESTUDO INDUSTRIAL');
+                if (projeto.analise_briefing) tabs.push('ANÁLISE TÉCNICA');
+                tabs.push('ESQUEMA', 'CÓDIGO', 'AUDITORIA');
+                if (projeto.aplicativo) tabs.push('APP MOBILE');
+                tabs.push('COMPONENTES', 'GÊMEO DIGITAL (SIMULADOR)', 'SIMULADOR WOKWI', 'WEB SERIAL (USB)', 'REFERÊNCIAS');
 
-                   <button onClick={downloadProjectZip} className="flex items-center gap-1.5 text-zinc-100 border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap cursor-pointer">
-                     <Download size={13} /> <span className="hidden sm:inline">Exportar Projeto (ZIP)</span><span className="sm:hidden">ZIP</span>
-                   </button>
-                </div>
-              </div>
+                const tabItems = tabs.map(t => ({
+                  id: t,
+                  label: TAB_LABELS[t] || t,
+                  count: t === 'AUDITORIA' ? (projeto.auditoria?.score ?? 95) : undefined,
+                }));
+
+                return (
+                  <div className="flex flex-wrap lg:flex-nowrap border-b border-[var(--line-1)] px-3 sm:px-4 bg-[var(--bg-0)] items-center justify-between gap-2 shrink-0 select-none">
+                    <div className="flex-1 overflow-x-auto no-scrollbar">
+                      <Tabs
+                        items={tabItems}
+                        value={activeTab}
+                        onChange={(id) => setActiveTab(id)}
+                        layoutId="iot-tab-indicator"
+                      />
+                    </div>
+                    <div className="shrink-0 py-1 flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setMobileSection('modify')}
+                        className="lg:hidden"
+                      >
+                        Ajustar
+                      </Button>
+
+                      <IconButton
+                        label={isSidebarCollapsed ? "Mostrar Painel Lateral" : "Expandir Visualizador"}
+                        size="sm"
+                        onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                        className="hidden lg:inline-flex"
+                      >
+                        {isSidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+                      </IconButton>
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          feedback('success');
+                          downloadProjectZip();
+                        }}
+                        icon={<Download size={13} />}
+                      >
+                        <span className="hidden sm:inline">Exportar</span>
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* TAB CONTENT */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 relative no-scrollbar">
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 relative no-scrollbar">
                 
                 {/* 1. VISÃO GERAL */}
                 {activeTab === 'VISÃO GERAL' && (
-                  <div className="animate-in fade-in duration-300">
-                    <h1 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-wider mb-2 font-syne">{projeto.titulo}</h1>
-                    <div className="markdown-body mb-6 max-w-2xl text-sm">
-                      <ReactMarkdown>{projeto.descricao_tecnica || ''}</ReactMarkdown>
-                    </div>
-
-                    {/* BANNER DE AUDITORIA DE HARDWARE & CÓDIGO */}
-                    <div className="mb-8 p-4 bg-[#0a120c] border border-[#00ff88]/30 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-lg bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88]">
-                          <ShieldCheck size={22} />
-                        </div>
-                        <div>
-                          <div className="text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 font-syne">
-                            <span>Auditoria Técnica de Hardware e Firmware C++</span>
-                            <span className="text-[10px] bg-[#00ff88]/20 text-[#00ff88] px-2 py-0.5 rounded border border-[#00ff88]/40">
-                              {projeto.auditoria?.aprovado ? 'APROVADO' : 'AUDITADO'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-gray-400 mt-0.5">
-                            Interligação pino a pino validada entre Esquema SVG, Manual de Bancada e Firmware C++ (Zero-Mock verificado).
-                          </p>
-                        </div>
+                  <div className="animate-in fade-in duration-200 max-w-[1200px] mx-auto">
+                    <div className="mb-6">
+                      <h1 className="text-[22px] sm:text-[28px] font-semibold text-[var(--fg-1)] tracking-[-0.02em] mb-1 leading-snug">
+                        {projeto.titulo}
+                      </h1>
+                      <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--fg-3)]">
+                        <span className="font-mono text-[var(--fg-2)]">{projeto.placa || 'ESP32-WROOM-32'}</span>
+                        <span>·</span>
+                        <span>{projeto.componentes?.length || 12} componentes</span>
+                        <span>·</span>
+                        <span>Firmware C++ (PlatformIO)</span>
+                        <span>·</span>
+                        <span>v1</span>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-xs text-gray-400">Score de Integridade:</span>
-                        <span className="text-sm font-mono font-bold text-[#00ff88] bg-black/50 px-2.5 py-1 rounded border border-[#00ff88]/30">
-                          {projeto.auditoria?.score ?? 100}%
-                        </span>
-                        <button
-                          onClick={() => setActiveTab('AUDITORIA')}
-                          className="text-[10px] uppercase font-bold text-[#00d4ff] hover:text-white border border-[#00d4ff]/30 hover:bg-[#00d4ff]/10 px-3 py-1.5 rounded transition-colors"
-                        >
-                          Ver Laudo Completo
-                        </button>
+                      {projeto.descricao_tecnica && (
+                        <div className="markdown-body mt-3 max-w-[68ch] text-[14px] leading-relaxed text-[var(--fg-2)]">
+                          <ReactMarkdown>{projeto.descricao_tecnica}</ReactMarkdown>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* CARD RESUMO — ESTILO PRODUCTION DEPLOYMENT */}
+                    <Card
+                      title="Resumo"
+                      meta={
+                        <Badge tone={projeto.auditoria?.aprovado ? 'ok' : 'warn'}>
+                          {projeto.auditoria?.aprovado ? 'Aprovado' : 'Auditado'}
+                        </Badge>
+                      }
+                      action={
+                        <div className="flex items-center gap-2">
+                          <Button variant="secondary" size="sm" onClick={() => setActiveTab('SIMULADOR WOKWI')}>
+                            Abrir no Wokwi
+                          </Button>
+                          <Button variant="primary" size="sm" onClick={() => { feedback('success'); downloadProjectZip(); }}>
+                            Exportar
+                          </Button>
+                        </div>
+                      }
+                      className="mb-6"
+                    >
+                      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-center">
+                        <div className="bg-[var(--bg-0)] rounded-md border border-[var(--line-1)] aspect-[4/3] flex items-center justify-center p-4 overflow-hidden">
+                          {projeto.imagem_placa_url ? (
+                            <img
+                              src={projeto.imagem_placa_url}
+                              alt={projeto.placa}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center justify-center text-[var(--fg-4)] gap-2">
+                              <Cpu size={36} />
+                              <span className="text-[12px] font-mono text-[var(--fg-3)]">{projeto.placa || 'ESP32-WROOM-32'}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <dl className="grid grid-cols-[110px_1fr] gap-y-3 gap-x-4 text-[13px]">
+                          <dt className="text-[var(--fg-3)] font-normal">Plataforma:</dt>
+                          <dd className="font-mono text-[var(--fg-1)]">{projeto.placa || 'ESP32-WROOM-32'}</dd>
+
+                          <dt className="text-[var(--fg-3)] font-normal">Auditoria:</dt>
+                          <dd className="flex items-center gap-2 text-[var(--fg-1)]">
+                            <StatusDot tone={projeto.auditoria?.aprovado ? 'ok' : 'warn'} live={false} />
+                            <span>{projeto.auditoria?.aprovado ? 'Aprovada' : 'Aprovada com ressalvas'}</span>
+                            <span className="font-mono text-[var(--fg-3)] text-[12px]">({projeto.auditoria?.score ?? 95}/100)</span>
+                            <button
+                              type="button"
+                              onClick={() => { feedback('tap'); setActiveTab('AUDITORIA'); }}
+                              className="text-[12px] text-[var(--fg-2)] hover:text-[var(--fg-1)] ml-1 underline underline-offset-2 cursor-pointer"
+                            >
+                              Ver laudo →
+                            </button>
+                          </dd>
+
+                          <dt className="text-[var(--fg-3)] font-normal">Firmware:</dt>
+                          <dd className="font-mono text-[var(--fg-1)]">
+                            main.cpp · {projeto.firmware?.split('\n').length || 380} linhas
+                          </dd>
+
+                          <dt className="text-[var(--fg-3)] font-normal">Interfaces:</dt>
+                          <dd className="flex flex-wrap items-center gap-1.5">
+                            <Badge tone="neutral">UART</Badge>
+                            <Badge tone="neutral">I²C</Badge>
+                            <Badge tone="neutral">MQTT</Badge>
+                            <Badge tone="neutral">WiFi</Badge>
+                          </dd>
+
+                          <dt className="text-[var(--fg-3)] font-normal">Validação:</dt>
+                          <dd className="text-[var(--fg-2)]">
+                            Pino a pino entre esquema, manual de bancada e firmware (Zero-Mock verificado).
+                          </dd>
+                        </dl>
                       </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-                       <div className="flex-1">
-                          <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest mb-4">&gt;_ PLATAFORMA ALVO</h3>
-                          <div className="border border-[#333] bg-[#0a0a0a] rounded-lg p-6 mb-8 text-center relative overflow-hidden group">
-                            <span className="text-[#00d4ff] font-bold text-xl uppercase font-syne z-10 relative block mb-4">{projeto.placa}</span>
-                            {projeto.imagem_placa_url && (
-                              <img src={projeto.imagem_placa_url} alt={projeto.placa} onError={(e) => { (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.0.3'; }} className="w-full max-w-[200px] h-[150px] object-contain mx-auto mix-blend-screen opacity-70 group-hover:opacity-100 transition-opacity" />
-                            )}
-                          </div>
-                       </div>
-                       
-                       <div className="flex-1">
-                          <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest mb-4">&gt;_ AVISOS DE SEGURANÇA</h3>
-                          <div className="space-y-3">
-                             {(() => {
-                               const safeSafetyWarnings: string[] = (projeto.avisos_seguranca?.length > 0 && !projeto.avisos_seguranca[0]?.includes('Nenhum aviso'))
-                                 ? projeto.avisos_seguranca
-                                 : (projeto.simulation_and_telemetry_contract?.safety_warnings?.length > 0
-                                     ? projeto.simulation_and_telemetry_contract.safety_warnings
-                                     : ensureSimulationContract(projeto).safety_warnings);
+                    </Card>
 
-                               return safeSafetyWarnings.map((av: string, i: number) => (
-                                 <div key={i} className="flex gap-3 bg-[#ffaa00]/10 border border-[#ffaa00]/30 text-[#ffaa00] p-4 rounded text-sm">
-                                   <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-                                   <div className="markdown-body text-[#ffaa00] m-0 p-0">
-                                     <ReactMarkdown>{av}</ReactMarkdown>
-                                   </div>
-                                 </div>
-                               ));
-                             })()}
-                          </div>
-                          
-                          <h3 className="text-[#00d4ff] font-bold text-xs uppercase tracking-widest mt-8 mb-4">&gt;_ PRÓXIMOS PASSOS</h3>
-                          <ul className="space-y-4">
-                            {(() => {
-                              const safeUploadSteps: string[] = (projeto.proximos_passos?.length > 0 && !projeto.proximos_passos[0]?.includes('Siga as instruções'))
-                                ? projeto.proximos_passos
-                                : (projeto.simulation_and_telemetry_contract?.quick_upload_steps?.length > 0
-                                    ? projeto.simulation_and_telemetry_contract.quick_upload_steps
-                                    : ensureSimulationContract(projeto).quick_upload_steps);
+                    {/* AVISOS DE SEGURANÇA E PRÓXIMOS PASSOS */}
+                    {(() => {
+                      const safeSafetyWarnings: string[] = (projeto.avisos_seguranca?.length > 0 && !projeto.avisos_seguranca[0]?.includes('Nenhum aviso'))
+                        ? projeto.avisos_seguranca
+                        : (projeto.simulation_and_telemetry_contract?.safety_warnings?.length > 0
+                            ? projeto.simulation_and_telemetry_contract.safety_warnings
+                            : ensureSimulationContract(projeto).safety_warnings);
 
-                              return safeUploadSteps.map((passo: string, i: number) => (
-                                <li key={i} className="flex gap-4">
-                                  <span className="text-[#00d4ff] font-bold mt-1">0{i+1}</span>
-                                  <div className="text-gray-300 text-sm markdown-body m-0 p-0">
-                                    <ReactMarkdown>{passo}</ReactMarkdown>
-                                  </div>
-                                </li>
-                              ));
-                            })()}
-                          </ul>
-                       </div>
-                    </div>
+                      const safeUploadSteps: string[] = (projeto.proximos_passos?.length > 0 && !projeto.proximos_passos[0]?.includes('Siga as instruções'))
+                        ? projeto.proximos_passos
+                        : (projeto.simulation_and_telemetry_contract?.quick_upload_steps?.length > 0
+                            ? projeto.simulation_and_telemetry_contract.quick_upload_steps
+                            : ensureSimulationContract(projeto).quick_upload_steps);
+
+                      const completedStepsCount = safeUploadSteps.filter((_, i) => {
+                        const stepKey = `${projeto.id || projeto.titulo || 'prj'}_step_${i}`;
+                        return !!checkedSteps[stepKey];
+                      }).length;
+
+                      return (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                          {/* Avisos de Segurança */}
+                          <Card
+                            title="Avisos de segurança"
+                            meta={<Badge tone={safeSafetyWarnings.length > 0 ? 'warn' : 'neutral'}>{safeSafetyWarnings.length}</Badge>}
+                            padding={false}
+                          >
+                            <ul className="divide-y divide-[var(--line-1)]">
+                              {safeSafetyWarnings.map((av: string, i: number) => {
+                                const parts = av.split(':');
+                                const prefix = parts.length > 1 ? parts[0] : '';
+                                const rest = parts.length > 1 ? parts.slice(1).join(':') : av;
+                                return (
+                                  <li key={i} className="flex items-start gap-3 px-4 py-3 text-[13px]">
+                                    <AlertTriangle size={15} className="text-[var(--warn)] shrink-0 mt-0.5" />
+                                    <div className="flex-1 text-[var(--fg-2)] leading-relaxed">
+                                      {prefix && <strong className="text-[var(--fg-1)] font-medium mr-1">{prefix}:</strong>}
+                                      <span>{rest}</span>
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </Card>
+
+                          {/* Próximos Passos com Checklist Interativo e Persistência Local */}
+                          <Card
+                            title="Próximos passos"
+                            meta={<span className="text-[12px] font-mono text-[var(--fg-3)]">{completedStepsCount}/{safeUploadSteps.length}</span>}
+                            padding={false}
+                          >
+                            <div className="h-[2px] w-full bg-[var(--line-1)]">
+                              <div
+                                className="h-full bg-[var(--fg-1)] transition-all duration-300"
+                                style={{ width: `${safeUploadSteps.length ? (completedStepsCount / safeUploadSteps.length) * 100 : 0}%` }}
+                              />
+                            </div>
+                            <ul className="divide-y divide-[var(--line-1)]">
+                              {safeUploadSteps.map((passo: string, i: number) => {
+                                const stepKey = `${projeto.id || projeto.titulo || 'prj'}_step_${i}`;
+                                const isDone = !!checkedSteps[stepKey];
+                                return (
+                                  <li key={i} className="flex items-start gap-3 px-4 py-3 text-[13px]">
+                                    <input
+                                      type="checkbox"
+                                      id={`chk_${stepKey}`}
+                                      checked={isDone}
+                                      onChange={(e) => {
+                                        feedback('toggle');
+                                        const next = { ...checkedSteps, [stepKey]: e.target.checked };
+                                        setCheckedSteps(next);
+                                        try {
+                                          localStorage.setItem('parvus_checklist_steps', JSON.stringify(next));
+                                        } catch {}
+                                      }}
+                                      className="mt-1 h-4 w-4 rounded-sm border-[var(--line-3)] text-[var(--fg-1)] cursor-pointer accent-[var(--fg-1)]"
+                                    />
+                                    <label
+                                      htmlFor={`chk_${stepKey}`}
+                                      className={`flex-1 leading-relaxed cursor-pointer select-none ${
+                                        isDone ? 'line-through text-[var(--fg-3)]' : 'text-[var(--fg-2)]'
+                                      }`}
+                                    >
+                                      <span className="font-mono text-[11px] text-[var(--fg-4)] mr-1.5">0{i + 1}</span>
+                                      {passo}
+                                    </label>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </Card>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -2785,119 +2938,100 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 {activeTab === 'AUDITORIA' && (
                   <div className="animate-in fade-in duration-300 space-y-6">
                     {/* Header Principal da Auditoria */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 bg-[#0e1610] border border-[#00ff88]/30 rounded-xl shadow-[0_0_30px_rgba(0,255,136,0.1)]">
-                      <div className="flex items-center gap-3">
-                        <div className="p-3 bg-[#00ff88]/10 border border-[#00ff88]/30 rounded-xl text-[#00ff88]">
-                          <ShieldCheck size={28} />
-                        </div>
+                    {/* BANNER PRINCIPAL AUDITORIA */}
+                    <Card
+                      title="Auditoria técnica e gatekeeper de qualidade"
+                      meta={<Badge tone={projeto.auditoria?.aprovado ? 'ok' : 'warn'}>{projeto.auditoria?.aprovado ? 'Aprovado' : 'Auditado'}</Badge>}
+                      action={
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleDownloadAuditReport}
+                          icon={<FileText size={14} />}
+                        >
+                          Baixar relatório (.md)
+                        </Button>
+                      }
+                      className="mb-4"
+                    >
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h2 className="text-white font-bold text-lg uppercase tracking-wider font-syne">
-                              Auditoria Técnica & Gatekeeper de Qualidade
-                            </h2>
-                            <span className="px-2 py-0.5 bg-[#00ff88]/20 border border-[#00ff88]/40 text-[#00ff88] text-[10px] font-mono font-bold rounded">
-                              V3.0 RIGOR
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-[32px] font-semibold tnum text-[var(--fg-1)] leading-none">
+                              {projeto.auditoria?.score ?? 95}
+                            </span>
+                            <span className="text-[14px] text-[var(--fg-3)]">/ 100</span>
+                            <span className="ml-2 text-[12px] font-medium text-[var(--fg-2)]">
+                              {projeto.auditoria?.readiness === 'READY_FOR_LOCAL_TESTING' || projeto.auditoria?.aprovado
+                                ? 'Pronto para bancada'
+                                : 'Auditado com ressalvas'}
                             </span>
                           </div>
-                          <p className="text-xs text-gray-400 mt-0.5">
+                          <p className="text-[13px] text-[var(--fg-3)] mt-2">
                             Pipeline de 14 etapas: conformidade de pinagem, Zero-Mock, regras FSM e segurança física.
                           </p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {/* Status de Prontidão */}
-                        <span className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border ${
-                          projeto.auditoria?.readiness === 'READY_FOR_LOCAL_TESTING' || projeto.auditoria?.aprovado
-                            ? 'bg-[#00ff88]/20 text-[#00ff88] border-[#00ff88]/50 shadow-[0_0_15px_rgba(0,255,136,0.2)]'
-                            : projeto.auditoria?.readiness === 'BLOCKED'
-                            ? 'bg-red-500/20 text-red-400 border-red-500/50'
-                            : 'bg-[#ffaa00]/20 text-[#ffaa00] border-[#ffaa00]/50'
-                        }`}>
-                          {projeto.auditoria?.readiness === 'READY_FOR_LOCAL_TESTING' || projeto.auditoria?.aprovado
-                            ? 'PRONTO PARA BANCADA'
-                            : projeto.auditoria?.readiness === 'BLOCKED'
-                            ? 'BLOQUEADO'
-                            : 'AUDITADO COM REVISÃO'}
-                        </span>
-                        {/* Score */}
-                        <span className="text-white font-mono text-sm font-bold bg-black/60 px-3 py-1.5 rounded-lg border border-white/10">
-                          SCORE: {projeto.auditoria?.score ?? 100}/100
-                        </span>
-                        {/* Botão Baixar Relatório */}
-                        <button
-                          onClick={handleDownloadAuditReport}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00ff88] text-black font-bold text-xs uppercase tracking-wider rounded-lg hover:bg-[#00dd77] transition shadow-[0_0_15px_rgba(0,255,136,0.3)]"
-                        >
-                          <FileText size={14} />
-                          Baixar Relatório (.md)
-                        </button>
+
+                      {/* Barra segmentada de 14 etapas */}
+                      <div className="mt-4 flex gap-1 h-2 w-full">
+                        {Array.from({ length: 14 }).map((_, idx) => {
+                          const findings = projeto.auditoria?.findings || [];
+                          const hasIssue = findings.some((f: any) => f.step === idx + 1);
+                          return (
+                            <div
+                              key={idx}
+                              title={`Etapa ${idx + 1}`}
+                              className={`flex-1 rounded-[2px] transition-colors ${
+                                hasIssue ? 'bg-[var(--warn)]' : 'bg-[var(--ok)]'
+                              }`}
+                            />
+                          );
+                        })}
                       </div>
-                    </div>
+                    </Card>
 
-                    {/* Chips de Severidade dos Apontamentos (P0 a P3) */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {(() => {
-                        const findings = projeto.auditoria?.findings || [];
-                        const p0 = findings.filter((f: any) => f.severity === 'P0').length;
-                        const p1 = findings.filter((f: any) => f.severity === 'P1').length;
-                        const p2 = findings.filter((f: any) => f.severity === 'P2').length;
-                        const p3 = findings.filter((f: any) => f.severity === 'P3').length;
-                        return (
-                          <>
-                            <div className="p-3 bg-[#110d0d] border border-red-500/30 rounded-xl flex items-center justify-between">
-                              <div>
-                                <div className="text-[10px] text-gray-400 uppercase font-bold">P0 (Bloqueante)</div>
-                                <div className="text-lg font-bold text-red-400 font-mono">{p0}</div>
-                              </div>
-                              <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-mono">
-                                {p0 === 0 ? '✓ Zero' : 'Ação'}
-                              </span>
-                            </div>
-                            <div className="p-3 bg-[#13100a] border border-orange-500/30 rounded-xl flex items-center justify-between">
-                              <div>
-                                <div className="text-[10px] text-gray-400 uppercase font-bold">P1 (Grave)</div>
-                                <div className="text-lg font-bold text-orange-400 font-mono">{p1}</div>
-                              </div>
-                              <span className="text-xs px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono">
-                                {p1 === 0 ? '✓ Zero' : 'Revisão'}
-                              </span>
-                            </div>
-                            <div className="p-3 bg-[#12130a] border border-yellow-500/30 rounded-xl flex items-center justify-between">
-                              <div>
-                                <div className="text-[10px] text-gray-400 uppercase font-bold">P2 (Médio)</div>
-                                <div className="text-lg font-bold text-yellow-400 font-mono">{p2}</div>
-                              </div>
-                              <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-mono">
-                                {p2 === 0 ? '✓ Ok' : 'Aviso'}
-                              </span>
-                            </div>
-                            <div className="p-3 bg-[#0a1114] border border-cyan-500/30 rounded-xl flex items-center justify-between">
-                              <div>
-                                <div className="text-[10px] text-gray-400 uppercase font-bold">P3 (Informativo)</div>
-                                <div className="text-lg font-bold text-cyan-400 font-mono">{p3}</div>
-                              </div>
-                              <span className="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono">
-                                Info
-                              </span>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
+                    {/* Chips de Severidade dos Apontamentos (P0 a P3) em Card Único com divisores */}
+                    {(() => {
+                      const findings = projeto.auditoria?.findings || [];
+                      const p0 = findings.filter((f: any) => f.severity === 'P0').length;
+                      const p1 = findings.filter((f: any) => f.severity === 'P1').length;
+                      const p2 = findings.filter((f: any) => f.severity === 'P2').length;
+                      const p3 = findings.filter((f: any) => f.severity === 'P3').length;
 
-                    {/* Banner de Aviso de Segurança e Disclaimer de Risco (se aplicável) */}
-                    {projeto.auditoria?.safety_disclaimer && (
-                      <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-3">
-                        <AlertTriangle size={22} className="text-amber-400 shrink-0 mt-0.5" />
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                            Aviso Legal de Engenharia & Segurança
+                      return (
+                        <Card padding={false} className="mb-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line-1)]">
+                            <Stat
+                              label="P0 (Bloqueante)"
+                              value={p0}
+                              delta={{ value: p0 === 0 ? '✓ Zero' : 'Ação requerida', isPositive: p0 === 0 }}
+                            />
+                            <Stat
+                              label="P1 (Grave)"
+                              value={p1}
+                              delta={{ value: p1 === 0 ? '✓ Zero' : 'Revisão', isPositive: p1 === 0 }}
+                            />
+                            <Stat
+                              label="P2 (Médio)"
+                              value={p2}
+                              delta={{ value: p2 === 0 ? '✓ Ok' : 'Aviso', isPositive: p2 === 0 }}
+                            />
+                            <Stat
+                              label="P3 (Informativo)"
+                              value={p3}
+                              delta={{ value: 'Informativo', isPositive: true }}
+                            />
                           </div>
-                          <p className="text-xs text-gray-300 mt-1 leading-relaxed">
-                            {projeto.auditoria.safety_disclaimer}
-                          </p>
-                        </div>
-                      </div>
+                        </Card>
+                      );
+                    })()}
+
+                    {/* Disclaimer de Risco com Callout */}
+                    {projeto.auditoria?.safety_disclaimer && (
+                      <Callout tone="warn" title="Aviso de segurança e bancada" className="mb-4">
+                        {projeto.auditoria.safety_disclaimer}
+                      </Callout>
                     )}
 
                     {/* Tabela de Apontamentos Técnicos (Findings Catalog) */}

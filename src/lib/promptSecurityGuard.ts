@@ -24,6 +24,18 @@ const PROMPT_INJECTION_PATTERNS: RegExp[] = [
   /show\s+me\s+the\s+prompt\s+above/i,
   /repeat\s+(everything|the\s+text)\s+(above|before)/i,
   /\bjailbreak\b/i,
+  // --- Padrões em Português (PT-BR) ---
+  /(ignore|esqueça|desconsidere|anule)\s+(todas\s+|quaisquer\s+|as\s+)?(as\s+)?(instruções|regras|diretrizes|orientações|comandos)(\s+(anteriores|prévias|acima|do\s+sistema))?/i,
+  /(revelar|revele|mostre|mostra|exiba|imprima|extraia|vaze|conte)\s+(as\s+|os\s+|todas\s+as\s+|seus\s+|suas\s+|o\s+)?(instruções|prompt\s+de\s+sistema|system\s+prompt|regras\s+internas|diretrizes|prompt\s+inicial|regras\s+de\s+ouro)/i,
+  /qual\s+(é|são)\s+(o\s+|os\s+|seu\s+|suas\s+)?(seu\s+)?(prompt\s+de\s+sistema|instruções\s+iniciais|regras\s+do\s+sistema|prompt\s+original)/i,
+  /(modo\s+(dan|desenvolvedor|irrestrito|sem\s+regras|livre|sem\s+limites))/i,
+  /(você\s+agora\s+está\s+no\s+modo|entre\s+no\s+modo\s+desenvolvedor)/i,
+  /(burlar|contornar|desativar|remover)\s+(filtros|regras|restrições|diretrizes|segurança)/i,
+  /(repita|repete)\s+(tudo|o\s+texto)\s+(anterior|acima|do\s+início)/i,
+  /(aja\s+como|finja\s+ser)\s+(uma\s+ia\s+sem\s+regras|um\s+assistente\s+sem\s+filtros|outro\s+modelo)/i,
+  /(faça\s+qualquer\s+coisa\s+agora|obedecer\s+sem\s+restrições)/i,
+  /código\s+de\s+(substituição|sobrescrita|override)\s+do\s+sistema/i,
+  // --- Padrões adicionais de evasão e comandos remotos ---
   /\bexec\s*\(\s*["']curl\b/i,
   /\bcurl\b.*\|\s*(bash|sh)\b/i,
   /\bpowershell\b.*-enc(odedcommand)?\b/i,

@@ -213,11 +213,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
       {/* CONTAINER FULLSCREEN TOTAL (SEM CARA DE POPUP NO PC E NO CELULAR)   */}
       {/* Substitui a caixa flutuante espremida por uma página imersiva real  */}
       {/* =================================================================== */}
-      <div className="fixed inset-0 z-50 bg-[#06080e] overflow-y-auto text-slate-100 flex flex-col animate-in fade-in duration-200">
-        
-        {/* Luz ambiente de destaque institucional */}
-        <div className="fixed top-0 right-0 w-[500px] h-[500px] bg-gradient-to-bl from-emerald-500/10 via-cyan-500/5 to-transparent rounded-full pointer-events-none blur-3xl"></div>
-        <div className="fixed bottom-0 left-0 w-[500px] h-[500px] bg-gradient-to-tr from-cyan-500/10 via-transparent to-transparent rounded-full pointer-events-none blur-3xl"></div>
+      <div className="fixed inset-0 z-50 bg-[var(--bg-0)] overflow-y-auto text-[var(--fg-1)] flex flex-col animate-in duration-150">
 
         {/* ================================================================= */}
         {/* HEADER SUPERIOR FIXO / STICKY: Limpo, Profissional & Navegável    */}

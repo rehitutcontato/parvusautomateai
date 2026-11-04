@@ -16,10 +16,6 @@ import {
 } from './iotAuditorHelper';
 import { repairIncompleteIotProject, ensureSimulationContract, sanitizeFirmwareCode } from './iotRepairHelper';
 import { safeJsonParseWithRepair } from './jsonRepairHelper';
-import { safeJsonParseWithRepair } from './jsonRepairHelper';
-import { safeJsonParseWithRepair } from './jsonRepairHelper';
-import { safeJsonParseWithRepair } from './jsonRepairHelper';
-import { safeJsonParseWithRepair } from './jsonRepairHelper';
 
 export interface HardwareClarificationQuestion {
   id: string;
@@ -310,7 +306,7 @@ DIRETRIZES CRÍTICAS:
       const data = await res.json();
       const parsed = safeJsonParseWithRepair<any>(data.text || '{}');
       if (parsed && Array.isArray(parsed.perguntas) && parsed.perguntas.length > 0) {
-        const coveredDims: Record<string, boolean> = {
+        const coveredDims: HardwareClarificationAnalysis['dimensoes_cobertas'] = {
           alimentacao: false,
           sensores: false,
           atuadores: false,

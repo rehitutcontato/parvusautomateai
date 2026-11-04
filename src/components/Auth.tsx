@@ -5,6 +5,7 @@ import { TermsOfUseModal } from './modals/TermsOfUseModal';
 import { ParvusLogo } from './common/ParvusLogo';
 import { trackLead, trackCompleteRegistration, setMetaPixelUserData } from '../lib/metaPixel';
 import { apiUrl } from '../lib/apiConfig';
+import { Button, Input } from './ui';
 
 export type AuthMode = 'login' | 'signup' | 'forgot_password' | 'reset_password';
 
@@ -492,32 +493,28 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const isPasswordMatchOk = password.length > 0 && password === confirmPassword;
 
   return (
-    <div className="min-h-screen bg-[#08090d] text-zinc-100 font-sans flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Ambient Atmospheric Lighting */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-white/[0.03] blur-[140px] pointer-events-none rounded-full" />
-      <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:28px_28px]" />
-      
-      <div className="w-full max-w-md liquid-glass-elevated border border-white/10 p-6 sm:p-8 shadow-2xl relative z-10 rounded-3xl backdrop-blur-xl">
+    <div className="min-h-screen bg-[var(--bg-0)] text-[var(--fg-1)] font-sans flex items-center justify-center p-4 relative">
+      <div className="w-full max-w-md bg-[var(--bg-1)] border border-[var(--line-1)] p-6 sm:p-8 shadow-xl rounded-lg relative z-10">
         {onBackToLanding && authMode !== 'reset_password' && (
           <button
             type="button"
             onClick={onBackToLanding}
-            className="mb-4 inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer group"
+            className="mb-4 inline-flex items-center gap-1.5 text-xs text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors cursor-pointer group"
           >
             <span className="group-hover:-translate-x-0.5 transition-transform">←</span> Voltar à Apresentação Pública
           </button>
         )}
 
         <div className="flex flex-col items-center mb-6">
-          <ParvusLogo size={46} glow={true} className="mb-3" />
-          <h1 className="text-xl font-bold tracking-tight text-white font-display">
+          <ParvusLogo size={42} glow={false} className="mb-3 text-[var(--fg-1)]" />
+          <h1 className="text-lg font-semibold tracking-tight text-[var(--fg-1)]">
             {authMode === 'forgot_password' 
-              ? 'RECUPERAR ACESSO' 
+              ? 'Recuperar Acesso' 
               : authMode === 'reset_password' 
-                ? 'DEFINIR NOVA SENHA' 
-                : 'PARVUS INTELLIGENCE'}
+                ? 'Definir Nova Senha' 
+                : 'Parvus Intelligence'}
           </h1>
-          <p className="text-xs text-zinc-400 mt-1.5 font-light text-center">
+          <p className="text-xs text-[var(--fg-3)] mt-1 text-center">
             {authMode === 'login' && 'Faça login para gerenciar seus sistemas'}
             {authMode === 'signup' && 'Crie sua conta para começar'}
             {authMode === 'forgot_password' && 'Informe seu e-mail para receber as instruções de recuperação'}
@@ -526,15 +523,15 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         </div>
 
         {error && (
-          <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs p-3.5 mb-6 text-center rounded-xl leading-relaxed flex items-center justify-center gap-2">
-            <AlertCircle size={15} className="shrink-0 text-rose-400" />
+          <div className="bg-[var(--err)]/10 border border-[var(--err)]/20 text-[var(--err)] text-xs p-3 mb-5 text-center rounded-md leading-relaxed flex items-center justify-center gap-2">
+            <AlertCircle size={15} className="shrink-0 text-[var(--err)]" />
             <span>{error}</span>
           </div>
         )}
 
         {successMessage && !emailSentSuccess && !resetSuccess && (
-          <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs p-3.5 mb-6 text-center rounded-xl leading-relaxed flex items-center justify-center gap-2">
-            <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
+          <div className="bg-[var(--ok)]/10 border border-[var(--ok)]/20 text-[var(--ok)] text-xs p-3 mb-5 text-center rounded-md leading-relaxed flex items-center justify-center gap-2">
+            <CheckCircle2 size={15} className="shrink-0 text-[var(--ok)]" />
             <span>{successMessage}</span>
           </div>
         )}
@@ -545,34 +542,28 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         {(authMode === 'login' || authMode === 'signup') && (
           <form onSubmit={handleLoginOrSignup} className="space-y-4">
             {authMode === 'signup' && (
-              <div>
-                <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">Nome Completo</label>
-                <input 
-                  type="text" 
-                  required 
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  className="w-full bg-black/40 border border-white/10 p-3 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
-                  placeholder="Seu nome"
-                />
-              </div>
+              <Input 
+                label="Nome Completo"
+                type="text" 
+                required 
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="Seu nome"
+              />
             )}
             
-            <div>
-              <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">E-mail</label>
-              <input 
-                type="email" 
-                required 
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 p-3 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
-                placeholder="exemplo@parvus.com"
-              />
-            </div>
+            <Input 
+              label="E-mail"
+              type="email" 
+              required 
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="exemplo@parvus.com"
+            />
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] text-zinc-400 uppercase tracking-wider font-medium">Senha</label>
+                <label className="text-[12px] font-medium text-[var(--fg-2)] select-none">Senha</label>
                 {authMode === 'login' && (
                   <button
                     type="button"
@@ -582,7 +573,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       setSuccessMessage('');
                       setEmailSentSuccess(false);
                     }}
-                    className="text-[11px] text-zinc-400 hover:text-white transition-colors underline decoration-white/20 underline-offset-4 cursor-pointer font-medium"
+                    className="text-[11px] text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors underline cursor-pointer"
                   >
                     Esqueceu sua senha?
                   </button>
@@ -594,13 +585,13 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                   required 
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full bg-black/40 border border-white/10 p-3 pr-10 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
+                  className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 pr-10 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--fg-4)] hover:text-[var(--fg-1)] transition-colors"
                   title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                 >
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -610,20 +601,20 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
 
             {/* CHECKBOX DE TERMOS DE USO & ANTI-ENGENHARIA REVERSA */}
             {authMode === 'signup' && (
-              <div className="pt-2 pb-1 border-t border-white/10">
+              <div className="pt-2 pb-1 border-t border-[var(--line-1)]">
                 <label className="flex items-start gap-2.5 cursor-pointer select-none group">
                   <input
                     type="checkbox"
                     checked={termsAccepted}
                     onChange={(e) => setTermsAccepted(e.target.checked)}
-                    className="mt-1 w-4 h-4 rounded bg-black/40 border border-white/20 text-white focus:ring-0 focus:ring-offset-0 cursor-pointer accent-white shrink-0"
+                    className="mt-1 w-4 h-4 rounded bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--fg-1)] cursor-pointer accent-[var(--fg-1)] shrink-0"
                   />
-                  <span className="text-[11px] text-zinc-400 leading-snug">
-                    Declaro que li e concordo integralmente com os{' '}
+                  <span className="text-[11px] text-[var(--fg-3)] leading-snug">
+                    Declaro que li e concordo com os{' '}
                     <button
                       type="button"
                       onClick={() => setShowTermsModal(true)}
-                      className="text-white underline hover:text-zinc-300 transition-colors font-medium inline"
+                      className="text-[var(--fg-1)] underline hover:text-[var(--fg-2)] transition-colors font-medium inline"
                     >
                       Termos de Uso e Registro INPI
                     </button>
@@ -633,17 +624,18 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               </div>
             )}
 
-            <button 
+            <Button 
               type="submit" 
+              variant="primary"
               disabled={loading}
-              className="w-full py-3.5 bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:bg-zinc-200 transition-all flex items-center justify-center disabled:opacity-50 mt-4 rounded-xl cursor-pointer active:scale-[0.99] min-h-[44px]"
+              className="w-full justify-center mt-2"
             >
               {loading ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : (
                 authMode === 'login' ? 'Entrar na Plataforma' : 'Criar Conta'
               )}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -654,42 +646,34 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           <div className="space-y-4">
             {!emailSentSuccess ? (
               <form onSubmit={handleForgotPassword} className="space-y-4">
-                <div>
-                  <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">
-                    E-mail cadastrado
-                  </label>
-                  <div className="relative">
-                    <input 
-                      type="email" 
-                      required 
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      className="w-full bg-black/40 border border-white/10 p-3 pr-10 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
-                      placeholder="exemplo@parvus.com"
-                      autoFocus
-                    />
-                    <Mail size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
-                  </div>
-                  <p className="text-[11px] text-zinc-500 mt-2 leading-relaxed">
-                    Enviaremos um link de uso único e tempo limitado para você redefinir sua senha com segurança.
-                  </p>
-                </div>
+                <Input 
+                  label="E-mail cadastrado"
+                  type="email" 
+                  required 
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="exemplo@parvus.com"
+                  autoFocus
+                  icon={<Mail size={15} />}
+                  hint="Enviaremos um link de uso único para redefinir sua senha."
+                />
 
-                <button 
+                <Button 
                   type="submit" 
+                  variant="primary"
                   disabled={loading || resendCooldown > 0}
-                  className="w-full py-3.5 bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:bg-zinc-200 transition-all flex items-center justify-center disabled:opacity-50 mt-4 rounded-xl cursor-pointer active:scale-[0.99] min-h-[44px]"
+                  className="w-full justify-center"
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 size={16} className="animate-spin" /> Enviando link seguro...
+                      <Loader2 size={15} className="animate-spin" /> Enviando link...
                     </span>
                   ) : resendCooldown > 0 ? (
                     `Aguarde ${resendCooldown}s para reenviar`
                   ) : (
                     'Enviar link de recuperação'
                   )}
-                </button>
+                </Button>
 
                 <div className="pt-2 text-center">
                   <button 
@@ -699,7 +683,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       setError('');
                       setSuccessMessage('');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors cursor-pointer"
                   >
                     <ArrowLeft size={13} /> Voltar ao Login
                   </button>
@@ -707,54 +691,55 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-2xl text-center">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center mb-3">
-                    <Mail size={22} />
+                <div className="bg-[var(--ok)]/10 border border-[var(--ok)]/20 p-4 rounded-md text-center">
+                  <div className="w-10 h-10 rounded-full bg-[var(--ok)]/20 text-[var(--ok)] mx-auto flex items-center justify-center mb-2.5">
+                    <Mail size={18} />
                   </div>
-                  <h3 className="text-sm font-semibold text-white mb-1.5">
+                  <h3 className="text-sm font-semibold text-[var(--fg-1)] mb-1">
                     Link de recuperação enviado
                   </h3>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Se o e-mail informado estiver cadastrado em nossa plataforma, enviamos as instruções para:
+                  <p className="text-xs text-[var(--fg-2)] leading-relaxed">
+                    Se o e-mail informado estiver cadastrado, enviamos as instruções para:
                   </p>
-                  <p className="text-xs font-mono text-emerald-300 mt-1 mb-2 font-medium break-all">
+                  <p className="text-xs font-mono text-[var(--ok)] mt-1 mb-2 font-medium break-all">
                     {email}
                   </p>
-                  <div className="bg-black/30 border border-white/5 p-3 rounded-xl text-left mt-3">
-                    <p className="text-[11px] text-zinc-300 leading-relaxed font-sans">
-                      ⚠️ <strong>Atenção:</strong> Verifique sua <strong>caixa de entrada</strong> e também a pasta de <strong>spam ou lixo eletrônico</strong>. O link de segurança é de uso único.
+                  <div className="bg-[var(--bg-2)] border border-[var(--line-1)] p-2.5 rounded text-left mt-2.5">
+                    <p className="text-[11px] text-[var(--fg-3)] leading-relaxed font-sans">
+                      Atenção: Verifique sua caixa de entrada e também a pasta de spam.
                     </p>
                   </div>
                 </div>
 
                 <div className="text-center space-y-2 pt-1">
                   {resendCooldown > 0 ? (
-                    <p className="text-xs text-zinc-500">
-                      Não recebeu? Você poderá solicitar um novo e-mail em <strong className="text-zinc-300">{resendCooldown}s</strong>.
+                    <p className="text-xs text-[var(--fg-4)]">
+                      Não recebeu? Solicite novo envio em <strong className="text-[var(--fg-2)]">{resendCooldown}s</strong>.
                     </p>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handleForgotPassword()}
-                      className="text-xs text-zinc-300 hover:text-white underline decoration-white/20 underline-offset-4 cursor-pointer inline-flex items-center gap-1.5"
+                      className="text-xs text-[var(--fg-3)] hover:text-[var(--fg-1)] underline cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <RefreshCw size={12} /> Solicitar um novo e-mail de recuperação
+                      <RefreshCw size={12} /> Solicitar novo e-mail
                     </button>
                   )}
 
                   <div className="pt-2">
-                    <button 
+                    <Button 
                       type="button"
+                      variant="secondary"
                       onClick={() => {
                         setAuthMode('login');
                         setError('');
                         setSuccessMessage('');
                         setEmailSentSuccess(false);
                       }}
-                      className="w-full py-3 bg-white/10 hover:bg-white/20 text-white font-medium text-xs tracking-wider uppercase rounded-xl transition-all cursor-pointer min-h-[44px]"
+                      className="w-full justify-center"
                     >
                       Voltar ao Login
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -770,7 +755,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             {!resetSuccess ? (
               <form onSubmit={handleResetPassword} className="space-y-4">
                 <div>
-                  <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">
+                  <label className="text-[12px] font-medium text-[var(--fg-2)] select-none block mb-1">
                     Nova Senha
                   </label>
                   <div className="relative">
@@ -779,14 +764,14 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       required 
                       value={password}
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full bg-black/40 border border-white/10 p-3 pr-10 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
+                      className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 pr-10 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
                       placeholder="Mínimo 8 caracteres"
                       autoFocus
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--fg-4)] hover:text-[var(--fg-1)] transition-colors"
                       title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                     >
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -795,7 +780,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                 </div>
 
                 <div>
-                  <label className="text-[11px] text-zinc-400 uppercase tracking-wider block mb-1 font-medium">
+                  <label className="text-[12px] font-medium text-[var(--fg-2)] select-none block mb-1">
                     Confirmar Nova Senha
                   </label>
                   <div className="relative">
@@ -804,13 +789,13 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       required 
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
-                      className="w-full bg-black/40 border border-white/10 p-3 pr-10 text-xs text-white rounded-xl outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all font-sans"
+                      className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 pr-10 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
                       placeholder="Repita a nova senha"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--fg-4)] hover:text-[var(--fg-1)] transition-colors"
                       title={showConfirmPassword ? 'Ocultar senha' : 'Exibir senha'}
                     >
                       {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -819,46 +804,47 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                 </div>
 
                 {/* Checklist de requisitos de senha */}
-                <div className="bg-black/30 border border-white/5 p-3 rounded-xl space-y-1.5">
+                <div className="bg-[var(--bg-2)] border border-[var(--line-1)] p-3 rounded-md space-y-1.5">
                   <div className="text-[11px] flex items-center gap-2">
-                    <span className={isPasswordLengthOk ? 'text-emerald-400 font-bold' : 'text-zinc-500'}>
+                    <span className={isPasswordLengthOk ? 'text-[var(--ok)] font-bold' : 'text-[var(--fg-4)]'}>
                       {isPasswordLengthOk ? '✓' : '•'}
                     </span>
-                    <span className={isPasswordLengthOk ? 'text-zinc-200' : 'text-zinc-500'}>
+                    <span className={isPasswordLengthOk ? 'text-[var(--fg-1)]' : 'text-[var(--fg-4)]'}>
                       Mínimo de 8 caracteres
                     </span>
                   </div>
                   <div className="text-[11px] flex items-center gap-2">
-                    <span className={isPasswordComplexOk ? 'text-emerald-400 font-bold' : 'text-zinc-500'}>
+                    <span className={isPasswordComplexOk ? 'text-[var(--ok)] font-bold' : 'text-[var(--fg-4)]'}>
                       {isPasswordComplexOk ? '✓' : '•'}
                     </span>
-                    <span className={isPasswordComplexOk ? 'text-zinc-200' : 'text-zinc-500'}>
+                    <span className={isPasswordComplexOk ? 'text-[var(--fg-1)]' : 'text-[var(--fg-4)]'}>
                       Pelo menos uma letra e um número
                     </span>
                   </div>
                   <div className="text-[11px] flex items-center gap-2">
-                    <span className={isPasswordMatchOk ? 'text-emerald-400 font-bold' : 'text-zinc-500'}>
+                    <span className={isPasswordMatchOk ? 'text-[var(--ok)] font-bold' : 'text-[var(--fg-4)]'}>
                       {isPasswordMatchOk ? '✓' : '•'}
                     </span>
-                    <span className={isPasswordMatchOk ? 'text-zinc-200' : 'text-zinc-500'}>
+                    <span className={isPasswordMatchOk ? 'text-[var(--fg-1)]' : 'text-[var(--fg-4)]'}>
                       As senhas conferem
                     </span>
                   </div>
                 </div>
 
-                <button 
+                <Button 
                   type="submit" 
+                  variant="primary"
                   disabled={loading || !isPasswordLengthOk || !isPasswordComplexOk || !isPasswordMatchOk}
-                  className="w-full py-3.5 bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:bg-zinc-200 transition-all flex items-center justify-center disabled:opacity-50 mt-4 rounded-xl cursor-pointer active:scale-[0.99] min-h-[44px]"
+                  className="w-full justify-center"
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 size={16} className="animate-spin" /> Atualizando senha...
+                      <Loader2 size={15} className="animate-spin" /> Atualizando senha...
                     </span>
                   ) : (
                     'Salvar Nova Senha'
                   )}
-                </button>
+                </Button>
 
                 {error && error.includes('expirou') && (
                   <div className="pt-2 text-center">
@@ -869,7 +855,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                         setError('');
                         setEmailSentSuccess(false);
                       }}
-                      className="text-xs text-emerald-400 hover:text-emerald-300 underline font-medium cursor-pointer"
+                      className="text-xs text-[var(--ok)] hover:underline font-medium cursor-pointer"
                     >
                       Solicitar um novo link de recuperação
                     </button>
@@ -878,20 +864,21 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="bg-emerald-500/10 border border-emerald-500/20 p-5 rounded-2xl text-center">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center mb-3">
-                    <CheckCircle2 size={24} />
+                <div className="bg-[var(--ok)]/10 border border-[var(--ok)]/20 p-5 rounded-md text-center">
+                  <div className="w-10 h-10 rounded-full bg-[var(--ok)]/20 text-[var(--ok)] mx-auto flex items-center justify-center mb-2.5">
+                    <CheckCircle2 size={20} />
                   </div>
-                  <h3 className="text-sm font-semibold text-white mb-1.5">
+                  <h3 className="text-sm font-semibold text-[var(--fg-1)] mb-1">
                     Senha alterada com sucesso!
                   </h3>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Sua nova senha foi salva e sincronizada com segurança. Todas as sessões temporárias anteriores foram finalizadas.
+                  <p className="text-xs text-[var(--fg-3)] leading-relaxed">
+                    Sua nova senha foi salva e sincronizada com segurança.
                   </p>
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  variant="primary"
                   onClick={() => {
                     setAuthMode('login');
                     setPassword('');
@@ -900,10 +887,10 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                     setSuccessMessage('Senha atualizada! Faça login com a sua nova senha.');
                     setResetSuccess(false);
                   }}
-                  className="w-full py-3.5 bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:bg-zinc-200 transition-all flex items-center justify-center rounded-xl cursor-pointer min-h-[44px]"
+                  className="w-full justify-center"
                 >
                   Fazer Login com a Nova Senha
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -919,7 +906,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                 setError(''); 
                 setSuccessMessage('');
               }}
-              className="text-xs text-zinc-400 hover:text-white transition-colors underline decoration-white/20 underline-offset-4 cursor-pointer block mx-auto font-medium"
+              className="text-xs text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors underline cursor-pointer block mx-auto font-medium"
             >
               {authMode === 'login' ? 'Não tem conta? Cadastre-se aqui' : 'Já tem conta? Entrar aqui'}
             </button>
@@ -927,9 +914,9 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             <button
               type="button"
               onClick={() => setShowTermsModal(true)}
-              className="text-[10px] text-zinc-500 hover:text-zinc-300 font-mono transition-colors flex items-center justify-center gap-1.5 mx-auto pt-2 border-t border-white/5 cursor-pointer"
+              className="text-[11px] text-[var(--fg-4)] hover:text-[var(--fg-2)] font-mono transition-colors flex items-center justify-center gap-1.5 mx-auto pt-2 border-t border-[var(--line-1)] cursor-pointer"
             >
-              <Shield size={12} className="text-zinc-400" />
+              <Shield size={12} className="text-[var(--fg-4)]" />
               Sistema Protegido no INPI • Blindagem Anti-Plágio
             </button>
           </div>

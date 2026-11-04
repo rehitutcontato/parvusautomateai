@@ -65,7 +65,7 @@ VALUES (
   '{"hardware_credits": 3, "software_credits": 3, "export_credits": 3, "description": "Pacote VIP de Lançamento: 3 gerações completas e 3 exportações gratuitas"}'::jsonb,
   500,
   now() + interval '30 days',
-  true
+  false
 )
 ON CONFLICT (code) DO NOTHING;
 
@@ -76,7 +76,7 @@ VALUES (
   '{"plan": "studio", "trial_days": 30, "hardware_credits": 25, "software_credits": 25, "export_credits": 25, "description": "30 Dias de Acesso Gratuito ao Plano Studio Integrador"}'::jsonb,
   50,
   now() + interval '60 days',
-  true
+  false
 )
 ON CONFLICT (code) DO NOTHING;
 

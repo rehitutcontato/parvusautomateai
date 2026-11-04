@@ -758,19 +758,15 @@ export function PixCheckoutModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-[#0b0c12] border border-white/15 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-[0_0_80px_rgba(0,255,136,0.15)] relative my-auto max-h-[92vh] overflow-y-auto">
-        
-        {/* Glow ambient */}
-        <div className="absolute top-0 right-0 w-48 h-48 bg-[#00ff88]/10 blur-3xl pointer-events-none rounded-full"></div>
-
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-xs sm:p-4 overflow-y-auto animate-in duration-150">
+      <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-t-2xl sm:rounded-lg max-w-xl w-full p-6 sm:p-8 relative max-h-[90vh] sm:max-h-[85vh] overflow-y-auto shadow-2xl">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-full transition-all cursor-pointer"
+          className="absolute top-4 right-4 text-[var(--fg-4)] hover:text-[var(--fg-1)] bg-[var(--bg-2)] hover:bg-[var(--bg-3)] p-1.5 rounded-full transition-all cursor-pointer"
           title="Fechar"
         >
-          <X size={18} />
+          <X size={16} />
         </button>
 
         {/* Header */}

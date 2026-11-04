@@ -98,7 +98,7 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
     resize();
     window.addEventListener('resize', resize);
 
-    // Particle pool setup - Monochromatic luxury palette (Silver, Smoky White, Cold Slate Sheen)
+    // Particle pool setup - 100% Achromatic Monochromatic palette
     const PARTICLE_COUNT = 440;
     const dynamicHorizon = Math.min(width, height) * 0.115;
 
@@ -109,8 +109,8 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
       '#CBD5E1',                   // Metallic Silver
       '#94A3B8',                   // Cold Slate Gray
       'rgba(255, 255, 255, 0.85)', // High-specular white
-      'rgba(56, 189, 248, 0.75)',  // Icy Blue Accent (subtle quantum particle)
-      'rgba(148, 163, 184, 0.65)'  // Slate-Cyan Cold Sheen
+      'rgba(226, 232, 240, 0.75)', // Platinum Accent
+      'rgba(148, 163, 184, 0.65)'  // Slate Cold Sheen
     ];
 
     const techTokens = ['C++', '0x', 'ESP32', 'RTOS', 'CAN', 'MODBUS', 'DMA', 'λ', 'I2C', 'SPI', 'PIO'];
@@ -147,6 +147,7 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
     }
 
     let time = 0;
+    const isReduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
     const render = () => {
       time += 0.014;
@@ -159,29 +160,29 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
       const horizon = Math.min(width, height) * 0.112;
       const accretion = horizon * 2.75;
 
-      // Obsidian deep background: #070A0F to #0B101B
+      // Obsidian deep background: #000000
       const bgGrad = ctx.createRadialGradient(
         currentCenterX, currentCenterY, horizon * 0.5,
         currentCenterX, currentCenterY, Math.max(width, height) * 0.85
       );
-      bgGrad.addColorStop(0, '#040609');
-      bgGrad.addColorStop(0.4, '#070A0F');
-      bgGrad.addColorStop(0.85, '#0B0F19');
-      bgGrad.addColorStop(1, '#070A0F');
+      bgGrad.addColorStop(0, '#000000');
+      bgGrad.addColorStop(0.4, '#050505');
+      bgGrad.addColorStop(0.85, '#0a0a0a');
+      bgGrad.addColorStop(1, '#000000');
 
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // 1. Relativistic Gravitational Lensing Halo (Silver & Ice-Blue Cold Translucent Glow)
+      // 1. Relativistic Gravitational Lensing Halo (100% Achromatic)
       const lensGrad = ctx.createRadialGradient(
         currentCenterX, currentCenterY, horizon * 0.85,
         currentCenterX, currentCenterY, accretion * 1.6
       );
       lensGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
       lensGrad.addColorStop(0.25, 'rgba(255, 255, 255, 0.12)');
-      lensGrad.addColorStop(0.45, 'rgba(186, 230, 253, 0.08)');
-      lensGrad.addColorStop(0.7, 'rgba(148, 163, 184, 0.035)');
-      lensGrad.addColorStop(1, 'rgba(7, 10, 15, 0)');
+      lensGrad.addColorStop(0.45, 'rgba(230, 230, 230, 0.07)');
+      lensGrad.addColorStop(0.7, 'rgba(150, 150, 150, 0.03)');
+      lensGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
       ctx.fillStyle = lensGrad;
       ctx.beginPath();
@@ -333,9 +334,9 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
       ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.fill();
 
-      ctx.restore();
-
-      animationFrameId = requestAnimationFrame(render);
+      if (!isReduced) {
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
 
     render();

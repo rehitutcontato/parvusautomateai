@@ -18,6 +18,7 @@ import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import { Type } from '@google/genai';
 import { supabase } from './lib/supabase';
+import type { Session } from '@supabase/supabase-js';
 import { Auth } from './components/Auth';
 import { 
   Terminal, Code2, Layout as LayoutIcon, Download, Settings, 
@@ -27,8 +28,10 @@ import {
   Database, Sliders, Bookmark, GitFork, Shield, Sparkles, Send, Box,
   Copy, Check, FileCode, Layers, Cloud, Menu, ChevronDown, ChevronUp,
   MoreHorizontal, Wrench, Laptop, Rocket, Video, Search, Palette, Sun, Moon,
-  Lock, Crown, Eye
+  Lock, Crown, Eye, ChevronsUpDown, User
 } from 'lucide-react';
+import { Button, IconButton, Badge, StatusDot, Toast as UiToast, Kbd } from './components/ui';
+import { feedback } from './lib/feedback';
 import { GenerationArcadeScreen } from './components/common/GenerationArcadeScreen';
 import { CommandPalette, CommandItem } from './components/common/CommandPalette';
 import { ParvusLogo } from './components/common/ParvusLogo';
@@ -3004,480 +3007,162 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
     return (
       <>
-        <header className="h-14 border-b border-[var(--pv-border-subtle)] flex items-center justify-between px-3 sm:px-6 liquid-glass relative z-40 shrink-0 transition-colors duration-300">
-          {/* Esquerda: Logo + Breadcrumbs + Status */}
-          <div className="flex items-center gap-3 shrink-0">
+        <header className="h-12 border-b border-[var(--line-1)] flex items-center justify-between px-3 sm:px-4 bg-[var(--bg-0)] relative z-40 shrink-0 select-none">
+          {/* Esquerda: Logo + Workspace/User + Breadcrumb */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button 
-              onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }} 
-              className="group flex items-center gap-2.5 text-left cursor-pointer"
+              onClick={() => { feedback('tap'); setCurrentView('app'); setMobileMenuOpen(false); }} 
+              className="flex items-center gap-2 cursor-pointer text-[var(--fg-1)] hover:opacity-80 transition-opacity"
+              title="Parvus Intelligence"
             >
-              <div className="w-8 h-8 rounded-xl liquid-glass border border-white/20 dark:border-white/20 border-black/10 flex items-center justify-center shadow-sm group-hover:scale-105 transition-all p-1">
-                <ParvusLogo size={20} glow={true} />
-              </div>
-              <div>
-                <div className="text-[var(--pv-text-main)] text-sm md:text-base font-black tracking-tight font-display flex items-center gap-1.5 leading-none">
-                  PARVUS <span className="text-[var(--pv-text-muted)] font-medium text-xs">4.0</span>
-                </div>
-                <div className="text-[9px] text-[var(--pv-text-subtle)] font-mono tracking-wider uppercase">
-                  Autonomous Studio
-                </div>
-              </div>
+              <ParvusLogo variant="glyph" size={20} className="text-[var(--fg-1)]" />
             </button>
-            <div className="h-4 w-[1px] bg-[var(--pv-border-subtle)] hidden xl:block"></div>
-            
-            {/* Dynamic Breadcrumbs */}
-            <div className="hidden xl:flex items-center gap-1.5 text-xs font-mono text-[var(--pv-text-muted)]">
-              <span className="opacity-40">/</span>
-              <span className="text-[var(--pv-text-main)] font-medium">
+
+            <span className="text-[var(--fg-4)]">/</span>
+
+            <button
+              onClick={() => { feedback('tap'); setCurrentView('settings'); }}
+              className="hidden sm:flex items-center gap-1.5 text-[13px] font-medium text-[var(--fg-1)] hover:text-white cursor-pointer px-1 py-0.5 rounded-md hover:bg-[var(--bg-2)] transition-colors"
+            >
+              <span className="truncate max-w-[140px]">
+                {session?.user?.email?.split('@')[0] || 'workspace'}
+              </span>
+              <Badge tone="neutral">{generationLimit.plan || 'Hobby'}</Badge>
+              <ChevronsUpDown size={14} className="text-[var(--fg-3)]" />
+            </button>
+
+            <span className="hidden md:inline text-[var(--fg-4)]">/</span>
+
+            <div className="hidden md:flex items-center gap-1.5 text-[13px] text-[var(--fg-2)]">
+              <span className="text-[var(--fg-1)] font-medium">
                 {currentView === 'app' ? 'Gerador' : currentView === 'marketplace' ? 'Marketplace' : currentView === 'purchases' ? 'Compras' : currentView.startsWith('iot') ? 'IoT Lab' : currentView === 'settings' ? 'Ajustes' : 'Painel'}
               </span>
               {(classification?.resumo || (generatedNode as any)?.title) && (
                 <>
-                  <span className="opacity-40">/</span>
-                  <span className="text-emerald-500 truncate max-w-[150px] font-semibold">
+                  <span className="text-[var(--fg-4)]">/</span>
+                  <span className="text-[var(--fg-1)] font-medium truncate max-w-[180px]">
                     {classification?.resumo || (generatedNode as any)?.title}
                   </span>
                 </>
               )}
             </div>
-
-            <div className="hidden 2xl:flex items-center gap-1.5 text-[10px] text-[var(--pv-text-muted)] font-mono ml-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--pv-border-subtle)]">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)] animate-pulse"></div>
-              <span>ONLINE</span>
-            </div>
           </div>
 
-          {/* Centro: Navegação Minimalista Icon-First com Expansão Sutil no Hover */}
-          <div className="hidden md:flex items-center gap-1 text-xs">
-            {isFreePlan ? (
-              <>
-                {/* 1. SHOWROOM */}
-                <button
-                  onClick={() => { setCurrentView('showroom'); setMobileMenuOpen(false); }}
-                  className={`group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
-                    currentView === 'showroom'
-                      ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 font-bold shadow-sm'
-                      : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
-                  }`}
-                  title="Showroom de Projetos"
-                >
-                  <Sparkles size={16} className={`shrink-0 ${currentView === 'showroom' ? 'text-emerald-500' : 'text-[var(--pv-text-muted)] group-hover:text-emerald-500'} transition-colors`} />
-                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[100px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
-                    Showroom
-                  </span>
-                </button>
-
-                {/* 2. GERADOR SOFTWARE */}
-                <button
-                  onClick={() => { 
-                    setCurrentView('app'); 
-                    setEntryFlow('ai'); 
-                    setPhase('input'); 
-                    setMobileMenuOpen(false); 
-                  }}
-                  className={`group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
-                    currentView === 'app'
-                      ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20 font-semibold shadow-sm'
-                      : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
-                  }`}
-                  title="Gerador de Software"
-                >
-                  <Code2 size={16} className={`shrink-0 ${currentView === 'app' ? 'text-[var(--pv-text-main)]' : 'text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)]'} transition-colors`} />
-                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
-                    Gerador Software
-                  </span>
-                </button>
-
-                {/* 3. MEUS PROJETOS */}
-                <button
-                  onClick={() => {
-                    if (history.length > 0) {
-                      loadHistoryProject(history[0], false);
-                    } else {
-                      setCurrentView('showroom');
-                      showToast('Você ainda não gerou nenhum projeto. Conheça o Showroom ou gere seu primeiro sistema!', 'info');
-                    }
-                  }}
-                  className="group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border border-transparent hover:border-[var(--pv-border-subtle)]"
-                  title={`Meus Projetos (${history.length})`}
-                >
-                  <Layers size={16} className="shrink-0 text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)] transition-colors" />
-                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
-                    Meus Projetos
-                  </span>
-                </button>
-
-                {/* 4. HARDWARE/IOT */}
-                <button
-                  onClick={() => {
-                    setCurrentView('iot-generator');
-                  }}
-                  className={`group relative h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
-                    currentView === 'iot-generator' || currentView === 'iot'
-                      ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
-                      : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
-                  }`}
-                  title="Hardware & Firmware IoT (ESP32)"
-                >
-                  <Cpu size={16} className="shrink-0 text-amber-500 transition-colors" />
-                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs flex items-center gap-1">
-                    Hardware IoT
-                  </span>
-                </button>
-              </>
-            ) : (
-              <>
-                {/* 1. SISTEMAS & WEB (ICON-FIRST COM HOVER-REVEAL) */}
-                <div className="relative group" data-topic-dropdown>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveTopicDropdown(prev => prev === 'software' ? null : 'software');
-                    }}
-                    className={`h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
-                      isSoftwareTopicActive
-                        ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20 font-semibold shadow-sm'
-                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
-                    }`}
-                    title="Sistemas & Web (Aplicações, Marketplace, Compras)"
-                  >
-                    <Code2 size={16} className={`shrink-0 ${isSoftwareTopicActive ? 'text-[var(--pv-text-main)]' : 'text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)]'} transition-colors`} />
-                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[110px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
-                      Sistemas & Web
-                    </span>
-                    <ChevronDown size={12} className={`shrink-0 max-w-0 overflow-hidden opacity-0 group-hover:max-w-[14px] group-hover:opacity-100 group-hover:ml-1 transition-all duration-300 ease-out ${activeTopicDropdown === 'software' ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {/* DROPDOWN SOFTWARE */}
-                  {activeTopicDropdown === 'software' && (
-                    <div className="absolute top-full left-0 mt-2 w-72 liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-200">
-                      <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[var(--pv-text-subtle)] border-b border-[var(--pv-border-subtle)] mb-1 font-mono">
-                        Automação & Aplicações
-                      </div>
-                      <button
-                        onClick={() => { setCurrentView('app'); setActiveTopicDropdown(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                          currentView === 'app' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
-                          <Code2 size={15} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
-                            Gerador de Sistemas
-                            {currentView === 'app' && <span className="text-[8px] bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
-                          </div>
-                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">SPAs completas, APIs Node.js e esquemas SQL</div>
-                        </div>
-                      </button>
-
-                      <button
-                        onClick={() => { setCurrentView('marketplace'); setActiveTopicDropdown(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                          currentView === 'marketplace' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
-                          <Globe size={15} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
-                            Marketplace de Automações
-                            {currentView === 'marketplace' && <span className="text-[8px] bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
-                          </div>
-                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Explorar, comprar e publicar soluções</div>
-                        </div>
-                      </button>
-
-                      <button
-                        onClick={() => { setCurrentView('purchases'); setActiveTopicDropdown(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                          currentView === 'purchases' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
-                          <Box size={15} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
-                            Minhas Compras
-                            {currentView === 'purchases' && <span className="text-[8px] bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] px-1.5 py-0.2 rounded-full font-bold">ATIVO</span>}
-                          </div>
-                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Projetos adquiridos e downloads autorizados</div>
-                        </div>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* 2. ECOSSISTEMA IOT (ICON-FIRST COM HOVER-REVEAL) */}
-                <div className="relative group" data-topic-dropdown>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveTopicDropdown(prev => prev === 'iot' ? null : 'iot');
-                    }}
-                    className={`h-9 px-2.5 rounded-xl flex items-center transition-all duration-300 ease-out cursor-pointer border ${
-                      isIotTopicActive
-                        ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20 font-semibold shadow-sm'
-                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:bg-white/10 dark:hover:bg-white/5 border-transparent hover:border-[var(--pv-border-subtle)]'
-                    }`}
-                    title="Ecossistema IoT (3 Fases: Hardware, Gêmeo Digital, Telemetria)"
-                  >
-                    <Cpu size={16} className={`shrink-0 ${isIotTopicActive ? 'text-[var(--pv-text-main)]' : 'text-[var(--pv-text-muted)] group-hover:text-[var(--pv-text-main)]'} transition-colors`} />
-                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 ease-out font-medium text-xs">
-                      Ecossistema IoT
-                    </span>
-                    <ChevronDown size={12} className={`shrink-0 max-w-0 overflow-hidden opacity-0 group-hover:max-w-[14px] group-hover:opacity-100 group-hover:ml-1 transition-all duration-300 ease-out ${activeTopicDropdown === 'iot' ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {/* DROPDOWN IOT */}
-                  {activeTopicDropdown === 'iot' && (
-                    <div className="absolute top-full left-0 mt-2 w-80 liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-200">
-                      <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[var(--pv-text-subtle)] border-b border-[var(--pv-border-subtle)] mb-1 font-mono">
-                        Conectividade Ciber-Física Completa
-                      </div>
-
-                      {/* FASE 1: HARDWARE */}
-                      <button
-                        onClick={() => { setCurrentView('iot-generator'); setActiveTopicDropdown(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                          currentView === 'iot-generator' || currentView === 'iot' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
-                          <Cpu size={15} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
-                            1. Gerador IoT (Hardware)
-                            <span className="text-[8px] bg-white/10 text-[var(--pv-text-muted)] border border-[var(--pv-border-subtle)] px-1.5 py-0.2 rounded-full font-mono">WOKWI</span>
-                          </div>
-                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">ESP32, esquemas de pinagem, firmware C++ e simulador</div>
-                        </div>
-                      </button>
-
-                      {/* FASE 2: GÊMEO DIGITAL (DIGITAL TWIN) */}
-                      <button
-                        onClick={() => { setCurrentView('iot-software'); setActiveTopicDropdown(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                          currentView === 'iot-software' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
-                          <Cpu size={15} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
-                            2. Gêmeo Digital (Digital Twin)
-                            <span className="text-[8px] bg-white/10 text-[var(--pv-text-muted)] border border-[var(--pv-border-subtle)] px-1.5 py-0.2 rounded-full font-mono">SIMULADOR</span>
-                          </div>
-                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Espelho virtual do hardware, FSM, simulação física e zero lock-in</div>
-                        </div>
-                      </button>
-
-                      {/* FASE 3: IOT MONITOR */}
-                      <button
-                        onClick={() => { setCurrentView('iot-monitor'); setActiveTopicDropdown(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors cursor-pointer ${
-                          currentView === 'iot-monitor' ? 'bg-white/10 text-[var(--pv-text-main)] border border-white/20' : 'hover:bg-white/5 text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-white/10 text-[var(--pv-text-main)] mt-0.5 shrink-0">
-                          <Network size={15} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--pv-text-main)] flex items-center gap-1.5">
-                            3. IoT Monitor (Telemetria)
-                            <span className="text-[8px] bg-white/10 text-[var(--pv-text-muted)] border border-[var(--pv-border-subtle)] px-1.5 py-0.2 rounded-full font-mono">AO VIVO</span>
-                          </div>
-                          <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Gráficos de telemetria, medidores e sinais vitais</div>
-                        </div>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. WORKSPACE TOGGLE (EXPRESS VS STUDIO - ICON-FIRST HOVER REVEAL) */}
-                <div className="flex items-center p-0.5 rounded-xl bg-white/[0.04] border border-[var(--pv-border-subtle)] shrink-0 ml-1">
-                  <button 
-                    onClick={() => setWorkspaceMode('express')}
-                    className={`group h-8 px-2.5 rounded-lg transition-all duration-300 ease-out flex items-center cursor-pointer ${
-                      workspaceMode === 'express' 
-                        ? 'bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] shadow-sm font-semibold' 
-                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                    }`}
-                    title="Modo Express (Geração Direta de Código)"
-                  >
-                    <Zap size={14} className="shrink-0" />
-                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-[11px] font-medium">
-                      Express
-                    </span>
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setWorkspaceMode('studio');
-                      if (generatedNode) {
-                        setActiveTab('architecture');
-                        setArchitectureViewMode('canvas');
-                      }
-                    }}
-                    className={`group h-8 px-2.5 rounded-lg transition-all duration-300 ease-out flex items-center cursor-pointer ${
-                      workspaceMode === 'studio' 
-                        ? 'bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] shadow-sm font-semibold' 
-                        : 'text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                    }`}
-                    title="Modo Studio (Canvas de Nós ReactFlow)"
-                  >
-                    <Layers size={14} className="shrink-0" />
-                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-[11px] font-medium">
-                      Studio
-                    </span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Direita: Ações Rápidas Ultra-Minimalistas (Icon-First com Hover Reveal) */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* COMMAND PALETTE (⌘K) */}
+          {/* Centro: Navegação por texto com Underline compacto */}
+          <div className="hidden md:flex items-center gap-1 h-full">
             <button
-              onClick={() => setIsCommandPaletteOpen(true)}
-              className="group h-9 px-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] hover:border-[var(--pv-border-prominent)] transition-all duration-300 ease-out flex items-center cursor-pointer"
-              title="Abrir Command Palette (⌘K / Ctrl+K)"
+              onClick={() => { feedback('tick'); setCurrentView('showroom'); setMobileMenuOpen(false); }}
+              className={`h-full px-3 text-[13px] font-medium transition-colors border-b-2 flex items-center cursor-pointer ${
+                currentView === 'showroom'
+                  ? 'border-[var(--fg-1)] text-[var(--fg-1)]'
+                  : 'border-transparent text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+              }`}
             >
-              <Search size={15} className="shrink-0 text-emerald-500" />
-              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[90px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
-                Comandos
-              </span>
-              <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded bg-white/10 dark:bg-white/10 bg-black/5 text-[9px] text-[var(--pv-text-subtle)] font-mono">⌘K</kbd>
+              Showroom
+            </button>
+            <button
+              onClick={() => { 
+                feedback('tick');
+                setCurrentView('app'); 
+                setEntryFlow('ai'); 
+                setPhase('input'); 
+                setMobileMenuOpen(false); 
+              }}
+              className={`h-full px-3 text-[13px] font-medium transition-colors border-b-2 flex items-center cursor-pointer ${
+                currentView === 'app' || currentView === 'marketplace' || currentView === 'purchases'
+                  ? 'border-[var(--fg-1)] text-[var(--fg-1)]'
+                  : 'border-transparent text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+              }`}
+            >
+              Software
+            </button>
+            <button
+              onClick={() => {
+                feedback('tick');
+                setCurrentView('iot-generator');
+                setMobileMenuOpen(false);
+              }}
+              className={`h-full px-3 text-[13px] font-medium transition-colors border-b-2 flex items-center cursor-pointer ${
+                currentView === 'iot-generator' || currentView === 'iot'
+                  ? 'border-[var(--fg-1)] text-[var(--fg-1)]'
+                  : 'border-transparent text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+              }`}
+            >
+              IoT Lab
+            </button>
+            <button
+              onClick={() => {
+                feedback('tick');
+                setCurrentView('iot-monitor');
+                setMobileMenuOpen(false);
+              }}
+              className={`h-full px-3 text-[13px] font-medium transition-colors border-b-2 flex items-center cursor-pointer ${
+                currentView === 'iot-monitor' || currentView === 'iot-software'
+                  ? 'border-[var(--fg-1)] text-[var(--fg-1)]'
+                  : 'border-transparent text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+              }`}
+            >
+              Monitor
+            </button>
+          </div>
+
+          {/* Direita: + Novo, ⌘K, Planos, Ajustes, Avatar */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                feedback('tap');
+                setCurrentView('app');
+                setEntryFlow('ai');
+                setPhase('input');
+              }}
+              icon={<Sparkles size={13} />}
+            >
+              + Novo
+            </Button>
+
+            <button
+              onClick={() => { feedback('tap'); setIsCommandPaletteOpen(true); }}
+              className="h-7 px-2 rounded-md border border-[var(--line-2)] bg-[var(--bg-1)] hover:bg-[var(--bg-2)] hover:border-[var(--line-3)] text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors flex items-center gap-1.5 text-[12px] cursor-pointer"
+              title="Abrir Command Palette (⌘K)"
+            >
+              <Search size={13} />
+              <span className="hidden lg:inline text-[11px] font-mono">Buscar</span>
+              <Kbd>⌘K</Kbd>
             </button>
 
-            {/* BOTÃO TEASER 4K */}
-            <button 
-              onClick={() => setShowCinematicMotion(true)}
-              className="group h-9 px-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] hover:border-cyan-500/40 text-[var(--pv-text-muted)] hover:text-cyan-400 transition-all duration-300 ease-out flex items-center cursor-pointer"
-              title="Assistir & Gravar Teaser Oficial 4K"
-            >
-              <Video size={15} className="shrink-0 text-cyan-400" />
-              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-mono font-bold">
-                Teaser 4K
-              </span>
-            </button>
-
-            {/* BOTÃO PLANOS */}
-            <button 
-              onClick={() => setShowUpgradeModal(true)} 
-              className="group h-9 px-2.5 rounded-xl liquid-glass border border-emerald-500/30 hover:border-emerald-500/60 text-[var(--pv-text-main)] hover:shadow-[0_0_15px_rgba(52,211,153,0.2)] transition-all duration-300 ease-out flex items-center cursor-pointer"
-              title="Planos e Assinaturas"
-            >
-              <Crown size={15} className="shrink-0 text-emerald-400" />
-              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-mono font-bold">
-                Planos
-              </span>
-            </button>
-
-            {/* BADGE DE SALDO DE COTAS HW / SW / EXP */}
             {!isAdmin && (
-              <div 
-                onClick={() => setShowUpgradeModal(true)}
-                className="hidden lg:flex items-center gap-2 h-9 px-3 rounded-xl liquid-glass border border-white/10 hover:border-emerald-500/40 text-xs font-mono transition-all cursor-pointer shadow-sm"
-                title="Clique para ver detalhes do plano ou adquirir cotas sob demanda"
+              <button
+                onClick={() => { feedback('tap'); setShowUpgradeModal(true); }}
+                className="hidden sm:flex items-center gap-1.5 h-7 px-2 rounded-md border border-[var(--line-2)] bg-[var(--bg-1)] hover:bg-[var(--bg-2)] text-[12px] text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                  <span className="text-[10px] text-gray-400 uppercase font-bold">{generationLimit.plan}</span>
-                </div>
-                <span className="text-gray-600">|</span>
-                <div className="flex items-center gap-1 text-[11px]">
-                  <span className="text-amber-400" title="Cotas de Hardware restantes">HW: <strong>{generationLimit.hardwareRemaining}</strong></span>
-                  <span className="text-gray-600">/</span>
-                  <span className="text-cyan-400" title="Cotas de Software restantes">SW: <strong>{generationLimit.softwareRemaining}</strong></span>
-                  <span className="text-gray-600">/</span>
-                  <span className="text-emerald-400" title="Exportações ZIP liberadas">Exp: <strong>{generationLimit.canExport ? (generationLimit.exportCreditsRemaining >= 9999 ? '∞' : generationLimit.exportCreditsRemaining) : '0'}</strong></span>
-                </div>
-              </div>
+                <Crown size={13} className="text-[var(--fg-1)]" />
+                <span className="text-[11px] font-mono">
+                  {generationLimit.plan === 'enterprise' ? 'Enterprise' : generationLimit.hardwareRemaining + ' cotas'}
+                </span>
+              </button>
             )}
 
-            {/* ADMIN (Se permitido) */}
             {isAdmin && (
-              <button 
-                onClick={() => setCurrentView('admin')} 
-                className={`group h-9 px-2.5 rounded-xl transition-all duration-300 ease-out flex items-center cursor-pointer border ${
-                  currentView === 'admin' 
-                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-400 font-bold' 
-                    : 'liquid-glass border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-rose-400'
-                }`}
-                title="Painel Admin"
-              >
-                <Shield size={15} className="shrink-0 text-rose-400" />
-                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[60px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-mono">
-                  Admin
-                </span>
-              </button>
+              <Badge tone="neutral">Admin</Badge>
             )}
 
-            {/* CONFIGURAÇÕES E CONTA (Desktop) */}
-            <div className="hidden sm:flex items-center gap-1 border-l border-[var(--pv-border-subtle)] pl-2">
-              <button 
-                onClick={() => setShowLanding(true)} 
-                className="group h-9 px-2.5 rounded-xl liquid-glass border border-transparent hover:border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] transition-all duration-300 ease-out flex items-center cursor-pointer" 
-                title="Início / Apresentação Institucional"
-              >
-                <Target size={16} className="shrink-0" />
-                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[60px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
-                  Início
-                </span>
-              </button>
-
-              <button 
-                onClick={() => setCurrentView('settings')} 
-                className={`group h-9 px-2.5 rounded-xl transition-all duration-300 ease-out flex items-center cursor-pointer border ${
-                  currentView === 'settings' 
-                    ? 'bg-white/15 dark:bg-white/10 text-[var(--pv-text-main)] border-white/20' 
-                    : 'liquid-glass border-transparent hover:border-[var(--pv-border-subtle)] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)]'
-                }`}
-                title="Configurações & Temas"
-              >
-                <Settings size={16} className="shrink-0" />
-                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[65px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
-                  Ajustes
-                </span>
-              </button>
-
-              {session && supabase ? (
-                <button 
-                  onClick={handleLogout} 
-                  className="group h-9 px-2.5 rounded-xl liquid-glass border border-transparent hover:border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition-all duration-300 ease-out flex items-center cursor-pointer"
-                  title="Sair da Conta"
-                >
-                  <X size={16} className="shrink-0" />
-                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:max-w-[50px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300 ease-out text-xs font-medium">
-                    Sair
-                  </span>
-                </button>
-              ) : (
-                supabase && (
-                  <button 
-                    onClick={() => setShowLoginModal(true)} 
-                    className="h-8 px-3 rounded-lg text-emerald-500 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors uppercase font-bold text-xs shrink-0 font-mono cursor-pointer"
-                    title="Entrar ou Cadastrar"
-                  >
-                    ENTRAR
-                  </button>
-                )
-              )}
-            </div>
+            <button
+              onClick={() => { feedback('tap'); setCurrentView('settings'); }}
+              className="w-7 h-7 rounded-full bg-[var(--bg-2)] border border-[var(--line-2)] hover:border-[var(--line-3)] flex items-center justify-center text-[var(--fg-2)] hover:text-[var(--fg-1)] cursor-pointer"
+              title="Configurações da Conta"
+            >
+              <User size={14} />
+            </button>
 
             {/* BOTÃO MOBILE MENU (HAMBÚRGUER) */}
             <button
-              onClick={() => setMobileMenuOpen(prev => !prev)}
-              className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center justify-center"
-              title={mobileMenuOpen ? "Fechar Menu" : "Abrir Menu de Tópicos"}
+              onClick={() => { feedback('tap'); setMobileMenuOpen(prev => !prev); }}
+              className="md:hidden p-1.5 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)] transition-colors cursor-pointer"
+              title={mobileMenuOpen ? "Fechar Menu" : "Abrir Menu"}
             >
-              {mobileMenuOpen ? <X size={18} className="text-[#00ff88]" /> : <Menu size={18} />}
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </header>
@@ -5853,55 +5538,13 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         ) : null}
       </main>
       
-      {/* FOOTER STATUS BAR - LIQUID GLASS DOCK */}
-      <footer className="h-8 border-t border-white/10 liquid-glass-subtle px-4 flex items-center justify-between text-[10px] text-zinc-400 z-20 shrink-0 font-mono">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.03] border border-white/5">
-            <span className="text-zinc-500">MEM:</span>
-            <span className="text-zinc-300 font-semibold">1.4 / 4.0 GB</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.03] border border-white/5">
-            <span className="text-zinc-500">PING:</span>
-            <span className="text-[#00ff88] font-semibold">38ms</span>
-          </div>
-          <button
-            onClick={() => setShowTermsModal(true)}
-            className="flex items-center gap-1.5 text-zinc-400 hover:text-[#00ff88] transition-colors cursor-pointer ml-1"
-            title="Ver Termos de Uso, Propriedade Intelectual e Registro INPI"
-          >
-            <Shield size={11} className="text-[#00ff88]" />
-            <span className="hidden md:inline text-[9px] uppercase tracking-wider">INPI REGISTRADO • TERMOS & ANTI-PLÁGIO</span>
-            <span className="md:hidden text-[9px] uppercase">INPI</span>
-          </button>
-        </div>
-        <div className="flex items-center gap-3 uppercase tracking-wider hidden sm:flex">
-          <span className="text-zinc-400 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00ff88] animate-pulse"></span>
-            GLM-5.1 ENGINE
-          </span>
-          <span className="text-zinc-600">|</span>
-          <span className="text-[#00ff88] font-bold">PARVUS 4.0 READY</span>
-        </div>
-      </footer>
-
-      {/* TOAST SYSTEM - LIQUID GLASS PILL */}
+      {/* TOAST SYSTEM */}
       {toast && (
-        <div className={`fixed bottom-14 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl border backdrop-blur-2xl shadow-2xl transition-all flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 ${
-          toast.type === 'error' 
-            ? 'bg-red-950/80 border-red-500/40 text-red-200 shadow-[0_0_25px_rgba(239,68,68,0.25)]' 
-            : toast.type === 'success' 
-            ? 'bg-[#071a12]/80 border-[#00ff88]/40 text-[#00ff88] shadow-[0_0_25px_rgba(0,255,136,0.25)]' 
-            : 'liquid-glass-elevated border-white/20 text-white shadow-2xl'
-        }`}>
-          {toast.type === 'error' ? (
-            <X size={15} className="text-red-400 shrink-0" />
-          ) : toast.type === 'success' ? (
-            <CheckCircle2 size={15} className="text-[#00ff88] shrink-0" />
-          ) : (
-            <Sparkles size={15} className="text-[#00d4ff] shrink-0" />
-          )}
-          <span className="font-mono font-medium text-xs tracking-tight">{toast.message}</span>
-        </div>
+        <UiToast
+          message={toast.message}
+          tone={toast.type === 'error' ? 'err' : toast.type === 'success' ? 'ok' : 'info'}
+          onClose={() => setToast(null)}
+        />
       )}
 
       {/* PREVIEW MODAL */}
@@ -6165,19 +5808,20 @@ Sem markdown no retorno. Apenas o JSON válido.`;
 
       {/* MOBILE BOTTOM NAVIGATION BAR (FIXO PARA SMARTPHONES) */}
       {!isFullscreen && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 liquid-glass border-t border-white/15 z-40 flex items-center justify-around px-2 font-mono shadow-[0_-8px_30px_rgba(0,0,0,0.7)]">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[calc(56px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-[var(--bg-0)]/95 backdrop-blur-md border-t border-[var(--line-1)] z-40 flex items-center justify-around px-2 shadow-lg select-none">
           <button
-            onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }}
+            onClick={() => { feedback('tick'); setCurrentView('app'); setMobileMenuOpen(false); }}
             className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
-              currentView === 'app' ? 'text-[#00ff88]' : 'text-zinc-400 hover:text-white'
+              currentView === 'app' ? 'text-[var(--fg-1)]' : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
             }`}
           >
-            <Code2 size={17} />
-            <span className="text-[9px] uppercase font-bold mt-0.5">Gerador</span>
+            <Code2 size={20} />
+            <span className="text-[11px] font-medium mt-0.5">Gerador</span>
           </button>
 
           <button
             onClick={() => {
+              feedback('tick');
               if (currentView === 'iot-generator') setCurrentView('iot-software');
               else if (currentView === 'iot-software') setCurrentView('iot-monitor');
               else setCurrentView('iot-generator');
@@ -6185,38 +5829,38 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             }}
             className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
               currentView === 'iot-generator' || currentView === 'iot-software' || currentView === 'iot-monitor' || currentView === 'iot'
-                ? 'text-[#ff6600]'
-                : 'text-zinc-400 hover:text-white'
+                ? 'text-[var(--fg-1)]'
+                : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
             }`}
           >
-            <Cpu size={17} />
-            <span className="text-[9px] uppercase font-bold mt-0.5">IoT Hub</span>
+            <Cpu size={20} />
+            <span className="text-[11px] font-medium mt-0.5">IoT Lab</span>
           </button>
 
           <button
-            onClick={() => setIsCommandPaletteOpen(true)}
-            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            onClick={() => { feedback('tap'); setIsCommandPaletteOpen(true); }}
+            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors cursor-pointer"
           >
-            <Search size={17} className="text-[#00d4ff]" />
-            <span className="text-[9px] uppercase font-bold mt-0.5">⌘K</span>
+            <Search size={20} />
+            <span className="text-[11px] font-medium mt-0.5">⌘K</span>
           </button>
 
           <button
-            onClick={() => setShowUpgradeModal(true)}
-            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-[#00ff88] hover:scale-105 transition-transform cursor-pointer"
+            onClick={() => { feedback('tap'); setShowUpgradeModal(true); }}
+            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-[var(--fg-3)] hover:text-[var(--fg-1)] transition-colors cursor-pointer"
           >
-            <Sparkles size={17} fill="#00ff88" />
-            <span className="text-[9px] uppercase font-bold mt-0.5">Planos</span>
+            <Crown size={20} />
+            <span className="text-[11px] font-medium mt-0.5">Planos</span>
           </button>
 
           <button
-            onClick={() => setMobileMenuOpen(true)}
+            onClick={() => { feedback('tap'); setMobileMenuOpen(true); }}
             className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
-              mobileMenuOpen ? 'text-white' : 'text-zinc-400 hover:text-white'
+              mobileMenuOpen ? 'text-[var(--fg-1)]' : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
             }`}
           >
-            <Menu size={17} />
-            <span className="text-[9px] uppercase font-bold mt-0.5">Menu</span>
+            <Menu size={20} />
+            <span className="text-[11px] font-medium mt-0.5">Menu</span>
           </button>
         </nav>
       )}

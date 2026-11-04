@@ -73,9 +73,9 @@ export interface UserProfileRecord {
   email: string;
   nome: string;
   plano: string;
-  role: string;
-  geracoes_usadas_mes: number;
-  geracoes_limite: number;
+  role?: string;
+  geracoes_usadas_mes?: number;
+  geracoes_limite?: number;
   creditos_hardware_limite?: number;
   creditos_hardware_usados?: number;
   creditos_software_limite?: number;
@@ -85,7 +85,7 @@ export interface UserProfileRecord {
   plano_expira_em?: string | null;
   empresa_assentos?: number;
   is_whitelabel?: boolean;
-  is_admin: boolean;
+  is_admin?: boolean;
   whatsapp_contato?: string;
   created_at: string;
   updated_at: string;
@@ -151,7 +151,7 @@ export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
       max_uses: 500,
       current_uses: 0,
       expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
-      is_active: true,
+      is_active: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     }
@@ -173,7 +173,7 @@ export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
       max_uses: 50,
       current_uses: 0,
       expires_at: new Date(Date.now() + 60 * 86400000).toISOString(),
-      is_active: true,
+      is_active: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     }

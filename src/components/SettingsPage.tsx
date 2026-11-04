@@ -32,9 +32,10 @@ import {
   applyTheme, 
   getInitialThemeMode, 
   getInitialSeedHue, 
-  SEED_PALETTES, 
   ThemeMode 
 } from '../lib/themeEngine';
+import { prefs } from '../lib/feedback';
+import { Switch } from './ui/Switch';
 
 interface SettingsPageProps {
   onLogout: () => void;
@@ -60,6 +61,20 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   // 4.0 Theme Engine State
   const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialThemeMode);
   const [seedHue, setSeedHue] = useState<number>(getInitialSeedHue);
+
+  // Sensory Feedback Preferences
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => prefs.sound);
+  const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => prefs.haptic);
+
+  const handleToggleSound = (v: boolean) => {
+    setSoundEnabled(v);
+    prefs.sound = v;
+  };
+
+  const handleToggleHaptic = (v: boolean) => {
+    setHapticEnabled(v);
+    prefs.haptic = v;
+  };
 
   const { plan, usedThisMonth, limit, loading: limitLoading, refreshLimit } = useGenerationLimit() as any;
 
@@ -272,53 +287,50 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
         </div>
 
         {/* =========================================================================
-            SISTEMA DINÂMICO DE TEMAS E PALETAS HARMÔNICAS 4.0
+            INTERFACE, TEMA & RESPOSTA SENSORIAL
            ========================================================================= */}
-        <div className="liquid-glass-elevated rounded-3xl p-6 sm:p-7 shadow-xl space-y-6">
-          <div className="flex items-center justify-between border-b border-[var(--pv-border-subtle)] pb-4">
+        <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg p-6 space-y-6">
+          <div className="flex items-center justify-between border-b border-[var(--line-1)] pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <Palette size={20} />
+              <div className="p-2 rounded bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-1)]">
+                <Palette size={18} />
               </div>
               <div>
-                <h2 className="text-base font-bold text-[var(--pv-text-main)] tracking-tight font-display">
-                  Engine Algorítmica de Temas & Liquid Glass
+                <h2 className="text-sm font-semibold text-[var(--fg-1)] tracking-tight font-sans">
+                  Interface & Acessibilidade
                 </h2>
-                <p className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">
-                  Geração matemática de superfícies e cores de destaque em estrita conformidade WCAG.
+                <p className="text-xs text-[var(--fg-3)] font-sans mt-0.5">
+                  Personalização de superfície neutra e respostas hápticas e sonoras de bancada.
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">
-              PARVUS 4.0
-            </span>
           </div>
 
-          {/* Seleção dos 3 Modos Primários */}
+          {/* Seleção dos Modos de Superfície */}
           <div>
-            <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider block mb-3">
+            <label className="text-xs font-mono font-medium text-[var(--fg-3)] uppercase tracking-wider block mb-3">
               Modo de Superfície (Contraste Base)
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               
               {/* Modo 1: Dark OLED */}
               <button
                 type="button"
                 onClick={() => handleThemeModeChange('dark-oled')}
-                className={`p-4 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between h-28 border ${
+                className={`p-4 rounded-lg text-left transition-all cursor-pointer flex flex-col justify-between h-24 border ${
                   themeMode === 'dark-oled'
-                    ? 'bg-black/90 border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.15)] ring-1 ring-emerald-400'
-                    : 'bg-[#08090d] border-white/10 hover:border-white/20'
+                    ? 'bg-[var(--bg-2)] border-[var(--fg-1)] text-[var(--fg-1)]'
+                    : 'bg-[var(--bg-0)] border-[var(--line-1)] hover:border-[var(--line-2)] text-[var(--fg-2)]'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5 font-display">
-                    <Moon size={14} className="text-emerald-400" /> Modo Escuro Profundo
+                  <span className="text-xs font-semibold flex items-center gap-2 font-sans">
+                    <Moon size={14} /> Modo Escuro Profundo
                   </span>
-                  {themeMode === 'dark-oled' && <Check size={14} className="text-emerald-400" />}
+                  {themeMode === 'dark-oled' && <Check size={14} className="text-[var(--fg-1)]" />}
                 </div>
-                <p className="text-[10px] text-gray-400 font-sans leading-snug">
-                  Otimizado para OLED com fundos neutros (#08090d) para eliminar cansaço visual.
+                <p className="text-[11px] text-[var(--fg-3)] font-sans leading-snug">
+                  Preto absoluto (#000000) e cinzas calibrados para precisão de engenharia.
                 </p>
               </button>
 
@@ -326,106 +338,59 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
               <button
                 type="button"
                 onClick={() => handleThemeModeChange('mineral-light')}
-                className={`p-4 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between h-28 border ${
+                className={`p-4 rounded-lg text-left transition-all cursor-pointer flex flex-col justify-between h-24 border ${
                   themeMode === 'mineral-light'
-                    ? 'bg-white border-emerald-600 shadow-md ring-1 ring-emerald-600 text-slate-900'
-                    : 'bg-slate-100 border-slate-300 hover:border-slate-400 text-slate-800'
+                    ? 'bg-[var(--bg-2)] border-[var(--fg-1)] text-[var(--fg-1)]'
+                    : 'bg-[var(--bg-0)] border-[var(--line-1)] hover:border-[var(--line-2)] text-[var(--fg-2)]'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-xs font-bold flex items-center gap-1.5 font-display text-slate-950">
-                    <Sun size={14} className="text-amber-500" /> Modo Claro Mineral
+                  <span className="text-xs font-semibold flex items-center gap-2 font-sans">
+                    <Sun size={14} /> Modo Claro Mineral
                   </span>
-                  {themeMode === 'mineral-light' && <Check size={14} className="text-emerald-600" />}
+                  {themeMode === 'mineral-light' && <Check size={14} className="text-[var(--fg-1)]" />}
                 </div>
-                <p className="text-[10px] text-slate-600 font-sans leading-snug">
-                  Tons de papel off-white acetinado (#f8f9fa) sem o clarão agressivo comum.
-                </p>
-              </button>
-
-              {/* Modo 3: Balanced */}
-              <button
-                type="button"
-                onClick={() => handleThemeModeChange('balanced')}
-                className={`p-4 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between h-28 border ${
-                  themeMode === 'balanced'
-                    ? 'bg-[#161b22] border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] ring-1 ring-cyan-400'
-                    : 'bg-[#0d1117] border-white/10 hover:border-white/20'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5 font-display">
-                    <Laptop size={14} className="text-cyan-400" /> Modo Padrão Balanceado
-                  </span>
-                  {themeMode === 'balanced' && <Check size={14} className="text-cyan-400" />}
-                </div>
-                <p className="text-[10px] text-gray-400 font-sans leading-snug">
-                  Cinza grafite refinado (#0e1217) inspirado nas IDEs de desenvolvimento moderno.
+                <p className="text-[11px] text-[var(--fg-3)] font-sans leading-snug">
+                  Papel mineral off-white acetinado para ambientes de alta iluminação.
                 </p>
               </button>
 
             </div>
           </div>
 
-          {/* Seleção da Cor Semente Harmônica */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider block">
-                Cor Semente Algorítmica (Accent Tonal)
-              </label>
-              <span className="text-xs font-mono text-emerald-400 font-bold">
-                Hue: {seedHue}°
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-              {SEED_PALETTES.map((pal) => {
-                const isSelected = Math.abs(seedHue - pal.hue) <= 10;
-                return (
-                  <button
-                    key={pal.id}
-                    type="button"
-                    onClick={() => handleSeedHueChange(pal.hue)}
-                    className={`p-3 rounded-2xl text-left transition-all cursor-pointer border flex flex-col justify-between h-24 ${
-                      isSelected
-                        ? 'border-[var(--pv-text-main)] shadow-lg ring-2 ring-emerald-500/30 bg-[var(--pv-input-bg)]'
-                        : 'border-[var(--pv-border-subtle)] hover:border-[var(--pv-border-prominent)] bg-[var(--pv-input-bg)]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div 
-                        className="w-4 h-4 rounded-full shadow-md"
-                        style={{ backgroundColor: pal.hex }}
-                      />
-                      {isSelected && <Check size={12} className="text-[var(--pv-text-main)]" />}
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold text-[var(--pv-text-main)] truncate font-display">
-                        {pal.name}
-                      </div>
-                      <div className="text-[9px] text-[var(--pv-text-muted)] font-mono">
-                        {pal.hue}° Matiz
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Slider de Matiz Contínuo */}
-            <div className="bg-[var(--pv-input-bg)] p-4 rounded-2xl border border-[var(--pv-border-subtle)] space-y-2">
-              <div className="flex justify-between text-[11px] font-mono text-[var(--pv-text-muted)]">
-                <span>Ajuste Micrométrico de Matiz (HSL)</span>
-                <span className="text-[var(--pv-text-main)] font-bold">{seedHue}°</span>
+          {/* Resposta Sensorial (Som & Háptica) */}
+          <div className="pt-4 border-t border-[var(--line-1)]">
+            <label className="text-xs font-mono font-medium text-[var(--fg-3)] uppercase tracking-wider block mb-3">
+              Resposta Sensorial (Feedback Físico)
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-[var(--fg-1)] font-sans">Efeitos Sonoros (WebAudio)</div>
+                  <div className="text-[11px] text-[var(--fg-3)] font-sans mt-0.5">
+                    Sons sintetizados secos ao interagir com controles (padrão desligado)
+                  </div>
+                </div>
+                <Switch
+                  checked={soundEnabled}
+                  onChange={handleToggleSound}
+                  id="settings-sound-switch"
+                />
               </div>
-              <input
-                type="range"
-                min="0"
-                max="360"
-                value={seedHue}
-                onChange={(e) => handleSeedHueChange(parseInt(e.target.value, 10))}
-                className="w-full h-2 rounded-lg cursor-pointer accent-emerald-400 bg-gradient-to-r from-red-500 via-green-500 via-blue-500 to-red-500"
-              />
+
+              <div className="p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-[var(--fg-1)] font-sans">Vibração Háptica</div>
+                  <div className="text-[11px] text-[var(--fg-3)] font-sans mt-0.5">
+                    Feedback táctil nativo em smartphones e touchpads (padrão ligado)
+                  </div>
+                </div>
+                <Switch
+                  checked={hapticEnabled}
+                  onChange={handleToggleHaptic}
+                  id="settings-haptic-switch"
+                />
+              </div>
             </div>
           </div>
         </div>

@@ -1,0 +1,19 @@
+{
+  "name": "video-motion",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "remotion preview src/index.ts",
+    "preview": "remotion preview src/index.ts",
+    "build": "remotion render src/index.ts ParvusIndustrialPromo out/parvus_industrial_promo_60s.mp4",
+    "build:vertical": "remotion render src/index.ts ParvusIndustrialPromoVertical out/parvus_reels_60s.mp4",
+    "export:audio": "node scripts/generate_audio.cjs && .\\node_modules\\@remotion\\compositor-win32-x64-msvc\\ffmpeg.exe -y -i public/industrial_audio.wav -vn -ar 44100 -ac 2 -b:a 320k out/parvus_industrial_audio_60s.mp3"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.539",
+    "lucide-react": "^1.63.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.539"
+  }
+}

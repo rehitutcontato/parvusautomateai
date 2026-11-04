@@ -5,6 +5,7 @@ import {
   Sliders, Gauge, FileSpreadsheet
 } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { Button, Badge, StatusDot } from '../ui';
 
 interface WebSerialTerminalProps {
   codigoFirmware?: string;
@@ -259,121 +260,127 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#050505] border border-[rgba(0,212,255,0.2)] rounded-lg overflow-hidden font-mono text-xs">
+    <div className="flex flex-col h-full bg-[var(--bg-0)] border border-[var(--line-1)] rounded-lg overflow-hidden font-mono text-xs">
       {/* Header Bar */}
-      <div className="bg-[#0f0f0f] border-b border-[#222] p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--bg-1)] border-b border-[var(--line-1)] p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded bg-[#00d4ff]/10 text-[#00d4ff] border border-[#00d4ff]/30">
+          <div className="p-2 rounded bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-1)]">
             <Usb size={18} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white uppercase tracking-wider text-sm">Web Serial USB Companion Bridge</span>
-              <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-[#00ff88] animate-pulse' : 'bg-gray-600'}`}></span>
+              <span className="font-semibold text-[var(--fg-1)] text-sm tracking-tight font-sans">Web Serial USB Companion Bridge</span>
+              <StatusDot variant={isConnected ? "ok" : "neutral"} live={isConnected} />
             </div>
-            <p className="text-[11px] text-gray-400 font-sans">
+            <p className="text-[11px] text-[var(--fg-3)] font-sans">
               Comunicação direta via cabo USB Serial (115200 baud) com telemetria JSON contínua e comandos
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-[#181818] px-3 py-1.5 rounded border border-[#333]">
-            <span className="text-gray-400 text-[11px]">Baud:</span>
+          <div className="flex items-center gap-2 bg-[var(--bg-2)] px-3 py-1.5 rounded border border-[var(--line-1)]">
+            <span className="text-[var(--fg-4)] text-[11px] font-sans">Baud:</span>
             <select
               value={baudRate}
               disabled={isConnected}
               onChange={(e) => setBaudRate(Number(e.target.value))}
-              className="bg-transparent text-[#00d4ff] font-bold focus:outline-none cursor-pointer"
+              className="bg-transparent text-[var(--fg-1)] font-mono text-xs font-medium focus:outline-none cursor-pointer"
             >
-              <option value={9600} className="bg-[#181818] text-white">9600 bps (Arduino)</option>
-              <option value={115200} className="bg-[#181818] text-white">115200 bps (Padrão ESP32)</option>
-              <option value={921600} className="bg-[#181818] text-white">921600 bps (Flash Rápido)</option>
+              <option value={9600} className="bg-[var(--bg-2)] text-[var(--fg-1)]">9600 bps (Arduino)</option>
+              <option value={115200} className="bg-[var(--bg-2)] text-[var(--fg-1)]">115200 bps (Padrão ESP32)</option>
+              <option value={921600} className="bg-[var(--bg-2)] text-[var(--fg-1)]">921600 bps (Flash Rápido)</option>
             </select>
           </div>
 
           {!isConnected ? (
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               onClick={connectSerial}
-              className="flex items-center gap-2 bg-[#00d4ff] hover:bg-[#00b8e6] text-black font-bold px-4 py-2 rounded uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(0,212,255,0.3)] cursor-pointer"
+              icon={<Power size={13} />}
             >
-              <Power size={14} /> Conectar Cabo USB
-            </button>
+              Conectar Cabo USB
+            </Button>
           ) : (
-            <button
+            <Button
+              variant="danger"
+              size="sm"
               onClick={disconnectSerial}
-              className="flex items-center gap-2 bg-red-600/20 border border-red-500/50 hover:bg-red-600/30 text-red-400 font-bold px-4 py-2 rounded uppercase tracking-wider transition-all cursor-pointer"
+              icon={<Power size={13} />}
             >
-              <Power size={14} /> Desconectar
-            </button>
+              Desconectar
+            </Button>
           )}
 
           {isConnected && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={startFlashSimulation}
               disabled={isFlashing}
-              className="flex items-center gap-2 bg-[#00ff88] hover:bg-[#00e676] text-black font-bold px-4 py-2 rounded uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(0,255,136,0.3)] disabled:opacity-50 cursor-pointer"
+              icon={<Cpu size={13} />}
             >
-              <Cpu size={14} /> {isFlashing ? `Gravando (${flashProgress}%)` : 'Gravar Placa'}
-            </button>
+              {isFlashing ? `Gravando (${flashProgress}%)` : 'Gravar Placa'}
+            </Button>
           )}
         </div>
       </div>
 
       {!isSupported && (
-        <div className="bg-amber-950/40 border-b border-amber-500/30 p-3 text-amber-300 flex items-center gap-3">
-          <AlertTriangle size={16} className="shrink-0" />
+        <div className="bg-[var(--warn)]/10 border-b border-[var(--warn)]/20 p-3 text-[var(--warn)] flex items-center gap-3 text-xs font-sans">
+          <AlertTriangle size={15} className="shrink-0" />
           <span>Web Serial API requer Google Chrome, Edge ou Brave para conexão direta via cabo USB.</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="bg-red-950/40 border-b border-red-500/30 p-3 text-red-300 flex items-center justify-between">
+        <div className="bg-[var(--err)]/10 border-b border-[var(--err)]/20 p-3 text-[var(--err)] flex items-center justify-between text-xs font-sans">
           <div className="flex items-center gap-2">
             <AlertTriangle size={14} />
             <span>{errorMsg}</span>
           </div>
-          <button onClick={() => setErrorMsg('')} className="text-red-400 hover:text-white">✕</button>
+          <button onClick={() => setErrorMsg('')} className="text-[var(--err)] hover:text-[var(--fg-1)]">✕</button>
         </div>
       )}
 
       {/* PAINEL DE TELEMETRIA REAL DE BANCADA (SE HOUVER DADOS SERIAL DECODIFICADOS) */}
       {latestPacket && (
-        <div className="bg-[#0b0f19] border-b border-white/10 p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-2.5 rounded bg-black/40 border border-white/5">
-            <div className="text-[10px] text-gray-400 uppercase">Leitura Principal</div>
-            <div className="text-lg font-bold text-[#00ff88]">
+        <div className="bg-[var(--bg-1)] border-b border-[var(--line-1)] p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
+            <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Leitura Principal</div>
+            <div className="text-base font-semibold text-[var(--fg-1)] font-mono tabular-nums">
               {latestPacket.peso !== undefined ? `${latestPacket.peso}g` :
                latestPacket.temperatura !== undefined ? `${latestPacket.temperatura}°C` :
                latestPacket.corrente_a !== undefined ? `${latestPacket.corrente_a}A` :
                latestPacket.nivel_pct !== undefined ? `${latestPacket.nivel_pct}%` : 'Ativo'}
             </div>
           </div>
-          <div className="p-2.5 rounded bg-black/40 border border-white/5">
-            <div className="text-[10px] text-gray-400 uppercase">Estado / FSM</div>
-            <div className="text-sm font-bold text-white uppercase truncate">
+          <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
+            <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Estado / FSM</div>
+            <div className="text-sm font-semibold text-[var(--fg-1)] uppercase truncate font-mono">
               {latestPacket.status || 'OK'}
             </div>
           </div>
-          <div className="p-2.5 rounded bg-black/40 border border-white/5">
-            <div className="text-[10px] text-gray-400 uppercase">Pacotes USB Recebidos</div>
-            <div className="text-sm font-bold text-[#00d4ff]">
+          <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
+            <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Pacotes USB Recebidos</div>
+            <div className="text-sm font-semibold text-[var(--fg-1)] font-mono tabular-nums">
               {parsedPackets.length} amostras
             </div>
           </div>
-          <div className="p-2.5 rounded bg-black/40 border border-white/5 flex items-center justify-between">
+          <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-between">
             <div>
-              <div className="text-[10px] text-gray-400 uppercase">Dispositivo</div>
-              <div className="text-xs font-bold text-gray-200 truncate">
+              <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Dispositivo</div>
+              <div className="text-xs font-semibold text-[var(--fg-2)] truncate font-mono">
                 {latestPacket.device_id || 'esp32_device'}
               </div>
             </div>
             <button
               onClick={exportTelemetryCsv}
-              className="p-1.5 rounded bg-[#00ff88]/15 text-[#00ff88] hover:bg-[#00ff88]/25 border border-[#00ff88]/30 cursor-pointer"
+              className="p-1.5 rounded bg-[var(--bg-3)] text-[var(--fg-2)] hover:text-[var(--fg-1)] border border-[var(--line-1)] cursor-pointer"
               title="Exportar Telemetria CSV"
             >
-              <FileSpreadsheet size={14} />
+              <FileSpreadsheet size={13} />
             </button>
           </div>
         </div>
@@ -381,30 +388,30 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
 
       {/* Progress Bar if Flashing */}
       {isFlashing && (
-        <div className="w-full bg-[#111] h-1.5 overflow-hidden">
+        <div className="w-full bg-[var(--bg-2)] h-1 overflow-hidden">
           <div
-            className="bg-gradient-to-r from-[#00d4ff] to-[#00ff88] h-full transition-all duration-300"
+            className="bg-[var(--fg-1)] h-full transition-all duration-300"
             style={{ width: `${flashProgress}%` }}
           />
         </div>
       )}
 
       {/* Terminal Viewport */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-1 custom-scrollbar min-h-[260px] max-h-[420px]">
+      <div className="flex-1 p-4 overflow-y-auto space-y-1 custom-scrollbar min-h-[260px] max-h-[420px] bg-[var(--bg-0)]">
         {logs.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-gray-600 space-y-2 py-10">
-            <Terminal size={32} className="opacity-40" />
-            <p>Conecte o microcontrolador via cabo USB para receber a telemetria dual-link em tempo real.</p>
-            <p className="text-[10px] text-gray-700">Dica: O firmware emite pacotes JSON estruturados a 115200 baud.</p>
+          <div className="h-full flex flex-col items-center justify-center text-[var(--fg-4)] space-y-2 py-10 font-sans">
+            <Terminal size={28} className="opacity-40" />
+            <p className="text-xs">Conecte o microcontrolador via cabo USB para receber a telemetria dual-link em tempo real.</p>
+            <p className="text-[10px] text-[var(--fg-4)]">Dica: O firmware emite pacotes JSON estruturados a 115200 baud.</p>
           </div>
         ) : (
           logs.map((log, idx) => (
             <div key={idx} className="leading-relaxed flex items-start gap-2">
-              <span className="text-gray-600 select-none text-[10px]">{log.time}</span>
-              {log.type === 'rx' && <span className="text-[#00ff88]">{log.text}</span>}
-              {log.type === 'tx' && <span className="text-[#00d4ff] font-bold">&gt;&gt; {log.text}</span>}
-              {log.type === 'sys' && <span className="text-gray-400 italic">[SYS] {log.text}</span>}
-              {log.type === 'err' && <span className="text-red-400 font-bold">[ERR] {log.text}</span>}
+              <span className="text-[var(--fg-4)] select-none text-[10px]">{log.time}</span>
+              {log.type === 'rx' && <span className="text-[var(--ok)]">{log.text}</span>}
+              {log.type === 'tx' && <span className="text-[var(--fg-1)] font-semibold">&gt;&gt; {log.text}</span>}
+              {log.type === 'sys' && <span className="text-[var(--fg-3)] italic">[SYS] {log.text}</span>}
+              {log.type === 'err' && <span className="text-[var(--err)] font-semibold">[ERR] {log.text}</span>}
             </div>
           ))
         )}
@@ -412,109 +419,72 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
       </div>
 
       {/* BARRA DE COMANDOS RÁPIDOS DE BANCADA (DUAL-LINK WIRED) */}
-      <div className="bg-[#0c0c0c] border-t border-[#222] px-3 py-2 flex flex-wrap items-center gap-2">
-        <span className="text-[10px] text-gray-500 uppercase font-bold">Comandos Rápidos:</span>
-        <button
-          onClick={() => sendSerialData('CMD:STATUS')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:STATUS
-        </button>
-        <button
-          onClick={() => sendSerialData('CMD:TARE')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:TARE
-        </button>
-        <button
-          onClick={() => sendSerialData('CMD:RELAY_ON')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-[#00ff88] border border-[#00ff88]/30 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:RELAY_ON
-        </button>
-        <button
-          onClick={() => sendSerialData('CMD:SET_TARGET=22')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-[#00d4ff] border border-[#00d4ff]/30 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:SET_TARGET=22
-        </button>
-        <button
-          onClick={() => sendSerialData('CMD:RESET_BREAKER')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-amber-400 border border-amber-500/30 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:RESET_BREAKER
-        </button>
-        <button
-          onClick={() => sendSerialData('CMD:PUMP_ON')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-cyan-400 border border-cyan-500/30 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:PUMP_ON
-        </button>
-        <button
-          onClick={() => sendSerialData('CMD:PUMP_OFF')}
-          disabled={!isConnected}
-          className="px-2.5 py-1 text-[10px] font-bold rounded bg-white/5 hover:bg-white/10 text-rose-400 border border-rose-500/30 disabled:opacity-30 cursor-pointer"
-        >
-          CMD:PUMP_OFF
-        </button>
+      <div className="bg-[var(--bg-1)] border-t border-[var(--line-1)] px-3 py-2 flex flex-wrap items-center gap-2">
+        <span className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans font-semibold">Comandos:</span>
+        {['CMD:STATUS', 'CMD:TARE', 'CMD:RELAY_ON', 'CMD:SET_TARGET=22', 'CMD:RESET_BREAKER', 'CMD:PUMP_ON', 'CMD:PUMP_OFF'].map((cmd) => (
+          <button
+            key={cmd}
+            onClick={() => sendSerialData(cmd)}
+            disabled={!isConnected}
+            className="px-2 py-1 text-[10px] font-mono rounded bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-2)] border border-[var(--line-1)] disabled:opacity-30 cursor-pointer transition-colors"
+          >
+            {cmd}
+          </button>
+        ))}
       </div>
 
       {/* Bottom Command Bar */}
-      <div className="bg-[#0a0a0a] border-t border-[#222] p-3 flex flex-col gap-2">
+      <div className="bg-[var(--bg-1)] border-t border-[var(--line-1)] p-3 flex flex-col gap-2">
         <form onSubmit={handleSendCommand} className="flex gap-2">
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">&gt;</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-4)] font-mono">&gt;</span>
             <input
               type="text"
               disabled={!isConnected}
               value={inputCommand}
               onChange={(e) => setInputCommand(e.target.value)}
-              placeholder={isConnected ? 'Digite comando ou parâmetro (ex: CMD:STATUS ou CMD:SET_TARGET=22)...' : 'Conecte o cabo USB para habilitar console de comando'}
-              className="w-full bg-[#141414] border border-[#333] rounded pl-8 pr-4 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-[#00d4ff] disabled:opacity-40 disabled:cursor-not-allowed"
+              placeholder={isConnected ? 'Digite comando ou parâmetro (ex: CMD:STATUS)...' : 'Conecte o cabo USB para habilitar console'}
+              className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded pl-8 pr-4 py-2 text-[var(--fg-1)] text-xs placeholder:text-[var(--fg-4)] focus:outline-none focus:border-[var(--line-3)] disabled:opacity-40 disabled:cursor-not-allowed font-mono"
             />
           </div>
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="sm"
             disabled={!isConnected || !inputCommand.trim()}
-            className="bg-[#00d4ff]/20 hover:bg-[#00d4ff]/30 text-[#00d4ff] border border-[#00d4ff]/40 px-4 py-2 rounded flex items-center gap-2 font-bold uppercase disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            icon={<Send size={13} />}
           >
-            <Send size={14} /> Enviar
-          </button>
+            Enviar
+          </Button>
         </form>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5 text-[11px] text-gray-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--line-1)] text-[11px] text-[var(--fg-3)] font-sans">
           <div className="flex items-center gap-3">
             <button
               onClick={resetTargetDevice}
               disabled={!isConnected}
-              className="hover:text-[#ffaa00] flex items-center gap-1.5 disabled:opacity-30 transition-colors cursor-pointer"
+              className="hover:text-[var(--fg-1)] flex items-center gap-1.5 disabled:opacity-30 transition-colors cursor-pointer"
               title="Pulso de Reset de Hardware via DTR/RTS"
             >
               <RefreshCw size={12} /> Reset Placa
             </button>
             <button
               onClick={() => setLogs([])}
-              className="hover:text-red-400 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="hover:text-[var(--err)] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Trash2 size={12} /> Limpar
             </button>
             <button
               onClick={exportLogs}
               disabled={logs.length === 0}
-              className="hover:text-[#00ff88] flex items-center gap-1.5 disabled:opacity-30 transition-colors cursor-pointer"
+              className="hover:text-[var(--fg-1)] flex items-center gap-1.5 disabled:opacity-30 transition-colors cursor-pointer"
             >
               <Download size={12} /> Baixar Logs
             </button>
             <button
               onClick={exportTelemetryCsv}
               disabled={parsedPackets.length === 0}
-              className="hover:text-[#00d4ff] flex items-center gap-1.5 disabled:opacity-30 transition-colors cursor-pointer"
+              className="hover:text-[var(--fg-1)] flex items-center gap-1.5 disabled:opacity-30 transition-colors cursor-pointer"
             >
               <FileSpreadsheet size={12} /> Exportar CSV
             </button>
@@ -525,9 +495,9 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
               type="checkbox"
               checked={autoScroll}
               onChange={(e) => setAutoScroll(e.target.checked)}
-              className="accent-[#00d4ff]"
+              className="accent-[var(--fg-1)]"
             />
-            <span>Auto-scroll</span>
+            <span className="text-xs">Auto-scroll</span>
           </label>
         </div>
       </div>

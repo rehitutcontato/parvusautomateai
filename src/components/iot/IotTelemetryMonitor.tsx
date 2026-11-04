@@ -17,6 +17,9 @@ import {
 import { ensureSimulationContract, formatSafeTimestamp, VirtualSensor, VirtualActuator } from '../../lib/iotRepairHelper';
 import { useParvusSimulationBus } from '../../lib/simulationBus';
 import { apiUrl } from '../../lib/apiConfig';
+import { Button, IconButton, Badge, StatusDot, Card, Stat, Switch, Segmented } from '../ui';
+import { ParvusLogo } from '../common/ParvusLogo';
+import { feedback } from '../../lib/feedback';
 
 export interface TelemetryPacket {
   id: string;
@@ -55,6 +58,7 @@ export function IotTelemetryMonitor({
   const {
     sensorValues,
     actuatorStates,
+    setActuatorState,
     fsmState,
     activeAlarms,
     latestPacket: busPacket,
@@ -193,6 +197,16 @@ export function IotTelemetryMonitor({
     }
   };
 
+  const handleToggleActuator = (actuatorId: string) => {
+    const act = contract?.virtual_actuators?.find(a => a.id === actuatorId);
+    if (!act) return;
+    const currentState = actuatorStates[actuatorId] || currentPkt[actuatorId] || act.default_state || (act.states && act.states[0]) || 'DESLIGADO';
+    const states = act.states && act.states.length > 0 ? act.states : ['DESLIGADO', 'LIGADO'];
+    const currentIndex = states.indexOf(currentState);
+    const nextIndex = (currentIndex + 1) % states.length;
+    setActuatorState(actuatorId, states[nextIndex]);
+  };
+
   const handleCopyLatestJson = () => {
     navigator.clipboard.writeText(JSON.stringify(currentPkt, null, 2)).then(() => {
       setCopiedPayload(true);
@@ -228,34 +242,23 @@ export function IotTelemetryMonitor({
       )}
 
       {/* Top Banner & Telemetry Header */}
-      <div className="bg-[var(--pv-bg-surface)] border-b border-[var(--pv-border-subtle)] px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0">
+      <div className="bg-[var(--bg-0)] border-b border-[var(--line-1)] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0 select-none">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-emerald-500 p-0.5 flex items-center justify-center shadow-[0_0_20px_rgba(0,212,255,0.25)]">
-            <div className="w-full h-full bg-[var(--pv-bg-app)] rounded-[10px] flex items-center justify-center text-cyan-400">
-              <Activity size={20} className="animate-pulse" />
-            </div>
-          </div>
+          <ParvusLogo variant="glyph" size={20} className="text-[var(--fg-1)] shrink-0" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-extrabold text-[var(--pv-text-main)] text-base sm:text-lg tracking-tight font-display">
-                IoT Monitor <span className="text-cyan-400">// Telemetria Industrial Unificada</span>
+              <h1 className="text-[15px] sm:text-[16px] font-semibold text-[var(--fg-1)] tracking-[-0.02em]">
+                Telemetria Industrial
               </h1>
-              {isSimulatedSource ? (
-                <span
-                  className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 flex items-center gap-1"
-                  title="Dados sintéticos gerados pelo Gêmeo Digital local (nenhum hardware físico conectado)"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                  SIMULADO • GÊMEO DIGITAL 1Hz
-                </span>
-              ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  HARDWARE REAL • ONLINE
-                </span>
-              )}
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[var(--line-1)] bg-[var(--bg-1)] text-[11px] font-mono text-[var(--fg-2)]">
+                <StatusDot
+                  tone={isSimulatedSource ? 'warn' : 'ok'}
+                  live={!isSimulatedSource}
+                />
+                <span>{isSimulatedSource ? 'Simulado (Gêmeo 1Hz)' : 'Dispositivo Online'}</span>
+              </div>
             </div>
-            <p className="text-xs text-gray-400 font-mono">
+            <p className="text-[12px] text-[var(--fg-3)]">
               Monitoramento paramétrico de sensores, atuadores e integridade de barramento
             </p>
           </div>
@@ -263,89 +266,76 @@ export function IotTelemetryMonitor({
 
         {/* Quick Actions & Navigation */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => toggleNoise()}
-            className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              isNoiseActive
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50'
-                : 'bg-white/5 hover:bg-white/10 text-gray-400 border border-white/10'
-            }`}
-            title="Injeta oscilação senoidal e ruído de transdutor analógico"
+          <Button
+            variant={isNoiseActive ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => {
+              feedback('toggle');
+              toggleNoise();
+            }}
+            icon={<Waves size={13} />}
           >
-            <Waves size={13} className={isNoiseActive ? 'animate-spin' : ''} />
             Ruído: {isNoiseActive ? 'ON' : 'OFF'}
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleSyncWithServer}
-            disabled={isSyncing}
-            className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            title="Sincronizar telemetria persistida no backend"
+            loading={isSyncing}
+            icon={<Database size={13} />}
           >
-            <Database size={13} className={isSyncing ? 'animate-spin text-cyan-400' : 'text-gray-400'} />
-            {isSyncing ? 'Sincronizando...' : 'Sincronizar Banco'}
-          </button>
+            Sincronizar
+          </Button>
 
           {onNavigateToSoftware && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={onNavigateToSoftware}
-              className="px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              icon={<Cpu size={13} />}
             >
-              <Cpu size={14} />
-              Gêmeo Digital (Digital Twin)
-            </button>
+              Gêmeo Digital
+            </Button>
           )}
 
           {onNavigateToGenerator && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={onNavigateToGenerator}
-              className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              icon={<Cpu size={13} />}
             >
-              <Cpu size={14} />
-              Gerador de Hardware
-            </button>
+              Gerador
+            </Button>
           )}
         </div>
       </div>
 
-      <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto w-full">
+      <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto w-full">
         
         {/* Device Active Bar */}
-        <div className="bg-[#0e1017] border border-white/10 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-cyan-400">
-              <Cpu size={22} />
+        <Card padding={false} className="p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] font-mono text-[var(--fg-3)]">
+            <div className="flex items-center gap-2">
+              <span className="text-[var(--fg-1)] font-medium font-sans">{deviceName}</span>
+              <Badge tone="neutral">{boardName}</Badge>
+              <span>·</span>
+              <span>Tópico: <strong className="text-[var(--fg-2)]">{topicName}</strong></span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-white font-extrabold text-sm font-display">{deviceName}</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-gray-400 border border-white/10">{boardName}</span>
-              </div>
-              <span className="text-xs text-gray-400 font-mono">
-                Tópico Ingestão: <span className="text-cyan-300 font-bold">{topicName}</span>
-              </span>
+
+            <div className="flex items-center gap-3">
+              <span>Último: <strong className="text-[var(--fg-2)]">{formatSafeTimestamp(currentPkt.timestamp)}</strong></span>
+              <span>·</span>
+              <span>FSM: <strong className="text-[var(--fg-2)]">{currentPkt.status || fsmState}</strong></span>
+              <span>·</span>
+              <span>Buffer: <strong className="text-[var(--fg-2)]">{dataPoints.length}</strong></span>
             </div>
           </div>
+        </Card>
 
-          <div className="flex items-center gap-4 text-xs font-mono">
-            <div className="bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-              <span className="text-gray-500 block text-[9px] uppercase">Último Timestamp:</span>
-              <span className="text-emerald-400 font-bold">{formatSafeTimestamp(currentPkt.timestamp)}</span>
-            </div>
-            <div className="bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-              <span className="text-gray-500 block text-[9px] uppercase">Estado da FSM:</span>
-              <span className="text-cyan-300 font-bold">{currentPkt.status || fsmState}</span>
-            </div>
-            <div className="bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-              <span className="text-gray-500 block text-[9px] uppercase">Amostras em Buffer:</span>
-              <span className="text-amber-300 font-bold">{dataPoints.length} pacotes</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Vital Signs Cards Grid - Totalmente Dinâmica via Contrato de Sensores Virtuais */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          
+        {/* Vital Signs Cards Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
           {contract.virtual_sensors.map((sensor: VirtualSensor) => {
             const rawVal = currentPkt[sensor.id] ?? sensorValues[sensor.id] ?? sensor.default_value;
             const valNum = typeof rawVal === 'number' ? rawVal : parseFloat(rawVal) || 0;
@@ -355,34 +345,32 @@ export function IotTelemetryMonitor({
             return (
               <div
                 key={sensor.id}
-                onClick={() => setSelectedSensorId(sensor.id)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ${
+                onClick={() => {
+                  feedback('tap');
+                  setSelectedSensorId(sensor.id);
+                }}
+                className={`p-3.5 rounded-lg border transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-cyan-500/10 border-cyan-500/60 shadow-[0_0_20px_rgba(0,212,255,0.2)]'
-                    : 'bg-[#0c0e17] border-white/10 hover:border-white/20'
+                    ? 'border-[var(--line-3)] bg-[var(--bg-2)]'
+                    : 'border-[var(--line-1)] bg-[var(--bg-1)] hover:border-[var(--line-2)]'
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-mono uppercase font-bold text-gray-400 truncate max-w-[130px]">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[11px] font-medium text-[var(--fg-3)] truncate">
                     {sensor.label}
                   </span>
-                  <Gauge size={14} className={isSelected ? 'text-cyan-400' : 'text-gray-500'} />
+                  <Badge tone={isOutOfNominal ? 'warn' : 'neutral'}>
+                    {isOutOfNominal ? 'Atenção' : 'Nominal'}
+                  </Badge>
                 </div>
 
-                <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight flex items-baseline gap-1.5">
+                <div className="text-[22px] font-semibold text-[var(--fg-1)] tnum flex items-baseline gap-1 my-1">
                   {Number.isInteger(valNum) ? valNum : valNum.toFixed(1)}
-                  <span className="text-sm font-normal text-cyan-400">{sensor.unit}</span>
+                  <span className="text-[12px] font-normal text-[var(--fg-3)]">{sensor.unit}</span>
                 </div>
 
-                <div className="mt-2 text-[10px] font-mono flex items-center justify-between">
-                  <span className="text-gray-500 truncate max-w-[90px]">{sensor.sensor_hardware}</span>
-                  <span className={`px-1.5 py-0.5 rounded font-bold ${
-                    isOutOfNominal
-                      ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                  }`}>
-                    {isOutOfNominal ? 'ATENÇÃO' : 'NOMINAL'}
-                  </span>
+                <div className="text-[11px] font-mono text-[var(--fg-4)] truncate">
+                  {sensor.sensor_hardware}
                 </div>
               </div>
             );
@@ -390,196 +378,162 @@ export function IotTelemetryMonitor({
 
           {/* Card: Sinal Wi-Fi (RSSI) */}
           <div
-            onClick={() => setSelectedSensorId('rssi')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ${
+            onClick={() => {
+              feedback('tap');
+              setSelectedSensorId('rssi');
+            }}
+            className={`p-3.5 rounded-lg border transition-colors cursor-pointer ${
               selectedSensorId === 'rssi'
-                ? 'bg-cyan-500/10 border-cyan-500/60 shadow-[0_0_20px_rgba(0,212,255,0.2)]'
-                : 'bg-[#0c0e17] border-white/10 hover:border-white/20'
+                ? 'border-[var(--line-3)] bg-[var(--bg-2)]'
+                : 'border-[var(--line-1)] bg-[var(--bg-1)] hover:border-[var(--line-2)]'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-mono uppercase font-bold text-gray-400">Sinal Wi-Fi (RSSI)</span>
-              <Radio size={16} className="text-cyan-400" />
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[11px] font-medium text-[var(--fg-3)]">Sinal Wi-Fi</span>
+              <Badge tone="neutral">RF</Badge>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-              {currentPkt.rssi ?? -56} <span className="text-sm font-normal text-cyan-400">dBm</span>
+            <div className="text-[22px] font-semibold text-[var(--fg-1)] tnum my-1">
+              {currentPkt.rssi ?? -56} <span className="text-[12px] font-normal text-[var(--fg-3)]">dBm</span>
             </div>
-            <div className="mt-2 text-[10px] font-mono text-gray-400 flex items-center justify-between">
-              <span>Link RF:</span>
-              <span className="text-emerald-400 font-bold">
-                {(currentPkt.rssi ?? -56) > -65 ? 'EXCELENTE' : (currentPkt.rssi ?? -56) > -75 ? 'BOM' : 'REGULAR'}
-              </span>
+            <div className="text-[11px] font-mono text-[var(--fg-4)]">
+              {(currentPkt.rssi ?? -56) > -65 ? 'Excelente' : 'Regular'}
             </div>
           </div>
 
-          {/* Card: Tensão / Bateria */}
+          {/* Card: Tensão Nominal */}
           <div
-            onClick={() => setSelectedSensorId(currentPkt.voltage_v !== undefined ? 'voltage_v' : 'bateria_mv')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ${
+            onClick={() => {
+              feedback('tap');
+              setSelectedSensorId(currentPkt.voltage_v !== undefined ? 'voltage_v' : 'bateria_mv');
+            }}
+            className={`p-3.5 rounded-lg border transition-colors cursor-pointer ${
               selectedSensorId === 'bateria_mv' || selectedSensorId === 'voltage_v'
-                ? 'bg-purple-500/10 border-purple-500/60 shadow-[0_0_20px_rgba(168,85,247,0.2)]'
-                : 'bg-[#0c0e17] border-white/10 hover:border-white/20'
+                ? 'border-[var(--line-3)] bg-[var(--bg-2)]'
+                : 'border-[var(--line-1)] bg-[var(--bg-1)] hover:border-[var(--line-2)]'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-mono uppercase font-bold text-gray-400">Tensão Nominal</span>
-              <BatteryCharging size={16} className="text-purple-400" />
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[11px] font-medium text-[var(--fg-3)]">Tensão Nominal</span>
+              <Badge tone="neutral">VDC</Badge>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
+            <div className="text-[22px] font-semibold text-[var(--fg-1)] tnum my-1">
               {currentPkt.voltage_v ? `${currentPkt.voltage_v.toFixed(1)}V` : `${currentPkt.bateria_mv ?? 3300} mV`}
             </div>
-            <div className="mt-2 text-[10px] font-mono text-gray-400 flex items-center justify-between">
-              <span>Alimentação:</span>
-              <span className="text-purple-300 font-bold">ESTABILIZADA</span>
+            <div className="text-[11px] font-mono text-[var(--fg-4)]">
+              Estabilizada
             </div>
           </div>
-
         </div>
 
-        {/* Resumo de Atuadores Conectados */}
+        {/* Resumo de Atuadores Conectados com Switch */}
         {contract.virtual_actuators && contract.virtual_actuators.length > 0 && (
-          <div className="bg-[#0b0f19] border border-white/10 rounded-2xl p-4 flex flex-wrap items-center gap-4">
-            <span className="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
-              <Zap size={14} className="text-emerald-400" />
-              Estado Atual dos Atuadores:
-            </span>
-            <div className="flex flex-wrap items-center gap-3">
+          <Card
+            title="Atuadores Conectados"
+            padding={false}
+            className="p-3.5"
+          >
+            <div className="flex flex-wrap items-center gap-6">
               {contract.virtual_actuators.map((act) => {
                 const state = actuatorStates[act.id] || currentPkt[act.id] || act.default_state || 'DESLIGADO';
                 const isAct = state !== 'DESLIGADO' && state !== 'DESLIGADA' && state !== 'SILENCIOSO' && state !== 'TRAVADA';
                 return (
-                  <div key={act.id} className="flex items-center gap-2 px-3 py-1 rounded-xl bg-[#07090e] border border-white/5 text-xs font-mono">
-                    <span className={`w-2 h-2 rounded-full ${isAct ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' : 'bg-gray-600'}`} />
-                    <span className="text-gray-300 font-bold">{act.label}:</span>
-                    <span className={isAct ? 'text-emerald-400 font-bold' : 'text-gray-400'}>{state}</span>
+                  <div key={act.id} className="flex items-center gap-2">
+                    <Switch
+                      checked={isAct}
+                      onChange={() => handleToggleActuator(act.id)}
+                      label={`${act.label} (${state})`}
+                    />
                   </div>
                 );
               })}
             </div>
-          </div>
+          </Card>
         )}
 
-        {/* Gráfico Recharts de Séries Temporais com Seletor Dinâmico de Métrica */}
-        <div className="bg-[#0e1017] border border-white/10 rounded-2xl p-4 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-white font-extrabold text-sm sm:text-base tracking-tight font-display flex items-center gap-2">
-                <Activity size={16} className="text-cyan-400" />
-                Telemetria em Séries Temporais // {chartLabel}
-              </h2>
-              <p className="text-xs text-gray-400 font-mono">
-                Amostragem em tempo real emitida pelo nó microcontrolado
-              </p>
-            </div>
-
-            {/* Abas Dinâmicas de Métricas */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/5">
-              {contract.virtual_sensors.map((sensor) => (
+        {/* Gráfico Recharts de Séries Temporais */}
+        <Card
+          title={`Telemetria em tempo real · ${chartLabel}`}
+          action={
+            <div className="flex items-center gap-1">
+              {contract.virtual_sensors.slice(0, 4).map((sensor) => (
                 <button
                   key={sensor.id}
-                  onClick={() => setSelectedSensorId(sensor.id)}
-                  className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
+                  onClick={() => {
+                    feedback('tick');
+                    setSelectedSensorId(sensor.id);
+                  }}
+                  className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors cursor-pointer ${
                     selectedSensorId === sensor.id
-                      ? 'bg-cyan-500 text-black shadow-[0_0_10px_rgba(0,212,255,0.4)]'
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)]'
+                      : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
                   {sensor.label}
                 </button>
               ))}
-
-              <button
-                onClick={() => setSelectedSensorId('rssi')}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
-                  selectedSensorId === 'rssi'
-                    ? 'bg-cyan-500 text-black shadow-[0_0_10px_rgba(0,212,255,0.4)]'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                RSSI
-              </button>
-
-              <button
-                onClick={() => setSelectedSensorId(currentPkt.voltage_v !== undefined ? 'voltage_v' : 'bateria_mv')}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
-                  selectedSensorId === 'bateria_mv' || selectedSensorId === 'voltage_v'
-                    ? 'bg-purple-500 text-white shadow-[0_0_10px_rgba(168,85,247,0.4)]'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Tensão
-              </button>
             </div>
-          </div>
-
-          {/* Gráfico Recharts */}
-          <div className="h-[280px] w-full pt-2">
+          }
+        >
+          <div className="h-[260px] w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={dataPoints} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="metricGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00d4ff" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#00d4ff" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line-1)" vertical={false} />
                 <XAxis 
                   dataKey="timestamp" 
-                  stroke="#64748b" 
-                  fontSize={10} 
-                  fontFamily="'JetBrains Mono', monospace" 
+                  stroke="var(--fg-4)" 
+                  fontSize={11} 
+                  fontFamily="var(--font-mono)" 
+                  tickLine={false}
                 />
                 <YAxis 
-                  stroke="#64748b" 
-                  fontSize={10} 
-                  fontFamily="'JetBrains Mono', monospace" 
+                  stroke="var(--fg-4)" 
+                  fontSize={11} 
+                  fontFamily="var(--font-mono)" 
                   unit={` ${chartUnit}`}
+                  tickLine={false}
                 />
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: '#0c0e17', 
-                    borderColor: 'rgba(0,212,255,0.3)', 
-                    borderRadius: '12px',
-                    fontFamily: "'JetBrains Mono', monospace",
-                    fontSize: '11px',
-                    color: '#fff'
+                    backgroundColor: 'var(--bg-2)', 
+                    borderColor: 'var(--line-2)', 
+                    borderRadius: '8px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '12px',
+                    color: 'var(--fg-1)'
                   }} 
                 />
                 <Area 
                   type="monotone" 
                   dataKey={selectedSensorId} 
-                  stroke="#00d4ff" 
-                  strokeWidth={2} 
-                  fillOpacity={1} 
-                  fill="url(#metricGradient)" 
+                  stroke="var(--viz-2)" 
+                  strokeWidth={1.5} 
+                  fillOpacity={0.06} 
+                  fill="var(--viz-2)" 
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </Card>
 
         {/* Painel Inferior: Terminal de Pacotes & Payload JSON */}
-        <div className="bg-[#0e1017] border border-white/10 rounded-2xl p-4 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Terminal size={16} className="text-emerald-400" />
-              <h3 className="text-white font-extrabold text-sm tracking-wide font-display">
-                Terminal de Ingestão & Payload JSON Bruto
-              </h3>
-            </div>
-            <button
+        <Card
+          title="Payload JSON recebido"
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleCopyLatestJson}
-              className="px-3 py-1 bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all"
+              icon={copiedPayload ? <Check size={13} /> : <Copy size={13} />}
             >
-              {copiedPayload ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-              {copiedPayload ? 'Copiado!' : 'Copiar Payload'}
-            </button>
-          </div>
-
-          <div className="bg-[#05070c] border border-white/5 rounded-xl p-4 font-mono text-xs text-cyan-300 overflow-x-auto max-h-56 custom-scrollbar">
+              {copiedPayload ? 'Copiado!' : 'Copiar'}
+            </Button>
+          }
+          padding={false}
+        >
+          <div className="bg-[var(--bg-0)] p-4 font-mono text-[12px] text-[var(--fg-2)] overflow-x-auto max-h-56 custom-scrollbar">
             <pre>{JSON.stringify(currentPkt, null, 2)}</pre>
           </div>
-        </div>
+        </Card>
 
       </div>
     </div>

@@ -108,17 +108,13 @@ const processedApprovedPayments = new Set<string>();
 
 /** Extrai o IP real do cliente com suporte a proxies, Cloudflare e cabeçalhos padrão */
 export function extractClientIp(req: express.Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    const first = forwarded.split(',')[0].trim();
-    if (first) return first;
-  }
+  if (req.ip) return req.ip;
   const cfIp = req.headers['cf-connecting-ip'];
   if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
   const realIp = req.headers['x-real-ip'];
   if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
   const sock = req.socket?.remoteAddress;
-  return String(req.ip || sock || '127.0.0.1').replace(/^.*:/, '');
+  return String(sock || '127.0.0.1').replace(/^.*:/, '');
 }
 
 /**
@@ -209,8 +205,10 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
       updated_at: new Date().toISOString()
     };
 
+    const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
     if (tipo === 'plan_studio' || tipo === 'plan_pro') {
       existingMemProf.plano = tipo === 'plan_pro' ? 'pro' : 'studio';
+      existingMemProf.plano_expira_em = expiraEm;
       existingMemProf.geracoes_limite = 25;
       existingMemProf.creditos_hardware_limite = 25;
       existingMemProf.creditos_software_limite = 25;
@@ -219,6 +217,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
       existingMemProf.geracoes_usadas_mes = 0;
     } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
       existingMemProf.plano = tipo === 'plan_agency' ? 'agency' : 'corporate';
+      existingMemProf.plano_expira_em = expiraEm;
       existingMemProf.geracoes_limite = 80;
       existingMemProf.creditos_hardware_limite = 80;
       existingMemProf.creditos_software_limite = 80;
@@ -228,6 +227,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
       existingMemProf.geracoes_usadas_mes = 0;
     } else if (tipo === 'plan_enterprise') {
       existingMemProf.plano = 'enterprise';
+      existingMemProf.plano_expira_em = expiraEm;
       existingMemProf.geracoes_limite = 250;
       existingMemProf.creditos_hardware_limite = 250;
       existingMemProf.creditos_software_limite = 250;
@@ -251,19 +251,15 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
   const sb = await getSupabaseAdmin();
   if (sb) {
     try {
-      // Verifica no banco se a transação já estava 'approved' para garantir idempotência entre instâncias
-      const { data: existingTxn } = await sb
-        .from('transactions')
-        .select('id, status')
-        .eq('mp_payment_id', String(paymentId))
-        .maybeSingle();
-
-      const wasAlreadyApprovedInDb = existingTxn?.status === 'approved';
-
-      await sb
+      // Transição atômica de status em transactions: só credita se status transicionou para approved nesta chamada (C3)
+      const { data: updatedTxnRows } = await sb
         .from('transactions')
         .update({ status: 'approved', updated_at: new Date().toISOString() })
-        .eq('mp_payment_id', String(paymentId));
+        .eq('mp_payment_id', String(paymentId))
+        .neq('status', 'approved')
+        .select('id');
+
+      const wasAlreadyApprovedInDb = !updatedTxnRows || updatedTxnRows.length === 0;
 
       if (projectId) {
         await sb
@@ -313,9 +309,11 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
         }
 
         if (targetProfile) {
+          const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
           if (tipo === 'plan_studio' || tipo === 'plan_pro') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'studio',
+              plano_expira_em: expiraEm,
               geracoes_limite: 25,
               creditos_hardware_limite: 25,
               creditos_software_limite: 25,
@@ -328,6 +326,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
           } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'corporate',
+              plano_expira_em: expiraEm,
               geracoes_limite: 80,
               creditos_hardware_limite: 80,
               creditos_software_limite: 80,
@@ -341,6 +340,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
           } else if (tipo === 'plan_enterprise') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'enterprise',
+              plano_expira_em: expiraEm,
               geracoes_limite: 250,
               creditos_hardware_limite: 250,
               creditos_software_limite: 250,
@@ -397,11 +397,20 @@ export async function applyPaymentRevocation(paymentId: string, info: { projectI
 
   if (userId && inMemoryProfiles.has(userId)) {
     const prof = inMemoryProfiles.get(userId)!;
-    if (tipo === 'single_project_unlock' || tipo === 'single_project') {
-      prof.geracoes_limite = Math.max(1, (prof.geracoes_limite || 1) - 1);
-    } else if (tipo === 'plan_pro' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
+    if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
+      prof.geracoes_limite = Math.max(1, (prof.geracoes_limite || 6) - 6);
+      prof.creditos_hardware_limite = Math.max(0, (prof.creditos_hardware_limite || 3) - 3);
+      prof.creditos_software_limite = Math.max(1, (prof.creditos_software_limite || 3) - 3);
+      prof.exportacoes_limite = Math.max(0, (prof.exportacoes_limite || 1) - 1);
+    } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
       prof.plano = 'free';
+      prof.plano_expira_em = null;
       prof.geracoes_limite = 1;
+      prof.creditos_hardware_limite = 0;
+      prof.creditos_software_limite = 1;
+      prof.exportacoes_limite = 0;
+      prof.empresa_assentos = 1;
+      prof.is_whitelabel = false;
     }
     prof.updated_at = new Date().toISOString();
   }
@@ -422,20 +431,29 @@ export async function applyPaymentRevocation(paymentId: string, info: { projectI
       }
 
       if (userId && !String(userId).startsWith('anon_')) {
-        if (tipo === 'single_project_unlock' || tipo === 'single_project') {
-          const { data: prof } = await sb.from('profiles').select('geracoes_limite').eq('id', userId).maybeSingle();
+        if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
+          const { data: prof } = await sb.from('profiles').select('geracoes_limite, creditos_hardware_limite, creditos_software_limite, exportacoes_limite').eq('id', userId).maybeSingle();
           if (prof) {
-            await sb.from('profiles').update({
-              geracoes_limite: Math.max(1, (prof.geracoes_limite || 1) - 1),
+            await safeUpdateSupabaseProfile(sb, userId, {
+              geracoes_limite: Math.max(1, (prof.geracoes_limite || 6) - 6),
+              creditos_hardware_limite: Math.max(0, (prof.creditos_hardware_limite || 3) - 3),
+              creditos_software_limite: Math.max(1, (prof.creditos_software_limite || 3) - 3),
+              exportacoes_limite: Math.max(0, (prof.exportacoes_limite || 1) - 1),
               updated_at: new Date().toISOString()
-            }).eq('id', userId);
+            });
           }
-        } else if (tipo === 'plan_pro' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
-          await sb.from('profiles').update({
+        } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
+          await safeUpdateSupabaseProfile(sb, userId, {
             plano: 'free',
+            plano_expira_em: null,
             geracoes_limite: 1,
+            creditos_hardware_limite: 0,
+            creditos_software_limite: 1,
+            exportacoes_limite: 0,
+            empresa_assentos: 1,
+            is_whitelabel: false,
             updated_at: new Date().toISOString()
-          }).eq('id', userId);
+          });
         }
       }
     } catch (e) {
@@ -606,7 +624,8 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
   const reqId = crypto.randomUUID().substring(0, 8);
   try {
     const {
-      type = 'single_project_unlock',
+      type: rawType,
+      tipo,
       projectId,
       planId,
       userEmail = process.env.DEFAULT_CUSTOMER_EMAIL || 'cliente@parvuspace.com.br',
@@ -614,6 +633,44 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
       userId = 'anon_' + reqId,
       userPhone = process.env.SUPPORT_WHATSAPP_PHONE || '19994656845'
     } = req.body || {};
+
+    const type = tipo || rawType || (planId ? 'plan_' + planId : 'single_project_unlock');
+
+    let effectiveUserId = (typeof userId === 'string' && !userId.startsWith('anon_')) ? userId : undefined;
+    let effectiveUserEmail = (typeof userEmail === 'string' && userEmail.includes('@')) ? userEmail.trim().toLowerCase() : undefined;
+    const authHeader = String(req.headers['authorization'] || '').trim();
+    if (authHeader.toLowerCase().startsWith('bearer ')) {
+      const jwt = authHeader.slice(7).trim();
+      const sbAdmin = await getSupabaseAdmin();
+      if (sbAdmin && jwt && !jwt.startsWith('nvapi-') && !jwt.startsWith('AIzaSy')) {
+        try {
+          const { data: authData } = await sbAdmin.auth.getUser(jwt);
+          if (authData?.user) {
+            effectiveUserId = authData.user.id;
+            if (authData.user.email) effectiveUserEmail = authData.user.email.trim().toLowerCase();
+          }
+        } catch {}
+      }
+    }
+    if (!effectiveUserId) {
+      effectiveUserId = typeof userId === 'string' ? userId : 'anon_' + reqId;
+    }
+    if (!effectiveUserEmail) {
+      effectiveUserEmail = process.env.DEFAULT_CUSTOMER_EMAIL || 'cliente@parvuspace.com.br';
+    }
+
+    // Assinaturas de planos corporativos/Studio exigem autenticação obrigatória (H7)
+    if (String(type).startsWith('plan_') && effectiveUserId.startsWith('anon_')) {
+      return res.status(401).json({
+        success: false,
+        error: 'Assinatura de planos recorrentes exige conta autenticada. Faça login ou crie sua conta antes de prosseguir com o pagamento.'
+      });
+    }
+
+    const safeUserName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Cliente Parvus';
+    const nameParts = safeUserName.split(/\s+/);
+    const firstName = nameParts[0] || 'Cliente';
+    const lastName = nameParts.slice(1).join(' ') || 'Parvus';
 
     let amount = 49.00;
     let description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
@@ -660,15 +717,16 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
             description,
             payment_method_id: "pix",
             payer: {
-              email: userEmail,
-              first_name: userName.split(" ")[0] || "Cliente",
-              last_name: userName.split(" ").slice(1).join(" ") || "Parvus"
+              email: effectiveUserEmail,
+              first_name: firstName,
+              last_name: lastName
             },
             ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
             metadata: {
-              user_id: userId,
+              user_id: effectiveUserId,
               project_id: projectId,
-              tipo: type
+              tipo: type,
+              user_email: effectiveUserEmail
             }
           })
         });
@@ -707,7 +765,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
 
     const transaction: TransactionRecord = {
       id: 'txn_' + crypto.randomUUID().substring(0, 8),
-      user_id: userId,
+      user_id: effectiveUserId,
       project_id: projectId,
       mp_payment_id: paymentId,
       tipo: type,
@@ -715,8 +773,8 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
       valor: amount,
       qr_code: qrCode,
       qr_code_base64: qrCodeBase64,
-      user_name: userName,
-      user_email: userEmail,
+      user_name: safeUserName,
+      user_email: effectiveUserEmail,
       user_phone: userPhone,
       metadata: { is_mock: isMock, plan_id: planId },
       created_at: new Date().toISOString(),
@@ -725,22 +783,33 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
 
     inMemoryTransactions.set(paymentId, transaction);
 
-    // Persistência no Supabase se disponível
+    // Persistência no Supabase com fail-closed (C3)
     const sb = await getSupabaseAdmin();
     if (sb) {
       try {
-        await sb.from('transactions').insert({
-          user_id: userId.startsWith('anon_') ? null : userId,
+        const { error: insErr } = await sb.from('transactions').insert({
+          user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
           project_id: projectId || null,
           mp_payment_id: paymentId,
           tipo: type,
           status: 'pending',
           valor: amount,
           qr_code: qrCode,
-          metadata: { is_mock: isMock, user_name: userName, user_email: userEmail }
+          metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail }
         });
-      } catch (dbErr) {
-        // Falha silenciosa
+        if (insErr) {
+          console.error(`[CHECKOUT ${reqId}] Erro ao registrar transação no banco (fail-closed):`, insErr);
+          return res.status(500).json({
+            success: false,
+            error: 'Não foi possível inicializar a transação no banco de dados. Tente novamente.'
+          });
+        }
+      } catch (dbErr: any) {
+        console.error(`[CHECKOUT ${reqId}] Falha de conexão ao salvar transação:`, dbErr);
+        return res.status(500).json({
+          success: false,
+          error: 'Falha de comunicação com o banco de dados.'
+        });
       }
     }
 
@@ -775,7 +844,8 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
   const reqId = crypto.randomUUID().substring(0, 8);
   try {
     const {
-      type = 'plan_pro',
+      type: rawType,
+      tipo,
       projectId,
       planId,
       userEmail = 'cliente@parvuspace.com.br',
@@ -784,10 +854,46 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
       installments = 1,
       docType = 'CPF',
       docNumber = '',
-      token,
+      token: rawToken,
+      cardToken,
       paymentMethodId,
       issuerId
     } = req.body || {};
+
+    const type = tipo || rawType || (planId ? 'plan_' + planId : 'single_project_unlock');
+    const token = rawToken || cardToken;
+
+    let effectiveUserId = (typeof userId === 'string' && !userId.startsWith('anon_')) ? userId : undefined;
+    let effectiveUserEmail = (typeof userEmail === 'string' && userEmail.includes('@')) ? userEmail.trim().toLowerCase() : undefined;
+    const authHeader = String(req.headers['authorization'] || '').trim();
+    if (authHeader.toLowerCase().startsWith('bearer ')) {
+      const jwt = authHeader.slice(7).trim();
+      const sbAdmin = await getSupabaseAdmin();
+      if (sbAdmin && jwt && !jwt.startsWith('nvapi-') && !jwt.startsWith('AIzaSy')) {
+        try {
+          const { data: authData } = await sbAdmin.auth.getUser(jwt);
+          if (authData?.user) {
+            effectiveUserId = authData.user.id;
+            if (authData.user.email) effectiveUserEmail = authData.user.email.trim().toLowerCase();
+          }
+        } catch {}
+      }
+    }
+    if (!effectiveUserId) {
+      effectiveUserId = typeof userId === 'string' ? userId : 'anon_' + reqId;
+    }
+    if (!effectiveUserEmail) {
+      effectiveUserEmail = 'cliente@parvuspace.com.br';
+    }
+
+    if (String(type).startsWith('plan_') && effectiveUserId.startsWith('anon_')) {
+      return res.status(401).json({
+        success: false,
+        error: 'Assinatura de planos recorrentes exige conta autenticada. Faça login ou crie sua conta antes de prosseguir com o pagamento.'
+      });
+    }
+
+    const safeUserName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Cliente Parvus';
 
     let amount = 49.00;
     let description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
@@ -845,11 +951,11 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
             ...(issuerId ? { issuer_id: Number(issuerId) } : {}),
             statement_descriptor: 'PARVUS INTELLIGENCE',
             payer: {
-              email: userEmail,
+              email: effectiveUserEmail,
               identification: { type: docType, number: cleanDoc }
             },
             ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
-            metadata: { user_id: userId, project_id: projectId, tipo: type }
+            metadata: { user_id: effectiveUserId, project_id: projectId, tipo: type, user_email: effectiveUserEmail }
           })
         });
       } catch (err: any) {
@@ -888,7 +994,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 
     const transaction: TransactionRecord = {
       id: 'txn_' + crypto.randomUUID().substring(0, 8),
-      user_id: userId,
+      user_id: effectiveUserId,
       project_id: projectId,
       mp_payment_id: paymentId,
       tipo: type,
@@ -896,8 +1002,8 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
       valor: amount,
       qr_code: '',
       qr_code_base64: '',
-      user_name: userName,
-      user_email: userEmail,
+      user_name: safeUserName,
+      user_email: effectiveUserEmail,
       metadata: { is_mock: isMock, plan_id: planId, payment_method: 'credit_card', installments, status_detail: statusDetail },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -905,16 +1011,45 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 
     inMemoryTransactions.set(paymentId, transaction);
 
+    // Persistência no Supabase com fail-closed (C3)
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      try {
+        const { error: insErr } = await sb.from('transactions').insert({
+          user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+          project_id: projectId || null,
+          mp_payment_id: paymentId,
+          tipo: type,
+          status: status === 'approved' ? 'approved' : 'pending',
+          valor: amount,
+          metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
+        });
+        if (insErr) {
+          console.error(`[CHECKOUT CARD ${reqId}] Erro ao registrar transação no banco:`, insErr);
+          return res.status(500).json({
+            success: false,
+            error: 'Erro de integridade no banco de dados ao registrar cobrança de cartão.'
+          });
+        }
+      } catch (dbErr: any) {
+        console.error(`[CHECKOUT CARD ${reqId}] Falha de conexão:`, dbErr);
+        return res.status(500).json({
+          success: false,
+          error: 'Falha de comunicação com o banco de dados.'
+        });
+      }
+    }
+
     // Se aprovado, libera projeto ou plano de imediato via applyPaymentApproval idempotente
     if (status === 'approved') {
       await applyPaymentApproval(paymentId, {
         projectId,
-        userId,
+        userId: effectiveUserId,
         tipo: type || (planId ? `plan_${planId}` : 'single_project_unlock'),
-        userEmail
+        userEmail: effectiveUserEmail
       });
 
-      await logSecurityEvent('CARD_PAYMENT_APPROVED', userId, req.ip, req.headers['user-agent'], {
+      await logSecurityEvent('CARD_PAYMENT_APPROVED', effectiveUserId, req.ip, req.headers['user-agent'], {
         paymentId,
         projectId,
         type,
@@ -1043,16 +1178,32 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
               userEmail: md.user_email || mpPayment.payer?.email
             });
             txn = inMemoryTransactions.get(paymentId) || txn;
+            const safeTxn = txn ? {
+              id: txn.id,
+              status: txn.status,
+              tipo: txn.tipo,
+              valor: txn.valor,
+              created_at: txn.created_at,
+              updated_at: txn.updated_at
+            } : null;
             return res.json({
               success: true,
               status: 'approved',
               is_unlocked: true,
-              transaction: txn
+              transaction: safeTxn
             });
           }
         }
         if (['cancelled', 'rejected', 'expired'].includes(mpPayment.status)) {
-          return res.json({ success: true, status: mpPayment.status, is_unlocked: false, transaction: txn });
+          const safeTxn = txn ? {
+            id: txn.id,
+            status: txn.status,
+            tipo: txn.tipo,
+            valor: txn.valor,
+            created_at: txn.created_at,
+            updated_at: txn.updated_at
+          } : null;
+          return res.json({ success: true, status: mpPayment.status, is_unlocked: false, transaction: safeTxn });
         }
       }
     }
@@ -1086,11 +1237,20 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
     }
 
     const isUnlocked = txn?.status === 'approved';
+    const safeTxn = txn ? {
+      id: txn.id,
+      status: txn.status,
+      tipo: txn.tipo,
+      valor: txn.valor,
+      created_at: txn.created_at,
+      updated_at: txn.updated_at
+    } : null;
+
     res.json({
       success: true,
       status: txn?.status || mpStatus || 'pending',
       is_unlocked: isUnlocked,
-      transaction: txn
+      transaction: safeTxn
     });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
@@ -1232,27 +1392,31 @@ export interface RequestIdentity {
 
 export async function resolveRequestIdentity(req: express.Request): Promise<RequestIdentity> {
   const authHeader = String(req.headers['authorization'] || '').trim();
-  const rawAdminKey = String(req.headers['x-admin-key'] || req.query.admin_key || '').trim();
+  // Bloqueia admin_key por query param para não vazar em logs de acesso/CDN (H6)
+  const rawAdminKey = String(req.headers['x-admin-key'] || '').trim();
   const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim();
 
-  // 1. Chave de automação administrativa forte (apenas se >= 24 chars e diferente do segredo revogado)
+  // 1. Chave de automação administrativa forte (apenas se >= 24 chars e diferente do segredo revogado, com timingSafeEqual - B2)
   if (
     configuredSecret &&
     configuredSecret !== 'parvus_admin_secret_2026' &&
     configuredSecret.length >= 24 &&
-    rawAdminKey &&
-    rawAdminKey === configuredSecret
+    rawAdminKey
   ) {
-    return {
-      userId: 'master_admin',
-      email: MASTER_ADMIN_EMAIL,
-      isPaid: true,
-      isAdmin: true,
-      isAuthenticated: true,
-      exportCreditsRemaining: 999999,
-      isWhiteLabel: true,
-      plan: 'admin'
-    };
+    const bufA = Buffer.from(rawAdminKey);
+    const bufB = Buffer.from(configuredSecret);
+    if (bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB)) {
+      return {
+        userId: 'master_admin',
+        email: MASTER_ADMIN_EMAIL,
+        isPaid: true,
+        isAdmin: true,
+        isAuthenticated: true,
+        exportCreditsRemaining: 999999,
+        isWhiteLabel: true,
+        plan: 'admin'
+      };
+    }
   }
 
   // 2. Validação criptográfica via JWT Bearer Token do Supabase
@@ -1367,8 +1531,18 @@ export function extractBearerToken(req: express.Request): string | undefined {
 }
 
 export async function requireAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim() || (process.env.NODE_ENV !== 'production' ? 'dev_admin_secret_key_super_secure_32chars' : undefined);
-  const providedKey = String(req.headers['x-admin-key'] || req.query.admin_key || '').trim();
+  const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+  const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim() || (isDevOrTest ? 'dev_admin_secret_key_super_secure_32chars' : undefined);
+
+  // Rejeita chave admin passada por query string para não vazar em logs (H6)
+  if (req.query?.admin_key) {
+    return res.status(403).json({
+      success: false,
+      error: "Acesso negado: Chave de admin por query string é proibida. Utilize estritamente o header HTTP 'x-admin-key'."
+    });
+  }
+
+  const providedKey = String(req.headers['x-admin-key'] || '').trim();
   const authHeader = String(req.headers['authorization'] || '').trim();
 
   // Rejeita explicitamente o segredo legado vazado (Fase 0 / C3)
@@ -1379,19 +1553,19 @@ export async function requireAdminAuth(req: express.Request, res: express.Respon
     });
   }
 
-  // 1. Chave de automação server-to-server ou segredo de admin configurado
-  if (
-    configuredSecret &&
-    providedKey &&
-    providedKey === configuredSecret
-  ) {
-    return next();
+  // 1. Chave de automação server-to-server com comparação em tempo constante contra timing attacks (B2)
+  if (configuredSecret && providedKey) {
+    const bufA = Buffer.from(providedKey);
+    const bufB = Buffer.from(configuredSecret);
+    if (bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB)) {
+      return next();
+    }
   }
 
   // 2. Validação por JWT Bearer Token real do Supabase (exclusivo para MASTER_ADMIN_EMAIL)
   if (authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim();
-    if (process.env.NODE_ENV !== 'production' && token === 'mock_admin_token') {
+    if (isDevOrTest && token === 'mock_admin_token') {
       return next();
     }
     const sb = await getSupabaseAdmin(false, token);
@@ -1409,8 +1583,8 @@ export async function requireAdminAuth(req: express.Request, res: express.Respon
     }
   }
 
-  // 3. Em ambiente local de desenvolvimento/testes, permite acesso se passar x-admin-key padrão ou mock token
-  if (process.env.NODE_ENV !== 'production') {
+  // 3. Em ambiente local estritamente de desenvolvimento/testes, permite acesso se passar header de dev
+  if (isDevOrTest) {
     const headerEmail = String(req.headers['x-user-email'] || '').trim().toLowerCase();
     if (headerEmail === MASTER_ADMIN_EMAIL && req.headers['x-dev-admin'] === 'true') {
       return next();
