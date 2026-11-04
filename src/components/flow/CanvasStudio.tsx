@@ -184,7 +184,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
   }, [loadAST]);
 
   return (
-    <div className="relative w-full h-full flex-1 min-h-0 min-h-[380px] md:min-h-[550px] flex flex-col bg-[#050608] border border-white/10 rounded-md overflow-hidden shadow-2xl">
+    <div className="relative w-full h-full flex-1 min-h-0 min-h-[380px] md:min-h-[550px] flex flex-col bg-[var(--code-bg)] border border-[var(--line-1)] rounded-md overflow-hidden shadow-2xl">
       {/* Toast de Notificação */}
       {syncToast && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-xl bg-[var(--ok)]/20 border border-[var(--ok)]/40 text-[var(--ok)] text-xs font-semibold shadow-2xl backdrop-blur-xl animate-in fade-in duration-200">
@@ -194,32 +194,32 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
       )}
 
       {/* Toolbar Superior do Studio */}
-      <header className="h-14 px-3 sm:px-4 bg-[#090b11]/90 backdrop-blur-xl border-b border-white/10 flex items-center justify-between z-30 shrink-0 gap-2 overflow-x-auto no-scrollbar">
+      <header className="h-14 px-3 sm:px-4 bg-[var(--code-bg)]/90 backdrop-blur-xl border-b border-[var(--line-1)] flex items-center justify-between z-30 shrink-0 gap-2 overflow-x-auto no-scrollbar">
         {/* Esquerda: Seletor Dual Mode & Título */}
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
             <Network className="w-5 h-5 text-[var(--ok)]" />
             <div>
-              <h2 className="text-xs font-extrabold text-white tracking-wider  flex items-center space-x-1.5">
+              <h2 className="text-xs font-extrabold text-[var(--fg-1)] tracking-wider  flex items-center space-x-1.5">
                 <span>CANVAS STUDIO</span>
                 <span className="text-xs px-1.5 py-0.2 rounded bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-mono">
                   v2.0
                 </span>
               </h2>
-              <span className="text-xs text-white/40 block">
+              <span className="text-xs text-[var(--fg-1)]/40 block">
                 {nodes.length} nós • {edges.length} conexões ativas
               </span>
             </div>
           </div>
 
           {/* Seletor Dual Mode */}
-          <div className="flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/10">
+          <div className="flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-[var(--line-1)]">
             <button
               onClick={() => onModeChange('express')}
               className={`px-3 py-1 rounded-md text-xs font-bold tracking-wider  transition-all ${
                 activeMode === 'express'
-                  ? 'bg-white/15 text-white shadow-sm'
-                  : 'text-white/40 hover:text-white'
+                  ? 'bg-white/15 text-[var(--fg-1)] shadow-sm'
+                  : 'text-[var(--fg-1)]/40 hover:text-[var(--fg-1)]'
               }`}
             >
               Modo Express
@@ -229,7 +229,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
               className={`px-3 py-1 rounded-md text-xs font-bold tracking-wider  transition-all ${
                 activeMode === 'studio'
                   ? 'bg-[var(--ok)]/20 text-[var(--ok)] border border-[var(--ok)]/40 shadow-sm'
-                  : 'text-white/40 hover:text-white'
+                  : 'text-[var(--fg-1)]/40 hover:text-[var(--fg-1)]'
               }`}
             >
               Modo Studio
@@ -242,7 +242,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           {/* Auto-Layout */}
           <button
             onClick={applyAutoLayout}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-semibold transition-colors border border-white/5"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-1)]/80 hover:text-[var(--fg-1)] text-xs font-semibold transition-colors border border-[var(--line-1)]"
             title="Organizar nós automaticamente em camadas lógicas"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--fg-1)]" />
@@ -252,17 +252,17 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           {/* Inspecionar AST JSON */}
           <button
             onClick={() => setShowAstJsonModal(true)}
-            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs transition-colors"
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-1)]/70 hover:text-[var(--fg-1)] text-xs transition-colors"
             title="Inspecionar AST JSON da Arquitetura"
           >
-            <FileCode className="w-3.5 h-3.5 text-[#38bdf8]" />
+            <FileCode className="w-3.5 h-3.5 text-[var(--info)]" />
             <span className="hidden md:inline">Inspecionar AST</span>
           </button>
 
           {/* Exportar AST */}
           <button
             onClick={handleExportJson}
-            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs transition-colors"
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-1)]/70 hover:text-[var(--fg-1)] text-xs transition-colors"
             title="Exportar FlowAST em JSON"
           >
             <Download className="w-3.5 h-3.5" />
@@ -272,7 +272,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           {/* Importar AST */}
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs transition-colors"
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-1)]/70 hover:text-[var(--fg-1)] text-xs transition-colors"
             title="Carregar FlowAST de um JSON"
           >
             <Upload className="w-3.5 h-3.5" />
@@ -289,7 +289,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           {/* Limpar Canvas */}
           <button
             onClick={clearCanvas}
-            className="p-1.5 rounded-lg text-white/40 hover:text-[#ef4444] hover:bg-white/5 transition-colors"
+            className="p-1.5 rounded-lg text-[var(--fg-1)]/40 hover:text-[var(--err)] hover:bg-[var(--bg-2)] transition-colors"
             title="Limpar Canvas"
           >
             <Trash2 className="w-4 h-4" />
@@ -328,10 +328,10 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
             onPaneClick={() => closeInspector()}
             fitView
             proOptions={{ hideAttribution: true }}
-            className="bg-[#050608]"
+            className="bg-[var(--code-bg)]"
           >
             <Background color="#161b26" gap={24} size={1.2} />
-            <Controls className="bg-[#090b11]/90 border border-white/10 rounded-xl text-white shadow-xl overflow-hidden fill-white" />
+            <Controls className="bg-[var(--code-bg)]/90 border border-[var(--line-1)] rounded-xl text-[var(--fg-1)] shadow-xl overflow-hidden fill-white" />
             <MiniMap
               nodeColor={node => {
                 const cat = node.data?.category;
@@ -344,7 +344,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
                 return '#ec4899';
               }}
               maskColor="rgba(5, 6, 8, 0.85)"
-              className="bg-[#090b11]/95 border border-white/10 rounded-xl shadow-2xl"
+              className="bg-[var(--code-bg)]/95 border border-[var(--line-1)] rounded-xl shadow-2xl"
             />
           </ReactFlow>
         </div>
@@ -363,16 +363,16 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
 
       {/* Modal de Inspeção de AST JSON */}
       {showAstJsonModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="bg-[#0b0c14] border border-white/15 rounded-md w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--overlay)] backdrop-blur-md animate-in fade-in">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-2)] rounded-md w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-[var(--line-1)] flex items-center justify-between bg-[var(--bg-2)]">
               <div className="flex items-center space-x-2">
-                <FileCode className="w-5 h-5 text-[#38bdf8]" />
+                <FileCode className="w-5 h-5 text-[var(--info)]" />
                 <div>
-                  <h3 className="text-sm font-extrabold text-white  tracking-wider">
+                  <h3 className="text-sm font-extrabold text-[var(--fg-1)]  tracking-wider">
                     Studio AST — Árvore Sintática da Aplicação
                   </h3>
-                  <span className="text-xs text-white/40">
+                  <span className="text-xs text-[var(--fg-1)]/40">
                     {nodes.length} nós funcionais • {edges.length} conexões mapeadas
                   </span>
                 </div>
@@ -384,19 +384,19 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
                     setSyncToast('JSON do AST copiado para a área de transferência!');
                     setTimeout(() => setSyncToast(null), 3000);
                   }}
-                  className="px-3 py-1 bg-white/10 hover:bg-white/15 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1 bg-[var(--bg-3)] hover:bg-white/15 text-[var(--fg-1)] text-xs font-bold rounded-lg transition-colors cursor-pointer"
                 >
                   Copiar JSON
                 </button>
                 <button
                   onClick={() => setShowAstJsonModal(false)}
-                  className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[var(--fg-1)]/50 hover:text-[var(--fg-1)] hover:bg-[var(--bg-3)] transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4 rotate-45" />
                 </button>
               </div>
             </div>
-            <div className="flex-1 p-4 overflow-auto bg-[#07080c] font-mono text-xs text-[var(--fg-1)]">
+            <div className="flex-1 p-4 overflow-auto bg-[var(--code-bg)] font-mono text-xs text-[var(--fg-1)]">
               <pre><code>{JSON.stringify(exportAST(), null, 2)}</code></pre>
             </div>
           </div>

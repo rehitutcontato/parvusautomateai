@@ -120,8 +120,8 @@ export function renderCyberSchematicSvg(project: any): string {
     return `
       <!-- Módulo Periférico: ${compName} -->
       <g>
-        <rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="#0b0f19" stroke="var(--fg-1)" stroke-width="1.5" filter="url(#glow-soft)" />
-        <rect x="${bX}" y="${bY}" width="${bW}" height="24" rx="8" fill="rgba(0, 212, 255, 0.15)" />
+        <rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="var(--bg-2)" stroke="var(--line-2)" stroke-width="1.5" filter="url(#glow-soft)" />
+        <rect x="${bX}" y="${bY}" width="${bW}" height="24" rx="8" fill="var(--bg-3)" />
         <text x="${bX + 12}" y="${bY + 16}" fill="var(--fg-1)" font-size="11" font-weight="bold" font-family="'JetBrains Mono', monospace">${compName.substring(0, 26)}</text>
         ${pinRows}
       </g>
@@ -154,9 +154,9 @@ export function renderCyberSchematicSvg(project: any): string {
     return `
       <!-- Módulo Periférico: ${compName} -->
       <g>
-        <rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="#0b0f19" stroke="#a855f7" stroke-width="1.5" filter="url(#glow-soft)" />
-        <rect x="${bX}" y="${bY}" width="${bW}" height="24" rx="8" fill="rgba(168, 85, 247, 0.15)" />
-        <text x="${bX + 12}" y="${bY + 16}" fill="#c084fc" font-size="11" font-weight="bold" font-family="'JetBrains Mono', monospace">${compName.substring(0, 26)}</text>
+        <rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="var(--bg-2)" stroke="var(--line-2)" stroke-width="1.5" filter="url(#glow-soft)" />
+        <rect x="${bX}" y="${bY}" width="${bW}" height="24" rx="8" fill="var(--bg-3)" />
+        <text x="${bX + 12}" y="${bY + 16}" fill="var(--fg-1)" font-size="11" font-weight="bold" font-family="'JetBrains Mono', monospace">${compName.substring(0, 26)}</text>
         ${pinRows}
       </g>
     `;
@@ -231,7 +231,7 @@ export function renderCyberSchematicSvg(project: any): string {
     `;
   }).join('\n');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background: #06080e; font-family: 'JetBrains Mono', monospace;">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background: var(--bg-1); font-family: 'JetBrains Mono', monospace;">
   <defs>
     <!-- Filtros de Glow Cyberpunk -->
     <filter id="glow-soft" x="-10%" y="-10%" width="120%" height="120%">
@@ -251,39 +251,39 @@ export function renderCyberSchematicSvg(project: any): string {
 
     <!-- Padrão de Grade Técnica de Blueprint -->
     <pattern id="blueprint-grid" width="30" height="30" patternUnits="userSpaceOnUse">
-      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(0, 212, 255, 0.04)" stroke-width="1" />
-      <circle cx="0" cy="0" r="0.8" fill="rgba(0, 212, 255, 0.15)" />
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="var(--line-1)" stroke-width="1" />
+      <circle cx="0" cy="0" r="0.8" fill="var(--line-2)" />
     </pattern>
   </defs>
 
   <!-- Fundo do Esquema -->
-  <rect width="${width}" height="${height}" fill="#06080e" />
+  <rect width="${width}" height="${height}" fill="var(--bg-1)" />
   <rect width="${width}" height="${height}" fill="url(#blueprint-grid)" />
 
   <!-- Moldura Externa de Engenharia -->
-  <rect x="20" y="20" width="${width - 40}" height="${height - 40}" rx="6" fill="none" stroke="rgba(0, 212, 255, 0.25)" stroke-width="1.5" />
-  <rect x="25" y="25" width="${width - 50}" height="${height - 50}" rx="4" fill="none" stroke="rgba(0, 212, 255, 0.1)" stroke-width="1" />
+  <rect x="20" y="20" width="${width - 40}" height="${height - 40}" rx="6" fill="none" stroke="var(--line-2)" stroke-width="1.5" />
+  <rect x="25" y="25" width="${width - 50}" height="${height - 50}" rx="4" fill="none" stroke="var(--line-1)" stroke-width="1" />
 
   <!-- Cabeçalho Técnico Superior -->
   <g transform="translate(40, 48)">
-    <rect x="0" y="0" width="380" height="42" rx="6" fill="#0d111a" stroke="var(--fg-1)" stroke-width="1.2" />
+    <rect x="0" y="0" width="380" height="42" rx="6" fill="var(--bg-2)" stroke="var(--line-2)" stroke-width="1.2" />
     <text x="14" y="18" fill="var(--fg-1)" font-size="11" font-weight="bold">PARVUS INTELLIGENCE V3.0 // HARDWARE SCHEMATIC</text>
-    <text x="14" y="32" fill="#94a3b8" font-size="10">${titulo.substring(0, 45)}</text>
+    <text x="14" y="32" fill="var(--fg-2)" font-size="10">${titulo.substring(0, 45)}</text>
   </g>
 
   <!-- Legenda de Cores de Fiação -->
   <g transform="translate(${width - 460}, 48)">
-    <rect x="0" y="0" width="420" height="42" rx="6" fill="#0d111a" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+    <rect x="0" y="0" width="420" height="42" rx="6" fill="var(--bg-2)" stroke="var(--line-1)" stroke-width="1" />
     <circle cx="20" cy="21" r="5" fill="#ef4444" />
-    <text x="32" y="25" fill="#e2e8f0" font-size="9">3.3V/5V</text>
+    <text x="32" y="25" fill="var(--fg-1)" font-size="9">3.3V/5V</text>
     <circle cx="85" cy="21" r="5" fill="#38bdf8" />
-    <text x="97" y="25" fill="#e2e8f0" font-size="9">GND</text>
+    <text x="97" y="25" fill="var(--fg-1)" font-size="9">GND</text>
     <circle cx="140" cy="21" r="5" fill="var(--ok)" />
-    <text x="152" y="25" fill="#e2e8f0" font-size="9">I2C/SPI</text>
+    <text x="152" y="25" fill="var(--fg-1)" font-size="9">I2C/SPI</text>
     <circle cx="215" cy="21" r="5" fill="#ffaa00" />
-    <text x="227" y="25" fill="#e2e8f0" font-size="9">ADC</text>
+    <text x="227" y="25" fill="var(--fg-1)" font-size="9">ADC</text>
     <circle cx="270" cy="21" r="5" fill="#ec4899" />
-    <text x="282" y="25" fill="#e2e8f0" font-size="9">PWM/DIG</text>
+    <text x="282" y="25" fill="var(--fg-1)" font-size="9">PWM/DIG</text>
     <text x="350" y="25" fill="var(--ok)" font-size="9" font-weight="bold">ORTHO 90°</text>
   </g>
 
@@ -293,16 +293,16 @@ export function renderCyberSchematicSvg(project: any): string {
   <!-- Bloco Central do Microcontrolador / SBC -->
   <g>
     <!-- Sombra Glow do MCU -->
-    <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="${mcuH}" rx="12" fill="#080c14" stroke="var(--ok)" stroke-width="2" filter="url(#glow-soft)" />
+    <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="${mcuH}" rx="12" fill="var(--bg-2)" stroke="var(--ok)" stroke-width="2" filter="url(#glow-soft)" />
     
     <!-- Cabeçalho do MCU -->
-    <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="42" rx="12" fill="rgba(0, 255, 136, 0.12)" />
+    <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="42" rx="12" fill="var(--ok-bg)" />
     <text x="${mcuX + mcuW / 2}" y="${mcuY + 20}" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="bold">${mcuName}</text>
-    <text x="${mcuX + mcuW / 2}" y="${mcuY + 34}" text-anchor="middle" fill="#94a3b8" font-size="9">CORE PROCESSOR & EMBEDDED BUS</text>
+    <text x="${mcuX + mcuW / 2}" y="${mcuY + 34}" text-anchor="middle" fill="var(--fg-2)" font-size="9">CORE PROCESSOR & EMBEDDED BUS</text>
 
     <!-- Antena RF / Indicador de Conectividade -->
-    <rect x="${mcuX + mcuW / 2 - 35}" y="${mcuY + 55}" width="70" height="24" rx="4" fill="#131b2e" stroke="#38bdf8" stroke-width="1" />
-    <text x="${mcuX + mcuW / 2}" y="${mcuY + 71}" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold">WI-FI + BLE</text>
+    <rect x="${mcuX + mcuW / 2 - 35}" y="${mcuY + 55}" width="70" height="24" rx="4" fill="var(--bg-3)" stroke="var(--line-2)" stroke-width="1" />
+    <text x="${mcuX + mcuW / 2}" y="${mcuY + 71}" text-anchor="middle" fill="var(--fg-1)" font-size="9" font-weight="bold">WI-FI + BLE</text>
 
     <!-- Pinos das Laterais do MCU -->
     ${mcuLeftPinsSvg}

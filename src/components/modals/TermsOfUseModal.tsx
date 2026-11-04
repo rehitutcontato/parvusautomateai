@@ -31,25 +31,25 @@ export function TermsOfUseModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] liquid-glass-elevated border border-white/10 rounded-lg flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] backdrop-blur-md p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-4xl max-h-[90vh] liquid-glass-elevated border border-[var(--line-1)] rounded-lg flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header */}
-        <div className="p-6 border-b border-white/10 bg-white/[0.02] flex items-center justify-between shrink-0">
+        <div className="p-6 border-b border-[var(--line-1)] bg-[var(--bg-2)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-white shadow-sm">
+            <div className="w-12 h-12 rounded-md bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-center text-[var(--fg-1)] shadow-sm">
               <Scale size={22} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-white font-display tracking-tight">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--fg-1)] font-display tracking-tight">
                   Termos de Uso & Proteção de Propriedade Intelectual
                 </h2>
-                <span className="hidden sm:inline-block text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 border border-white/15">
+                <span className="hidden sm:inline-block text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-[var(--bg-3)] text-[var(--fg-2)] border border-[var(--line-2)]">
                   INPI REGISTRADO
                 </span>
               </div>
-              <p className="text-xs text-zinc-400 font-mono mt-0.5">
+              <p className="text-xs text-[var(--fg-2)] font-mono mt-0.5">
                 Parvus InTelligence • Lei de Software nº 9.609/98 & Lei nº 9.279/96 • Blindagem Anti-Plágio
               </p>
             </div>
@@ -57,7 +57,7 @@ export function TermsOfUseModal({
 
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white p-2 rounded-xl bg-white/5 hover:bg-white/10 transition-colors"
+            className="text-[var(--fg-2)] hover:text-[var(--fg-1)] p-2 rounded-xl bg-[var(--bg-2)] hover:bg-[var(--bg-3)] transition-colors"
             title="Fechar"
           >
             <X size={20} />
@@ -65,13 +65,13 @@ export function TermsOfUseModal({
         </div>
 
         {/* Sub-Tabs Selector */}
-        <div className="flex border-b border-white/10 bg-[#08090e] px-6 gap-2 shrink-0">
+        <div className="flex border-b border-[var(--line-1)] bg-[var(--bg-2)] px-6 gap-2 shrink-0">
           <button
             onClick={() => setActiveTab('termos')}
             className={`py-3 px-4 text-xs font-bold font-mono  tracking-wider border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'termos'
                 ? 'border-[var(--ok)] text-[var(--ok)] bg-[var(--ok)]/5'
-                : 'border-transparent text-gray-400 hover:text-gray-200'
+                : 'border-transparent text-[var(--fg-2)] hover:text-[var(--fg-1)]'
             }`}
           >
             <FileText size={14} /> 1. Termos & Anti-Engenharia Reversa
@@ -80,8 +80,8 @@ export function TermsOfUseModal({
             onClick={() => setActiveTab('penalidades')}
             className={`py-3 px-4 text-xs font-bold font-mono  tracking-wider border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'penalidades'
-                ? 'border-red-500 text-red-400 bg-red-500/5'
-                : 'border-transparent text-gray-400 hover:text-gray-200'
+                ? 'border-red-500 text-[var(--err)] bg-red-500/5'
+                : 'border-transparent text-[var(--fg-2)] hover:text-[var(--fg-1)]'
             }`}
           >
             <ShieldAlert size={14} /> 2. Penalidades Civis & Criminais
@@ -91,7 +91,7 @@ export function TermsOfUseModal({
             className={`py-3 px-4 text-xs font-bold font-mono  tracking-wider border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'inpi'
                 ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
-                : 'border-transparent text-gray-400 hover:text-gray-200'
+                : 'border-transparent text-[var(--fg-2)] hover:text-[var(--fg-1)]'
             }`}
           >
             <Lock size={14} /> 3. Certidão INPI & Hash SHA-512
@@ -99,26 +99,26 @@ export function TermsOfUseModal({
         </div>
 
         {/* Content Body (Scrollable) */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-gray-300 leading-relaxed font-sans max-h-[60vh]">
+        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-[var(--fg-2)] leading-relaxed font-sans max-h-[60vh]">
           
           {activeTab === 'termos' && (
             <div className="space-y-6">
               <div className="p-4 rounded-md bg-[var(--ok)]/5 border border-[var(--ok)]/20 flex items-start gap-3">
                 <ShieldCheck size={20} className="text-[var(--ok)] shrink-0 mt-0.5" />
                 <div className="text-xs">
-                  <strong className="text-white block mb-1">Aviso Formal de Titularidade e Proteção Integral:</strong>
+                  <strong className="text-[var(--fg-1)] block mb-1">Aviso Formal de Titularidade e Proteção Integral:</strong>
                   A plataforma <span className="text-[var(--ok)] font-bold">Parvus InTelligence</span>, seus motores de compilação, algoritmos de orquestração de Inteligência Artificial, barramento de telemetria, sintetizadores de firmware C++ e esquemáticos SVG constituem propriedade intelectual exclusiva de seu fundador, devidamente protegidos nos termos da <strong>Lei nº 9.609/1998 (Lei do Software)</strong>, <strong>Lei nº 9.279/1996 (Lei da Propriedade Industrial)</strong> e <strong>Convenção de Berna</strong> (com abrangência em mais de 180 países).
                 </div>
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white  tracking-tight font-display mb-2 flex items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--fg-1)]  tracking-tight font-display mb-2 flex items-center gap-2">
                   <Lock size={16} className="text-[var(--ok)]" /> 1. CLÁUSULA ANTI-VIBECODER & VEDAÇÃO DE ENGENHARIA REVERSA
                 </h3>
                 <p className="mb-2">
                   É terminantemente vedado a qualquer usuário, desenvolvedor, concorrente ou terceiro, sob qualquer pretexto:
                 </p>
-                <ul className="list-disc pl-5 space-y-2 text-gray-300 text-xs font-mono">
+                <ul className="list-disc pl-5 space-y-2 text-[var(--fg-2)] text-xs font-mono">
                   <li>Realizar engenharia reversa, descompilação, disassembly ou inspeção de código-fonte dos servidores e scripts da plataforma;</li>
                   <li>Realizar web scraping, interceptação de rede ou extração sistemática de prompts de sistema, diretrizes de IA ou heurísticas de síntese;</li>
                   <li>Utilizar saídas, arquiteturas, fluxos ou lógicas da Parvus InTelligence com o objetivo de construir, treinar ou subsidiar plataformas concorrentes diretas ou indiretas ("prática predatória de vibecoding/plágio");</li>
@@ -128,7 +128,7 @@ export function TermsOfUseModal({
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white  tracking-tight font-display mb-2 flex items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--fg-1)]  tracking-tight font-display mb-2 flex items-center gap-2">
                   <CheckCircle2 size={16} className="text-[var(--ok)]" /> 2. PROPRIEDADE DO CÓDIGO GERADO PELO CLIENTE
                 </h3>
                 <p>
@@ -137,7 +137,7 @@ export function TermsOfUseModal({
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white  tracking-tight font-display mb-2 flex items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--fg-1)]  tracking-tight font-display mb-2 flex items-center gap-2">
                   <Cpu size={16} className="text-[var(--ok)]" /> 3. AUDITORIA ELETRÔNICA DE CONSENTIMENTO
                 </h3>
                 <p>
@@ -149,36 +149,36 @@ export function TermsOfUseModal({
 
           {activeTab === 'penalidades' && (
             <div className="space-y-6">
-              <div className="p-4 rounded-md bg-red-500/10 border border-red-500/30 flex items-start gap-3">
-                <AlertTriangle size={22} className="text-red-400 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-[var(--err-bg)] border border-[var(--err-line)] flex items-start gap-3">
+                <AlertTriangle size={22} className="text-[var(--err)] shrink-0 mt-0.5" />
                 <div className="text-xs">
-                  <strong className="text-red-400 block mb-1">Penalidades Contratuais, Cíveis e Criminais com Execução Imediata:</strong>
+                  <strong className="text-[var(--err)] block mb-1">Penalidades Contratuais, Cíveis e Criminais com Execução Imediata:</strong>
                   Qualquer tentativa de plágio, clonagem de arquitetura, apropriação indevida de segredo de negócio ou engenharia reversa ensejará a imediata deflagração das medidas judiciais de urgência com busca e apreensão, bloqueio de bens e responsabilização criminal dos envolvidos.
                 </div>
               </div>
 
-              <div className="bg-[#10121a] p-5 rounded-md border border-white/10 space-y-3 font-mono text-xs">
-                <div className="text-red-400 font-bold  tracking-wider flex items-center gap-2">
+              <div className="bg-[var(--bg-2)] p-5 rounded-md border border-[var(--line-1)] space-y-3 font-mono text-xs">
+                <div className="text-[var(--err)] font-bold  tracking-wider flex items-center gap-2">
                   <Scale size={16} /> Art. 12 da Lei nº 9.609/1998 (Violação de Direito Autoral de Software)
                 </div>
-                <p className="text-gray-300">
+                <p className="text-[var(--fg-2)]">
                   <em>"Violar direitos de autor de programa de computador: Pena — Detenção de seis meses a dois anos ou multa."</em><br />
                   <em>"§ 1º Se a violação consistir na reprodução, por qualquer meio, de programa de computador, no todo ou em parte, para fins de comércio: Pena — Reclusão de um a quatro anos e multa."</em>
                 </p>
               </div>
 
-              <div className="bg-[#10121a] p-5 rounded-md border border-white/10 space-y-3 font-mono text-xs">
-                <div className="text-red-400 font-bold  tracking-wider flex items-center gap-2">
+              <div className="bg-[var(--bg-2)] p-5 rounded-md border border-[var(--line-1)] space-y-3 font-mono text-xs">
+                <div className="text-[var(--err)] font-bold  tracking-wider flex items-center gap-2">
                   <Scale size={16} /> Art. 195 da Lei nº 9.279/1996 (Crime de Concorrência Desleal)
                 </div>
-                <p className="text-gray-300">
+                <p className="text-[var(--fg-2)]">
                   <em>"Comete crime de concorrência desleal quem: XI — divulga, explora ou utiliza, sem autorização, conhecimentos, informações ou dados confidenciais, utilizáveis na indústria, comércio ou prestação de serviços [...] Pena — detenção de 3 meses a 1 ano, ou multa."</em>
                 </p>
               </div>
 
-              <div className="bg-[#10121a] p-5 rounded-md border border-red-500/30 space-y-2">
-                <h4 className="font-bold text-white text-sm">Cláusula Penal Compensatória:</h4>
-                <p className="text-gray-300 text-xs">
+              <div className="bg-[var(--bg-2)] p-5 rounded-md border border-[var(--err-line)] space-y-2">
+                <h4 className="font-bold text-[var(--fg-1)] text-sm">Cláusula Penal Compensatória:</h4>
+                <p className="text-[var(--fg-2)] text-xs">
                   Fica estipulada multa compensatória imediata no valor de <strong>R$ 100.000,00 (cem mil reais)</strong> por ocorrência de violação dos direitos autorais ou cláusula anti-engenharia reversa, sem prejuízo da apuração de perdas e danos adicionais, lucros cessantes e honorários advocatícios sucumbenciais.
                 </p>
               </div>
@@ -195,9 +195,9 @@ export function TermsOfUseModal({
                 </div>
               </div>
 
-              <div className="bg-[#090b10] border border-white/10 rounded-md p-5 space-y-3">
+              <div className="bg-[var(--code-bg)] border border-[var(--line-1)] rounded-md p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-gray-400  tracking-wider">
+                  <span className="text-[11px] font-mono text-[var(--fg-2)]  tracking-wider">
                     Chave Criptográfica SHA-512 de Autoria Oficial:
                   </span>
                   <button
@@ -209,27 +209,27 @@ export function TermsOfUseModal({
                   </button>
                 </div>
 
-                <div className="p-3 bg-black/60 rounded-xl border border-white/5 font-mono text-[11px] text-[var(--ok)] break-all select-all">
+                <div className="p-3 bg-[var(--overlay)] rounded-xl border border-[var(--line-1)] font-mono text-[11px] text-[var(--ok)] break-all select-all">
                   {inpiHash}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-center text-xs font-mono">
-                  <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-gray-400 block text-xs">Validade</span>
-                    <strong className="text-white">50 Anos</strong>
+                  <div className="p-3 rounded-xl bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">Validade</span>
+                    <strong className="text-[var(--fg-1)]">50 Anos</strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-gray-400 block text-xs">Abrangência</span>
-                    <strong className="text-white">181 Países (Berna)</strong>
+                  <div className="p-3 rounded-xl bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">Abrangência</span>
+                    <strong className="text-[var(--fg-1)]">181 Países (Berna)</strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-gray-400 block text-xs">Algoritmo</span>
-                    <strong className="text-white">SHA-512</strong>
+                  <div className="p-3 rounded-xl bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">Algoritmo</span>
+                    <strong className="text-[var(--fg-1)]">SHA-512</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="text-xs text-gray-400 leading-relaxed">
+              <div className="text-xs text-[var(--fg-2)] leading-relaxed">
                 Qualquer reprodução não autorizada do repositório pode ser comprovada pericialmente a qualquer tempo através do confronto deste hash em juízo.
               </div>
             </div>
@@ -238,15 +238,15 @@ export function TermsOfUseModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-5 border-t border-white/10 bg-[#08090e] flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
-          <div className="text-[11px] text-gray-500 font-mono text-center sm:text-left">
+        <div className="p-5 border-t border-[var(--line-1)] bg-[var(--bg-2)] flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
+          <div className="text-[11px] text-[var(--fg-3)] font-mono text-center sm:text-left">
             Versão v1.0-INPI • Atualizado e auditado em Outubro de 2026.
           </div>
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
             <button
               onClick={onClose}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-all  tracking-wider"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-[var(--line-1)] text-xs font-bold text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)] transition-all  tracking-wider"
             >
               Fechar
             </button>

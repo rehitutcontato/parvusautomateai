@@ -62,8 +62,8 @@ const categoryThemes: Record<NodeType, {
     borderColor: 'border-[#38bdf8]/50',
     glowColor: '',
     badgeBg: 'bg-[#38bdf8]/15',
-    badgeText: 'text-[#38bdf8]',
-    accentText: 'text-[#38bdf8]',
+    badgeText: 'text-[var(--info)]',
+    accentText: 'text-[var(--info)]',
     icon: Shield,
     tag: 'AUTH JWT'
   },
@@ -71,8 +71,8 @@ const categoryThemes: Record<NodeType, {
     borderColor: 'border-[#f59e0b]/50',
     glowColor: '',
     badgeBg: 'bg-[#f59e0b]/15',
-    badgeText: 'text-[#fbbf24]',
-    accentText: 'text-[#fbbf24]',
+    badgeText: 'text-[var(--warn)]',
+    accentText: 'text-[var(--warn)]',
     icon: Layers,
     tag: 'CACHE'
   },
@@ -80,17 +80,17 @@ const categoryThemes: Record<NodeType, {
     borderColor: 'border-[#ec4899]/50',
     glowColor: '',
     badgeBg: 'bg-[#ec4899]/15',
-    badgeText: 'text-[#f472b6]',
-    accentText: 'text-[#f472b6]',
+    badgeText: 'text-[var(--fg-1)]',
+    accentText: 'text-[var(--fg-1)]',
     icon: Server,
     tag: 'WORKER'
   },
   database: {
-    borderColor: 'border-[#a855f7]/50',
+    borderColor: 'border-[var(--line-2)]',
     glowColor: '',
-    badgeBg: 'bg-[#a855f7]/15',
-    badgeText: 'text-[#c084fc]',
-    accentText: 'text-[#c084fc]',
+    badgeBg: 'bg-[var(--bg-3)]',
+    badgeText: 'text-[var(--fg-1)]',
+    accentText: 'text-[var(--fg-1)]',
     icon: Database,
     tag: 'DATABASE'
   },
@@ -98,8 +98,8 @@ const categoryThemes: Record<NodeType, {
     borderColor: 'border-[#f59e0b]/50',
     glowColor: '',
     badgeBg: 'bg-[#f59e0b]/15',
-    badgeText: 'text-[#fbbf24]',
-    accentText: 'text-[#fbbf24]',
+    badgeText: 'text-[var(--warn)]',
+    accentText: 'text-[var(--warn)]',
     icon: Sparkles,
     tag: 'AI MODEL'
   },
@@ -107,8 +107,8 @@ const categoryThemes: Record<NodeType, {
     borderColor: 'border-[#ef4444]/50',
     glowColor: '',
     badgeBg: 'bg-[#ef4444]/15',
-    badgeText: 'text-[#f87171]',
-    accentText: 'text-[#f87171]',
+    badgeText: 'text-[var(--err)]',
+    accentText: 'text-[var(--err)]',
     icon: HardDrive,
     tag: 'HARDWARE'
   },
@@ -116,8 +116,8 @@ const categoryThemes: Record<NodeType, {
     borderColor: 'border-[#ec4899]/50',
     glowColor: '',
     badgeBg: 'bg-[#ec4899]/15',
-    badgeText: 'text-[#f472b6]',
-    accentText: 'text-[#f472b6]',
+    badgeText: 'text-[var(--fg-1)]',
+    accentText: 'text-[var(--fg-1)]',
     icon: LayoutIcon,
     tag: 'FRONTEND'
   }
@@ -167,7 +167,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
 
   return (
     <div
-      className={`relative min-w-[260px] max-w-[300px] rounded-xl bg-[#0b0d14]/95 backdrop-blur-md border ${
+      className={`relative min-w-[260px] max-w-[300px] rounded-xl bg-[var(--bg-1)]/95 backdrop-blur-md border ${
         selected ? 'border-white ring-2 ring-white/20' : theme.borderColor
       } ${theme.glowColor} transition-all duration-200 select-none group`}
     >
@@ -196,16 +196,16 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
       )}
 
       {/* Header do Nó */}
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-2.5">
+      <div className="flex items-center justify-between border-b border-[var(--line-1)] px-3 py-2.5">
         <div className="flex items-center space-x-2">
           <div className={`p-1.5 rounded-lg ${theme.badgeBg}`}>
             <IconComponent className={`w-3.5 h-3.5 ${theme.badgeText}`} />
           </div>
           <div>
-            <span className="text-xs font-mono font-bold tracking-wider  text-white/50 block">
+            <span className="text-xs font-mono font-bold tracking-wider  text-[var(--fg-1)]/50 block">
               {theme.tag}
             </span>
-            <h4 className="text-xs font-bold text-white tracking-wide truncate max-w-[140px]">
+            <h4 className="text-xs font-bold text-[var(--fg-1)] tracking-wide truncate max-w-[140px]">
               {data.label}
             </h4>
           </div>
@@ -222,7 +222,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
                 : 'bg-[#f59e0b]'
             }`}
           />
-          <span className="text-xs font-mono text-white/40 ">
+          <span className="text-xs font-mono text-[var(--fg-1)]/40 ">
             {data.status}
           </span>
         </div>
@@ -230,16 +230,16 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
 
       {/* Corpo do Nó */}
       <div className="px-3 py-2 space-y-1.5">
-        <p className="text-[11px] text-white/70 line-clamp-2 leading-relaxed">
+        <p className="text-[11px] text-[var(--fg-1)]/70 line-clamp-2 leading-relaxed">
           {data.description}
         </p>
 
         {/* Resumo da Configuração / Badges */}
-        <div className="pt-1 flex items-center justify-between text-xs font-mono border-t border-white/5">
-          <span className="text-white/40 truncate max-w-[190px]">
+        <div className="pt-1 flex items-center justify-between text-xs font-mono border-t border-[var(--line-1)]">
+          <span className="text-[var(--fg-1)]/40 truncate max-w-[190px]">
             {getConfigSummary()}
           </span>
-          <ArrowRight className="w-3 h-3 text-white/20 group-hover:text-white/60 transition-colors" />
+          <ArrowRight className="w-3 h-3 text-[var(--fg-1)]/20 group-hover:text-[var(--fg-1)]/60 transition-colors" />
         </div>
       </div>
 

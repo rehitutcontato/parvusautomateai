@@ -21,6 +21,25 @@
   --color-warn: var(--warn);
   --color-err: var(--err);
   --color-info: var(--info);
+  --color-code-bg: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --color-code-comment: var(--code-comment);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string: var(--code-string);
+  --color-code-number: var(--code-number);
+  --color-overlay: var(--overlay);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-line: var(--ok-line);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-line: var(--warn-line);
+  --color-err-bg: var(--err-bg);
+  --color-err-line: var(--err-line);
+  --color-info-bg: var(--info-bg);
+  --color-info-line: var(--info-line);
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -50,6 +69,16 @@
   /* data-viz (gráficos de telemetria, no máx. 4 séries) */
   --viz-1: #ededed; --viz-2: #6e9bff; --viz-3: #3ecf8e; --viz-4: #f5a524;
 
+  /* ── Código / Terminal / Syntax ── */
+  --code-bg: #050505;
+  --code-fg: #d4d4d4;
+  --code-comment: #707070;
+  --code-keyword: #ededed;
+  --code-string: #a1c9a1;
+  --code-number: #6e9bff;
+  --overlay: rgba(0,0,0,.7);
+  --sel: rgba(237,237,237,.18);
+
   /* ── Forma ── */
   --r-sm: 6px;  --r-md: 8px;  --r-lg: 12px;  --r-full: 9999px;
   --ring: 0 0 0 1px var(--bg-0), 0 0 0 3px rgba(237,237,237,.35);
@@ -78,11 +107,28 @@
 
 /* Light / Mineral Mode Override (When .theme-mineral is applied) */
 body.theme-mineral {
+  color-scheme: light;
   --bg-0: #fafafa; --bg-1: #ffffff; --bg-2: #f5f5f5; --bg-3: #ebebeb;
   --line-1: #eaeaea; --line-2: #d4d4d4; --line-3: #a3a3a3;
   --fg-1: #0a0a0a; --fg-2: #525252; --fg-3: #737373; --fg-4: #a3a3a3;
   --inverse-bg: #0a0a0a; --inverse-fg: #fafafa;
   --ok: #14915f; --warn: #b26b00; --err: #d1242f; --info: #2f5fd0;
+  --ok-bg: rgba(20,145,95,.08);   --ok-line: rgba(20,145,95,.28);
+  --warn-bg: rgba(178,107,0,.08); --warn-line: rgba(178,107,0,.28);
+  --err-bg: rgba(209,36,47,.07);  --err-line: rgba(209,36,47,.26);
+  --info-bg: rgba(47,95,208,.07); --info-line: rgba(47,95,208,.26);
+  --viz-1: #0a0a0a; --viz-2: #2f5fd0; --viz-3: #14915f; --viz-4: #b26b00;
+
+  --code-bg: #f6f6f6;
+  --code-fg: #262626;
+  --code-comment: #8a8a8a;
+  --code-keyword: #0a0a0a;
+  --code-string: #2f6f3e;
+  --code-number: #2f5fd0;
+  --overlay: rgba(10,10,10,.45);
+  --ring: 0 0 0 1px #fafafa, 0 0 0 3px rgba(10,10,10,.45);
+  --shadow-pop: 0 0 0 1px var(--line-1), 0 8px 24px -8px rgba(0,0,0,.14);
+  --sel: rgba(10,10,10,.12);
 
   --pv-bg-app: var(--bg-0);
   --pv-bg-surface: var(--bg-1);
@@ -172,7 +218,7 @@ body.theme-mineral .glass-btn-secondary:hover {
     flex-direction: column;
   }
   ::selection {
-    background: rgba(237, 237, 237, 0.18);
+    background: var(--sel);
     color: var(--fg-1);
   }
   :focus-visible {

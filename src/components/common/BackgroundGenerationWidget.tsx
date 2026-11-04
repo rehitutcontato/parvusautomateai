@@ -33,12 +33,12 @@ export function BackgroundGenerationWidget({
     <div className="fixed bottom-12 right-6 z-[999] animate-in fade-in slide-in-from-bottom-5 duration-300">
       <div className={`backdrop-blur-xl border rounded-md shadow-[0_15px_50px_rgba(0,0,0,0.8)] transition-all overflow-hidden ${
         generationType === 'iot'
-          ? 'bg-[#0a0f1d]/95 border-[var(--fg-1)]/40 '
-          : 'bg-[#0c120e]/95 border-[var(--ok)]/40 '
+          ? 'bg-[var(--bg-1)]/95 border-[var(--fg-1)]/40 '
+          : 'bg-[var(--bg-1)]/95 border-[var(--ok)]/40 '
       } ${!isExpanded ? 'w-auto' : 'w-80 sm:w-96'}`}>
         
         {/* Header / Bar */}
-        <div className="p-3.5 flex items-center justify-between gap-3 border-b border-white/10 bg-black/40">
+        <div className="p-3.5 flex items-center justify-between gap-3 border-b border-[var(--line-1)] bg-[var(--bg-2)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative">
               <div className={`w-3 h-3 rounded-full animate-pulse absolute inset-0 ${
@@ -50,7 +50,7 @@ export function BackgroundGenerationWidget({
             </div>
             
             <div className="truncate">
-              <span className="text-xs  font-black tracking-normal text-white block leading-none">
+              <span className="text-xs  font-black tracking-normal text-[var(--fg-1)] block leading-none">
                 Geração em Segundo Plano
               </span>
               <span className={`text-xs font-mono ${
@@ -64,7 +64,7 @@ export function BackgroundGenerationWidget({
           <div className="flex items-center gap-1">
             <button
               onClick={() => setCollapsed(!collapsed)}
-              className="text-gray-400 hover:text-white p-1 rounded hover:bg-white/5 transition-colors"
+              className="text-[var(--fg-2)] hover:text-[var(--fg-1)] p-1 rounded hover:bg-[var(--bg-2)] transition-colors"
               title={collapsed ? 'Expandir' : 'Recolher'}
             >
               {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -76,7 +76,7 @@ export function BackgroundGenerationWidget({
         {isExpanded && (
           <div className="p-4 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-300 font-mono truncate pr-2 text-[11px]">
+              <span className="text-[var(--fg-2)] font-mono truncate pr-2 text-[11px]">
                 {currentMessage || 'Processando pipeline de IA...'}
               </span>
               <span className={`font-mono font-black text-xs shrink-0 ${
@@ -87,7 +87,7 @@ export function BackgroundGenerationWidget({
             </div>
 
             {/* Progress bar */}
-            <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden p-0.5 border border-white/10">
+            <div className="h-2 w-full bg-[var(--bg-2)] rounded-full overflow-hidden p-0.5 border border-[var(--line-1)]">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   generationType === 'iot'
@@ -99,8 +99,8 @@ export function BackgroundGenerationWidget({
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-1.5 text-xs text-gray-400">
-                <Loader2 size={11} className="animate-spin text-white" />
+              <div className="flex items-center gap-1.5 text-xs text-[var(--fg-2)]">
+                <Loader2 size={11} className="animate-spin text-[var(--fg-1)]" />
                 <span>Navegue à vontade enquanto compila</span>
               </div>
 

@@ -21,7 +21,7 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 h-14 bg-black/80 backdrop-blur-md transition-colors duration-160 ${
+      className={`fixed top-0 left-0 right-0 z-50 h-14 bg-[var(--bg-0)]/80 backdrop-blur-md transition-colors duration-160 ${
         scrolled ? 'border-b border-[var(--line-1)]' : 'border-b border-transparent'
       }`}
     >

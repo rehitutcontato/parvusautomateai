@@ -173,7 +173,7 @@ export const SnakeGame: React.FC = () => {
 
         {/* Overlay */}
         {gameState !== 'PLAYING' && (
-          <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-4 text-center">
+          <div className="absolute inset-0 bg-[var(--overlay)] flex flex-col items-center justify-center p-4 text-center">
             {gameState === 'GAMEOVER' ? (
               <>
                 <p className="text-xs text-[var(--err)] font-semibold mb-1">

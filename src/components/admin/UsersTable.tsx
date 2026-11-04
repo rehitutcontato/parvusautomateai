@@ -132,20 +132,20 @@ export function UsersTable() {
   };
 
   return (
-    <div className="bg-[#111111] border border-white/5 rounded-xl p-6">
+    <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-6">
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Gestão de Usuários & Reuniões Comerciais</h2>
-          <p className="text-xs text-gray-400 mt-0.5">Ações instantâneas de 1-clique para conceder cotas e períodos de teste ao vivo</p>
+          <h2 className="text-xl font-bold text-[var(--fg-1)]">Gestão de Usuários & Reuniões Comerciais</h2>
+          <p className="text-xs text-[var(--fg-2)] mt-0.5">Ações instantâneas de 1-clique para conceder cotas e períodos de teste ao vivo</p>
         </div>
         <div className="relative w-full md:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-2)]" size={16} />
           <input 
             type="text" 
             placeholder="Buscar por nome, email ou ID..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-[var(--ok)]"
+            className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg pl-10 pr-4 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)]"
           />
         </div>
       </div>
@@ -153,7 +153,7 @@ export function UsersTable() {
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-white/10 text-xs  tracking-normal text-gray-500 font-mono">
+            <tr className="border-b border-[var(--line-1)] text-xs  tracking-normal text-[var(--fg-3)] font-mono">
               <th className="p-3 font-medium">Nome / ID</th>
               <th className="p-3 font-medium">Contato</th>
               <th className="p-3 font-medium">Plano</th>
@@ -163,9 +163,9 @@ export function UsersTable() {
           </thead>
           <tbody className="text-sm">
             {loading ? (
-              <tr><td colSpan={5} className="p-4 text-center text-gray-500">Carregando usuários reais do banco de produção...</td></tr>
+              <tr><td colSpan={5} className="p-4 text-center text-[var(--fg-3)]">Carregando usuários reais do banco de produção...</td></tr>
             ) : filteredUsers.length === 0 ? (
-              <tr><td colSpan={5} className="p-4 text-center text-gray-500">Nenhum usuário cadastrado encontrado no banco de dados.</td></tr>
+              <tr><td colSpan={5} className="p-4 text-center text-[var(--fg-3)]">Nenhum usuário cadastrado encontrado no banco de dados.</td></tr>
             ) : (
               filteredUsers.map(user => {
                 const isAdmin = user.plano === 'admin' || user.is_admin || (user.email || '').trim().toLowerCase() === 'rehitutcontato@gmail.com';
@@ -174,14 +174,14 @@ export function UsersTable() {
                 const expRemaining = isAdmin ? '∞' : Math.max(0, (user.exportacoes_limite || 0) - (user.exportacoes_usadas || 0));
 
                 return (
-                  <tr key={user.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                  <tr key={user.id} className="border-b border-[var(--line-1)] hover:bg-[var(--bg-2)] transition-colors">
                     <td className="p-3">
-                      <div className="font-medium text-white">{user.nome || 'Sem nome'}</div>
-                      <div className="text-xs text-gray-400 truncate max-w-[180px]" title={user.email || user.id}>
+                      <div className="font-medium text-[var(--fg-1)]">{user.nome || 'Sem nome'}</div>
+                      <div className="text-xs text-[var(--fg-2)] truncate max-w-[180px]" title={user.email || user.id}>
                         {user.email || user.id}
                       </div>
                     </td>
-                    <td className="p-3 text-gray-400 text-xs">
+                    <td className="p-3 text-[var(--fg-2)] text-xs">
                       {user.whatsapp_contato || 'Sem contato'}
                     </td>
                     <td className="p-3">
@@ -196,12 +196,12 @@ export function UsersTable() {
                       </span>
                     </td>
                     <td className="p-3 text-xs font-mono">
-                      <div className="flex items-center gap-1.5 text-gray-300">
-                        <span className="text-amber-400" title="Saldo de Gerações Hardware">HW: <strong>{hwRemaining}</strong></span>
-                        <span className="text-gray-600">|</span>
+                      <div className="flex items-center gap-1.5 text-[var(--fg-2)]">
+                        <span className="text-[var(--warn)]" title="Saldo de Gerações Hardware">HW: <strong>{hwRemaining}</strong></span>
+                        <span className="text-[var(--fg-3)]">|</span>
                         <span className="text-[var(--fg-1)]" title="Saldo de Gerações Software">SW: <strong>{swRemaining}</strong></span>
-                        <span className="text-gray-600">|</span>
-                        <span className="text-emerald-400" title="Exportações ZIP Liberadas">Exp: <strong>{expRemaining}</strong></span>
+                        <span className="text-[var(--fg-3)]">|</span>
+                        <span className="text-[var(--ok)]" title="Exportações ZIP Liberadas">Exp: <strong>{expRemaining}</strong></span>
                       </div>
                     </td>
                     <td className="p-3 text-right">
@@ -236,7 +236,7 @@ export function UsersTable() {
                         </button>
                         <button 
                           onClick={() => setEditingUser(user)}
-                          className="text-gray-400 hover:text-white transition-colors p-1 ml-1"
+                          className="text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-colors p-1 ml-1"
                           title="Editar permissões customizadas"
                         >
                           <Edit2 size={15} />

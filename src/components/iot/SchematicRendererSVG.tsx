@@ -12,11 +12,11 @@ export interface SchematicRendererSVGProps {
 }
 
 const SIGNAL_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  POWER: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/30' },
+  POWER: { bg: 'bg-[var(--err-bg)]', text: 'text-[var(--err)]', border: 'border-[var(--err-line)]' },
   GROUND: { bg: 'bg-[var(--bg-2)]', text: 'text-[var(--fg-1)]', border: 'border-[var(--line-2)]' },
-  I2C: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/30' },
+  I2C: { bg: 'bg-[var(--ok-bg)]', text: 'text-[var(--ok)]', border: 'border-[var(--ok-line)]' },
   SPI: { bg: 'bg-indigo-500/10', text: 'text-indigo-400', border: 'border-indigo-500/30' },
-  DIGITAL: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/30' },
+  DIGITAL: { bg: 'bg-[var(--warn-bg)]', text: 'text-[var(--warn)]', border: 'border-[var(--warn-line)]' },
   ANALOG: { bg: 'bg-[var(--bg-2)]', text: 'text-[var(--fg-1)]', border: 'border-[var(--line-2)]' },
   PWM: { bg: 'bg-fuchsia-500/10', text: 'text-fuchsia-400', border: 'border-fuchsia-500/30' }
 };
@@ -104,21 +104,21 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
   return (
     <div className={`flex flex-col space-y-6 ${className}`}>
       {/* Barra Superior de Ferramentas e Exportação */}
-      <div className="bg-[#0b0f19] border border-[var(--line-2)] rounded-md p-4 flex flex-wrap items-center justify-between gap-4 ">
+      <div className="bg-[var(--bg-1)] border border-[var(--line-2)] rounded-md p-4 flex flex-wrap items-center justify-between gap-4 ">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--fg-1)]">
             <Cpu size={22} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-white font-extrabold text-sm sm:text-base tracking-tight font-display">
+              <h2 className="text-[var(--fg-1)] font-extrabold text-sm sm:text-base tracking-tight font-display">
                 Renderizador Ortogonal Determinístico // 90°
               </h2>
-              <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--ok-line)]">
                 PLD V3.0
               </span>
             </div>
-            <p className="text-xs text-gray-400 font-mono">
+            <p className="text-xs text-[var(--fg-2)] font-mono">
               Roteamento automático via Manhattan routing sobre o contrato de pinagem
             </p>
           </div>
@@ -126,10 +126,10 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
 
         {/* Controles de Zoom e Download */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-[#07090e] border border-white/10 rounded-xl p-1">
+          <div className="flex items-center bg-[var(--code-bg)] border border-[var(--line-1)] rounded-xl p-1">
             <button
               onClick={handleZoomOut}
-              className="p-1.5 hover:bg-white/10 text-gray-300 hover:text-white rounded-lg transition-colors"
+              className="p-1.5 hover:bg-[var(--bg-3)] text-[var(--fg-2)] hover:text-[var(--fg-1)] rounded-lg transition-colors"
               title="Reduzir Zoom (-)"
             >
               <ZoomOut size={16} />
@@ -139,14 +139,14 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
             </span>
             <button
               onClick={handleZoomIn}
-              className="p-1.5 hover:bg-white/10 text-gray-300 hover:text-white rounded-lg transition-colors"
+              className="p-1.5 hover:bg-[var(--bg-3)] text-[var(--fg-2)] hover:text-[var(--fg-1)] rounded-lg transition-colors"
               title="Aumentar Zoom (+)"
             >
               <ZoomIn size={16} />
             </button>
             <button
               onClick={handleResetZoom}
-              className="p-1.5 hover:bg-white/10 text-gray-400 hover:text-[var(--fg-1)] rounded-lg transition-colors ml-1"
+              className="p-1.5 hover:bg-[var(--bg-3)] text-[var(--fg-2)] hover:text-[var(--fg-1)] rounded-lg transition-colors ml-1"
               title="Resetar Zoom (100%)"
             >
               <RotateCcw size={14} />
@@ -155,10 +155,10 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
 
           <button
             onClick={handleCopySvg}
-            className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5"
+            className="px-3 py-1.5 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-2)] border border-[var(--line-1)] rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5"
             title="Copiar código SVG para a área de transferência"
           >
-            {isCopied ? <Check size={14} className="text-emerald-400" /> : <FileText size={14} />}
+            {isCopied ? <Check size={14} className="text-[var(--ok)]" /> : <FileText size={14} />}
             {isCopied ? 'Copiado!' : 'Copiar SVG'}
           </button>
 
@@ -172,7 +172,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
 
           <button
             onClick={handleDownloadCsv}
-            className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 "
+            className="px-3 py-1.5 bg-[var(--ok-bg)] hover:bg-emerald-500/25 text-emerald-300 border border-[var(--ok-line)] rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 "
           >
             <Download size={14} />
             Baixar CSV Pinout
@@ -183,7 +183,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
       {/* Visualizador SVG Interativo com Pan & Zoom */}
       <div 
         ref={containerRef}
-        className="w-full bg-[#05070c] border border-[var(--line-2)] rounded-md p-4 overflow-hidden relative shadow-[inset_0_0_40px_rgba(0,0,0,0.8)] min-h-[480px] flex items-center justify-center cursor-grab active:cursor-grabbing"
+        className="w-full bg-[var(--bg-1)] border border-[var(--line-2)] rounded-md p-4 overflow-hidden relative shadow-[inset_0_0_40px_rgba(0,0,0,0.8)] min-h-[480px] flex items-center justify-center cursor-grab active:cursor-grabbing"
       >
         <div 
           className="transition-transform duration-150 ease-out flex items-center justify-center w-full"
@@ -198,14 +198,14 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
       </div>
 
       {/* Tabela de Pinagem e Ligações Fio a Fio com Filtros */}
-      <div className="bg-[#0b0f19] border border-white/10 rounded-md p-5 space-y-4">
+      <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-white font-extrabold text-sm  tracking-wider flex items-center gap-2">
+            <h3 className="text-[var(--fg-1)] font-extrabold text-sm  tracking-wider flex items-center gap-2">
               <ArrowRightLeft size={16} className="text-[var(--fg-1)]" />
               Tabela de Pinagem e Ligações Elétricas
             </h3>
-            <p className="text-xs text-gray-400 font-mono">
+            <p className="text-xs text-[var(--fg-2)] font-mono">
               Mapeamento de condutores fio a fio entre microcontrolador e periféricos
             </p>
           </div>
@@ -213,13 +213,13 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
           {/* Barra de Pesquisa e Filtros */}
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:w-56">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-3)]" />
               <input
                 type="text"
                 placeholder="Filtrar pino ou módulo..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-[#07090e] border border-white/10 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[var(--line-3)] font-mono"
+                className="w-full bg-[var(--code-bg)] border border-[var(--line-1)] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[var(--fg-1)] placeholder-gray-500 focus:outline-none focus:border-[var(--line-3)] font-mono"
               />
             </div>
 
@@ -232,7 +232,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
                   className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
                     selectedSignal === sig
                       ? 'bg-[var(--bg-3)] text-black '
-                      : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+                      : 'bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-3)]'
                   }`}
                 >
                   {sig}
@@ -243,9 +243,9 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
         </div>
 
         {/* Grid / Tabela */}
-        <div className="overflow-x-auto rounded-xl border border-white/5">
+        <div className="overflow-x-auto rounded-xl border border-[var(--line-1)]">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#0e1322] text-gray-400  text-xs tracking-wider border-b border-white/10">
+            <thead className="bg-[var(--bg-2)] text-[var(--fg-2)]  text-xs tracking-wider border-b border-[var(--line-1)]">
               <tr>
                 <th className="px-4 py-3">Componente</th>
                 <th className="px-4 py-3">Pino Periférico</th>
@@ -255,18 +255,18 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
                 <th className="px-4 py-3">Observações Técnicas</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 bg-[#07090e]/60">
+            <tbody className="divide-y divide-white/5 bg-[var(--code-bg)]/60">
               {filteredPinout.length > 0 ? (
                 filteredPinout.map((row, idx) => {
-                  const colorBadge = SIGNAL_COLORS[row.signal_type] || { bg: 'bg-white/5', text: 'text-gray-300', border: 'border-white/10' };
+                  const colorBadge = SIGNAL_COLORS[row.signal_type] || { bg: 'bg-[var(--bg-2)]', text: 'text-[var(--fg-2)]', border: 'border-[var(--line-1)]' };
                   return (
-                    <tr key={idx} className="hover:bg-white/5 transition-colors">
-                      <td className="px-4 py-3 font-bold text-white flex items-center gap-2">
+                    <tr key={idx} className="hover:bg-[var(--bg-2)] transition-colors">
+                      <td className="px-4 py-3 font-bold text-[var(--fg-1)] flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--bg-3)]" />
                         {row.component_name}
                       </td>
                       <td className="px-4 py-3 text-[var(--fg-1)] font-bold">{row.component_pin}</td>
-                      <td className="px-4 py-3 text-emerald-400 font-bold">{row.mcu_pin}</td>
+                      <td className="px-4 py-3 text-[var(--ok)] font-bold">{row.mcu_pin}</td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-0.5 rounded text-xs font-bold border ${colorBadge.bg} ${colorBadge.text} ${colorBadge.border}`}>
                           {row.signal_type}
@@ -278,16 +278,16 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
                             className="w-3.5 h-3.5 rounded-full border border-black/40 shadow-sm shrink-0" 
                             style={{ backgroundColor: row.wire_color_hex || 'var(--fg-1)' }} 
                           />
-                          <span className="text-gray-400 text-xs">{row.wire_color_hex || 'var(--fg-1)'}</span>
+                          <span className="text-[var(--fg-2)] text-xs">{row.wire_color_hex || 'var(--fg-1)'}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-400">{row.notes || 'Conexão direta de bancada'}</td>
+                      <td className="px-4 py-3 text-[var(--fg-2)]">{row.notes || 'Conexão direta de bancada'}</td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-[var(--fg-3)]">
                     Nenhuma conexão encontrada para o filtro selecionado.
                   </td>
                 </tr>

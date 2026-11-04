@@ -46,7 +46,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Middleware de autenticação JWT, endpoint /api/v1/auth/login e validação de tokens Bearer.',
     badge: 'AUTH',
     icon: Shield,
-    colorClass: 'text-[#38bdf8]',
+    colorClass: 'text-[var(--info)]',
     bgClass: 'bg-[#38bdf8]/10 border-[#38bdf8]/30',
     defaultData: {
       label: 'Auth JWT Controller',
@@ -80,8 +80,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Banco relacional local com schema estruturado e persistência atômica em disco.',
     badge: 'SQLITE',
     icon: Database,
-    colorClass: 'text-[#c084fc]',
-    bgClass: 'bg-[#a855f7]/10 border-[#a855f7]/30',
+    colorClass: 'text-[var(--fg-1)]',
+    bgClass: 'bg-[#a855f7]/10 border-[var(--line-2)]',
     defaultData: {
       label: 'SQLite Local Store',
       description: 'Armazenamento persistente local com consultas SQL transacionais.',
@@ -149,7 +149,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Armazenamento chave-valor de alta velocidade em memória com expiração por TTL.',
     badge: 'CACHE',
     icon: Layers,
-    colorClass: 'text-[#f59e0b]',
+    colorClass: 'text-[var(--warn)]',
     bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
     defaultData: {
       label: 'Cache Redis & Memory',
@@ -277,8 +277,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Operação de leitura ou gravação com Row Level Security.',
     badge: 'SQL',
     icon: Database,
-    colorClass: 'text-[#c084fc]',
-    bgClass: 'bg-[#a855f7]/10 border-[#a855f7]/30',
+    colorClass: 'text-[var(--fg-1)]',
+    bgClass: 'bg-[#a855f7]/10 border-[var(--line-2)]',
     defaultData: {
       label: 'Supabase Repository',
       description: 'Gravação segura com isolamento de tenant.',
@@ -298,7 +298,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Inferência multimodal e geração com Google Gemini 3.8.',
     badge: 'GEMINI',
     icon: Sparkles,
-    colorClass: 'text-[#fbbf24]',
+    colorClass: 'text-[var(--warn)]',
     bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
     defaultData: {
       label: 'Cognitive Engine Gemini',
@@ -317,7 +317,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Modelo de raciocínio de alta precisão via NVIDIA NIM API.',
     badge: 'NIM',
     icon: Sparkles,
-    colorClass: 'text-[#fbbf24]',
+    colorClass: 'text-[var(--warn)]',
     bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
     defaultData: {
       label: 'NVIDIA Nemotron AI',
@@ -338,7 +338,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Nó microcontrolado para telemetria e relés físicos.',
     badge: 'ESP32',
     icon: HardDrive,
-    colorClass: 'text-[#f87171]',
+    colorClass: 'text-[var(--err)]',
     bgClass: 'bg-[#ef4444]/10 border-[#ef4444]/30',
     defaultData: {
       label: 'ESP32 Industrial Node',
@@ -362,7 +362,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Painel com gráficos de telemetria e botões de ação.',
     badge: 'DASHBOARD',
     icon: LayoutIcon,
-    colorClass: 'text-[#f472b6]',
+    colorClass: 'text-[var(--fg-1)]',
     bgClass: 'bg-[#ec4899]/10 border-[#ec4899]/30',
     defaultData: {
       label: 'Painel de Telemetria',
@@ -393,29 +393,29 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
 
   return (
     <aside
-      className={`relative z-20 flex flex-col bg-[#08090d]/95 backdrop-blur-xl border-r border-white/10 transition-all duration-300 ${
+      className={`relative z-20 flex flex-col bg-[var(--bg-1)]/95 backdrop-blur-xl border-r border-[var(--line-1)] transition-all duration-300 ${
         collapsed ? 'w-12' : 'w-72'
       }`}
     >
       {/* Botão de Toggle da Barra */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute -right-3 top-4 z-30 p-1 rounded-full bg-[#111420] border border-white/15 text-white/70 hover:text-white shadow-lg hover:bg-[#1a1f30] transition-colors"
+        className="absolute -right-3 top-4 z-30 p-1 rounded-full bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--fg-1)]/70 hover:text-[var(--fg-1)] shadow-lg hover:bg-[var(--bg-3)] transition-colors"
         title={collapsed ? 'Expandir Paleta de Nós' : 'Recolher Paleta'}
       >
         {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
       </button>
 
       {/* Header */}
-      <div className="p-3.5 border-b border-white/10 flex items-center justify-between">
+      <div className="p-3.5 border-b border-[var(--line-1)] flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Layers className="w-4 h-4 text-[var(--ok)]" />
           {!collapsed && (
             <div>
-              <h3 className="text-xs font-bold text-white tracking-wide ">
+              <h3 className="text-xs font-bold text-[var(--fg-1)] tracking-wide ">
                 Blocos Funcionais
               </h3>
-              <p className="text-xs text-white/40">Arraste ou clique para adicionar</p>
+              <p className="text-xs text-[var(--fg-1)]/40">Arraste ou clique para adicionar</p>
             </div>
           )}
         </div>
@@ -424,15 +424,15 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
       {!collapsed && (
         <>
           {/* Campo de Busca */}
-          <div className="p-2.5 border-b border-white/5">
+          <div className="p-2.5 border-b border-[var(--line-1)]">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[var(--fg-1)]/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Filtrar nós funcionais..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full bg-white/[0.03] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[var(--ok)]/50"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-[var(--fg-1)] placeholder-white/30 focus:outline-none focus:border-[var(--ok)]/50"
               />
             </div>
           </div>
@@ -451,26 +451,26 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center space-x-2">
                       <Icon className={`w-3.5 h-3.5 ${item.colorClass}`} />
-                      <span className="text-xs font-bold text-white group-hover:text-white transition-colors">
+                      <span className="text-xs font-bold text-[var(--fg-1)] group-hover:text-[var(--fg-1)] transition-colors">
                         {item.label}
                       </span>
                     </div>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-black/40 text-white/60">
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-2)] text-[var(--fg-1)]/60">
                       {item.badge}
                     </span>
                   </div>
 
-                  <p className="text-xs text-white/60 mb-2 leading-relaxed">
+                  <p className="text-xs text-[var(--fg-1)]/60 mb-2 leading-relaxed">
                     {item.description}
                   </p>
 
-                  <div className="flex items-center justify-between pt-1 border-t border-white/5">
-                    <span className="text-xs font-mono text-white/30 ">
+                  <div className="flex items-center justify-between pt-1 border-t border-[var(--line-1)]">
+                    <span className="text-xs font-mono text-[var(--fg-1)]/30 ">
                       Drag & Drop
                     </span>
                     <button
                       onClick={() => onAddNode(item.type, undefined, item.defaultData)}
-                      className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-white/5 hover:bg-[var(--ok)]/20 hover:text-[var(--ok)] text-xs text-white/70 font-semibold transition-colors"
+                      className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-[var(--bg-2)] hover:bg-[var(--ok)]/20 hover:text-[var(--ok)] text-xs text-white/70 font-semibold transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Adicionar</span>
@@ -492,7 +492,7 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
                 key={item.id}
                 onClick={() => onAddNode(item.type, undefined, item.defaultData)}
                 title={item.label}
-                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors"
+                className="p-2 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-1)]/70 hover:text-[var(--fg-1)] transition-colors"
               >
                 <Icon className={`w-4 h-4 ${item.colorClass}`} />
               </button>

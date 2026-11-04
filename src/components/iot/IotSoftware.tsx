@@ -274,7 +274,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
         </div>
 
         {/* Quick Stats Pill */}
-        <div className="flex items-center gap-3 bg-white/[0.03] dark:bg-white/[0.03] bg-black/[0.03] border border-[var(--pv-border-subtle)] px-3 py-1.5 rounded-xl font-mono text-xs">
+        <div className="flex items-center gap-3 bg-[var(--bg-2)] dark:bg-[var(--bg-2)] bg-black/[0.03] border border-[var(--pv-border-subtle)] px-3 py-1.5 rounded-xl font-mono text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse"></div>
             <span className="text-[var(--pv-text-muted)] text-[11px]">Broker Mosquitto:</span>
@@ -306,7 +306,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
               className={`flex items-center gap-2 py-3 px-4 text-xs font-bold  tracking-wider border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
-                  : 'border-transparent text-gray-400 hover:text-white'
+                  : 'border-transparent text-[var(--fg-2)] hover:text-[var(--fg-1)]'
               }`}
             >
               <Icon size={14} />
@@ -317,7 +317,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#07080c]">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--code-bg)]">
         {/* TAB 0: DIGITAL TWIN INTERACTIVE SIMULATOR */}
         {activeTab === 'digital-twin' && (
           <div className="max-w-6xl mx-auto">
@@ -332,7 +332,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
         {activeTab === 'wizard' && (
           <div className="max-w-5xl mx-auto space-y-6">
             {/* Wizard Stepper Header */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-[#0b0d14] border border-white/10 rounded-md p-2 font-mono text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-2 font-mono text-xs">
               {[
                 { step: 1, title: '1. Hardware & Placa' },
                 { step: 2, title: '2. Credenciais & Segurança' },
@@ -347,7 +347,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                       ? 'bg-[var(--fg-1)] text-black '
                       : wizardStep > s.step
                       ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30'
-                      : 'text-gray-500 hover:text-gray-300'
+                      : 'text-[var(--fg-3)] hover:text-[var(--fg-2)]'
                   }`}
                 >
                   {wizardStep > s.step && <Check size={13} />}
@@ -358,14 +358,14 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
 
             {/* Step 1: Hardware & Device Identification */}
             {wizardStep === 1 && (
-              <div className="bg-[#0b0d14] border border-white/10 rounded-md p-6 space-y-5">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-6 space-y-5">
+                <div className="flex items-center justify-between border-b border-[var(--line-1)] pb-4">
                   <div>
-                    <h2 className="text-white font-bold text-base flex items-center gap-2">
+                    <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2">
                       <Cpu size={18} className="text-[var(--fg-1)]" />
                       Vincular Hardware Físico ao IoT Software
                     </h2>
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-[var(--fg-2)] mt-1">
                       Identifique o microcontrolador físico para provisionamento de segurança
                     </p>
                   </div>
@@ -378,7 +378,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 mb-1.5  font-mono">
+                    <label className="block text-xs font-bold text-[var(--fg-2)] mb-1.5  font-mono">
                       Host do Broker MQTT Local (Zero Lock-In)
                     </label>
                     <input
@@ -386,12 +386,12 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                       value={brokerHost}
                       onChange={e => setBrokerHost(e.target.value)}
                       placeholder="127.0.0.1 ou IP local"
-                      className="w-full bg-[#12141c] border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-mono focus:border-[var(--fg-1)] outline-none"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-4 py-2.5 text-[var(--fg-1)] text-xs font-mono focus:border-[var(--fg-1)] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 mb-1.5  font-mono">
+                    <label className="block text-xs font-bold text-[var(--fg-2)] mb-1.5  font-mono">
                       Device ID Exclusivo (Hardware GUID)
                     </label>
                     <div className="flex gap-2">
@@ -399,11 +399,11 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                         type="text"
                         value={deviceId}
                         onChange={e => setDeviceId(e.target.value)}
-                        className="flex-1 bg-[#12141c] border border-white/15 rounded-xl px-4 py-2.5 text-[var(--fg-1)] font-bold text-xs font-mono focus:border-[var(--fg-1)] outline-none"
+                        className="flex-1 bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-4 py-2.5 text-[var(--fg-1)] font-bold text-xs font-mono focus:border-[var(--fg-1)] outline-none"
                       />
                       <button
                         onClick={() => setDeviceId('esp32_' + Math.random().toString(36).substring(2, 7))}
-                        className="px-3 bg-white/5 hover:bg-white/10 text-gray-300 rounded-xl text-xs font-mono border border-white/10"
+                        className="px-3 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-2)] rounded-xl text-xs font-mono border border-[var(--line-1)]"
                         title="Gerar novo identificador"
                       >
                         <RefreshCw size={13} />
@@ -412,26 +412,26 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 mb-1.5  font-mono">
+                    <label className="block text-xs font-bold text-[var(--fg-2)] mb-1.5  font-mono">
                       SSID do Wi-Fi Local do Dispositivo
                     </label>
                     <input
                       type="text"
                       value={wifiSsid}
                       onChange={e => setWifiSsid(e.target.value)}
-                      className="w-full bg-[#12141c] border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-mono focus:border-[var(--fg-1)] outline-none"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-4 py-2.5 text-[var(--fg-1)] text-xs font-mono focus:border-[var(--fg-1)] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 mb-1.5  font-mono">
+                    <label className="block text-xs font-bold text-[var(--fg-2)] mb-1.5  font-mono">
                       Senha do Wi-Fi
                     </label>
                     <input
                       type="password"
                       value={wifiPassword}
                       onChange={e => setWifiPassword(e.target.value)}
-                      className="w-full bg-[#12141c] border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-mono focus:border-[var(--fg-1)] outline-none"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-4 py-2.5 text-[var(--fg-1)] text-xs font-mono focus:border-[var(--fg-1)] outline-none"
                     />
                   </div>
                 </div>
@@ -449,21 +449,21 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
 
             {/* Step 2: Credenciais & Segurança */}
             {wizardStep === 2 && (
-              <div className="bg-[#0b0d14] border border-white/10 rounded-md p-6 space-y-5">
-                <div className="border-b border-white/10 pb-4">
-                  <h2 className="text-white font-bold text-base flex items-center gap-2">
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-6 space-y-5">
+                <div className="border-b border-[var(--line-1)] pb-4">
+                  <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2">
                     <Shield size={18} className="text-[var(--ok)]" />
                     Chaves Criptográficas & Tokens de Comunicação
                   </h2>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-xs text-[var(--fg-2)] mt-1">
                     Geração de credenciais seguras para autenticação em TLS e HMAC
                   </p>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="bg-[#12141c] border border-white/10 rounded-xl p-4">
+                  <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4">
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-mono font-bold text-gray-300">API Key de Produção (X-API-Key)</span>
+                      <span className="text-xs font-mono font-bold text-[var(--fg-2)]">API Key de Produção (X-API-Key)</span>
                       <button
                         onClick={() => copyText(apiKey, 'apikey')}
                         className="text-xs text-[var(--ok)] hover:underline flex items-center gap-1 font-mono"
@@ -472,14 +472,14 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                         {copiedKey === 'apikey' ? 'COPIADO' : 'COPIAR'}
                       </button>
                     </div>
-                    <code className="text-[var(--ok)] font-mono text-xs break-all block bg-black/40 p-2.5 rounded-lg border border-white/5">
+                    <code className="text-[var(--ok)] font-mono text-xs break-all block bg-[var(--bg-2)] p-2.5 rounded-lg border border-[var(--line-1)]">
                       {apiKey}
                     </code>
                   </div>
 
-                  <div className="bg-[#12141c] border border-white/10 rounded-xl p-4">
+                  <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4">
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-mono font-bold text-gray-300">JWT Device Bearer Token</span>
+                      <span className="text-xs font-mono font-bold text-[var(--fg-2)]">JWT Device Bearer Token</span>
                       <button
                         onClick={() => copyText(authToken, 'jwt')}
                         className="text-xs text-[var(--fg-1)] hover:underline flex items-center gap-1 font-mono"
@@ -488,7 +488,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                         {copiedKey === 'jwt' ? 'COPIADO' : 'COPIAR'}
                       </button>
                     </div>
-                    <code className="text-[var(--fg-1)] font-mono text-xs break-all block bg-black/40 p-2.5 rounded-lg border border-white/5">
+                    <code className="text-[var(--fg-1)] font-mono text-xs break-all block bg-[var(--bg-2)] p-2.5 rounded-lg border border-[var(--line-1)]">
                       {authToken}
                     </code>
                   </div>
@@ -497,7 +497,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                 <div className="flex justify-between pt-3">
                   <button
                     onClick={() => setWizardStep(1)}
-                    className="px-5 py-2.5 bg-white/5 text-gray-300 hover:text-white font-bold text-xs  tracking-wider rounded-xl transition-all"
+                    className="px-5 py-2.5 bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg-1)] font-bold text-xs  tracking-wider rounded-xl transition-all"
                   >
                     Voltar
                   </button>
@@ -513,50 +513,50 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
 
             {/* Step 3: Tópicos MQTT & Endpoints */}
             {wizardStep === 3 && (
-              <div className="bg-[#0b0d14] border border-white/10 rounded-md p-6 space-y-5">
-                <div className="border-b border-white/10 pb-4">
-                  <h2 className="text-white font-bold text-base flex items-center gap-2">
-                    <Radio size={18} className="text-[#ff6600]" />
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-6 space-y-5">
+                <div className="border-b border-[var(--line-1)] pb-4">
+                  <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2">
+                    <Radio size={18} className="text-[var(--warn)]" />
                     Rotas Oficiais de Pub/Sub & Webhook HTTP
                   </h2>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-xs text-[var(--fg-2)] mt-1">
                     Endpoints e canais de mensageria amarrados ao IoT Monitor
                   </p>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="bg-[#12141c] border border-white/10 rounded-xl p-4">
+                  <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-mono font-bold text-gray-300">1. Tópico MQTT de Telemetria (Dispositivo → Nuvem)</span>
+                      <span className="text-xs font-mono font-bold text-[var(--fg-2)]">1. Tópico MQTT de Telemetria (Dispositivo → Nuvem)</span>
                       <button onClick={() => copyText(topicTelemetry, 'tt')} className="text-xs text-[var(--fg-1)] hover:underline flex items-center gap-1 font-mono">
                         {copiedKey === 'tt' ? 'COPIADO' : 'COPIAR'}
                       </button>
                     </div>
-                    <code className="text-amber-400 font-mono text-xs block bg-black/40 p-2.5 rounded-lg border border-white/5">
+                    <code className="text-[var(--warn)] font-mono text-xs block bg-[var(--bg-2)] p-2.5 rounded-lg border border-[var(--line-1)]">
                       {topicTelemetry}
                     </code>
                   </div>
 
-                  <div className="bg-[#12141c] border border-white/10 rounded-xl p-4">
+                  <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-mono font-bold text-gray-300">2. Tópico MQTT de Comandos/Atuadores (Nuvem → Dispositivo)</span>
+                      <span className="text-xs font-mono font-bold text-[var(--fg-2)]">2. Tópico MQTT de Comandos/Atuadores (Nuvem → Dispositivo)</span>
                       <button onClick={() => copyText(topicCommands, 'tc')} className="text-xs text-[var(--fg-1)] hover:underline flex items-center gap-1 font-mono">
                         {copiedKey === 'tc' ? 'COPIADO' : 'COPIAR'}
                       </button>
                     </div>
-                    <code className="text-emerald-400 font-mono text-xs block bg-black/40 p-2.5 rounded-lg border border-white/5">
+                    <code className="text-[var(--ok)] font-mono text-xs block bg-[var(--bg-2)] p-2.5 rounded-lg border border-[var(--line-1)]">
                       {topicCommands}
                     </code>
                   </div>
 
-                  <div className="bg-[#12141c] border border-white/10 rounded-xl p-4">
+                  <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-mono font-bold text-gray-300">3. Endpoint HTTP POST Fallback (REST / Webhook)</span>
+                      <span className="text-xs font-mono font-bold text-[var(--fg-2)]">3. Endpoint HTTP POST Fallback (REST / Webhook)</span>
                       <button onClick={() => copyText(endpointHttp, 'eh')} className="text-xs text-[var(--fg-1)] hover:underline flex items-center gap-1 font-mono">
                         {copiedKey === 'eh' ? 'COPIADO' : 'COPIAR'}
                       </button>
                     </div>
-                    <code className="text-[var(--fg-1)] font-mono text-xs block bg-black/40 p-2.5 rounded-lg border border-white/5">
+                    <code className="text-[var(--fg-1)] font-mono text-xs block bg-[var(--bg-2)] p-2.5 rounded-lg border border-[var(--line-1)]">
                       {endpointHttp}
                     </code>
                   </div>
@@ -565,7 +565,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                 <div className="flex justify-between pt-3">
                   <button
                     onClick={() => setWizardStep(2)}
-                    className="px-5 py-2.5 bg-white/5 text-gray-300 hover:text-white font-bold text-xs  tracking-wider rounded-xl transition-all"
+                    className="px-5 py-2.5 bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg-1)] font-bold text-xs  tracking-wider rounded-xl transition-all"
                   >
                     Voltar
                   </button>
@@ -581,20 +581,20 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
 
             {/* Step 4: Snippet Interativo & Teste de Disparo */}
             {wizardStep === 4 && (
-              <div className="bg-[#0b0d14] border border-white/10 rounded-md p-6 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-6 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--line-1)] pb-4">
                   <div>
-                    <h2 className="text-white font-bold text-base flex items-center gap-2">
+                    <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2">
                       <Zap size={18} className="text-[var(--ok)]" />
                       Snippet Interativo para Colar no Firmware
                     </h2>
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-[var(--fg-2)] mt-1">
                       Substituição automática realizada com suas credenciais prontas
                     </p>
                   </div>
                   <button
                     onClick={() => copyText(firmwareSnippet, 'snippet')}
-                    className="px-4 py-2 bg-[var(--ok)] text-black font-extrabold text-xs  tracking-wider rounded-xl hover:bg-[#00e676] flex items-center gap-1.5 transition-all  self-start sm:self-auto"
+                    className="px-4 py-2 bg-[var(--ok)] text-black font-extrabold text-xs  tracking-wider rounded-xl hover:opacity-90 flex items-center gap-1.5 transition-all  self-start sm:self-auto"
                   >
                     {copiedKey === 'snippet' ? <Check size={13} /> : <Copy size={13} />}
                     {copiedKey === 'snippet' ? 'SNIPPET COPIADO!' : 'COPIAR SNIPPET COMPLETO'}
@@ -602,7 +602,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                 </div>
 
                 {/* Code Box */}
-                <div className="bg-[#06070a] border border-white/10 rounded-xl p-4 overflow-x-auto text-[11px] font-mono text-[var(--fg-1)] leading-relaxed max-h-72 select-text">
+                <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl p-4 overflow-x-auto text-[11px] font-mono text-[var(--fg-1)] leading-relaxed max-h-72 select-text">
                   <pre>{firmwareSnippet}</pre>
                 </div>
 
@@ -610,11 +610,11 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                 <div className="border border-[var(--fg-1)]/30 bg-[var(--fg-1)]/5 rounded-xl p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-white font-bold text-sm flex items-center gap-2">
+                      <h3 className="text-[var(--fg-1)] font-bold text-sm flex items-center gap-2">
                         <Send size={15} className="text-[var(--fg-1)]" />
                         Simular Envio de Pacote do Dispositivo Físico
                       </h3>
-                      <p className="text-xs text-gray-400 mt-0.5">
+                      <p className="text-xs text-[var(--fg-2)] mt-0.5">
                         Injeta telemetria instantaneamente no IoT Software e no IoT Monitor
                       </p>
                     </div>
@@ -627,8 +627,8 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
                     {contract.virtual_sensors.map((sensor) => (
-                      <div key={sensor.id} className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10 focus-within:border-[var(--line-2)]">
-                        <span className="text-gray-400 block text-xs truncate">{sensor.label}:</span>
+                      <div key={sensor.id} className="bg-[var(--bg-1)] p-2.5 rounded-lg border border-[var(--line-1)] focus-within:border-[var(--line-2)]">
+                        <span className="text-[var(--fg-2)] block text-xs truncate">{sensor.label}:</span>
                         <div className="flex items-center gap-1">
                           <input 
                             type="number"
@@ -638,20 +638,20 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                               const val = parseFloat(e.target.value) || 0;
                               setTestPayload((prev: any) => ({ ...prev, [sensor.id]: val }));
                             }}
-                            className="bg-transparent text-white font-bold text-sm w-full outline-none"
+                            className="bg-transparent text-[var(--fg-1)] font-bold text-sm w-full outline-none"
                           />
                           <span className="text-[var(--fg-1)] text-xs">{sensor.unit}</span>
                         </div>
                       </div>
                     ))}
 
-                    <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10">
-                      <span className="text-gray-400 block text-xs">RSSI Wi-Fi:</span>
+                    <div className="bg-[var(--bg-1)] p-2.5 rounded-lg border border-[var(--line-1)]">
+                      <span className="text-[var(--fg-2)] block text-xs">RSSI Wi-Fi:</span>
                       <span className="text-[var(--fg-1)] font-bold text-sm block mt-1">{testPayload.rssi ?? -58} dBm</span>
                     </div>
 
-                    <div className="bg-[#0b0d14] p-2.5 rounded-lg border border-white/10">
-                      <span className="text-gray-400 block text-xs">Tensão Nominal:</span>
+                    <div className="bg-[var(--bg-1)] p-2.5 rounded-lg border border-[var(--line-1)]">
+                      <span className="text-[var(--fg-2)] block text-xs">Tensão Nominal:</span>
                       <span className="text-[var(--fg-2)] font-bold text-sm block mt-1">{testPayload.bateria_mv ?? 3300} mV</span>
                     </div>
                   </div>
@@ -659,7 +659,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                   {/* Atuadores Virtuais */}
                   {contract.virtual_actuators && contract.virtual_actuators.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
-                      <span className="text-gray-500">Atuadores Virtuais:</span>
+                      <span className="text-[var(--fg-3)]">Atuadores Virtuais:</span>
                       {contract.virtual_actuators.map((act) => {
                         const currentState = testPayload[act.id] || act.default_state || (act.states && act.states[0]) || 'DESLIGADO';
                         const isAct = currentState !== 'DESLIGADO' && currentState !== 'DESLIGADA' && currentState !== 'SILENCIOSO' && currentState !== 'TRAVADA' && currentState !== 'FECHADA';
@@ -674,7 +674,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                               setTestPayload((prev: any) => ({ ...prev, [act.id]: next }));
                             }}
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                              isAct ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-gray-800 text-gray-400 border border-gray-700"
+                              isAct ? "bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--ok-line)]" : "bg-gray-800 text-[var(--fg-2)] border border-gray-700"
                             }`}
                           >
                             {act.label}: {currentState}
@@ -687,13 +687,13 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                   {/* Valores Nominais Rápidos */}
                   {contract.virtual_sensors && contract.virtual_sensors.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
-                      <span className="text-gray-500">Valores Nominais Rápidos:</span>
+                      <span className="text-[var(--fg-3)]">Valores Nominais Rápidos:</span>
                       {contract.virtual_sensors.map((s) => (
                         <button
                           key={s.id}
                           type="button"
                           onClick={() => setTestPayload((prev: any) => ({ ...prev, [s.id]: s.default_value }))}
-                          className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[var(--fg-1)] border border-white/10 cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-1)] cursor-pointer"
                         >
                           {s.label}: {s.default_value} {s.unit}
                         </button>
@@ -713,7 +713,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                     {onNavigateToMonitor && (
                       <button
                         onClick={onNavigateToMonitor}
-                        className="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-white font-bold text-xs  tracking-wider rounded-xl transition-all flex items-center gap-1.5"
+                        className="px-4 py-2.5 bg-[var(--bg-3)] hover:bg-white/15 text-[var(--fg-1)] font-bold text-xs  tracking-wider rounded-xl transition-all flex items-center gap-1.5"
                       >
                         Abrir IoT Monitor para Ver Gráficos <ExternalLink size={13} />
                       </button>
@@ -730,11 +730,11 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
           <div className="max-w-5xl mx-auto space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-white font-bold text-base flex items-center gap-2 font-display">
+                <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2 font-display">
                   <Sliders size={18} className="text-[var(--fg-1)]" />
                   Motor de Regras & Automação de Nuvem
                 </h2>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-[var(--fg-2)]">
                   Condições lógicas avaliadas em tempo real conforme as leituras do hardware chegam
                 </p>
               </div>
@@ -744,26 +744,26 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
               {rules.map((rule) => (
                 <div
                   key={rule.id}
-                  className="bg-[#0b0d14] border border-white/10 rounded-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors hover:border-white/20"
+                  className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors hover:border-[var(--line-2)]"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-sm">{rule.name}</span>
+                      <span className="font-bold text-[var(--fg-1)] text-sm">{rule.name}</span>
                       <span className={`px-2 py-0.5 rounded text-xs font-mono font-bold ${
-                        rule.active ? 'bg-[var(--ok)]/15 text-[var(--ok)]' : 'bg-gray-800 text-gray-400'
+                        rule.active ? 'bg-[var(--ok)]/15 text-[var(--ok)]' : 'bg-gray-800 text-[var(--fg-2)]'
                       }`}>
                         {rule.active ? 'ATIVA' : 'PAUSADA'}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-gray-400">
-                      <span>SE <strong className="text-[var(--fg-1)]">{rule.conditionSensor}</strong> {rule.conditionOperator} <strong className="text-amber-400">{rule.conditionValue}</strong></span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--fg-2)]">
+                      <span>SE <strong className="text-[var(--fg-1)]">{rule.conditionSensor}</strong> {rule.conditionOperator} <strong className="text-[var(--warn)]">{rule.conditionValue}</strong></span>
                       <span>→</span>
                       <span className="text-[var(--ok)]">{rule.actionType}: {rule.actionTarget}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-xs font-mono text-gray-500">Último disparo: {rule.lastTriggered}</span>
+                    <span className="text-xs font-mono text-[var(--fg-3)]">Último disparo: {rule.lastTriggered}</span>
                     <button
                       onClick={() => {
                         setRules(prev => prev.map(r => r.id === rule.id ? { ...r, active: !r.active } : r));
@@ -771,7 +771,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                       className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all ${
                         rule.active
                           ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 hover:bg-[var(--ok)]/25'
-                          : 'bg-white/5 text-gray-400 border border-white/10 hover:text-white'
+                          : 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)] hover:text-[var(--fg-1)]'
                       }`}
                     >
                       {rule.active ? 'Ligada' : 'Desligada'}
@@ -787,50 +787,50 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
         {activeTab === 'api' && (
           <div className="max-w-5xl mx-auto space-y-5">
             <div>
-              <h2 className="text-white font-bold text-base flex items-center gap-2 font-display">
+              <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2 font-display">
                 <Webhook size={18} className="text-[var(--fg-1)]" />
                 Arquitetura de Endpoints & Protocolos Suportados
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--fg-2)]">
                 Padrões de integração RESTful e MQTT para conexão com firmware e servidores externos
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-[#0b0d14] border border-white/10 rounded-md p-5 space-y-3">
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-3">
                 <div className="flex items-center gap-2 text-[var(--fg-1)] font-bold text-xs  font-mono">
                   <Radio size={14} /> Broker MQTT (Portas 1883 / 8883)
                 </div>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-[var(--fg-2)]">
                   Comunicação bidirecional com QoS 0 e 1, ideal para microcontroladores ESP32, STM32 e Raspberry Pi Pico W.
                 </p>
                 <div className="space-y-2 text-xs font-mono">
-                  <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
-                    <span className="text-gray-400 block text-xs">Pub Telemetria:</span>
-                    <span className="text-amber-400">{topicTelemetry}</span>
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">Pub Telemetria:</span>
+                    <span className="text-[var(--warn)]">{topicTelemetry}</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
-                    <span className="text-gray-400 block text-xs">Sub Comandos:</span>
-                    <span className="text-emerald-400">{topicCommands}</span>
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">Sub Comandos:</span>
+                    <span className="text-[var(--ok)]">{topicCommands}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-[#0b0d14] border border-white/10 rounded-md p-5 space-y-3">
+              <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-3">
                 <div className="flex items-center gap-2 text-[var(--ok)] font-bold text-xs  font-mono">
                   <Cloud size={14} /> Ingestão HTTP POST (Webhook REST)
                 </div>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-[var(--fg-2)]">
                   Para dispositivos que utilizam HTTP client simples ou gateways GSM/GPRS.
                 </p>
                 <div className="space-y-2 text-xs font-mono">
-                  <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
-                    <span className="text-gray-400 block text-xs">POST URL:</span>
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">POST URL:</span>
                     <span className="text-[var(--fg-1)]">{endpointHttp}</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
-                    <span className="text-gray-400 block text-xs">Header de Auth:</span>
-                    <span className="text-gray-200">X-Device-Token: {authToken.substring(0, 16)}...</span>
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="text-[var(--fg-2)] block text-xs">Header de Auth:</span>
+                    <span className="text-[var(--fg-1)]">X-Device-Token: {authToken.substring(0, 16)}...</span>
                   </div>
                 </div>
               </div>
@@ -843,29 +843,29 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
           <div className="max-w-5xl mx-auto space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-white font-bold text-base flex items-center gap-2 font-display">
+                <h2 className="text-[var(--fg-1)] font-bold text-base flex items-center gap-2 font-display">
                   <Terminal size={18} className="text-[var(--ok)]" />
                   Console de Ingestão em Nuvem (Live Packet Feed)
                 </h2>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-[var(--fg-2)]">
                   Logs brutos de pacotes de dados processados pelo pipeline de backend
                 </p>
               </div>
               <button
                 onClick={() => setLogs([])}
-                className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-gray-400 text-xs rounded-xl font-mono"
+                className="px-3 py-1.5 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-2)] text-xs rounded-xl font-mono"
               >
                 Limpar Logs
               </button>
             </div>
 
-            <div className="bg-[#050608] border border-white/10 rounded-md p-4 font-mono text-xs max-h-96 overflow-y-auto space-y-2">
+            <div className="bg-[var(--code-bg)] border border-[var(--line-1)] rounded-md p-4 font-mono text-xs max-h-96 overflow-y-auto space-y-2">
               {logs.map((log, index) => (
                 <div key={index} className="flex items-start gap-2.5 leading-relaxed">
-                  <span className="text-gray-500 shrink-0">[{log.time}]</span>
+                  <span className="text-[var(--fg-3)] shrink-0">[{log.time}]</span>
                   <span className={
                     log.type === 'success' ? 'text-[var(--ok)]' :
-                    log.type === 'warn' ? 'text-amber-400' : 'text-gray-300'
+                    log.type === 'warn' ? 'text-[var(--warn)]' : 'text-[var(--fg-2)]'
                   }>
                     {log.msg}
                   </span>

@@ -50,43 +50,43 @@ export function SqlSchemaModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="bg-[#0e111a] border border-white/15 w-full max-w-4xl rounded-md shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-white animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+      <div className="bg-[var(--bg-1)] border border-[var(--line-2)] w-full max-w-4xl rounded-md shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-[var(--fg-1)] animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
+        <div className="px-6 py-4 border-b border-[var(--line-1)] flex items-center justify-between bg-[var(--bg-2)]">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/30 flex items-center justify-center">
               <Database className="text-[var(--fg-1)]" size={18} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-[var(--fg-1)] flex items-center gap-2">
                 Esquema SQL & Supabase (PostgreSQL)
                 <span className="text-xs px-2 py-0.5 rounded bg-[var(--fg-1)]/15 text-[var(--fg-1)] font-mono font-bold">
                   RLS ATIVADO
                 </span>
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--fg-2)]">
                 DDL de banco de dados com chaves UUID, triggers de auditoria e políticas Row Level Security
               </p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-white/5 transition-colors"
+            className="text-[var(--fg-2)] hover:text-[var(--fg-1)] p-2 rounded-lg hover:bg-[var(--bg-2)] transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Tab switch */}
-        <div className="px-6 pt-3 flex gap-2 border-b border-white/10 bg-[#0a0c13]">
+        <div className="px-6 pt-3 flex gap-2 border-b border-[var(--line-1)] bg-[var(--bg-2)]">
           <button
             onClick={() => setActiveSubTab('sql')}
             className={`px-4 py-2 text-xs font-bold  tracking-wider border-b-2 transition-all ${
               activeSubTab === 'sql'
                 ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
-                : 'border-transparent text-gray-400 hover:text-white'
+                : 'border-transparent text-[var(--fg-2)] hover:text-[var(--fg-1)]'
             }`}
           >
             Script SQL Completo
@@ -96,7 +96,7 @@ export function SqlSchemaModal({
             className={`px-4 py-2 text-xs font-bold  tracking-wider border-b-2 transition-all ${
               activeSubTab === 'guide'
                 ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
-                : 'border-transparent text-gray-400 hover:text-white'
+                : 'border-transparent text-[var(--fg-2)] hover:text-[var(--fg-1)]'
             }`}
           >
             Como Executar no Supabase
@@ -108,13 +108,13 @@ export function SqlSchemaModal({
           {activeSubTab === 'sql' ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-gray-400 font-sans">
+                <span className="text-[11px] text-[var(--fg-2)] font-sans">
                   Pronto para execução no Supabase SQL Editor ou PostgreSQL 14+:
                 </span>
                 <div className="flex gap-2">
                   <button
                     onClick={handleCopy}
-                    className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-bold hover:bg-white/10 text-white flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-bold hover:bg-[var(--bg-3)] text-[var(--fg-1)] flex items-center gap-1.5 transition-colors"
                   >
                     {copied ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
                     {copied ? 'Copiado!' : 'Copiar SQL'}
@@ -129,44 +129,44 @@ export function SqlSchemaModal({
                 </div>
               </div>
 
-              <div className="bg-[#090b10] border border-white/10 rounded-xl p-4 overflow-x-auto text-gray-200 leading-relaxed max-h-[55vh]">
+              <div className="bg-[var(--code-bg)] border border-[var(--line-1)] rounded-xl p-4 overflow-x-auto text-[var(--fg-1)] leading-relaxed max-h-[55vh]">
                 <pre>{sqlContent}</pre>
               </div>
             </div>
           ) : (
-            <div className="font-sans space-y-6 text-sm text-gray-300">
+            <div className="font-sans space-y-6 text-sm text-[var(--fg-2)]">
               <div className="p-4 bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/20 rounded-xl">
-                <h3 className="font-bold text-white text-base mb-2 flex items-center gap-2">
+                <h3 className="font-bold text-[var(--fg-1)] text-base mb-2 flex items-center gap-2">
                   <ShieldCheck className="text-[var(--fg-1)]" />
                   Passo a Passo para Implantação no Supabase
                 </h3>
-                <p className="text-xs text-gray-300">
+                <p className="text-xs text-[var(--fg-2)]">
                   O script acima cria automaticamente as tabelas, índices de pesquisa em JSONB, triggers de data e ativa Row Level Security (RLS) para proteger os dados por usuário.
                 </p>
               </div>
 
               <ol className="space-y-4 list-decimal list-inside text-xs leading-relaxed">
-                <li className="p-3 bg-black/30 border border-white/5 rounded-lg">
-                  <strong className="text-white">Acesse o seu Projeto Supabase:</strong>
-                  <p className="mt-1 text-gray-400">
+                <li className="p-3 bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg">
+                  <strong className="text-[var(--fg-1)]">Acesse o seu Projeto Supabase:</strong>
+                  <p className="mt-1 text-[var(--fg-2)]">
                     Faça login no painel do Supabase (<a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-[var(--fg-1)] underline inline-flex items-center gap-1">supabase.com/dashboard <ExternalLink size={10} /></a>) e entre no seu projeto.
                   </p>
                 </li>
-                <li className="p-3 bg-black/30 border border-white/5 rounded-lg">
-                  <strong className="text-white">Abra a ferramenta SQL Editor:</strong>
-                  <p className="mt-1 text-gray-400">
+                <li className="p-3 bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg">
+                  <strong className="text-[var(--fg-1)]">Abra a ferramenta SQL Editor:</strong>
+                  <p className="mt-1 text-[var(--fg-2)]">
                     No menu lateral esquerdo, clique no ícone de terminal <strong>"SQL Editor"</strong> e em seguida em <strong>"New Query"</strong>.
                   </p>
                 </li>
-                <li className="p-3 bg-black/30 border border-white/5 rounded-lg">
-                  <strong className="text-white">Cole e Execute o Script:</strong>
-                  <p className="mt-1 text-gray-400">
+                <li className="p-3 bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg">
+                  <strong className="text-[var(--fg-1)]">Cole e Execute o Script:</strong>
+                  <p className="mt-1 text-[var(--fg-2)]">
                     Copie o script SQL da aba anterior, cole no editor e clique no botão verde <strong>"Run"</strong> (ou pressione Ctrl + Enter).
                   </p>
                 </li>
-                <li className="p-3 bg-black/30 border border-white/5 rounded-lg">
-                  <strong className="text-white">Conexão Automática:</strong>
-                  <p className="mt-1 text-gray-400">
+                <li className="p-3 bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg">
+                  <strong className="text-[var(--fg-1)]">Conexão Automática:</strong>
+                  <p className="mt-1 text-[var(--fg-2)]">
                     Após executar, seu banco de dados estará 100% pronto para atender o frontend e o microsserviço Node.js com segurança empresarial de nível bancário.
                   </p>
                 </li>
@@ -187,10 +187,10 @@ export function SqlSchemaModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-white/10 bg-black/40 flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-[var(--line-1)] bg-[var(--bg-2)] flex items-center justify-between">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-gray-400 hover:text-white  tracking-wider"
+            className="px-4 py-2 text-xs font-bold text-[var(--fg-2)] hover:text-[var(--fg-1)]  tracking-wider"
           >
             Fechar
           </button>

@@ -150,16 +150,16 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="bg-[#111111] border border-white/10 rounded-md max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] backdrop-blur-sm p-4">
+      <div className="bg-[var(--bg-2)] border border-[var(--line-1)] rounded-md max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-colors cursor-pointer"
         >
           <X size={20} />
         </button>
 
-        <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+        <h2 className="text-xl font-bold text-[var(--fg-1)] mb-4 flex items-center gap-2">
           <ShieldCheck size={20} className="text-[var(--ok)]" />
           <span>Editar Permissões & Cotas</span>
         </h2>
@@ -167,26 +167,26 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Nome</label>
-              <div className="text-white bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate">
+              <label className="block text-xs font-semibold text-[var(--fg-2)]  tracking-normal mb-1">Nome</label>
+              <div className="text-[var(--fg-1)] bg-[var(--bg-1)] border border-[var(--line-1)] px-3 py-2 rounded-lg text-xs truncate">
                 {user.nome || 'Sem nome'}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Email / ID</label>
-              <div className="text-gray-400 bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate" title={user.email || user.id}>
+              <label className="block text-xs font-semibold text-[var(--fg-2)]  tracking-normal mb-1">Email / ID</label>
+              <div className="text-[var(--fg-2)] bg-[var(--bg-1)] border border-[var(--line-1)] px-3 py-2 rounded-lg text-xs truncate" title={user.email || user.id}>
                 {user.email || user.id}
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Plano Comercial</label>
+            <label className="block text-xs font-semibold text-[var(--fg-2)]  tracking-normal mb-1">Plano Comercial</label>
             <select 
               value={plano} 
               onChange={handlePlanChange}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[var(--ok)]"
+              className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-3 py-2.5 text-[var(--fg-1)] text-sm focus:outline-none focus:border-[var(--ok)]"
             >
               <option value="free">Plano Free (1 geração teste)</option>
               <option value="single_project">Cota Avulsa (6 gens: 3 HW + 3 SW, 1 export)</option>
@@ -199,13 +199,13 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
           <div className="grid grid-cols-3 gap-2.5 pt-1">
             <div>
-              <label className="block text-xs font-semibold text-amber-400  tracking-normal mb-1">Cotas Hardware</label>
+              <label className="block text-xs font-semibold text-[var(--warn)]  tracking-normal mb-1">Cotas Hardware</label>
               <input 
                 type="number" 
                 value={creditosHw}
                 onChange={(e) => setCreditosHw(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-amber-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-amber-400"
               />
             </div>
 
@@ -216,64 +216,64 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
                 value={creditosSw}
                 onChange={(e) => setCreditosSw(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-[var(--line-3)]"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-[var(--line-3)]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-emerald-400  tracking-normal mb-1">Exportações ZIP</label>
+              <label className="block text-xs font-semibold text-[var(--ok)]  tracking-normal mb-1">Exportações ZIP</label>
               <input 
                 type="number" 
                 value={exportacoes}
                 onChange={(e) => setExportacoes(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-emerald-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-emerald-400"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div>
-              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Limite Total Mensal</label>
+              <label className="block text-xs font-semibold text-[var(--fg-2)]  tracking-normal mb-1">Limite Total Mensal</label>
               <input 
                 type="number" 
                 value={limite}
                 onChange={(e) => setLimite(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-[var(--ok)]"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Expiração do Teste / Plano</label>
+              <label className="block text-xs font-semibold text-[var(--fg-2)]  tracking-normal mb-1">Expiração do Teste / Plano</label>
               <input 
                 type="date" 
                 value={expiraEm}
                 onChange={(e) => setExpiraEm(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--ok)]"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-[var(--fg-1)] text-xs focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
           </div>
 
           {error && (
-             <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-xs flex gap-2 items-start">
+             <div className="bg-[var(--err-bg)] border border-red-500/50 text-[var(--err)] p-3 rounded-lg text-xs flex gap-2 items-start">
                <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                <span>{error}</span>
              </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[var(--line-1)]">
             <button 
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs text-gray-400 hover:text-white transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button 
               type="submit"
               disabled={saving}
-              className="px-6 py-2 text-xs bg-[var(--ok)] text-black font-bold rounded-xl hover:bg-[#00cc6a] transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-md"
+              className="px-6 py-2 text-xs bg-[var(--ok)] text-black font-bold rounded-xl hover:opacity-90 transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-md"
             >
               <Save size={14} />
               {saving ? 'Salvando...' : 'Salvar Alterações'}

@@ -93,26 +93,26 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
 
   return (
     <div 
-      className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-md flex items-start justify-center pt-16 sm:pt-24 px-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] bg-[var(--overlay)] backdrop-blur-md flex items-start justify-center pt-16 sm:pt-24 px-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-2xl liquid-glass-elevated rounded-lg overflow-hidden shadow-[0_25px_70px_rgba(0,0,0,0.8)] border border-white/15 flex flex-col max-h-[520px]"
+        className="w-full max-w-2xl liquid-glass-elevated rounded-lg overflow-hidden shadow-[0_25px_70px_rgba(0,0,0,0.8)] border border-[var(--line-2)] flex flex-col max-h-[520px]"
         onClick={e => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10 bg-black/40">
-          <Search size={18} className="text-gray-400 shrink-0" />
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-[var(--line-1)] bg-[var(--bg-2)]">
+          <Search size={18} className="text-[var(--fg-2)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Digite um comando, módulo ou ação... (ex: 'iot', 'tema', 'novo')"
-            className="flex-1 bg-transparent text-white placeholder-gray-500 text-sm focus:outline-none font-sans"
+            className="flex-1 bg-transparent text-[var(--fg-1)] placeholder-gray-500 text-sm focus:outline-none font-sans"
           />
           <div className="flex items-center gap-1.5 shrink-0">
-            <kbd className="px-2 py-0.5 rounded bg-white/10 text-gray-300 text-xs font-mono border border-white/10">
+            <kbd className="px-2 py-0.5 rounded bg-[var(--bg-3)] text-[var(--fg-2)] text-xs font-mono border border-[var(--line-1)]">
               ESC
             </kbd>
           </div>
@@ -124,7 +124,7 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
           className="flex-1 overflow-y-auto p-2 divide-y divide-white/[0.03] no-scrollbar"
         >
           {filteredCommands.length === 0 ? (
-            <div className="py-12 text-center text-gray-500 text-xs">
+            <div className="py-12 text-center text-[var(--fg-3)] text-xs">
               Nenhum comando encontrado para "{query}"
             </div>
           ) : (
@@ -141,32 +141,32 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full text-left px-3.5 py-3 rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-emerald-500/15 text-white border border-emerald-500/30'
-                      : 'text-gray-300 hover:bg-white/5 border border-transparent'
+                      ? 'bg-[var(--ok-bg)] text-[var(--fg-1)] border border-[var(--ok-line)]'
+                      : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)] border border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`p-2 rounded-lg shrink-0 ${
-                      isSelected ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-gray-400'
+                      isSelected ? 'bg-[var(--ok-bg)] text-[var(--ok)]' : 'bg-[var(--bg-2)] text-[var(--fg-2)]'
                     }`}>
                       <Icon size={16} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold truncate text-white">{cmd.title}</span>
-                        <span className="text-xs px-1.5 py-0.2 rounded-full font-mono bg-white/5 text-gray-400 border border-white/5">
+                        <span className="text-xs font-bold truncate text-[var(--fg-1)]">{cmd.title}</span>
+                        <span className="text-xs px-1.5 py-0.2 rounded-full font-mono bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)]">
                           {cmd.category}
                         </span>
                       </div>
                       {cmd.subtitle && (
-                        <p className="text-[11px] text-gray-400 truncate mt-0.5">{cmd.subtitle}</p>
+                        <p className="text-[11px] text-[var(--fg-2)] truncate mt-0.5">{cmd.subtitle}</p>
                       )}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     {cmd.shortcut && (
-                      <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-gray-400 text-xs font-mono border border-white/10">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-3)] text-[var(--fg-2)] text-xs font-mono border border-[var(--line-1)]">
                         {cmd.shortcut}
                       </kbd>
                     )}
@@ -183,13 +183,13 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="px-4 py-2.5 bg-black/60 border-t border-white/10 flex items-center justify-between text-xs text-gray-500 font-mono">
+        <div className="px-4 py-2.5 bg-[var(--overlay)] border-t border-[var(--line-1)] flex items-center justify-between text-xs text-[var(--fg-3)] font-mono">
           <div className="flex items-center gap-3">
-            <span><strong className="text-gray-300">↑↓</strong> Navegar</span>
-            <span><strong className="text-gray-300">↵</strong> Executar</span>
-            <span><strong className="text-gray-300">ESC</strong> Fechar</span>
+            <span><strong className="text-[var(--fg-2)]">↑↓</strong> Navegar</span>
+            <span><strong className="text-[var(--fg-2)]">↵</strong> Executar</span>
+            <span><strong className="text-[var(--fg-2)]">ESC</strong> Fechar</span>
           </div>
-          <div className="flex items-center gap-1 text-emerald-400 font-bold">
+          <div className="flex items-center gap-1 text-[var(--ok)] font-bold">
             <Sparkles size={11} />
             <span>Parvus Command v4</span>
           </div>

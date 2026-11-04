@@ -690,14 +690,14 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-2xl p-2 sm:p-6 animate-in fade-in duration-300">
-      <div className="relative w-full max-w-6xl bg-[#07090e] border border-[var(--fg-1)]/30 rounded-lg overflow-hidden  flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] backdrop-blur-2xl p-2 sm:p-6 animate-in fade-in duration-300">
+      <div className="relative w-full max-w-6xl bg-[var(--code-bg)] border border-[var(--fg-1)]/30 rounded-lg overflow-hidden  flex flex-col">
         
         {/* Top bar control */}
-        <div className="h-14 border-b border-white/10 bg-[#0a0d14] px-4 sm:px-6 flex items-center justify-between shrink-0">
+        <div className="h-14 border-b border-[var(--line-1)] bg-[var(--bg-2)] px-4 sm:px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-3 h-3 rounded-full bg-[var(--ok)] animate-pulse"></div>
-            <span className="text-white font-extrabold  tracking-wider text-xs sm:text-sm font-sans flex items-center gap-2">
+            <span className="text-[var(--fg-1)] font-extrabold  tracking-wider text-xs sm:text-sm font-sans flex items-center gap-2">
               <Sparkles size={16} className="text-[var(--ok)]" />
               PARVUS CINEMA STUDIO // TEASER OFICIAL 4K
             </span>
@@ -722,7 +722,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
             <button 
               onClick={onClose}
-              className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
+              className="p-2 text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-3)] rounded-xl transition-colors cursor-pointer"
               title="Fechar Studio"
             >
               <X size={20} />
@@ -741,11 +741,11 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
           {/* Overlay play button when paused */}
           {!isPlaying && currentTime === 0 && (
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 cursor-pointer" onClick={togglePlay}>
+            <div className="absolute inset-0 bg-[var(--overlay)] backdrop-blur-sm flex flex-col items-center justify-center gap-4 cursor-pointer" onClick={togglePlay}>
               <div className="w-20 h-20 rounded-full bg-[var(--ok)] text-black flex items-center justify-center pl-1  hover:scale-110 transition-transform">
                 <Play size={36} fill="black" />
               </div>
-              <p className="text-white font-black text-sm  tracking-normal font-sans">
+              <p className="text-[var(--fg-1)] font-black text-sm  tracking-normal font-sans">
                 INICIAR APRESENTAÇÃO CINEMÁTICA COM ÁUDIO
               </p>
             </div>
@@ -753,11 +753,11 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         </div>
 
         {/* Bottom Playback & Timeline Controls */}
-        <div className="p-4 bg-[#080a10] border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+        <div className="p-4 bg-[var(--bg-2)] border-t border-[var(--line-1)] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-xl bg-white/10 hover:bg-[var(--ok)] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[var(--bg-3)] hover:bg-[var(--ok)] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
               title={isPlaying ? "Pausar" : "Reproduzir"}
             >
               {isPlaying ? <Pause size={18} /> : <Play size={18} className="ml-0.5" />}
@@ -765,7 +765,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
             <button
               onClick={restartVideo}
-              className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 flex items-center justify-center transition-all cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[var(--bg-2)] hover:bg-white/15 text-[var(--fg-2)] flex items-center justify-center transition-all cursor-pointer"
               title="Reiniciar Vídeo"
             >
               <RotateCcw size={16} />
@@ -776,25 +776,25 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
                 setIsMuted(!isMuted);
                 if (window.speechSynthesis) window.speechSynthesis.cancel();
               }}
-              className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 flex items-center justify-center transition-all cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[var(--bg-2)] hover:bg-white/15 text-[var(--fg-2)] flex items-center justify-center transition-all cursor-pointer"
               title={isMuted ? "Ativar Áudio e Voz" : "Mutar Áudio"}
             >
-              {isMuted ? <VolumeX size={16} className="text-red-400" /> : <Volume2 size={16} className="text-[var(--ok)]" />}
+              {isMuted ? <VolumeX size={16} className="text-[var(--err)]" /> : <Volume2 size={16} className="text-[var(--ok)]" />}
             </button>
 
-            <div className="text-xs font-mono text-gray-400">
+            <div className="text-xs font-mono text-[var(--fg-2)]">
               <span className="text-[var(--ok)] font-bold">{Math.floor(currentTime)}s</span> / {TOTAL_DURATION}s
             </div>
           </div>
 
           {/* Current Scene Badge */}
-          <div className="hidden sm:flex items-center gap-2 text-xs font-mono bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
-            <span className="text-gray-500">CENA {activeScene.id}/5:</span>
+          <div className="hidden sm:flex items-center gap-2 text-xs font-mono bg-[var(--bg-2)] px-3 py-1.5 rounded-xl border border-[var(--line-1)]">
+            <span className="text-[var(--fg-3)]">CENA {activeScene.id}/5:</span>
             <span className="text-[var(--fg-1)] font-bold">{activeScene.tag}</span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-gray-400">Pronto para Reels, TikTok, YouTube & Pitch</span>
+            <span className="text-[11px] text-[var(--fg-2)]">Pronto para Reels, TikTok, YouTube & Pitch</span>
           </div>
         </div>
 

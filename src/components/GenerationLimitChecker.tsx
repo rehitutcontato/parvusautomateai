@@ -43,7 +43,7 @@ export function GenerationLimitChecker({ children, onLimitExceeded }: Generation
         
         {!allowed && (
           <div 
-            className="absolute inset-0 z-10 bg-black/20 cursor-not-allowed"
+            className="absolute inset-0 z-10 bg-[var(--overlay)]/40 cursor-not-allowed"
             onClickCapture={(e) => {
               e.stopPropagation();
               e.preventDefault();

@@ -95,15 +95,15 @@ export function AdminDashboard() {
   if (error || !metrics) {
     return (
       <div className="p-8">
-        <div className="bg-red-500/10 border border-red-500/50 p-6 rounded-md text-red-400 max-w-2xl space-y-3">
-          <div className="flex items-center gap-2 font-bold text-lg text-white">
-            <ShieldAlert size={20} className="text-red-400" />
+        <div className="bg-[var(--err-bg)] border border-red-500/50 p-6 rounded-md text-[var(--err)] max-w-2xl space-y-3">
+          <div className="flex items-center gap-2 font-bold text-lg text-[var(--fg-1)]">
+            <ShieldAlert size={20} className="text-[var(--err)]" />
             Falha na Comunicação com o Servidor
           </div>
           <p className="text-sm">{error}</p>
           <button
             onClick={() => loadMetrics(isDemoPreview)}
-            className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs  font-mono"
+            className="bg-[var(--bg-3)] hover:bg-white/20 text-[var(--fg-1)] font-bold px-4 py-2 rounded-xl text-xs  font-mono"
           >
             Tentar Novamente
           </button>
@@ -124,21 +124,21 @@ export function AdminDashboard() {
             <CheckCircle2 size={16} />
             <span>{actionSuccess}</span>
           </div>
-          <button onClick={() => setActionSuccess(null)} className="text-gray-400 hover:text-white cursor-pointer">✕</button>
+          <button onClick={() => setActionSuccess(null)} className="text-[var(--fg-2)] hover:text-[var(--fg-1)] cursor-pointer">✕</button>
         </div>
       )}
 
       {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--line-1)]">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--ok)]/10 border border-[var(--ok)]/30 text-[var(--ok)] text-[11px] font-mono font-bold  tracking-wider mb-2">
             <Radio size={12} className="animate-pulse" />
             {isDemoPreview ? 'Modo Apresentação • Prévia Demo (1M+)' : 'Nuvem Funcional • Produção Real (Supabase)'}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fg-1)] tracking-tight font-display">
             Painel Executivo & Auditoria Comercial
           </h1>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-[var(--fg-2)] mt-1">
             {isDemoPreview
               ? 'Visualização simulada de alta escala para demonstração executiva. Os usuários abaixo permanecem reais.'
               : 'Dados 100% reais do banco de dados de produção: clientes reais, pagamentos aprovados e projetos gerados.'}
@@ -151,7 +151,7 @@ export function AdminDashboard() {
             className={`px-2.5 py-1.5 rounded-lg text-xs font-mono  tracking-wider border transition-all cursor-pointer ${
               isDemoPreview
                 ? 'bg-amber-400/20 border-amber-400/50 text-amber-300 font-bold'
-                : 'bg-white/[0.03] hover:bg-white/10 border-white/10 text-gray-500 hover:text-gray-300'
+                : 'bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-2)]'
             }`}
             title="Alternar entre Nuvem Funcional (Dados Reais) e Prévia Demo (Gráficos 1M+)"
           >
@@ -160,7 +160,7 @@ export function AdminDashboard() {
 
           <button
             onClick={() => loadMetrics(isDemoPreview)}
-            className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 px-4 py-2.5 rounded-xl text-xs font-mono text-gray-300 hover:text-white transition-all cursor-pointer"
+            className="flex items-center gap-2 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-2)] px-4 py-2.5 rounded-xl text-xs font-mono text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-all cursor-pointer"
           >
             <RefreshCw size={14} /> Atualizar Métricas
           </button>
@@ -171,10 +171,10 @@ export function AdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* KPI 1: Faturamento Bruto Aprovado */}
-        <div className="bg-[#0c0e17] border border-[var(--ok)]/30 rounded-md p-5 relative overflow-hidden ">
+        <div className="bg-[var(--bg-1)] border border-[var(--ok)]/30 rounded-md p-5 relative overflow-hidden ">
           <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--ok)]/10 blur-2xl pointer-events-none"></div>
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Faturamento Aprovado</span>
+            <span className="text-[11px] font-mono  text-[var(--fg-2)] font-bold tracking-wider">Faturamento Aprovado</span>
             <div className="w-8 h-8 rounded-lg bg-[var(--ok)]/15 flex items-center justify-center text-[var(--ok)]">
               <DollarSign size={16} />
             </div>
@@ -182,7 +182,7 @@ export function AdminDashboard() {
           <div className="text-2xl sm:text-3xl font-black text-[var(--ok)] font-display">
             R$ {Number(kpis.faturamento_bruto || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-2 text-xs font-mono text-gray-400 flex items-center gap-1">
+          <div className="mt-2 text-xs font-mono text-[var(--fg-2)] flex items-center gap-1">
             <TrendingUp size={12} className="text-[var(--ok)]" />
             {isDemoPreview ? (
               <span><strong className="text-[var(--ok)]">+24.6%</strong> escala demonstrativa (PIX + Planos)</span>
@@ -193,47 +193,47 @@ export function AdminDashboard() {
         </div>
 
         {/* KPI 2: Taxa de Conversão PIX */}
-        <div className="bg-[#0c0e17] border border-[var(--fg-1)]/30 rounded-md p-5 relative overflow-hidden ">
+        <div className="bg-[var(--bg-1)] border border-[var(--fg-1)]/30 rounded-md p-5 relative overflow-hidden ">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Conversão PIX</span>
+            <span className="text-[11px] font-mono  text-[var(--fg-2)] font-bold tracking-wider">Conversão PIX</span>
             <div className="w-8 h-8 rounded-lg bg-[var(--fg-1)]/15 flex items-center justify-center text-[var(--fg-1)]">
               <Percent size={16} />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-white font-display">
+          <div className="text-2xl sm:text-3xl font-black text-[var(--fg-1)] font-display">
             {kpis.taxa_conversao_pix}%
           </div>
-          <div className="mt-2 text-xs font-mono text-gray-400">
+          <div className="mt-2 text-xs font-mono text-[var(--fg-2)]">
             PIX emitidos pagos em &lt; 3 minutos
           </div>
         </div>
 
         {/* KPI 3: Margem Líquida da Operação */}
-        <div className="bg-[#0c0e17] border border-[#f1c40f]/30 rounded-md p-5 relative overflow-hidden ">
+        <div className="bg-[var(--bg-1)] border border-[#f1c40f]/30 rounded-md p-5 relative overflow-hidden ">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Margem Líquida</span>
-            <div className="w-8 h-8 rounded-lg bg-[#f1c40f]/15 flex items-center justify-center text-[#f1c40f]">
+            <span className="text-[11px] font-mono  text-[var(--fg-2)] font-bold tracking-wider">Margem Líquida</span>
+            <div className="w-8 h-8 rounded-lg bg-[#f1c40f]/15 flex items-center justify-center text-[var(--warn)]">
               <TrendingUp size={16} />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#f1c40f] font-display">
+          <div className="text-2xl sm:text-3xl font-black text-[var(--warn)] font-display">
             {kpis.margem_liquida}%
           </div>
-          <div className="mt-2 text-xs font-mono text-gray-400">
+          <div className="mt-2 text-xs font-mono text-[var(--fg-2)]">
             Dedução de IA Nemotron/Gemini e nuvem
           </div>
         </div>
 
         {/* KPI 4: Total de Projetos & Taxa de Desbloqueio */}
-        <div className="bg-[#0c0e17] border border-[#9b59b6]/30 rounded-md p-5 relative overflow-hidden ">
+        <div className="bg-[var(--bg-1)] border border-[var(--line-2)] rounded-md p-5 relative overflow-hidden ">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Desbloqueio de Projetos</span>
-            <div className="w-8 h-8 rounded-lg bg-[#9b59b6]/15 flex items-center justify-center text-[#9b59b6]">
+            <span className="text-[11px] font-mono  text-[var(--fg-2)] font-bold tracking-wider">Desbloqueio de Projetos</span>
+            <div className="w-8 h-8 rounded-lg bg-[var(--bg-3)] flex items-center justify-center text-[var(--fg-1)]">
               <Layers size={16} />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-white font-display flex items-baseline gap-2">
-            {kpis.projetos_desbloqueados} <span className="text-xs font-normal text-gray-400">de {kpis.total_projetos}</span>
+          <div className="text-2xl sm:text-3xl font-black text-[var(--fg-1)] font-display flex items-baseline gap-2">
+            {kpis.projetos_desbloqueados} <span className="text-xs font-normal text-[var(--fg-2)]">de {kpis.total_projetos}</span>
           </div>
           <div className="mt-2 text-xs font-mono text-[var(--fg-2)] font-bold">
             Taxa de liberação: {kpis.taxa_desbloqueio}%
@@ -246,14 +246,14 @@ export function AdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Gráfico 1: Área Dupla (30 dias Receita vs Volume PIX) */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
+        <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[var(--fg-1)] flex items-center gap-2">
                 <Activity size={16} className="text-[var(--ok)]" />
                 Receita Diária vs Volume de Cobranças PIX (30 dias)
               </h3>
-              <p className="text-[11px] text-gray-400">Curva de tração de vendas e frequência de checkouts</p>
+              <p className="text-[11px] text-[var(--fg-2)]">Curva de tração de vendas e frequência de checkouts</p>
             </div>
           </div>
           <div className="w-full h-64">
@@ -281,14 +281,14 @@ export function AdminDashboard() {
         </div>
 
         {/* Gráfico 2: Barras Empilhadas (Receita Bruta vs Custo de IA) */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
+        <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[var(--fg-1)] flex items-center gap-2">
                 <BarChart3 size={16} className="text-[var(--fg-1)]" />
                 Demonstrativo de Resultado: Receita vs Custos de IA
               </h3>
-              <p className="text-[11px] text-gray-400">Eficiência de margem e despesas com tokens LLM</p>
+              <p className="text-[11px] text-[var(--fg-2)]">Eficiência de margem e despesas com tokens LLM</p>
             </div>
           </div>
           <div className="w-full h-64">
@@ -307,22 +307,22 @@ export function AdminDashboard() {
         </div>
 
         {/* Gráfico 3: Funil de Conversão (4 Etapas) */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
+        <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <TrendingUp size={16} className="text-[#f1c40f]" />
+            <h3 className="text-sm font-bold text-[var(--fg-1)] flex items-center gap-2">
+              <TrendingUp size={16} className="text-[var(--warn)]" />
               Funil de Conversão Comercial (4 Etapas)
             </h3>
-            <p className="text-[11px] text-gray-400">Do visitante inicial à aprovação de pagamento</p>
+            <p className="text-[11px] text-[var(--fg-2)]">Do visitante inicial à aprovação de pagamento</p>
           </div>
           <div className="space-y-3 pt-2">
             {charts.funnel.map((etapa: any, idx: number) => (
               <div key={idx} className="space-y-1">
                 <div className="flex justify-between text-xs font-mono">
-                  <span className="text-gray-300 font-bold">{etapa.etapa}</span>
+                  <span className="text-[var(--fg-2)] font-bold">{etapa.etapa}</span>
                   <span className="text-[var(--ok)]">{etapa.valor.toLocaleString()} ({etapa.porcentagem})</span>
                 </div>
-                <div className="w-full h-3 bg-black/50 rounded-full overflow-hidden border border-white/5">
+                <div className="w-full h-3 bg-[var(--bg-2)] rounded-full overflow-hidden border border-[var(--line-1)]">
                   <div 
                     className="h-full bg-gradient-to-r from-[var(--fg-1)] to-[var(--ok)] rounded-full transition-all duration-500"
                     style={{ width: etapa.porcentagem }}
@@ -334,13 +334,13 @@ export function AdminDashboard() {
         </div>
 
         {/* Gráfico 4: Donut por Modalidade */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
+        <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <PieIcon size={16} className="text-[#9b59b6]" />
+            <h3 className="text-sm font-bold text-[var(--fg-1)] flex items-center gap-2">
+              <PieIcon size={16} className="text-[var(--fg-1)]" />
               Composição de Faturamento por Modalidade
             </h3>
-            <p className="text-[11px] text-gray-400">Distribuição entre Passe Avulso e Planos Recorrentes</p>
+            <p className="text-[11px] text-[var(--fg-2)]">Distribuição entre Passe Avulso e Planos Recorrentes</p>
           </div>
           <div className="w-full h-64 flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
@@ -372,15 +372,15 @@ export function AdminDashboard() {
       <AdminShowroomCurator onShowroomChanged={() => loadMetrics(isDemoPreview)} />
 
       {/* FERRAMENTAS EXECUTIVAS (TABS) */}
-      <div className="bg-[#0c0e17] border border-white/10 rounded-lg p-6 space-y-6">
+      <div className="bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg p-6 space-y-6">
         
         {/* Tab Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-1)] pb-4">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
               onClick={() => setActiveTab('users')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'users' ? 'bg-[var(--ok)] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'users' ? 'bg-[var(--ok)] text-black shadow-md' : 'text-[var(--fg-2)] hover:text-white bg-[var(--bg-2)]'
               }`}
             >
               👥 Usuários & VIP 1-Clique
@@ -388,7 +388,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('campaigns')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'campaigns' ? 'bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'campaigns' ? 'bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] text-black shadow-md' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] bg-[var(--bg-2)]'
               }`}
             >
               🚀 Lançamento & Cupons VIP
@@ -396,7 +396,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('abandoned')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'abandoned' ? 'bg-amber-400 text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'abandoned' ? 'bg-amber-400 text-black shadow-md' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] bg-[var(--bg-2)]'
               }`}
             >
               🛒 Carrinhos Abandonados PIX ({tools.abandoned_carts?.length || 0})
@@ -404,7 +404,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('webhooks')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'webhooks' ? 'bg-[var(--fg-1)] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'webhooks' ? 'bg-[var(--fg-1)] text-black shadow-md' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] bg-[var(--bg-2)]'
               }`}
             >
               ⚡ Monitor de Webhooks
@@ -412,7 +412,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('security')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'security' ? 'bg-red-400 text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'security' ? 'bg-red-400 text-black shadow-md' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] bg-[var(--bg-2)]'
               }`}
             >
               🛡️ Logs de Segurança & Paywall
@@ -429,8 +429,8 @@ export function AdminDashboard() {
         {activeTab === 'users' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Gerenciamento de Contas e Liberação VIP</h3>
-              <span className="text-xs text-gray-400">Use os botões de 1-clique para promover usuários instantaneamente</span>
+              <h3 className="text-base font-bold text-[var(--fg-1)]">Gerenciamento de Contas e Liberação VIP</h3>
+              <span className="text-xs text-[var(--fg-2)]">Use os botões de 1-clique para promover usuários instantaneamente</span>
             </div>
             <UsersTable />
           </div>
@@ -441,15 +441,15 @@ export function AdminDashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-white">Recuperação de Cobranças PIX Pendentes</h3>
-                <p className="text-xs text-gray-400">Abordagem comercial 1-clique via WhatsApp com copy personalizada</p>
+                <h3 className="text-base font-bold text-[var(--fg-1)]">Recuperação de Cobranças PIX Pendentes</h3>
+                <p className="text-xs text-[var(--fg-2)]">Abordagem comercial 1-clique via WhatsApp com copy personalizada</p>
               </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
+                  <tr className="border-b border-[var(--line-1)] text-xs  font-mono text-[var(--fg-3)]">
                     <th className="p-3">Cliente / Contato</th>
                     <th className="p-3">Item / Modalidade</th>
                     <th className="p-3">Valor</th>
@@ -460,24 +460,24 @@ export function AdminDashboard() {
                 <tbody className="divide-y divide-white/5 font-mono">
                   {tools.abandoned_carts?.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-gray-500">
+                      <td colSpan={5} className="p-6 text-center text-[var(--fg-3)]">
                         Nenhum carrinho pendente no momento.
                       </td>
                     </tr>
                   ) : (
                     tools.abandoned_carts?.map((cart: any) => (
-                      <tr key={cart.id} className="hover:bg-white/[0.02] transition-colors">
+                      <tr key={cart.id} className="hover:bg-[var(--bg-2)] transition-colors">
                         <td className="p-3">
-                          <div className="font-bold text-white font-sans">{cart.user_name}</div>
-                          <div className="text-[11px] text-gray-400">{cart.user_phone}</div>
+                          <div className="font-bold text-[var(--fg-1)] font-sans">{cart.user_name}</div>
+                          <div className="text-[11px] text-[var(--fg-2)]">{cart.user_phone}</div>
                         </td>
-                        <td className="p-3 text-gray-300">
+                        <td className="p-3 text-[var(--fg-2)]">
                           {cart.tipo === 'single_project_unlock' ? 'Passe Projeto Avulso' : cart.tipo}
                         </td>
                         <td className="p-3 font-bold text-[var(--ok)]">
                           R$ {Number(cart.valor).toFixed(2).replace('.', ',')}
                         </td>
-                        <td className="p-3 text-gray-400">
+                        <td className="p-3 text-[var(--fg-2)]">
                           {new Date(cart.created_at).toLocaleString('pt-BR')}
                         </td>
                         <td className="p-3 text-right">
@@ -503,14 +503,14 @@ export function AdminDashboard() {
         {activeTab === 'webhooks' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Telemetria de Webhooks Recebidos</h3>
-              <span className="text-xs text-gray-400">Histórico de pings HTTP do gateway Mercado Pago</span>
+              <h3 className="text-base font-bold text-[var(--fg-1)]">Telemetria de Webhooks Recebidos</h3>
+              <span className="text-xs text-[var(--fg-2)]">Histórico de pings HTTP do gateway Mercado Pago</span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
+                  <tr className="border-b border-[var(--line-1)] text-xs  font-mono text-[var(--fg-3)]">
                     <th className="p-3">Origem</th>
                     <th className="p-3">Evento</th>
                     <th className="p-3">Payment ID</th>
@@ -522,23 +522,23 @@ export function AdminDashboard() {
                 <tbody className="divide-y divide-white/5 font-mono">
                   {tools.recent_webhooks?.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-6 text-center text-gray-500">
+                      <td colSpan={6} className="p-6 text-center text-[var(--fg-3)]">
                         Nenhum evento de webhook registrado recentemente.
                       </td>
                     </tr>
                   ) : (
                     tools.recent_webhooks?.map((wh: any, i: number) => (
-                      <tr key={i} className="hover:bg-white/[0.02]">
-                        <td className="p-3 text-white ">{wh.source}</td>
+                      <tr key={i} className="hover:bg-[var(--bg-2)]">
+                        <td className="p-3 text-[var(--fg-1)] ">{wh.source}</td>
                         <td className="p-3 text-[var(--fg-1)]">{wh.event_type}</td>
-                        <td className="p-3 text-gray-400">{wh.payment_id || 'N/A'}</td>
+                        <td className="p-3 text-[var(--fg-2)]">{wh.payment_id || 'N/A'}</td>
                         <td className="p-3">
                           <span className="px-2 py-0.5 rounded bg-[var(--ok)]/15 text-[var(--ok)] font-bold">
                             200 OK
                           </span>
                         </td>
-                        <td className="p-3 text-gray-400">{wh.latency_ms}ms</td>
-                        <td className="p-3 text-gray-400">{new Date(wh.received_at).toLocaleTimeString('pt-BR')}</td>
+                        <td className="p-3 text-[var(--fg-2)]">{wh.latency_ms}ms</td>
+                        <td className="p-3 text-[var(--fg-2)]">{new Date(wh.received_at).toLocaleTimeString('pt-BR')}</td>
                       </tr>
                     ))
                   )}
@@ -552,14 +552,14 @@ export function AdminDashboard() {
         {activeTab === 'security' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Auditoria de Segurança & Tentativas de Invasão</h3>
-              <span className="text-xs text-gray-400">Intercepções de download não autorizado e modificações de privilégio</span>
+              <h3 className="text-base font-bold text-[var(--fg-1)]">Auditoria de Segurança & Tentativas de Invasão</h3>
+              <span className="text-xs text-[var(--fg-2)]">Intercepções de download não autorizado e modificações de privilégio</span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
+                  <tr className="border-b border-[var(--line-1)] text-xs  font-mono text-[var(--fg-3)]">
                     <th className="p-3">Evento</th>
                     <th className="p-3">User ID</th>
                     <th className="p-3">IP / Origem</th>
@@ -570,18 +570,18 @@ export function AdminDashboard() {
                 <tbody className="divide-y divide-white/5 font-mono">
                   {tools.security_audit_logs?.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-gray-500">
+                      <td colSpan={5} className="p-6 text-center text-[var(--fg-3)]">
                         Nenhum log de auditoria recente.
                       </td>
                     </tr>
                   ) : (
                     tools.security_audit_logs?.map((log: any, i: number) => (
-                      <tr key={i} className="hover:bg-white/[0.02]">
-                        <td className="p-3 font-bold text-amber-400">{log.event_type}</td>
-                        <td className="p-3 text-gray-400">{log.user_id || 'anon_request'}</td>
-                        <td className="p-3 text-gray-400">{log.ip_address}</td>
-                        <td className="p-3 text-gray-400">{new Date(log.created_at).toLocaleString('pt-BR')}</td>
-                        <td className="p-3 text-gray-400 truncate max-w-xs">{JSON.stringify(log.payload)}</td>
+                      <tr key={i} className="hover:bg-[var(--bg-2)]">
+                        <td className="p-3 font-bold text-[var(--warn)]">{log.event_type}</td>
+                        <td className="p-3 text-[var(--fg-2)]">{log.user_id || 'anon_request'}</td>
+                        <td className="p-3 text-[var(--fg-2)]">{log.ip_address}</td>
+                        <td className="p-3 text-[var(--fg-2)]">{new Date(log.created_at).toLocaleString('pt-BR')}</td>
+                        <td className="p-3 text-[var(--fg-2)] truncate max-w-xs">{JSON.stringify(log.payload)}</td>
                       </tr>
                     ))
                   )}
