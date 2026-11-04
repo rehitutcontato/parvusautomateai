@@ -125,21 +125,15 @@ export function PixCheckoutModal({
 
   const currentAmount = checkoutData?.amount || (
     type === 'single_project_unlock' ? 97 :
-    type === 'plan_maker' ? 249 :
-    (type === 'plan_pro' || type === 'plan_studio') ? 549 :
-    (type === 'plan_agency' || type === 'plan_corporate') ? 1290 :
-    type === 'plan_enterprise' ? 3490 : 97
+    type === 'plan_maker' ? 297 :
+    (type === 'plan_pro' || type === 'plan_studio' || type === 'plan_agency' || type === 'plan_corporate' || type === 'plan_enterprise') ? 549 : 97
   );
 
   const itemTitle = type === 'single_project_unlock'
-    ? (projectTitle ? `Passe de Projeto: ${projectTitle}` : 'Passe de Projeto Avulso (4 Gerações Unificadas)')
+    ? (projectTitle ? `Plano Starter Mensal: ${projectTitle}` : 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)')
     : type === 'plan_maker'
-      ? 'Assinatura Maker Pro'
-      : (type === 'plan_pro' || type === 'plan_studio')
-        ? 'Assinatura Studio Integrador'
-        : (type === 'plan_agency' || type === 'plan_corporate')
-          ? 'Assinatura Corporate Squad'
-          : 'Assinatura Industrial Enterprise';
+      ? 'Assinatura Pro Builder (20 Gerações/mês)'
+      : 'Assinatura Studio Lab (40 Gerações/mês + White-Label)';
 
   // Verifica sessão ativa ao abrir
   useEffect(() => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Factory, Code2, Compass, Layers, ArrowRight, Check, ShieldCheck, Network } from 'lucide-react';
+import { GraduationCap, Cpu, Wrench, Building2, ArrowRight, Check, ShieldCheck, Network } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 
@@ -10,52 +10,52 @@ interface UseCasesSectionProps {
 export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudience }) => {
   const audiences = [
     {
-      icon: Factory,
-      title: 'Indústrias & Operações Críticas 4.0',
-      subtitle: 'Automação Fabril & Retrofitting',
-      desc: 'Elimine meses na montagem de nós de telemetria. Coletores de chão de fábrica compatíveis com Modbus RS485, sensores 4-20mA e protocolos com isolamento determinístico.',
+      icon: GraduationCap,
+      title: 'Estudantes de Engenharia, Robótica & TCCs',
+      subtitle: 'Projetos Acadêmicos, Iniciação Científica & Bancada',
+      desc: 'Pare de perder noites com código que não compila ou sensores queimados por ligar 5V em pino errado. Gere o circuito auditado, simule no Wokwi e exporte o projeto completo com memorial descritivo.',
       benefits: [
-        'Firmware C++ multithread no FreeRTOS',
-        'Pontes MQTT, Modbus e diagnóstico local WebSerial',
-        'Simulação virtual e validação elétrica pré-painel'
+        'Proteção automática contra pinos de boot strapping (GPIO 0, 2, 12, 15)',
+        'Simulação Wokwi pronta para apresentar antes de comprar peças',
+        'Memorial técnico e lista de materiais (BOM) para anexar ao TCC'
       ],
-      badge: 'Indústria 4.0'
+      badge: 'Estudantes & TCC'
     },
     {
-      icon: Code2,
-      title: 'Fábricas de Software & Consultorias Tech',
-      subtitle: 'Expansão de Portfólio para Hardware',
-      desc: 'Entregue projetos de IoT corporativa para clientes sem precisar de laboratório físico permanente. Pacotes prontos com esquemáticos, firmware e contêineres.',
+      icon: Cpu,
+      title: 'Makers & Desenvolvedores Embarcados',
+      subtitle: 'Prototipagem Rápida em ESP32 & Automação',
+      desc: 'Pule as 4 horas chatas de configurar platformio.ini, mapear I2C/SPI, criar broker MQTT e estruturar FreeRTOS. Comece direto na regra de negócio do seu dispositivo.',
       benefits: [
-        'Documentação técnica 100% white-label',
-        'Ciclo reduzido de semanas para minutos',
-        'Backends Node.js e brokers MQTT inclusos'
+        'Firmware C++ estruturado e compilável para PlatformIO',
+        'Painel local no navegador via WebSerial API sem precisar de nuvem',
+        'Zero conflito entre Wi-Fi, ADC2 e barramentos compartilhados'
       ],
-      badge: 'Software Houses'
+      badge: 'Makers & Devs'
     },
     {
-      icon: Compass,
-      title: 'Centros de Pesquisa & Desenvolvimento',
-      subtitle: 'Prototipagem de Sistemas Ciberfísicos',
-      desc: 'Comprovação rápida de viabilidade de novas arquiteturas de hardware. Topologias ESP32 com garantia de pinagem livre de conflitos de strapping.',
+      icon: Wrench,
+      title: 'Integradores Autônomos & Consultores IoT',
+      subtitle: 'Provas de Conceito (PoCs) Rápidas para Clientes',
+      desc: 'Precisa demonstrar uma solução funcionando na bancada para fechar um contrato amanhã? Gere o firmware, simule o hardware e suba o backend Docker em minutos.',
       benefits: [
-        'Síntese ágil de arquiteturas eletrônicas',
-        'Eliminação de colisões em GPIOs e barramentos I2C/SPI',
-        '100% de titularidade de propriedade intelectual'
+        'Stack Docker pronta com broker MQTT e banco de dados SQL',
+        'Calibração física em campo direto pelo navegador via USB',
+        'Exportação .ZIP completa sem fidelidade ou vendor lock-in'
       ],
-      badge: 'P&D Avançado'
+      badge: 'Integradores & PoCs'
     },
     {
-      icon: Layers,
-      title: 'Integradores B2B de Campo',
-      subtitle: 'Soluções Turnkey de Automação',
-      desc: 'Firmware em C++ com painéis locais no navegador via WebSerial API para calibração física sem necessidade de rede externa.',
+      icon: Building2,
+      title: 'Laboratórios, Universidades & Software Houses',
+      subtitle: 'Equipes de P&D, SENAI e Entregas White-Label',
+      desc: 'Padronize a criação de protótipos ciberfísicos na sua equipe ou laboratório. No plano Studio Lab, exporte toda a documentação PDF e o código com a sua própria marca.',
       benefits: [
-        'Painéis de calibração física via WebSerial API',
-        'Wokwi integrado para demonstrações de viabilidade',
-        'Exportação .ZIP completa sem lock-in'
+        'Documentação técnica e esquemáticos 100% White-Label (Studio Lab)',
+        'Até 3 assentos simultâneos para laboratórios e pequenas equipes',
+        '100% da propriedade intelectual pertence a quem gerou'
       ],
-      badge: 'Integradores B2B'
+      badge: 'Labs & Studios'
     }
   ];
 
@@ -66,13 +66,13 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
         <div className="text-center max-w-2xl mx-auto mb-16">
           <Badge variant="neutral" size="sm" className="mb-4">
             <Network size={13} className="mr-1" />
-            Verticais de aplicação
+            Para quem construímos
           </Badge>
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Construído para operações críticas
+            Da bancada da faculdade à PoC no cliente
           </h2>
           <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Projetado para indústrias, fábricas de software, centros de pesquisa e integradores que exigem rigor de engenharia.
+            Criado para quem realmente coloca a mão na massa com ESP32: estudantes de engenharia, makers, desenvolvedores embarcados e integradores independentes.
           </p>
         </div>
 
@@ -116,12 +116,12 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
                 </div>
 
                 <div className="pt-4 border-t border-[var(--line-1)] flex items-center justify-between text-xs">
-                  <span className="text-[var(--fg-3)]">Pacote homologado</span>
+                  <span className="text-[var(--fg-3)]">Pronto para PlatformIO &amp; Wokwi</span>
                   <button
                     onClick={onSelectAudience}
                     className="text-[var(--fg-1)] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <span>Configurar vertical</span>
+                    <span>Testar na bancada</span>
                     <ArrowRight size={12} />
                   </button>
                 </div>
@@ -135,7 +135,7 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
           <div className="flex items-center gap-3">
             <ShieldCheck size={18} className="text-[var(--fg-2)] shrink-0" />
             <div className="text-xs text-[var(--fg-2)]">
-              <strong>Soberania industrial:</strong> Todo código gerado compila com ferramentas padrão de mercado sem qualquer dependência proprietária.
+              <strong>Código 100% aberto e seu:</strong> Todo projeto exportado compila no VS Code + PlatformIO padrão, sem bibliotecas proprietárias ocultas.
             </div>
           </div>
           <Button
@@ -143,7 +143,7 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
             size="sm"
             onClick={onSelectAudience}
           >
-            Acessar plataforma
+            Testar 1ª geração grátis
           </Button>
         </div>
       </div>

@@ -31,7 +31,7 @@ interface LandingPageProps {
 
 export function LandingPage({ onEnter }: LandingPageProps) {
   useEffect(() => {
-    trackViewContent('Landing Page Parvus Intelligence', 'Plataforma Corporativa de Engenharia IoT');
+    trackViewContent('Landing Page Parvus Intelligence', 'Plataforma de Prototipagem Rápida ESP32 & IoT');
   }, []);
 
   const [showTermsModal, setShowTermsModal] = useState(false);
@@ -41,7 +41,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
     title: string;
   }>({
     isOpen: false,
-    type: 'plan_pro',
+    type: 'plan_maker',
     title: ''
   });
 
@@ -87,7 +87,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-[var(--bg-0)] text-[var(--fg-1)] font-sans overflow-x-hidden relative">
       
-      {/* Header Corporativo de Navegação */}
+      {/* Header de Navegação */}
       <RvusHeader onEnter={onEnter} />
 
       {/* ===================================================================== */}
@@ -104,18 +104,18 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-3)] mb-8">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)]" />
-            <span>Sistema Event Horizon v1.0 • Engenharia IoT Autônoma</span>
+            <span>Parvus Engine v4.0 • Prototipagem Rápida para ESP32 &amp; IoT</span>
           </div>
 
           {/* Headline Centralizada com ênfase serifada */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[var(--fg-1)] leading-[1.08] mb-6 max-w-3xl">
-            Firmware, esquema e painel IoT.<br />
-            De seis semanas para <em className="font-serif italic font-normal tracking-[-0.01em]">minutos</em>.
+            Do prompt ao ESP32, Wokwi e Docker.<br />
+            Prototipagem completa em <em className="font-serif italic font-normal tracking-[-0.01em]">60 segundos</em>.
           </h1>
 
           {/* Subtítulo */}
           <p className="text-base sm:text-lg text-[var(--fg-3)] leading-relaxed font-sans max-w-2xl mb-10 font-normal">
-            A primeira IDE autônoma que projeta eletrônica, escreve firmware C++ bare-metal e gera painéis em tempo real num único fluxo contínuo.
+            O gerador de protótipos e PoCs mais rápido para estudantes de engenharia, makers e integradores IoT. Gere firmware C++ compilável para PlatformIO, pinagem auditada sem conflitos de strapping, simulação Wokwi e stack Docker num único fluxo.
           </p>
 
           {/* CTAs */}
@@ -126,7 +126,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               onClick={onEnter}
               icon={<Zap size={15} fill="currentColor" />}
             >
-              Iniciar agora
+              Testar 1ª Geração Grátis
             </Button>
 
             <Button
@@ -134,7 +134,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               size="lg"
               onClick={() => scrollToSection('demonstracao')}
             >
-              Ver showroom
+              Ver simulação ao vivo
             </Button>
           </div>
 
@@ -180,7 +180,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       <HowItWorksSection onStart={onEnter} />
 
       {/* ===================================================================== */}
-      {/* 5. VERTICAIS B2B: INDÚSTRIAS, SOFTWARE HOUSES, P&D E INTEGRADORES    */}
+      {/* 5. PÚBLICOS: ESTUDANTES, MAKERS, INTEGRADORES E LABS                  */}
       {/* ===================================================================== */}
       <UseCasesSection onSelectAudience={onEnter} />
 
@@ -192,7 +192,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       />
 
       {/* ===================================================================== */}
-      {/* 7. PLANOS CORPORATIVOS: STUDIO INTEGRADOR, SQUAD & ENTERPRISE        */}
+      {/* 7. PLANOS DE ASSINATURA: STARTER, PRO BUILDER & STUDIO LAB            */}
       {/* ===================================================================== */}
       <PricingCheckoutSection 
         onSelectFree={onEnter}
@@ -200,14 +200,16 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       />
 
       {/* ===================================================================== */}
-      {/* 8. PERGUNTAS FREQUENTES (FAQ CORPORATIVO)                             */}
+      {/* 8. PERGUNTAS FREQUENTES (FAQ)                                         */}
       {/* ===================================================================== */}
       <FaqSection onStartProject={onEnter} />
 
       {/* ===================================================================== */}
-      {/* 9. PERFIL INSTITUCIONAL & FUNDADOR                                    */}
+      {/* 9. PERFIL DO FUNDADOR & REDES (@neoveros & LinkedIn)                  */}
       {/* ===================================================================== */}
-      <FounderEditorialSection />
+      <div id="fundador">
+        <FounderEditorialSection />
+      </div>
       {showInvestors && (
         <div id="investidores" className="border-t border-[var(--line-1)] py-8">
           <MarketInvestorsSection />
@@ -216,7 +218,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       )}
 
       {/* ===================================================================== */}
-      {/* 10. CHAMADA FINAL (FINAL CTA CORPORATIVO)                             */}
+      {/* 10. CHAMADA FINAL (FINAL CTA)                                         */}
       {/* ===================================================================== */}
       <FinalCtaSection onStart={onEnter} />
 

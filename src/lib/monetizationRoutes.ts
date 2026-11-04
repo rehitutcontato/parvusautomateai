@@ -198,50 +198,33 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
     };
 
     const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
-    if (tipo === 'plan_maker') {
+    if (tipo === 'plan_maker' || tipo === 'plan_builder') {
       existingMemProf.plano = 'maker';
       existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 15;
-      existingMemProf.creditos_hardware_limite = 15;
-      existingMemProf.creditos_software_limite = 15;
-      existingMemProf.exportacoes_limite = 15;
+      existingMemProf.geracoes_limite = 20;
+      existingMemProf.creditos_hardware_limite = 20;
+      existingMemProf.creditos_software_limite = 20;
+      existingMemProf.exportacoes_limite = 20;
       existingMemProf.empresa_assentos = 1;
       existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'plan_studio' || tipo === 'plan_pro') {
+    } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
       existingMemProf.plano = 'studio';
       existingMemProf.plano_expira_em = expiraEm;
       existingMemProf.geracoes_limite = 40;
       existingMemProf.creditos_hardware_limite = 40;
       existingMemProf.creditos_software_limite = 40;
       existingMemProf.exportacoes_limite = 40;
-      existingMemProf.empresa_assentos = 1;
-      existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
-      existingMemProf.plano = 'corporate';
-      existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 120;
-      existingMemProf.creditos_hardware_limite = 120;
-      existingMemProf.creditos_software_limite = 120;
-      existingMemProf.exportacoes_limite = 120;
-      existingMemProf.empresa_assentos = 5;
+      existingMemProf.empresa_assentos = 3;
       existingMemProf.is_whitelabel = true;
       existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'plan_enterprise') {
-      existingMemProf.plano = 'enterprise';
-      existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 350;
-      existingMemProf.creditos_hardware_limite = 350;
-      existingMemProf.creditos_software_limite = 350;
-      existingMemProf.exportacoes_limite = 350;
-      existingMemProf.is_whitelabel = true;
-      existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
+    } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
       const currentPlan = (existingMemProf.plano || 'free').toLowerCase();
-      // Galão unificado: 4 cotas (hardware e software usam a mesma torneira)
-      existingMemProf.creditos_hardware_limite = (existingMemProf.creditos_hardware_limite || 0) + 4;
-      existingMemProf.creditos_software_limite = (existingMemProf.creditos_software_limite || 0) + 4;
-      existingMemProf.exportacoes_limite = (existingMemProf.exportacoes_limite || 0) + 1;
-      existingMemProf.geracoes_limite = (existingMemProf.geracoes_limite || 0) + 4;
+      existingMemProf.plano_expira_em = expiraEm;
+      existingMemProf.creditos_hardware_limite = 4;
+      existingMemProf.creditos_software_limite = 4;
+      existingMemProf.exportacoes_limite = 4;
+      existingMemProf.geracoes_limite = 4;
+      existingMemProf.geracoes_usadas_mes = 0;
       if (!['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)) {
         existingMemProf.plano = 'single_project';
       }
@@ -312,61 +295,42 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
 
         if (targetProfile) {
           const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
-          if (tipo === 'plan_maker') {
+          if (tipo === 'plan_maker' || tipo === 'plan_builder') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'maker',
+              subscription_status: 'active',
               plano_expira_em: expiraEm,
-              geracoes_limite: 15,
-              creditos_hardware_limite: 15,
-              creditos_software_limite: 15,
-              exportacoes_limite: 15,
+              current_period_end: expiraEm,
+              geracoes_limite: 20,
+              creditos_hardware_limite: 20,
+              creditos_software_limite: 20,
+              exportacoes_limite: 20,
               empresa_assentos: 1,
               geracoes_usadas_mes: 0,
+              creditos_hardware_usados: 0,
+              creditos_software_usados: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             });
-          } else if (tipo === 'plan_studio' || tipo === 'plan_pro') {
+          } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'studio',
+              subscription_status: 'active',
               plano_expira_em: expiraEm,
+              current_period_end: expiraEm,
               geracoes_limite: 40,
               creditos_hardware_limite: 40,
               creditos_software_limite: 40,
               exportacoes_limite: 40,
-              empresa_assentos: 1,
-              geracoes_usadas_mes: 0,
-              mes_referencia: mesAtual,
-              updated_at: new Date().toISOString()
-            });
-          } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
-            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
-              plano: 'corporate',
-              plano_expira_em: expiraEm,
-              geracoes_limite: 120,
-              creditos_hardware_limite: 120,
-              creditos_software_limite: 120,
-              exportacoes_limite: 120,
-              empresa_assentos: 5,
+              empresa_assentos: 3,
               is_whitelabel: true,
               geracoes_usadas_mes: 0,
+              creditos_hardware_usados: 0,
+              creditos_software_usados: 0,
               mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             });
-          } else if (tipo === 'plan_enterprise') {
-            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
-              plano: 'enterprise',
-              plano_expira_em: expiraEm,
-              geracoes_limite: 350,
-              creditos_hardware_limite: 350,
-              creditos_software_limite: 350,
-              exportacoes_limite: 350,
-              empresa_assentos: 9999,
-              is_whitelabel: true,
-              geracoes_usadas_mes: 0,
-              mes_referencia: mesAtual,
-              updated_at: new Date().toISOString()
-            });
-          } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
+          } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
             const currentPlan = (targetProfile.plano || 'free').toLowerCase();
             const nextPlan = ['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)
               ? targetProfile.plano
@@ -374,10 +338,17 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
 
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: nextPlan,
-              geracoes_limite: (targetProfile.geracoes_limite || 0) + 4,
-              creditos_hardware_limite: (targetProfile.creditos_hardware_limite || 0) + 4,
-              creditos_software_limite: (targetProfile.creditos_software_limite || 0) + 4,
-              exportacoes_limite: (targetProfile.exportacoes_limite || 0) + 1,
+              subscription_status: 'active',
+              plano_expira_em: expiraEm,
+              current_period_end: expiraEm,
+              geracoes_limite: 4,
+              creditos_hardware_limite: 4,
+              creditos_software_limite: 4,
+              exportacoes_limite: 4,
+              geracoes_usadas_mes: 0,
+              creditos_hardware_usados: 0,
+              creditos_software_usados: 0,
+              mes_referencia: mesAtual,
               updated_at: new Date().toISOString()
             });
           }
@@ -546,7 +517,26 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
       });
     }
 
-    const rawPlan = (profile?.plano || "free").toLowerCase();
+    let rawPlan = (profile?.plano || "free").toLowerCase();
+    const expiraAt = profile?.plano_expira_em ? new Date(profile.plano_expira_em) : null;
+    const isExpired = Boolean(expiraAt && !isNaN(expiraAt.getTime()) && new Date() > expiraAt);
+    const daysUntilNextInvoice = (expiraAt && !isNaN(expiraAt.getTime()) && expiraAt > new Date())
+      ? Math.max(0, Math.ceil((expiraAt.getTime() - Date.now()) / 86400000))
+      : 0;
+    if (isExpired && rawPlan !== 'admin') {
+      rawPlan = 'free';
+      try {
+        await sb.from('profiles').update({
+          plano: 'free',
+          subscription_status: 'expired',
+          geracoes_limite: 1,
+          creditos_hardware_limite: 0,
+          creditos_software_limite: 1,
+          exportacoes_limite: 0,
+          updated_at: new Date().toISOString()
+        }).eq('id', userId);
+      } catch {}
+    }
     const safePlan = rawPlan === "admin" ? "free" : rawPlan;
     const mesAtual = new Date().toISOString().slice(0, 7);
     const isSameMonth = !profile?.mes_referencia || profile.mes_referencia === mesAtual;
@@ -582,9 +572,9 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
         hardwareLimit = 0;
         softwareLimit = 0;
       } else if (safePlan === "maker") {
-        limit = 15;
-        hardwareLimit = 15;
-        softwareLimit = 15;
+        limit = 20;
+        hardwareLimit = 20;
+        softwareLimit = 20;
       } else if (safePlan === "studio" || safePlan === "pro") {
         limit = 40;
         hardwareLimit = 40;
@@ -629,7 +619,8 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
       exportCreditsRemaining,
       canExport,
       isWhiteLabel,
-      trialExpiresAt: profile?.plano_expira_em || null
+      trialExpiresAt: profile?.plano_expira_em || null,
+      daysUntilNextInvoice
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });

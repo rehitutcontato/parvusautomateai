@@ -74,7 +74,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
   // Navegação de visualização: 'plans' | 'matrix' | 'faq'
   const [activeTab, setActiveTab] = useState<'plans' | 'matrix' | 'faq'>('plans');
   const [billingFilter, setBillingFilter] = useState<'all' | 'subscription' | 'single'>('all');
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('studio');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('maker');
 
   // Controle de visualização mobile
   const [mobileViewStyle, setMobileViewStyle] = useState<'focused' | 'list'>('focused');
@@ -170,7 +170,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
   const selectedPlan = PLANS[selectedPlanId] || PLANS.pro;
 
   // Filtragem dos cartões principais
-  const displayPlanKeys = ['free', 'single_project', 'studio', 'corporate'].filter(key => {
+  const displayPlanKeys = ['free', 'single_project', 'maker', 'studio'].filter(key => {
     const p = PLANS[key];
     if (!p) return false;
     if (billingFilter === 'all') return true;
@@ -191,8 +191,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
       color: 'cyan'
     },
     {
-      q: 'Qual a diferença entre o Studio Integrador (R$ 1.290) e o Corporate Squad (R$ 2.890)?',
-      a: 'O Studio Integrador (R$ 1.290/mês) inclui 1 assento de engenharia, até 25 gerações e esteira completa de firmware PlatformIO e Wokwi. Já o Corporate Squad (R$ 2.890/mês) é dimensionado para squads (5 assentos), 80 gerações mensais, suporte a protocolos industriais avançados (Modbus, CAN bus) e documentação e manuais 100% White-Label sem marca Parvus para entrega direta a clientes finais.',
+      q: 'Qual a diferença entre os planos Starter (R$ 97), Pro Builder (R$ 297) e Studio Lab (R$ 549)?',
+      a: 'O Starter (R$ 97/mês) inclui 4 gerações mensais e libera a exportação .ZIP completa (ideal para TCCs, estudos e 1º protótipo). O Pro Builder (R$ 297/mês) entrega 20 gerações mensais por R$ 14,85/geração para makers e desenvolvedores ativos. Já o Studio Lab (R$ 549/mês) entrega 40 gerações mensais, até 3 assentos e exportação 100% White-Label sem marca Parvus para consultorias e laboratórios.',
       color: 'cyan'
     },
     {
@@ -367,23 +367,23 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                 }`}
               >
                 <Zap size={11} fill={selectedPlanId === 'single_project' ? 'currentColor' : 'none'} className="text-[var(--ok)]" />
-                <span>Passe Avulso • R$ 97</span>
+                <span>Starter • R$ 97/mês</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedPlanId('corporate');
+                  setSelectedPlanId('maker');
                   setMobileViewStyle('focused');
                 }}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                  (selectedPlanId === 'corporate' || selectedPlanId === 'agency') && mobileViewStyle === 'focused'
+                  (selectedPlanId === 'maker' || selectedPlanId === 'pro') && mobileViewStyle === 'focused'
                     ? 'bg-white text-black font-black ring-1 ring-white/60'
                     : 'bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-2)]'
                 }`}
               >
-                <Star size={11} fill={(selectedPlanId === 'corporate' || selectedPlanId === 'agency') ? 'currentColor' : 'none'} className="text-[var(--fg-1)]" />
-                <span>Corporate Squad • R$ 2.890</span>
+                <Star size={11} fill={(selectedPlanId === 'maker' || selectedPlanId === 'pro') ? 'currentColor' : 'none'} className="text-[var(--fg-1)]" />
+                <span>Pro Builder • R$ 297/mês</span>
               </button>
 
               <button
@@ -393,29 +393,13 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   setMobileViewStyle('focused');
                 }}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                  (selectedPlanId === 'studio' || selectedPlanId === 'pro') && mobileViewStyle === 'focused'
+                  selectedPlanId === 'studio' && mobileViewStyle === 'focused'
                     ? 'bg-[var(--bg-3)] text-black font-black ring-1 ring-[var(--line-2)]'
                     : 'bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-2)]'
                 }`}
               >
-                <Zap size={11} fill={(selectedPlanId === 'studio' || selectedPlanId === 'pro') ? 'currentColor' : 'none'} />
-                <span>Studio Integrador • R$ 1.290</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPlanId('enterprise');
-                  setMobileViewStyle('focused');
-                }}
-                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                  selectedPlanId === 'enterprise' && mobileViewStyle === 'focused'
-                    ? 'bg-slate-200 text-black font-black ring-1 ring-slate-100'
-                    : 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)]'
-                }`}
-              >
-                <Building2 size={11} />
-                <span>Industrial Enterprise • R$ 6.900</span>
+                <Zap size={11} fill={selectedPlanId === 'studio' ? 'currentColor' : 'none'} />
+                <span>Studio Lab • R$ 549/mês</span>
               </button>
             </div>
           )}
@@ -569,9 +553,9 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
 
                   const isSelected = selectedPlanId === key;
                   const isCurrent = currentUserPlan === key;
-                  const isPro = key === 'pro' || key === 'studio';
+                  const isPro = key === 'maker' || key === 'pro';
                   const isSingle = key === 'single_project';
-                  const isAgency = key === 'agency' || key === 'corporate';
+                  const isAgency = key === 'studio' || key === 'agency' || key === 'corporate';
                   const isFree = key === 'free';
 
                   // Estilos visuais de destaque (Pro Maker em destaque esmeralda elevado)
@@ -688,7 +672,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                               }`}
                             >
                               <Zap size={14} fill="currentColor" />
-                              <span>{isSingle ? 'Comprar Passe Avulso (R$ 97)' : isAgency ? 'Assinar Corporate Squad' : 'Assinar Studio Integrador'}</span>
+                              <span>{isSingle ? 'Assinar Starter (R$ 97/mês)' : isPro ? 'Assinar Pro Builder (R$ 297)' : 'Assinar Studio Lab (R$ 549)'}</span>
                             </button>
                           )}
                         </div>
@@ -1030,10 +1014,9 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       <tr className="border-b border-[var(--line-2)] text-[var(--fg-2)] font-mono text-[11px]">
                         <th className="py-3 px-4">Recurso / Capacidade</th>
                         <th className="py-3 px-4">Free Trial</th>
-                        <th className="py-3 px-4 text-[var(--fg-1)]">Passe Avulso (R$ 97)</th>
-                        <th className="py-3 px-4 text-[var(--ok)]">Studio Integrador (R$ 1.290)</th>
-                        <th className="py-3 px-4 text-[var(--warn)]">Corporate Squad (R$ 2.890)</th>
-                        <th className="py-3 px-4 text-[var(--fg-2)]">Industrial Enterprise (R$ 6.900)</th>
+                        <th className="py-3 px-4 text-[var(--fg-1)]">Starter (R$ 97/mês)</th>
+                        <th className="py-3 px-4 text-[var(--ok)]">Pro Builder (R$ 297/mês)</th>
+                        <th className="py-3 px-4 text-[var(--warn)]">Studio Lab (R$ 549/mês)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -1057,9 +1040,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                             </td>
                             <td className="py-3 px-4">{renderCell(row.free)}</td>
                             <td className="py-3 px-4 text-[var(--fg-1)] font-semibold">{renderCell(row.single_project)}</td>
-                            <td className="py-3 px-4 text-[var(--ok)] font-semibold">{renderCell((row as any).studio ?? (row as any).pro)}</td>
-                            <td className="py-3 px-4 text-[var(--warn)] font-semibold">{renderCell((row as any).corporate ?? (row as any).agency)}</td>
-                            <td className="py-3 px-4 text-[var(--fg-2)]">{renderCell(row.enterprise)}</td>
+                            <td className="py-3 px-4 text-[var(--ok)] font-semibold">{renderCell((row as any).maker)}</td>
+                            <td className="py-3 px-4 text-[var(--warn)] font-semibold">{renderCell((row as any).studio)}</td>
                           </tr>
                         );
                       })}

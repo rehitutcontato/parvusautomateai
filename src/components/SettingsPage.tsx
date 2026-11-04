@@ -25,7 +25,10 @@ import {
   Sun,
   Moon,
   Laptop,
-  Check
+  Check,
+  Calendar,
+  Clock,
+  RefreshCw
 } from 'lucide-react';
 import { PixCheckoutModal } from './modals/PixCheckoutModal';
 import { 
@@ -79,7 +82,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     prefs.haptic = v;
   };
 
-  const { plan, usedThisMonth, limit, loading: limitLoading, refreshLimit } = useGenerationLimit() as any;
+  const { plan, usedThisMonth, limit, expiresAt, daysUntilNextInvoice, canExport, loading: limitLoading, refreshLimit } = useGenerationLimit() as any;
 
   const [checkoutModal, setCheckoutModal] = useState<{
     isOpen: boolean;
@@ -87,7 +90,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     title: string;
   }>({
     isOpen: false,
-    type: 'plan_pro',
+    type: 'single_project_unlock',
     title: ''
   });
 
@@ -99,15 +102,6 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     });
   };
 
-  const handleWhatsAppSupport = (planName: string) => {
-    const nomeUsuario = profile?.nome || 'Usuário Parvus';
-    const emailUsuario = userEmail || 'Sem email cadastrado';
-    const message = `Olá! Meu nome é ${nomeUsuario} (${emailUsuario}) e gostaria de tirar dúvidas sobre o plano ${planName} do Parvus InTelligence.`;
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/5519994656845?text=${encodedMessage}`;
-    window.open(whatsappUrl, '_blank');
-  };
-
   useEffect(() => {
     fetchProfile();
     applyTheme(themeMode, seedHue);
@@ -116,11 +110,6 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   const handleThemeModeChange = (mode: ThemeMode) => {
     setThemeMode(mode);
     applyTheme(mode, seedHue);
-  };
-
-  const handleSeedHueChange = (hue: number) => {
-    setSeedHue(hue);
-    applyTheme(themeMode, hue);
   };
 
   const fetchProfile = async () => {
@@ -160,7 +149,6 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     setError('');
 
     try {
-      // 1. Update Profile in public.profiles
       const { error: updateError } = await supabase
         .from('profiles')
         .update({
@@ -173,7 +161,6 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
       if (updateError) throw updateError;
 
-      // 2. Persist custom API key to local storage
       if (profile.gemini_key_propria) {
         localStorage.setItem('nvidia_api_key', profile.gemini_key_propria);
         localStorage.setItem('NVIDIA_API_KEY', profile.gemini_key_propria);
@@ -184,7 +171,6 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
         localStorage.removeItem('parvus_key');
       }
 
-      // 3. Update Email if changed
       if (newEmail !== userEmail) {
         const { error: emailError } = await supabase.auth.updateUser({ email: newEmail });
         if (emailError) throw emailError;
@@ -250,14 +236,36 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   const numUsed = usedThisMonth || 0;
   const usagePercentage = isUnlimited ? 0 : Math.min(100, Math.round((numUsed / Math.max(1, numLimit)) * 100));
 
+  // Cálculo do contador do banco de dados de dias até a próxima fatura
+  const dbExpirationRaw = profile?.plano_expira_em || profile?.current_period_end || expiresAt || null;
+  const dbExpDate = dbExpirationRaw ? new Date(dbExpirationRaw) : null;
+  const computedDaysUntilInvoice = (dbExpDate && !isNaN(dbExpDate.getTime()) && dbExpDate > new Date())
+    ? Math.max(0, Math.ceil((dbExpDate.getTime() - Date.now()) / 86400000))
+    : (typeof daysUntilNextInvoice === 'number' && daysUntilNextInvoice > 0 ? daysUntilNextInvoice : 0);
+
+  const isSubscriptionExpired = Boolean(
+    profile?.subscription_status === 'expired' ||
+    profile?.subscription_status === 'lapsed' ||
+    (dbExpDate && !isNaN(dbExpDate.getTime()) && new Date() > dbExpDate && plan !== 'admin')
+  );
+
+  const formattedNextInvoiceDate = (dbExpDate && !isNaN(dbExpDate.getTime()))
+    ? dbExpDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : null;
+
   const getPlanBadgeStyles = (planName: string) => {
     const p = (planName || 'free').toLowerCase();
-    if (p === 'admin') return { bg: 'bg-[var(--err-bg)] border-[var(--err-line)] text-[var(--err)]', label: '🛡️ Administrador' };
-    if (p === 'enterprise') return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '⚡ Enterprise' };
-    if (p === 'agency') return { bg: 'bg-[var(--warn-bg)] border-[var(--warn-line)] text-[var(--warn)]', label: '⭐ Agência' };
-    if (p === 'pro') return { bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]', label: '🚀 Pro Maker' };
-    if (p === 'single_project') return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '🎫 Cota Avulsa' };
-    return { bg: 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-2)]', label: 'Plano Gratuito' };
+    if (p === 'admin') return { bg: 'bg-[var(--err-bg)] border-[var(--err-line)] text-[var(--err)]', label: '🛡️ Administrador', displayName: 'Admin Master', priceLabel: 'Irrestrito' };
+    if (p === 'studio' || p === 'pro' || p === 'corporate' || p === 'agency' || p === 'enterprise') {
+      return { bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]', label: '⚡ Studio Lab (40/mês)', displayName: 'Studio Lab', priceLabel: 'R$ 549/mês' };
+    }
+    if (p === 'maker') {
+      return { bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]', label: '🚀 Pro Builder (20/mês)', displayName: 'Pro Builder', priceLabel: 'R$ 297/mês' };
+    }
+    if (p === 'single_project' || p === 'starter' || p === 'cota_avulsa') {
+      return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '🎫 Starter (4/mês)', displayName: 'Starter Mensal', priceLabel: 'R$ 97/mês' };
+    }
+    return { bg: 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-2)]', label: 'Plano Free (1 Teste)', displayName: 'Free Trial (Sem Export)', priceLabel: 'Grátis' };
   };
 
   const planBadge = getPlanBadgeStyles(plan);
@@ -273,11 +281,11 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
               <Settings size={22} />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-[var(--pv-text-main)]  tracking-tight font-display">
-                Configurações & Design System
+              <h1 className="text-xl font-extrabold text-[var(--pv-text-main)] tracking-tight font-display">
+                Configurações, Assinatura & Faturamento
               </h1>
               <p className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">
-                Personalização de interface, preferências de usuário e limites de geração.
+                Acompanhe suas gerações mensais, contador de dias até a próxima fatura e preferências da bancada.
               </p>
             </div>
           </div>
@@ -309,14 +317,11 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             </div>
           </div>
 
-          {/* Seleção dos Modos de Superfície */}
           <div>
-            <label className="text-xs font-mono font-medium text-[var(--fg-3)]  tracking-wider block mb-3">
+            <label className="text-xs font-mono font-medium text-[var(--fg-3)] tracking-wider block mb-3">
               Modo de Superfície (Contraste Base)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              
-              {/* Modo 1: Dark OLED */}
               <button
                 type="button"
                 onClick={() => handleThemeModeChange('dark-oled')}
@@ -333,11 +338,10 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   {themeMode === 'dark-oled' && <Check size={14} className="text-[var(--fg-1)]" />}
                 </div>
                 <p className="text-[11px] text-[var(--fg-3)] font-sans leading-snug">
-                  Preto absoluto (#000000) e cinzas calibrados para precisão de engenharia.
+                  Preto absoluto (#000000) e cinzas calibrados para precisão de bancada.
                 </p>
               </button>
 
-              {/* Modo 2: Mineral Light */}
               <button
                 type="button"
                 onClick={() => handleThemeModeChange('mineral-light')}
@@ -357,13 +361,11 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   Papel mineral off-white acetinado para ambientes de alta iluminação.
                 </p>
               </button>
-
             </div>
           </div>
 
-          {/* Resposta Sensorial (Som & Háptica) */}
           <div className="pt-4 border-t border-[var(--line-1)]">
-            <label className="text-xs font-mono font-medium text-[var(--fg-3)]  tracking-wider block mb-3">
+            <label className="text-xs font-mono font-medium text-[var(--fg-3)] tracking-wider block mb-3">
               Resposta Sensorial (Feedback Físico)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -401,63 +403,143 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
         {/* 2 Colunas: Status e Dados de Perfil */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
-          {/* Left column: Plan statistics / limits & fast shortcuts */}
+          {/* Left column: Plan statistics / limits & Contador do Banco de Dados */}
           <div className="space-y-6 lg:col-span-1">
             
             {/* Plan stats card */}
-            <div className="liquid-glass rounded-lg p-6 shadow-xl relative overflow-hidden group">
-              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-sm  mb-4 tracking-wider font-mono">
-                <Crown size={16} className="text-[var(--ok)]" />
-                Status de Uso do Plano
+            <div className="liquid-glass rounded-lg p-6 shadow-xl relative overflow-hidden group space-y-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-sm tracking-wider font-mono">
+                  <Crown size={16} className="text-[var(--ok)]" />
+                  <span>Status da Assinatura</span>
+                </div>
+                <span className="text-[11px] font-mono text-[var(--fg-3)]">
+                  {planBadge.priceLabel}
+                </span>
               </div>
 
-              <div className="mb-4">
+              {/* Barra de Gerações no Mês */}
+              <div>
                 <div className="flex justify-between text-xs text-[var(--pv-text-muted)] mb-2 font-mono">
-                  <span>Gerações no Mês</span>
+                  <span>Gerações no Ciclo</span>
                   <span className="font-bold text-[var(--ok)]">{numUsed} / {isUnlimited ? '∞' : numLimit}</span>
                 </div>
                 <div className="w-full h-2.5 bg-[var(--pv-input-bg)] rounded-full overflow-hidden border border-[var(--pv-border-subtle)] p-0.5">
                   <div 
-                    className="h-full bg-gradient-to-r from-[var(--ok)] to-[var(--bg-1)] rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] rounded-full transition-all duration-500"
                     style={{ width: `${isUnlimited ? 0 : usagePercentage}%` }}
                   />
                 </div>
                 <p className="text-xs text-[var(--pv-text-muted)] mt-2 font-sans">
-                  {isUnlimited ? 'Uso irrestrito habilitado para Administradores.' : `Consumido ${usagePercentage}% das gerações do seu plano.`}
+                  {isUnlimited
+                    ? 'Uso irrestrito habilitado para Administradores.'
+                    : `Restam ${Math.max(0, numLimit - numUsed)} geração(ões) disponíveis neste ciclo.`}
                 </p>
               </div>
 
-              <div className="bg-[var(--pv-input-bg)] border border-[var(--pv-border-subtle)] rounded-md p-4 space-y-3 font-mono">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-[var(--pv-text-muted)]">Tipo de Conta:</span>
-                  <span className="font-bold text-[var(--pv-text-main)] capitalize">{plan === 'single_project' ? 'Cota de Projeto Avulso' : plan}</span>
+              {/* CONTADOR DO BANCO DE DADOS: DIAS ATÉ A PRÓXIMA FATURA / RENOVAÇÃO */}
+              <div className={`rounded-lg p-4 border font-mono space-y-2.5 ${
+                isSubscriptionExpired
+                  ? 'bg-[var(--err-bg)] border-[var(--err-line)]'
+                  : computedDaysUntilInvoice > 0 && computedDaysUntilInvoice <= 5
+                    ? 'bg-[var(--warn-bg)] border-[var(--warn-line)]'
+                    : 'bg-[var(--bg-2)] border-[var(--line-1)]'
+              }`}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5 text-[var(--fg-2)] font-bold">
+                    <Clock size={14} className={isSubscriptionExpired ? 'text-[var(--err)]' : 'text-[var(--ok)]'} />
+                    <span>Próxima Fatura (DB):</span>
+                  </span>
+                  {isUnlimited ? (
+                    <span className="text-[var(--ok)] font-bold">Vitalício</span>
+                  ) : computedDaysUntilInvoice > 0 ? (
+                    <span className="text-sm font-extrabold text-[var(--ok)] tabular-nums">
+                      {computedDaysUntilInvoice} {computedDaysUntilInvoice === 1 ? 'dia' : 'dias'}
+                    </span>
+                  ) : isSubscriptionExpired ? (
+                    <span className="text-xs font-extrabold text-[var(--err)]">Expirado</span>
+                  ) : (
+                    <span className="text-xs text-[var(--fg-3)]">Sem assinatura ativa</span>
+                  )}
                 </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-[var(--pv-text-muted)]">Suporte Dedicado:</span>
-                  <span className="text-[var(--ok)] font-bold">
-                    {['enterprise', 'admin', 'agency'].includes(plan?.toLowerCase()) ? 'Habilitado (WhatsApp)' : 'Comunidade'}
+
+                {!isUnlimited && computedDaysUntilInvoice > 0 && (
+                  <>
+                    <div className="w-full h-1.5 bg-[var(--bg-0)] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--ok)] rounded-full transition-all"
+                        style={{ width: `${Math.min(100, Math.round((computedDaysUntilInvoice / 30) * 100))}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[var(--fg-3)]">
+                      <span>Vencimento do ciclo:</span>
+                      <span className="text-[var(--fg-1)] font-bold">{formattedNextInvoiceDate}</span>
+                    </div>
+                  </>
+                )}
+
+                {isSubscriptionExpired && (
+                  <p className="text-[11px] text-[var(--err)] font-sans leading-snug">
+                    Seu plano mensal expirou por falta de pagamento. Renove abaixo para destravar exportações (.ZIP) e novas gerações.
+                  </p>
+                )}
+
+                {!isUnlimited && computedDaysUntilInvoice === 0 && !isSubscriptionExpired && plan === 'free' && (
+                  <p className="text-[11px] text-[var(--fg-3)] font-sans leading-snug">
+                    No plano Free você tem 1 geração de demonstração, mas a exportação (.ZIP) só é liberada nos planos pagos.
+                  </p>
+                )}
+              </div>
+
+              {/* Resumo de Permissões e Upgrade Direto */}
+              <div className="bg-[var(--pv-input-bg)] border border-[var(--pv-border-subtle)] rounded-md p-4 space-y-2.5 font-mono text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--pv-text-muted)]">Plano Atual:</span>
+                  <span className="font-bold text-[var(--pv-text-main)]">{planBadge.displayName}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--pv-text-muted)]">Exportação .ZIP:</span>
+                  <span className={`font-bold ${canExport || isUnlimited ? 'text-[var(--ok)]' : 'text-[var(--err)]'}`}>
+                    {canExport || isUnlimited ? 'Liberada ✓' : 'Bloqueada (Requer Plano)'}
                   </span>
                 </div>
-                {plan === 'single_project' && (
-                  <div className="pt-2 border-t border-[var(--pv-border-subtle)]">
-                    <div className="flex justify-between items-center text-xs mb-2">
-                      <span className="text-[var(--pv-text-muted)]">Cotas Restantes:</span>
-                      <span className="font-bold text-[var(--fg-1)]">{Math.max(0, numLimit - numUsed)} cota(s)</span>
-                    </div>
-                    <button
-                      onClick={() => handleCheckout('single_project_unlock', '1 Cota de Projeto IoT / Software Avulso')}
-                      className="w-full glass-btn-secondary py-2 text-[var(--fg-1)] rounded-xl text-[11px] font-bold  tracking-wider"
-                    >
-                      + Comprar Mais Cotas (R$ 97)
-                    </button>
-                  </div>
-                )}
+
+                {/* Botões de Contratação / Renovação dos 3 Planos */}
+                <div className="pt-3 border-t border-[var(--pv-border-subtle)] space-y-2">
+                  <span className="text-[11px] text-[var(--fg-3)] block">
+                    {computedDaysUntilInvoice > 0 ? 'Renovar ou fazer upgrade:' : 'Ativar plano mensal (libera .ZIP):'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações + Export .ZIP)')}
+                    className="w-full py-2 px-3 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--fg-1)] text-xs font-bold flex items-center justify-between transition-all cursor-pointer"
+                  >
+                    <span>Starter (4 gerações/mês)</span>
+                    <span className="text-[var(--ok)]">R$ 97</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCheckout('plan_maker', 'Plano Pro Builder (20 Gerações/mês)')}
+                    className="w-full py-2 px-3 rounded-lg bg-[var(--ok-bg)] hover:opacity-90 border border-[var(--ok-line)] text-[var(--ok)] text-xs font-bold flex items-center justify-between transition-all cursor-pointer"
+                  >
+                    <span>Pro Builder (20 gerações/mês)</span>
+                    <span>R$ 297</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCheckout('plan_pro', 'Plano Studio Lab (40 Gerações/mês + White-Label)')}
+                    className="w-full py-2 px-3 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--fg-1)] text-xs font-bold flex items-center justify-between transition-all cursor-pointer"
+                  >
+                    <span>Studio Lab (40 gerações/mês)</span>
+                    <span className="text-[var(--fg-1)]">R$ 549</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Quick Info card */}
             <div className="liquid-glass rounded-lg p-6 shadow-xl space-y-3 font-mono">
-              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-xs  tracking-wider">
+              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-xs tracking-wider">
                 <Sparkles size={14} className="text-[var(--fg-1)]" />
                 Parvus Engine v4.0
               </div>
@@ -478,7 +560,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             <div className="liquid-glass rounded-lg p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
                 <User size={18} className="text-[var(--ok)]" />
-                <h2 className="text-base font-bold text-[var(--pv-text-main)]  tracking-wider font-display">Informações de Perfil</h2>
+                <h2 className="text-base font-bold text-[var(--pv-text-main)] tracking-wider font-display">Informações de Perfil</h2>
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-6">
@@ -486,7 +568,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   
                   {/* Full name */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] tracking-wider flex items-center gap-1.5">
                       <User size={13} className="text-[var(--ok)]" /> Nome Completo
                     </label>
                     <input 
@@ -501,21 +583,21 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* Company */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
-                      <Building2 size={13} className="text-[var(--ok)]" /> Empresa
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] tracking-wider flex items-center gap-1.5">
+                      <Building2 size={13} className="text-[var(--ok)]" /> Instituição / Empresa / Faculdade
                     </label>
                     <input 
                       type="text" 
                       value={profile?.empresa || ''} 
                       onChange={e => setProfile({...profile, empresa: e.target.value})}
-                      placeholder="Sua empresa"
+                      placeholder="Sua faculdade, laboratório ou empresa"
                       className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--ok)] transition-all font-sans"
                     />
                   </div>
 
                   {/* WhatsApp */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] tracking-wider flex items-center gap-1.5">
                       <Phone size={13} className="text-[var(--ok)]" /> WhatsApp
                     </label>
                     <input 
@@ -530,7 +612,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* Email Address */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] tracking-wider flex items-center gap-1.5">
                       <Mail size={13} className="text-[var(--ok)]" /> Endereço de E-mail
                     </label>
                     <input 
@@ -545,12 +627,12 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* Custom API Key */}
                   <div className="space-y-2 sm:col-span-2 pt-4 border-t border-[var(--pv-border-subtle)]">
-                    <label className="text-xs font-mono font-bold text-[var(--ok)]  tracking-wider flex items-center justify-between">
+                    <label className="text-xs font-mono font-bold text-[var(--ok)] tracking-wider flex items-center justify-between">
                       <span className="flex items-center gap-1.5"><KeyRound size={13} /> NVIDIA API Key Própria (NIM)</span>
-                      <span className="text-xs bg-[var(--ok-bg)] text-[var(--ok)] px-2.5 py-0.5 rounded-full border border-[var(--ok-line)] font-bold ">Opcional</span>
+                      <span className="text-xs bg-[var(--ok-bg)] text-[var(--ok)] px-2.5 py-0.5 rounded-full border border-[var(--ok-line)] font-bold">Opcional</span>
                     </label>
                     <p className="text-[11px] text-[var(--pv-text-muted)] leading-normal mb-2 font-sans">
-                      Oferecemos limites generosos por padrão. No entanto, você pode inserir sua chave própria da NVIDIA (nvapi-) para rodar requisições ilimitadas sem consumir cotas da sua conta.
+                      Você também pode inserir sua chave própria da NVIDIA (nvapi-) para rodar requisições sem consumir cotas do seu plano.
                     </p>
                     <input 
                       type="password" 
@@ -580,7 +662,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   <button 
                     type="submit"
                     disabled={saving}
-                    className="glass-btn-primary px-8 py-3.5 rounded-xl text-xs  tracking-wider font-extrabold cursor-pointer"
+                    className="glass-btn-primary px-8 py-3.5 rounded-xl text-xs tracking-wider font-extrabold cursor-pointer"
                   >
                     {saving ? 'Salvando...' : 'Salvar Alterações'}
                   </button>
@@ -592,13 +674,13 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             <div className="liquid-glass rounded-lg p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
                 <Lock size={18} className="text-[var(--fg-1)]" />
-                <h2 className="text-base font-bold text-[var(--pv-text-main)]  tracking-wider font-display">Segurança da Conta</h2>
+                <h2 className="text-base font-bold text-[var(--pv-text-main)] tracking-wider font-display">Segurança da Conta</h2>
               </div>
 
               <form onSubmit={handleUpdateSecurity} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2 relative">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center justify-between">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] tracking-wider flex items-center justify-between">
                       <span>Nova Senha</span>
                       <button 
                         type="button" 
@@ -618,7 +700,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider block text-left">Confirmar Senha</label>
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] tracking-wider block text-left">Confirmar Senha</label>
                     <input 
                       type={showPassword ? 'text' : 'password'}
                       value={confirmPassword}
@@ -647,7 +729,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   <button 
                     type="submit"
                     disabled={updatingSecurity}
-                    className="glass-btn-secondary px-6 py-3 rounded-xl text-xs font-bold  tracking-wider cursor-pointer"
+                    className="glass-btn-secondary px-6 py-3 rounded-xl text-xs font-bold tracking-wider cursor-pointer"
                   >
                     {updatingSecurity ? 'Atualizando...' : 'Atualizar Senha'}
                   </button>
@@ -658,12 +740,12 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             {/* Card: System Out */}
             <div className="flex items-center justify-between p-6 liquid-glass border-[var(--err-line)] rounded-lg">
               <div>
-                <h3 className="text-sm font-bold text-[var(--pv-text-main)]  tracking-wider mb-1 font-display">Encerrar Sessão</h3>
+                <h3 className="text-sm font-bold text-[var(--pv-text-main)] tracking-wider mb-1 font-display">Encerrar Sessão</h3>
                 <p className="text-xs text-[var(--pv-text-muted)] font-sans">Desconectar sua conta com segurança deste dispositivo.</p>
               </div>
               <button 
                 onClick={onLogout}
-                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold  tracking-wider bg-[var(--err-bg)] hover:bg-[var(--err)]/20 text-[var(--err)] border border-[var(--err-line)] transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wider bg-[var(--err-bg)] hover:bg-[var(--err)]/20 text-[var(--err)] border border-[var(--err-line)] transition-all cursor-pointer"
               >
                 Sair da Conta
               </button>

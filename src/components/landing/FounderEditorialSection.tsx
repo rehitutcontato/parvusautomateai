@@ -1,9 +1,11 @@
-import React from 'react';
-import { MessageCircle, ArrowUpRight, ShieldCheck, Compass } from 'lucide-react';
+import React, { useState } from 'react';
+import { MessageCircle, ArrowUpRight, ShieldCheck, Compass, Instagram, Linkedin, Camera } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
 export const FounderEditorialSection: React.FC = () => {
+  const [activePhoto, setActivePhoto] = useState<'portrait' | 'full'>('portrait');
+
   return (
     <section id="fundador" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
@@ -11,38 +13,40 @@ export const FounderEditorialSection: React.FC = () => {
         <div className="mb-14">
           <Badge variant="neutral" size="sm" className="mb-4">
             <Compass size={13} className="mr-1" />
-            Perfil editorial e manifesto
+            De Builder para Builder
           </Badge>
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)]">
             Por que construí a Parvus
           </h2>
           <p className="text-xs font-mono text-[var(--fg-3)] mt-2">
-            Pablo Pereira · Fundador &amp; Arquiteto Chefe
+            Pablo Nunes Pereira · Fundador &amp; Criador da Parvus Intelligence (@neoveros)
           </p>
         </div>
 
-        {/* 2 Columns: First-Person Editorial + B&W Portrait Card */}
+        {/* 2 Columns: First-Person Editorial + Portrait Gallery & Social Links */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           {/* Narrative in first-person with font-serif statement */}
-          <div className="lg:col-span-7 space-y-6 text-[var(--fg-2)] leading-relaxed text-base">
-            <p className="font-serif italic text-2xl sm:text-3xl text-[var(--fg-1)] leading-snug">
-              "Construí a Parvus porque cansei de ver engenheiros gastando quatro semanas para fazer um ESP32 piscar com segurança industrial."
-            </p>
+          <div className="lg:col-span-7 space-y-6 text-[var(--fg-2)] leading-relaxed text-base flex flex-col justify-between">
+            <div className="space-y-6">
+              <p className="font-serif italic text-2xl sm:text-3xl text-[var(--fg-1)] leading-snug">
+                "Construí a Parvus porque cansei de ver estudantes, makers e desenvolvedores perdendo dias inteiros para configurar pinagem de ESP32, Wokwi e broker MQTT na unha."
+              </p>
 
-            <p>
-              A maioria das ferramentas modernas de IA produz código superficial: mocks desconectados do silício, esquemáticos com curtos de tensão e bibliotecas genéricas que travam no primeiro loop assíncrono.
-            </p>
+              <p>
+                Quando você pede um projeto de hardware para uma IA genérica, ela mistura sensores 5V direto em portas 3.3V, liga relés em pinos de boot strapping (GPIO 0, 2, 12, 15) que travam o ESP32 na inicialização e entrega um JSON quebrado que nem abre no Wokwi.
+              </p>
 
-            <p>
-              A engenharia eletrônica não tolera abstração vazia. Um pino de strapping configurado errado impede o boot da placa. Um resistor de pull-up esquecido corrompe o barramento I2C inteiro. Na Parvus, cada linha de C++ é sintetizada a partir de uma matriz determinística de compatibilidade elétrica pino a pino.
-            </p>
+              <p>
+                Seja para entregar um TCC de Engenharia impecável, validar uma Iniciação Científica, montar um protótipo funcional no laboratório ou apresentar uma Prova de Conceito (PoC) para um cliente no dia seguinte, você não deveria perder 6 horas brigando com boilerplate de C++, WebSerial e Docker.
+              </p>
 
-            <p>
-              Em um projeto real da nossa esteira: <strong>412 linhas de C++ PlatformIO, 14 componentes validados eletricamente e simulação completa no Wokwi gerados em 3 minutos e 12 segundos</strong>. Com código 100% de sua propriedade intelectual, sem royalties e sem lock-in.
-            </p>
+              <p>
+                Na Parvus, o motor valida a matriz elétrica pino a pino antes de gerar o código: <strong>firmware C++ para PlatformIO, diagrama Wokwi pronto para simular, painel WebSerial USB e container Docker gerados em minutos</strong>. Você testa 1 geração grátis na tela e só assina quando quiser exportar seu pacote <code>.ZIP</code> completo.
+              </p>
+            </div>
 
-            {/* Handwritten Signature SVG */}
-            <div className="pt-4 border-t border-[var(--line-1)] flex items-center justify-between">
+            {/* Handwritten Signature SVG & Direct Social Pills */}
+            <div className="pt-6 border-t border-[var(--line-1)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <svg width="180" height="48" viewBox="0 0 180 48" fill="none" className="text-[var(--fg-1)]">
                   <path
@@ -60,63 +64,180 @@ export const FounderEditorialSection: React.FC = () => {
                   />
                 </svg>
                 <div className="text-xs font-mono text-[var(--fg-3)] mt-1">
-                  Pablo Pereira · São Paulo, Brasil
+                  Pablo Nunes Pereira · São Paulo, Brasil
                 </div>
               </div>
-              <Badge variant="neutral" size="sm">
-                Soberania Intelectual
-              </Badge>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="https://www.instagram.com/neoveros/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-1)] transition-colors"
+                >
+                  <Instagram size={13} className="text-[var(--ok)]" />
+                  <span>@neoveros</span>
+                  <ArrowUpRight size={11} className="text-[var(--fg-3)]" />
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-1)] transition-colors"
+                >
+                  <Linkedin size={13} className="text-[var(--ok)]" />
+                  <span>LinkedIn</span>
+                  <ArrowUpRight size={11} className="text-[var(--fg-3)]" />
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Right Card: Grayscale Portrait & Facts */}
+          {/* Right Card: Founder Photos (Switchable + Thumbnail Gallery) & Contact Links */}
           <div className="lg:col-span-5 p-6 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between">
             <div>
-              <div className="relative mb-5 rounded-md overflow-hidden border border-[var(--line-1)] bg-[var(--bg-0)]">
-                <div className="aspect-[4/4.2] w-full overflow-hidden">
+              {/* Main Photo Display */}
+              <div className="relative mb-3 rounded-md overflow-hidden border border-[var(--line-1)] bg-[var(--bg-0)] group">
+                <div className="aspect-[4/4.2] w-full overflow-hidden relative">
                   <img
-                    src="/pablo-pereira.jpg"
-                    alt="Pablo Pereira - Fundador da Parvus"
-                    className="w-full h-full object-cover object-top filter grayscale contrast-110"
+                    src={activePhoto === 'portrait' ? '/pablo-pereira.jpg' : '/pablo-pereira-full.jpg'}
+                    alt="Pablo Nunes Pereira - Fundador da Parvus Intelligence (@neoveros)"
+                    className="w-full h-full object-cover object-top filter grayscale hover:grayscale-0 contrast-110 transition-all duration-500"
                     loading="lazy"
                   />
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between px-3 py-1.5 rounded bg-black/75 backdrop-blur-md border border-white/10 text-[11px] font-mono text-white">
+                    <span>Pablo Nunes Pereira</span>
+                    <span className="text-[var(--ok)]">@neoveros</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-3 font-mono text-xs text-[var(--fg-2)] mb-6">
+              {/* Dual Photo Thumbnails Selector */}
+              <div className="grid grid-cols-2 gap-2.5 mb-5">
+                <button
+                  type="button"
+                  onClick={() => setActivePhoto('portrait')}
+                  className={`p-1.5 rounded-md border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
+                    activePhoto === 'portrait'
+                      ? 'bg-[var(--bg-2)] border-[var(--fg-1)] text-[var(--fg-1)]'
+                      : 'bg-[var(--bg-0)] border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                  }`}
+                >
+                  <img
+                    src="/pablo-pereira.jpg"
+                    alt="Retrato Close-up Pablo"
+                    className="w-10 h-10 rounded object-cover object-top filter grayscale shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-mono font-semibold truncate">Foto 01 · Perfil</div>
+                    <div className="text-[10px] text-[var(--fg-3)] truncate">Close-up Editorial</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActivePhoto('full')}
+                  className={`p-1.5 rounded-md border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
+                    activePhoto === 'full'
+                      ? 'bg-[var(--bg-2)] border-[var(--fg-1)] text-[var(--fg-1)]'
+                      : 'bg-[var(--bg-0)] border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                  }`}
+                >
+                  <img
+                    src="/pablo-pereira-full.jpg"
+                    alt="Retrato Completo Pablo"
+                    className="w-10 h-10 rounded object-cover object-top filter grayscale shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-mono font-semibold truncate">Foto 02 · Estúdio</div>
+                    <div className="text-[10px] text-[var(--fg-3)] truncate">Retrato Completo</div>
+                  </div>
+                </button>
+              </div>
+
+              {/* Direct Info & Social Table */}
+              <div className="space-y-2.5 font-mono text-xs text-[var(--fg-2)] mb-6">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
-                  <span className="text-[var(--fg-3)]">Fundação</span>
-                  <span className="text-[var(--fg-1)]">Parvus Intelligence &amp; Space</span>
+                  <span className="text-[var(--fg-3)]">Fundador</span>
+                  <span className="text-[var(--fg-1)] font-semibold">Pablo Nunes Pereira</span>
                 </div>
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
-                  <span className="text-[var(--fg-3)]">Formação</span>
-                  <span className="text-[var(--fg-1)]">Economia FHO · P&amp;D Padova (1222)</span>
+                  <span className="text-[var(--fg-3)]">Instagram</span>
+                  <a
+                    href="https://www.instagram.com/neoveros/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--ok)] hover:underline inline-flex items-center gap-1"
+                  >
+                    @neoveros <ArrowUpRight size={11} />
+                  </a>
                 </div>
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
-                  <span className="text-[var(--fg-3)]">Idiomas</span>
-                  <span className="text-[var(--fg-1)]">PT, EN, ES, IT, FR</span>
+                  <span className="text-[var(--fg-3)]">LinkedIn</span>
+                  <a
+                    href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--fg-1)] hover:underline inline-flex items-center gap-1"
+                  >
+                    /in/pablo-nunes-pereiraparvus <ArrowUpRight size={11} />
+                  </a>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[var(--fg-3)]">Diretriz</span>
-                  <span className="text-[var(--ok)]">Zero-Mock Determinístico</span>
+                  <span className="text-[var(--fg-3)]">Foco</span>
+                  <span className="text-[var(--ok)]">Prototipagem Rápida ESP32 &amp; IoT</span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[var(--line-1)]">
+            {/* Action Buttons: LinkedIn, Instagram & WhatsApp */}
+            <div className="pt-4 border-t border-[var(--line-1)] space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full"
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full justify-center"
+                    icon={<Linkedin size={13} />}
+                  >
+                    Conectar no LinkedIn
+                  </Button>
+                </a>
+                <a
+                  href="https://www.instagram.com/neoveros/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full"
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full justify-center"
+                    icon={<Instagram size={13} />}
+                  >
+                    Seguir @neoveros
+                  </Button>
+                </a>
+              </div>
+
               <a
                 href="https://wa.me/5519994656845"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full"
+                className="w-full block"
               >
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="md"
                   className="w-full justify-center"
                   icon={<MessageCircle size={14} />}
                 >
-                  Falar diretamente com Pablo
+                  Falar com Pablo no WhatsApp
                 </Button>
               </a>
             </div>

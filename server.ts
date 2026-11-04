@@ -753,10 +753,13 @@ async function verifyServerAiEntitlement(
         return { allowed: true, userId: resolvedUserId };
       }
 
-      // Expiração de plano de teste (C4)
+      // Expiração de plano mensal por falta de pagamento (C4)
       if (memProf.plano_expira_em && new Date() > new Date(memProf.plano_expira_em)) {
         memProf.plano = 'free';
-        memProf.plano_expira_em = null;
+        memProf.geracoes_limite = 1;
+        memProf.creditos_hardware_limite = 1;
+        memProf.creditos_software_limite = 1;
+        memProf.exportacoes_limite = 0;
       }
       const memPlan = (memProf.plano || 'free').toLowerCase();
 
@@ -769,19 +772,28 @@ async function verifyServerAiEntitlement(
         };
       }
 
+      const defaultPlanLimit =
+        memPlan === 'free'
+          ? 1
+          : ['starter', 'single_project', 'cota_avulsa'].includes(memPlan)
+          ? 4
+          : memPlan === 'maker'
+          ? 20
+          : 40;
+
       // Granular Hardware Check
       if (isHardware) {
         const totalUsed = memProf.geracoes_usadas_mes || 0;
         const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : totalUsed;
         const hwLimit = typeof memProf.creditos_hardware_limite === 'number'
           ? memProf.creditos_hardware_limite
-          : (memPlan === 'free' ? 1 : (memPlan === 'single_project' || memPlan === 'cota_avulsa' ? 4 : (memProf.geracoes_limite || 40)));
+          : (memProf.geracoes_limite || defaultPlanLimit);
 
         if (memPlan === 'free' && (totalUsed >= 1 || hwUsed >= 1)) {
           return {
             allowed: false,
             status: 403,
-            error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira um Passe de Projeto Avulso (R$ 97,00 com 4 gerações no galão unificado e download liberado) ou assine o Studio Integrador.'
+            error: 'Você já utilizou sua 1ª geração gratuita de teste (ou seu plano mensal expirou). Assine o Plano Starter (R$ 97/mês com 4 gerações e exportação .ZIP liberada), Pro Builder (R$ 297/mês com 20 gerações) ou Studio Lab (R$ 549/mês com 40 gerações).'
           };
         }
 
@@ -789,7 +801,7 @@ async function verifyServerAiEntitlement(
           return {
             allowed: false,
             status: 403,
-            error: 'Saldo de cotas de hardware esgotado. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do seu plano.'
+            error: 'Saldo de gerações do ciclo atual esgotado. Renove seu ciclo ou faça upgrade para o Plano Pro Builder (R$ 297/mês com 20 gerações) ou Studio Lab (R$ 549/mês com 40 gerações).'
           };
         }
 
@@ -804,7 +816,7 @@ async function verifyServerAiEntitlement(
       // Granular Software Check
       const swLimit = typeof memProf.creditos_software_limite === 'number'
         ? memProf.creditos_software_limite
-        : (memProf.geracoes_limite ?? (memPlan === 'free' ? 1 : 25));
+        : (memProf.geracoes_limite ?? defaultPlanLimit);
       const swUsed = typeof memProf.creditos_software_usados === 'number'
         ? memProf.creditos_software_usados
         : (memProf.geracoes_usadas_mes || 0);
@@ -814,8 +826,8 @@ async function verifyServerAiEntitlement(
           allowed: false,
           status: 403,
           error: memPlan === 'free'
-            ? 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Passe de Projeto Avulso (R$ 97,00) para continuar gerando ou assine o Plano Studio Integrador.'
-            : 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do seu plano.'
+            ? 'Você já utilizou sua 1ª geração gratuita de teste (ou seu plano mensal expirou). Assine o Plano Starter (R$ 97/mês com 4 gerações e exportação .ZIP), Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês).'
+            : 'Saldo de gerações esgotado no ciclo atual. Renove seu plano ou faça upgrade para Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês).'
         };
       }
 
@@ -894,14 +906,22 @@ async function verifyServerAiEntitlement(
         const mesAtual = new Date().toISOString().slice(0, 7);
         const isSameMonth = !profile.mes_referencia || profile.mes_referencia === mesAtual;
 
-        // Verifica se plano temporário expirou (C4)
+        // Verifica se o ciclo mensal de 30 dias expirou por falta de pagamento (C4)
         if (profile.plano_expira_em && new Date() > new Date(profile.plano_expira_em)) {
           await sb.from('profiles').update({
             plano: 'free',
-            plano_expira_em: null,
+            subscription_status: 'expired',
+            geracoes_limite: 1,
+            creditos_hardware_limite: 1,
+            creditos_software_limite: 1,
+            exportacoes_limite: 0,
             updated_at: new Date().toISOString()
           }).eq('id', resolvedUserId);
           safePlan = 'free';
+          profile.geracoes_limite = 1;
+          profile.creditos_hardware_limite = 1;
+          profile.creditos_software_limite = 1;
+          profile.exportacoes_limite = 0;
         }
 
         // Limite diário por usuário contra abusos automatizados (H2)
@@ -913,42 +933,21 @@ async function verifyServerAiEntitlement(
           };
         }
 
-        // Reset de virada de mês SOMENTE para assinaturas recorrentes; Cota avulsa NUNCA reseta (H1)
-        const isRecurringPlan = ['maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(safePlan);
-        if (!isSameMonth && isRecurringPlan) {
-          let recSwLimit = 40;
-          let recHwLimit = 40;
-          if (safePlan === 'maker') {
-            recSwLimit = 15;
-            recHwLimit = 15;
-          } else if (safePlan === 'corporate' || safePlan === 'agency') {
-            recSwLimit = 120;
-            recHwLimit = 120;
-          } else if (safePlan === 'enterprise') {
-            recSwLimit = 350;
-            recHwLimit = 350;
-          }
-          await sb.from('profiles').update({
-            geracoes_usadas_mes: 0,
-            creditos_hardware_usados: 0,
-            creditos_software_usados: 0,
-            geracoes_limite: recSwLimit,
-            creditos_hardware_limite: recHwLimit,
-            creditos_software_limite: recSwLimit,
-            mes_referencia: mesAtual,
-            updated_at: new Date().toISOString()
-          }).eq('id', resolvedUserId);
-          profile.geracoes_usadas_mes = 0;
-          profile.creditos_hardware_usados = 0;
-          profile.creditos_software_usados = 0;
-        }
+        const defaultDbLimit =
+          safePlan === 'free'
+            ? 1
+            : ['starter', 'single_project', 'cota_avulsa'].includes(safePlan)
+            ? 4
+            : safePlan === 'maker'
+            ? 20
+            : 40;
 
         // Hardware Entitlement Check
         if (isHardware) {
           const totalUsed = profile.geracoes_usadas_mes || 0;
           const hwLimit = typeof profile.creditos_hardware_limite === 'number'
             ? profile.creditos_hardware_limite
-            : (safePlan === 'free' ? 1 : (['single_project', 'cota_avulsa'].includes(safePlan) ? 3 : (profile.geracoes_limite || 25)));
+            : (profile.geracoes_limite || defaultDbLimit);
           const hwUsed = typeof profile.creditos_hardware_usados === 'number'
             ? profile.creditos_hardware_usados
             : totalUsed;
@@ -957,7 +956,7 @@ async function verifyServerAiEntitlement(
             return {
               allowed: false,
               status: 403,
-              error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira um Passe de Projeto Avulso (R$ 97,00 com 4 gerações no galão unificado e download liberado) ou assine o Studio Integrador.'
+              error: 'Você já utilizou sua 1ª geração gratuita de teste (ou sua assinatura mensal expirou). Assine o Plano Starter (R$ 97/mês com 4 gerações e download .ZIP), Pro Builder (R$ 297/mês com 20 gerações) ou Studio Lab (R$ 549/mês com 40 gerações).'
             };
           }
 
@@ -965,7 +964,7 @@ async function verifyServerAiEntitlement(
             return {
               allowed: false,
               status: 403,
-              error: 'Saldo de cotas de hardware esgotado. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do seu plano.'
+              error: 'Saldo de gerações do ciclo atual esgotado. Renove seu plano ou faça upgrade para Pro Builder (R$ 297/mês com 20 gerações) ou Studio Lab (R$ 549/mês com 40 gerações).'
             };
           }
 
@@ -987,7 +986,7 @@ async function verifyServerAiEntitlement(
               return {
                 allowed: false,
                 status: 403,
-                error: 'Saldo de cotas de hardware esgotado ou requisição simultânea consumiu a cota restante.'
+                error: 'Saldo de gerações esgotado ou requisição simultânea consumiu a cota restante.'
               };
             }
           }
@@ -998,7 +997,7 @@ async function verifyServerAiEntitlement(
         // Software Entitlement Check
         const swLimit = typeof profile.creditos_software_limite === 'number'
           ? profile.creditos_software_limite
-          : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : (safePlan === 'free' ? 1 : 25));
+          : (typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : defaultDbLimit);
         const swUsed = typeof profile.creditos_software_usados === 'number'
           ? profile.creditos_software_usados
           : (profile.geracoes_usadas_mes || 0);
@@ -1007,7 +1006,7 @@ async function verifyServerAiEntitlement(
           return {
             allowed: false,
             status: 403,
-            error: 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Passe de Projeto Avulso (R$ 97,00) para continuar gerando ou assine o Plano Studio Integrador.'
+            error: 'Você já utilizou sua 1ª geração gratuita de teste (ou sua assinatura mensal expirou). Assine o Plano Starter (R$ 97/mês com 4 gerações e download .ZIP), Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês).'
           };
         }
 
@@ -1015,7 +1014,7 @@ async function verifyServerAiEntitlement(
           return {
             allowed: false,
             status: 403,
-            error: 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do plano.'
+            error: 'Saldo de gerações esgotado no ciclo atual. Renove seu plano ou faça upgrade para Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês).'
           };
         }
 
@@ -1037,7 +1036,7 @@ async function verifyServerAiEntitlement(
             return {
               allowed: false,
               status: 403,
-              error: 'Saldo de cotas de software esgotado ou requisição simultânea consumiu a cota restante.'
+              error: 'Saldo de gerações esgotado ou requisição simultânea consumiu a cota restante.'
             };
           }
         }

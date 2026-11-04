@@ -4,6 +4,12 @@
  * ============================================================================
  * Centraliza toda a precificação, cotas unificadas ("mesma torneira"),
  * limites e regras de ciclo da Parvus InTelligence.
+ *
+ * Escada Oficial:
+ * - Free Trial (R$ 0): 1 geração grátis de demonstração (sem exportação .ZIP)
+ * - Starter (R$ 97/mês): 4 gerações mensais + exportação .ZIP liberada (expirável em 30d por não pagamento)
+ * - Pro Builder (R$ 297/mês): 20 gerações mensais + exportação ilimitada
+ * - Studio Lab (R$ 549/mês): 40 gerações mensais + exportação ilimitada + White-Label + Prioridade
  */
 
 export interface PricingOffer {
@@ -20,7 +26,7 @@ export interface PricingOffer {
   seats: number | 'Ilimitados';
   whiteLabel: boolean;
   type: 'single' | 'subscription';
-  checkoutType: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+  checkoutType: 'single_project_unlock' | 'plan_starter' | 'plan_maker' | 'plan_pro' | 'plan_studio' | 'plan_agency' | 'plan_corporate' | 'plan_enterprise';
   idealFor: string;
   badge?: string;
   popular?: boolean;
@@ -29,48 +35,49 @@ export interface PricingOffer {
 export const ANNUAL_DISCOUNT_MONTHS = 10; // pague 10 meses leve 12 (~16.7% off / 2 meses grátis)
 
 export const PRICING_CONFIG = {
-  single_project: {
-    id: 'single_project',
-    name: 'Passe Projeto Avulso',
-    subtitle: '1 Projeto Completo Desbloqueado + 4 Gerações no Galão Unificado',
+  starter: {
+    id: 'starter',
+    name: 'Plano Starter',
+    subtitle: '4 Gerações Mensais + Exportação .ZIP Liberada (Ciclo de 30 Dias)',
     priceMonthly: 97.00,
-    priceAnnualMonthly: 97.00,
-    annualTotal: 97.00,
-    totalGenerationsPool: 4, // 4 gerações unificadas (hardware ou software consomem daqui)
+    priceAnnualMonthly: Math.round((97.00 * ANNUAL_DISCOUNT_MONTHS) / 12), // ~81/mês
+    annualTotal: 97.00 * ANNUAL_DISCOUNT_MONTHS, // 970
+    totalGenerationsPool: 4, // 4 gerações mensais no galão unificado (expira se não renovar)
     hardwareGenerations: 4,
     softwareGenerations: 4,
-    exports: 1,
+    exports: 4,
     seats: 1,
     whiteLabel: false,
-    type: 'single',
+    type: 'subscription',
     checkoutType: 'single_project_unlock',
-    idealFor: 'Engenheiros, projetistas e consultores para entrega pontual de um sistema completo sob demanda.',
-    badge: 'Sob Demanda • Sem Mensalidade'
+    idealFor: 'Estudantes de engenharia (TCCs, Iniciação Científica), makers e desenvolvedores validando seu primeiro protótipo.',
+    badge: 'Porta de Entrada • Libera .ZIP'
   },
 
-  maker: {
-    id: 'maker',
-    name: 'Maker Pro',
-    subtitle: 'Ideal para Projetistas Independentes & Criadores de Hardware',
-    priceMonthly: 249.00,
-    priceAnnualMonthly: Math.round((249.00 * ANNUAL_DISCOUNT_MONTHS) / 12), // ~208/mês
-    annualTotal: 249.00 * ANNUAL_DISCOUNT_MONTHS, // 2.490
-    totalGenerationsPool: 15,
-    hardwareGenerations: 15,
-    softwareGenerations: 15,
-    exports: 15,
+  pro: {
+    id: 'pro',
+    name: 'Plano Pro Builder',
+    subtitle: '20 Gerações Mensais para Desenvolvedores, Makers Avançados & Freelancers',
+    priceMonthly: 297.00,
+    priceAnnualMonthly: Math.round((297.00 * ANNUAL_DISCOUNT_MONTHS) / 12), // ~248/mês
+    annualTotal: 297.00 * ANNUAL_DISCOUNT_MONTHS, // 2.970
+    totalGenerationsPool: 20,
+    hardwareGenerations: 20,
+    softwareGenerations: 20,
+    exports: 20,
     seats: 1,
     whiteLabel: false,
     type: 'subscription',
     checkoutType: 'plan_maker',
-    idealFor: 'Makers avançados, inventores IoT e desenvolvedores solo construindo produtos conectados.',
-    badge: 'Entrada Profissional'
+    popular: true,
+    idealFor: 'Desenvolvedores embarcados, integradores independentes e criadores de hardware que iteram múltiplos projetos por mês.',
+    badge: 'Mais Escolhido • Melhor Custo-Benefício'
   },
 
   studio: {
     id: 'studio',
-    name: 'Studio Integrador',
-    subtitle: 'Engenharia Dedicada & Prototipagem Acelerada',
+    name: 'Plano Studio Lab',
+    subtitle: '40 Gerações Mensais, White-Label & Bancada de Alta Produtividade',
     priceMonthly: 549.00,
     priceAnnualMonthly: Math.round((549.00 * ANNUAL_DISCOUNT_MONTHS) / 12), // ~458/mês
     annualTotal: 549.00 * ANNUAL_DISCOUNT_MONTHS, // 5.490
@@ -78,58 +85,97 @@ export const PRICING_CONFIG = {
     hardwareGenerations: 40,
     softwareGenerations: 40,
     exports: 40,
+    seats: 3,
+    whiteLabel: true,
+    type: 'subscription',
+    checkoutType: 'plan_pro',
+    idealFor: 'Consultorias de IoT, laboratórios universitários/SENAI, agências de prototipagem e integradores que entregam para clientes.',
+    badge: '40 Gerações • 100% White-Label'
+  },
+
+  // Aliases retrocompatíveis (mantidos para não quebrar webhooks, testes ou referências legadas)
+  single_project: {
+    id: 'single_project',
+    name: 'Plano Starter',
+    subtitle: '4 Gerações Mensais + Exportação .ZIP Liberada (Ciclo de 30 Dias)',
+    priceMonthly: 97.00,
+    priceAnnualMonthly: Math.round((97.00 * ANNUAL_DISCOUNT_MONTHS) / 12),
+    annualTotal: 97.00 * ANNUAL_DISCOUNT_MONTHS,
+    totalGenerationsPool: 4,
+    hardwareGenerations: 4,
+    softwareGenerations: 4,
+    exports: 4,
     seats: 1,
     whiteLabel: false,
     type: 'subscription',
-    checkoutType: 'plan_pro',
+    checkoutType: 'single_project_unlock',
+    idealFor: 'Estudantes de engenharia (TCCs), makers e desenvolvedores validando seu primeiro protótipo.',
+    badge: 'Porta de Entrada • Libera .ZIP'
+  },
+
+  maker: {
+    id: 'maker',
+    name: 'Plano Pro Builder',
+    subtitle: '20 Gerações Mensais para Desenvolvedores, Makers Avançados & Freelancers',
+    priceMonthly: 297.00,
+    priceAnnualMonthly: Math.round((297.00 * ANNUAL_DISCOUNT_MONTHS) / 12),
+    annualTotal: 297.00 * ANNUAL_DISCOUNT_MONTHS,
+    totalGenerationsPool: 20,
+    hardwareGenerations: 20,
+    softwareGenerations: 20,
+    exports: 20,
+    seats: 1,
+    whiteLabel: false,
+    type: 'subscription',
+    checkoutType: 'plan_maker',
     popular: true,
-    idealFor: 'Integradores de automação, projetistas mecatrônicos e consultorias técnicas de ponta.',
-    badge: 'Mais Recomendado • Maior ROI'
+    idealFor: 'Desenvolvedores embarcados, integradores independentes e criadores de hardware.',
+    badge: 'Mais Escolhido • Melhor Custo-Benefício'
   },
 
   corporate: {
     id: 'corporate',
-    name: 'Corporate Squad',
-    subtitle: 'Fábricas de Software, Integradores B2B & Consultorias',
-    priceMonthly: 1290.00,
-    priceAnnualMonthly: Math.round((1290.00 * ANNUAL_DISCOUNT_MONTHS) / 12), // 1.075/mês
-    annualTotal: 1290.00 * ANNUAL_DISCOUNT_MONTHS, // 12.900
-    totalGenerationsPool: 120,
-    hardwareGenerations: 120,
-    softwareGenerations: 120,
-    exports: 120,
-    seats: 5,
+    name: 'Plano Studio Lab',
+    subtitle: '40 Gerações Mensais, White-Label & Bancada de Alta Produtividade',
+    priceMonthly: 549.00,
+    priceAnnualMonthly: Math.round((549.00 * ANNUAL_DISCOUNT_MONTHS) / 12),
+    annualTotal: 549.00 * ANNUAL_DISCOUNT_MONTHS,
+    totalGenerationsPool: 40,
+    hardwareGenerations: 40,
+    softwareGenerations: 40,
+    exports: 40,
+    seats: 3,
     whiteLabel: true,
     type: 'subscription',
-    checkoutType: 'plan_agency',
-    idealFor: 'Software houses, squads de desenvolvimento corporativo e integradores industriais B2B.',
-    badge: '5 Assentos • 100% White-Label'
+    checkoutType: 'plan_pro',
+    idealFor: 'Consultorias de IoT, laboratórios e integradores que entregam para clientes.',
+    badge: '40 Gerações • 100% White-Label'
   },
 
   enterprise: {
     id: 'enterprise',
-    name: 'Industrial Enterprise',
-    subtitle: 'Indústrias Críticas, Centros de P&D & Grandes Operações',
-    priceMonthly: 3490.00,
-    priceAnnualMonthly: Math.round((3490.00 * ANNUAL_DISCOUNT_MONTHS) / 12), // ~2.908/mês
-    annualTotal: 3490.00 * ANNUAL_DISCOUNT_MONTHS, // 34.900
-    totalGenerationsPool: 350,
-    hardwareGenerations: 350,
-    softwareGenerations: 350,
-    exports: 350,
-    seats: 'Ilimitados',
+    name: 'Plano Studio Lab',
+    subtitle: '40 Gerações Mensais, White-Label & Bancada de Alta Produtividade',
+    priceMonthly: 549.00,
+    priceAnnualMonthly: Math.round((549.00 * ANNUAL_DISCOUNT_MONTHS) / 12),
+    annualTotal: 549.00 * ANNUAL_DISCOUNT_MONTHS,
+    totalGenerationsPool: 40,
+    hardwareGenerations: 40,
+    softwareGenerations: 40,
+    exports: 40,
+    seats: 3,
     whiteLabel: true,
     type: 'subscription',
-    checkoutType: 'plan_enterprise',
-    idealFor: 'Indústrias de manufatura, centros de pesquisa e desenvolvimento (P&D) e corporações de grande porte.',
-    badge: 'Governança & P&D Ilimitado'
+    checkoutType: 'plan_pro',
+    idealFor: 'Consultorias de IoT, laboratórios e integradores que entregam para clientes.',
+    badge: '40 Gerações • 100% White-Label'
   }
 } as const;
 
 export type PlanKey = keyof typeof PRICING_CONFIG;
 
-/** Preço configurável padrão para Cota Avulsa de Exportação e Revisão */
-export const DEFAULT_SINGLE_PROJECT_PRICE = PRICING_CONFIG.single_project.priceMonthly;
+/** Preço configurável padrão para o Plano Starter (R$ 97) */
+export const DEFAULT_SINGLE_PROJECT_PRICE = PRICING_CONFIG.starter.priceMonthly;
 
 /**
  * Retorna o valor exato a ser cobrado pelo plano e ciclo
@@ -140,29 +186,25 @@ export function getOfferPrice(
 ): { amount: number; description: string; planKey: PlanKey } {
   const clean = (typeOrId || '').toLowerCase().replace('plan_', '');
 
-  let key: PlanKey = 'single_project';
-  if (clean === 'maker') key = 'maker';
-  else if (clean === 'studio' || clean === 'pro') key = 'studio';
-  else if (clean === 'corporate' || clean === 'agency' || clean === 'squad') key = 'corporate';
-  else if (clean === 'enterprise') key = 'enterprise';
-  else key = 'single_project';
-
-  const cfg = PRICING_CONFIG[key];
-  if (cfg.type === 'single') {
-    return {
-      amount: cfg.priceMonthly,
-      description: `Parvus Intelligence - ${cfg.name} (4 Gerações Unificadas + 1 Exportação)`,
-      planKey: key
-    };
+  let key: PlanKey = 'starter';
+  if (clean === 'starter' || clean === 'single_project' || clean === 'single_project_unlock' || clean === 'cota_avulsa') {
+    key = 'starter';
+  } else if (clean === 'maker' || clean === 'pro_builder' || clean === 'builder') {
+    key = 'pro';
+  } else if (clean === 'studio' || clean === 'pro' || clean === 'corporate' || clean === 'agency' || clean === 'squad' || clean === 'enterprise') {
+    key = 'studio';
+  } else {
+    key = 'starter';
   }
 
+  const cfg = PRICING_CONFIG[key];
   const isAnnual = billingCycle === 'annual';
   const amount = isAnnual ? cfg.annualTotal : cfg.priceMonthly;
-  const cycleLabel = isAnnual ? 'Anual (2 meses grátis)' : 'Mensal';
+  const cycleLabel = isAnnual ? 'Anual (2 meses grátis)' : 'Mensal (Ciclo 30 dias)';
 
   return {
     amount,
-    description: `Parvus Intelligence - Assinatura ${cfg.name} (${cycleLabel})`,
+    description: `Parvus Intelligence - Assinatura ${cfg.name} (${cfg.totalGenerationsPool} Gerações/mês - ${cycleLabel})`,
     planKey: key
   };
 }

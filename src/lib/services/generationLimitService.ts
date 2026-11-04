@@ -46,7 +46,9 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
         softwareRemaining: 999999,
         exportCreditsRemaining: 999999,
         canExport: true,
-        isWhiteLabel: true
+        isWhiteLabel: true,
+        expiresAt: null,
+        daysUntilNextInvoice: 999
       };
     }
 
@@ -56,16 +58,15 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
 
     const { data: granularProfile, error: granularError } = await supabaseClient
       .from('profiles')
-      .select('email, plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, mes_referencia, is_admin, is_whitelabel')
+      .select('email, plano, subscription_status, plano_expira_em, current_period_end, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, mes_referencia, is_admin, is_whitelabel')
       .eq('id', userId)
       .maybeSingle();
 
     if (granularError) {
-      // Se a falha for PGRST204 (coluna nova ausente no cache do PostgREST) ou similar, efetua fallback para colunas universais
       hasGranularColumns = false;
       const { data: legacyProfile, error: legacyError } = await supabaseClient
         .from('profiles')
-        .select('email, plano, geracoes_usadas_mes, geracoes_limite, mes_referencia, is_admin, is_whitelabel')
+        .select('email, plano, plano_expira_em, geracoes_usadas_mes, geracoes_limite, mes_referencia, is_admin, is_whitelabel')
         .eq('id', userId)
         .maybeSingle();
 
@@ -77,7 +78,7 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
       profile = granularProfile;
     }
 
-    // 3. Se o perfil não existir ainda no banco (ex: novo cadastro pendente de trigger), concede 1 geração de degustação
+    // 3. Se o perfil não existir ainda no banco (ex: novo cadastro pendente de trigger), concede 1 geração de degustação sem exportação
     if (!profile) {
       return {
         allowed: true,
@@ -89,7 +90,9 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
         softwareRemaining: 1,
         exportCreditsRemaining: 0,
         canExport: false,
-        isWhiteLabel: false
+        isWhiteLabel: false,
+        expiresAt: null,
+        daysUntilNextInvoice: 0
       };
     }
 
@@ -130,67 +133,53 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
       profile.mes_referencia = mesAtualSanitize;
     }
 
-    const planoLimpo = (profile.plano || 'free').toLowerCase();
-    const mesAtual = new Date().toISOString().slice(0, 7);
-    const isRecurringPlan = ['maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(planoLimpo);
+    // 5. Verificação de Expiração de Assinatura por Não Pagamento (Ciclo de 30 dias)
+    const rawExpiration = profile.plano_expira_em || profile.current_period_end || null;
+    const expDate = rawExpiration ? new Date(rawExpiration) : null;
+    const now = new Date();
+    let daysUntilNextInvoice = 0;
+    let isPlanExpired = false;
 
-    // 5. Renovação mensal de cotas em planos recorrentes
-    if (profile.mes_referencia && profile.mes_referencia !== mesAtual) {
-      if (planoLimpo === 'single_project') {
-        try {
-          await supabaseClient.from('profiles').update({ mes_referencia: mesAtual }).eq('id', userId);
-        } catch {}
-        profile.mes_referencia = mesAtual;
-      } else if (isRecurringPlan) {
-        const defaultLimits: Record<string, { gen: number; hw: number; sw: number }> = {
-          maker: { gen: 15, hw: 15, sw: 15 },
-          studio: { gen: 40, hw: 40, sw: 40 },
-          pro: { gen: 40, hw: 40, sw: 40 },
-          corporate: { gen: 120, hw: 120, sw: 120 },
-          agency: { gen: 120, hw: 120, sw: 120 },
-          squad: { gen: 120, hw: 120, sw: 120 },
-          enterprise: { gen: 350, hw: 350, sw: 350 }
-        };
-        const renewed = defaultLimits[planoLimpo] || { gen: 25, hw: 25, sw: 25 };
-        const renewUpdate: any = {
-          geracoes_usadas_mes: 0,
-          geracoes_limite: renewed.gen,
-          mes_referencia: mesAtual
-        };
-
-        if (hasGranularColumns) {
-          Object.assign(renewUpdate, {
-            creditos_hardware_usados: 0,
-            creditos_software_usados: 0,
-            creditos_hardware_limite: renewed.hw,
-            creditos_software_limite: renewed.sw
-          });
-        }
-
-        try {
-          await supabaseClient.from('profiles').update(renewUpdate).eq('id', userId);
-        } catch {}
-
-        profile.geracoes_usadas_mes = 0;
-        profile.geracoes_limite = renewed.gen;
-        if (hasGranularColumns) {
-          profile.creditos_hardware_usados = 0;
-          profile.creditos_software_usados = 0;
-          profile.creditos_hardware_limite = renewed.hw;
-          profile.creditos_software_limite = renewed.sw;
-        }
+    if (expDate && !isNaN(expDate.getTime())) {
+      if (now > expDate) {
+        isPlanExpired = true;
+        daysUntilNextInvoice = 0;
+      } else {
+        daysUntilNextInvoice = Math.max(0, Math.ceil((expDate.getTime() - now.getTime()) / 86400000));
       }
-    } else if (!profile.mes_referencia) {
+    }
+
+    let planoLimpo = (profile.plano || 'free').toLowerCase();
+
+    if (isPlanExpired && planoLimpo !== 'free' && planoLimpo !== 'admin') {
+      planoLimpo = 'free';
+      profile.plano = 'free';
+      profile.geracoes_limite = 1;
+      profile.exportacoes_limite = 0;
+      const expiredUpdate: any = {
+        plano: 'free',
+        geracoes_limite: 1,
+        updated_at: now.toISOString()
+      };
+      if (hasGranularColumns) {
+        Object.assign(expiredUpdate, {
+          subscription_status: 'expired',
+          creditos_hardware_limite: 0,
+          creditos_software_limite: 1,
+          exportacoes_limite: 0
+        });
+      }
       try {
-        await supabaseClient.from('profiles').update({ mes_referencia: mesAtual }).eq('id', userId);
+        await supabaseClient.from('profiles').update(expiredUpdate).eq('id', userId);
       } catch {}
     }
 
-    const isPaid = isRecurringPlan || planoLimpo === 'single_project' || planoLimpo === 'cota_avulsa';
+    const isRecurringPlan = ['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(planoLimpo);
+    const isPaid = isRecurringPlan && !isPlanExpired;
 
-    // 6. Cálculo dos limites e saldos (com fallback harmônico para colunas legadas e suporte a cupons/campanhas)
+    // 6. Cálculo dos limites e saldos (Galão Unificado: Starter 4, Pro/Maker 20, Studio 40)
     let limiteSeguro = 1;
-    if (isPaid || (typeof profile.geracoes_limite === 'number' && profile.geracoes_limite > 1)) {
+    if (isPaid || (typeof profile.geracoes_limite === 'number' && profile.geracoes_limite > 1 && !isPlanExpired)) {
       limiteSeguro = typeof profile.geracoes_limite === 'number' ? profile.geracoes_limite : 1;
     }
     const usadasSeguras = typeof profile.geracoes_usadas_mes === 'number' ? profile.geracoes_usadas_mes : 0;
@@ -198,27 +187,26 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
     const remaining = Math.max(0, limiteSeguro - usadasSeguras);
     const allowed = remaining > 0;
 
-    // Cotas de hardware: no plano Free ou com cota avulsa/campanha, permite conforme limite granular
-    const hwLim = profile.creditos_hardware_limite !== undefined && profile.creditos_hardware_limite !== null
+    // Cotas de hardware e software consomem do mesmo pool unificado
+    const hwLim = profile.creditos_hardware_limite !== undefined && profile.creditos_hardware_limite !== null && !isPlanExpired
       ? profile.creditos_hardware_limite
-      : (planoLimpo === 'free' ? 1 : (isPaid ? profile.geracoes_limite : 1));
+      : (planoLimpo === 'free' ? 1 : (isPaid ? limiteSeguro : 1));
     const hwUsed = profile.creditos_hardware_usados || usadasSeguras;
-    const hwRemaining = Math.max(0, hwLim - hwUsed);
+    const hwRemaining = Math.max(0, Math.min(remaining, hwLim - hwUsed));
 
-    // Cotas de software
-    const swLim = profile.creditos_software_limite !== undefined && profile.creditos_software_limite !== null
+    const swLim = profile.creditos_software_limite !== undefined && profile.creditos_software_limite !== null && !isPlanExpired
       ? profile.creditos_software_limite
-      : (profile.geracoes_limite || 1);
+      : limiteSeguro;
     const swUsed = profile.creditos_software_usados || usadasSeguras;
-    const swRemaining = Math.max(0, swLim - swUsed);
+    const swRemaining = Math.max(0, Math.min(remaining, swLim - swUsed));
 
-    // Exportação do pacote ZIP completo
-    const expLim = profile.exportacoes_limite !== undefined && profile.exportacoes_limite !== null
+    // Exportação do pacote ZIP completo: bloqueada no Free ou se o plano expirou por falta de pagamento
+    const expLim = profile.exportacoes_limite !== undefined && profile.exportacoes_limite !== null && !isPlanExpired
       ? profile.exportacoes_limite
-      : (isRecurringPlan ? 999999 : (planoLimpo === 'single_project' ? 1 : 0));
+      : (isPaid ? 999999 : 0);
     const expUsed = profile.exportacoes_usadas || 0;
-    const exportCreditsRemaining = isRecurringPlan ? 999999 : Math.max(0, expLim - expUsed);
-    const canExport = isRecurringPlan || exportCreditsRemaining > 0;
+    const exportCreditsRemaining = isPaid ? 999999 : Math.max(0, expLim - expUsed);
+    const canExport = isPaid || exportCreditsRemaining > 0;
 
     return {
       allowed,
@@ -230,11 +218,12 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
       softwareRemaining: swRemaining,
       exportCreditsRemaining,
       canExport,
-      isWhiteLabel: Boolean(profile.is_whitelabel)
+      isWhiteLabel: Boolean(profile.is_whitelabel || ['studio', 'corporate', 'agency', 'enterprise'].includes(planoLimpo)),
+      expiresAt: rawExpiration,
+      daysUntilNextInvoice
     };
   } catch (error) {
     console.error('Erro ao verificar limite:', error);
-    // Em caso de erro transitório de rede/banco, permite 1 geração de teste de contingência para evitar travar visitantes
     return {
       allowed: true,
       usedThisMonth: 0,
@@ -245,7 +234,9 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
       softwareRemaining: 1,
       exportCreditsRemaining: 0,
       canExport: false,
-      isWhiteLabel: false
+      isWhiteLabel: false,
+      expiresAt: null,
+      daysUntilNextInvoice: 0
     };
   }
 }
@@ -263,7 +254,7 @@ export async function incrementGenerationCount(userId: string, supabaseClient: a
 
     const { data: profile, error } = await supabaseClient
       .from('profiles')
-      .select('geracoes_usadas_mes, geracoes_limite, plano')
+      .select('geracoes_usadas_mes, geracoes_limite, plano, creditos_software_usados')
       .eq('id', userId)
       .maybeSingle();
 
@@ -271,7 +262,6 @@ export async function incrementGenerationCount(userId: string, supabaseClient: a
 
     const currentUsed = typeof profile.geracoes_usadas_mes === 'number' ? profile.geracoes_usadas_mes : 0;
 
-    // Tenta atualizar colunas granulares; caso o schema não as possua, atualiza apenas geracoes_usadas_mes
     const { error: updateErr } = await supabaseClient
       .from('profiles')
       .update({

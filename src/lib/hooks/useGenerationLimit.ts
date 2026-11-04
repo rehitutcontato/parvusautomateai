@@ -13,6 +13,8 @@ export interface GenerationLimitStatus {
   exportCreditsRemaining: number;
   canExport: boolean;
   isWhiteLabel: boolean;
+  expiresAt: string | null;
+  daysUntilNextInvoice: number;
   loading: boolean;
 }
 
@@ -28,6 +30,8 @@ export function useGenerationLimit() {
     exportCreditsRemaining: 0,
     canExport: false,
     isWhiteLabel: false,
+    expiresAt: null,
+    daysUntilNextInvoice: 0,
     loading: true,
   });
 
@@ -37,17 +41,15 @@ export function useGenerationLimit() {
       const localPlanRaw = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
       const localPlan = localPlanRaw === 'admin' ? 'free' : localPlanRaw;
       const localCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-      const isRecurring = ['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(localPlan);
+      const isPaidLocal = ['starter', 'single_project', 'maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(localPlan);
 
-      if (isRecurring || localPlan === 'single_project' || localCotas > 0) {
+      if (isPaidLocal || localCotas > 0) {
         const activePlan = localPlan !== 'free' ? localPlan : 'single_project';
-        const limit = activePlan === 'single_project' 
-          ? Math.max(6, localCotas) 
-          : activePlan === 'studio' || activePlan === 'pro' 
-            ? 25 
-            : activePlan === 'corporate' || activePlan === 'agency' 
-              ? 80 
-              : 250;
+        const limit = activePlan === 'single_project' || activePlan === 'starter'
+          ? 4
+          : activePlan === 'maker' || activePlan === 'pro'
+            ? 20
+            : 40;
         const used = parseInt(localStorage.getItem('parvus_generations_done') || '0', 10);
         const rem = Math.max(0, limit - used);
 
@@ -57,11 +59,13 @@ export function useGenerationLimit() {
           limit,
           plan: activePlan,
           remainingGenerations: rem,
-          hardwareRemaining: activePlan === 'single_project' ? 3 : rem,
-          softwareRemaining: activePlan === 'single_project' ? 3 : rem,
-          exportCreditsRemaining: isRecurring ? 999999 : 1,
+          hardwareRemaining: rem,
+          softwareRemaining: rem,
+          exportCreditsRemaining: 999999,
           canExport: true,
-          isWhiteLabel: activePlan === 'corporate' || activePlan === 'enterprise',
+          isWhiteLabel: ['studio', 'corporate', 'enterprise', 'agency'].includes(activePlan),
+          expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+          daysUntilNextInvoice: 30,
           loading: false,
         });
         return;
@@ -80,6 +84,8 @@ export function useGenerationLimit() {
         exportCreditsRemaining: 0,
         canExport: false,
         isWhiteLabel: false,
+        expiresAt: null,
+        daysUntilNextInvoice: 0,
         loading: false,
       });
       return;
@@ -101,6 +107,8 @@ export function useGenerationLimit() {
           exportCreditsRemaining: 0,
           canExport: false,
           isWhiteLabel: false,
+          expiresAt: null,
+          daysUntilNextInvoice: 0,
           loading: false,
         });
         return;
@@ -125,11 +133,12 @@ export function useGenerationLimit() {
         exportCreditsRemaining: result.exportCreditsRemaining ?? 0,
         canExport: Boolean(result.canExport),
         isWhiteLabel: Boolean(result.isWhiteLabel),
+        expiresAt: (result as any).expiresAt ?? null,
+        daysUntilNextInvoice: (result as any).daysUntilNextInvoice ?? 0,
         loading: false,
       });
     } catch (e) {
       console.error(e);
-      // M14: Em caso de erro, falha fechado (allowed: false) consistente com checkGenerationLimit
       setStatus({
         allowed: false,
         usedThisMonth: 0,
@@ -141,6 +150,8 @@ export function useGenerationLimit() {
         exportCreditsRemaining: 0,
         canExport: false,
         isWhiteLabel: false,
+        expiresAt: null,
+        daysUntilNextInvoice: 0,
         loading: false,
       });
     }

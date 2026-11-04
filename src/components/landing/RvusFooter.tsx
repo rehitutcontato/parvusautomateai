@@ -1,6 +1,6 @@
 import React from 'react';
 import { ParvusLogo } from '../common/ParvusLogo';
-import { ShieldCheck, MessageCircle, ExternalLink, Sun, Moon } from 'lucide-react';
+import { ShieldCheck, MessageCircle, ExternalLink, Sun, Moon, Instagram, Linkedin } from 'lucide-react';
 import { applyTheme, getInitialThemeMode } from '../../lib/themeEngine';
 
 interface RvusFooterProps {
@@ -31,7 +31,7 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
               </span>
             </div>
             <p className="text-xs text-[var(--fg-3)] leading-relaxed">
-              IDE autônoma para projeto eletrônico, síntese de firmware C++ e supervisórios em tempo real.
+              Prototipagem rápida e validação de bancada para ESP32: firmware C++ PlatformIO, pinout auditado, simulação Wokwi e Docker IoT.
             </p>
             <div className="pt-2 text-xs text-[var(--fg-3)]">
               Ecossistema:{' '}
@@ -50,20 +50,20 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
           <div className="space-y-2.5 text-xs">
             <span className="font-medium text-[var(--fg-2)] block">Produto</span>
             <ul className="space-y-2 text-[var(--fg-3)]">
-              <li><a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors">Visão geral</a></li>
-              <li><a href="#o-que-e-entregue" className="hover:text-[var(--fg-1)] transition-colors">Entregáveis reais</a></li>
+              <li><a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors">Simulação ESP32</a></li>
+              <li><a href="#o-que-e-entregue" className="hover:text-[var(--fg-1)] transition-colors">Arquivos do pacote .ZIP</a></li>
               <li><a href="#como-funciona" className="hover:text-[var(--fg-1)] transition-colors">Como funciona</a></li>
-              <li><a href="#casos-de-uso" className="hover:text-[var(--fg-1)] transition-colors">Casos de uso</a></li>
+              <li><a href="#casos-de-uso" className="hover:text-[var(--fg-1)] transition-colors">Para quem é</a></li>
             </ul>
           </div>
 
-          {/* Column 3: Empresa & Investidores */}
+          {/* Column 3: Planos & Legal */}
           <div className="space-y-2.5 text-xs">
-            <span className="font-medium text-[var(--fg-2)] block">Governança</span>
+            <span className="font-medium text-[var(--fg-2)] block">Assinaturas &amp; Legal</span>
             <ul className="space-y-2 text-[var(--fg-3)]">
-              <li><a href="#planos" className="hover:text-[var(--fg-1)] transition-colors">Planos & Preços</a></li>
+              <li><a href="#planos" className="hover:text-[var(--fg-1)] transition-colors">Planos (R$ 97 / R$ 297 / R$ 549)</a></li>
               <li><a href="#faq" className="hover:text-[var(--fg-1)] transition-colors">Perguntas frequentes</a></li>
-              <li><a href="#investidores" className="hover:text-[var(--fg-1)] transition-colors">Mesa de investidores</a></li>
+              <li><a href="#fundador" className="hover:text-[var(--fg-1)] transition-colors">Sobre o fundador</a></li>
               {onOpenTerms && (
                 <li>
                   <button
@@ -77,20 +77,38 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
             </ul>
           </div>
 
-          {/* Column 4: Contato & Tema */}
-          <div className="space-y-3 text-xs">
-            <span className="font-medium text-[var(--fg-2)] block">Atendimento</span>
+          {/* Column 4: Contato & Redes do Fundador */}
+          <div className="space-y-2.5 text-xs">
+            <span className="font-medium text-[var(--fg-2)] block">Fundador &amp; Contato</span>
             <p className="text-[var(--fg-3)] leading-relaxed">
-              Pablo Pereira · Fundador &amp; Arquiteto Chefe
+              Pablo Nunes Pereira · Criador da Parvus
             </p>
-            <a
-              href="https://wa.me/5519994656845"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[var(--fg-1)] hover:underline inline-flex items-center gap-1.5 font-medium"
-            >
-              <MessageCircle size={14} /> (19) 99465-6845
-            </a>
+            <div className="flex flex-col gap-2 pt-1">
+              <a
+                href="https://www.instagram.com/neoveros/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--fg-1)] hover:underline inline-flex items-center gap-1.5 font-medium"
+              >
+                <Instagram size={13} /> @neoveros
+              </a>
+              <a
+                href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--fg-1)] hover:underline inline-flex items-center gap-1.5 font-medium"
+              >
+                <Linkedin size={13} /> /in/pablo-nunes-pereiraparvus
+              </a>
+              <a
+                href="https://wa.me/5519994656845"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:underline inline-flex items-center gap-1.5"
+              >
+                <MessageCircle size={13} /> (19) 99465-6845
+              </a>
+            </div>
 
             <div className="pt-2 flex items-center gap-2">
               <span className="text-xs text-[var(--fg-3)]">Tema:</span>
@@ -127,7 +145,7 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
           <div className="flex items-center gap-2">
             <ShieldCheck size={15} className="text-[var(--fg-2)] shrink-0" />
             <span>
-              Soberania de código: 100% da propriedade intelectual gerada pertence ao contratante.
+              Código 100% aberto e seu: toda a propriedade intelectual gerada pertence a você.
             </span>
           </div>
           <div>

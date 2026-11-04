@@ -10,32 +10,28 @@ export interface FaqItem {
 
 export const FAQ_DATA: FaqItem[] = [
   {
-    question: 'O que é a Parvus Intelligence e qual o seu foco de mercado?',
-    answer: 'A Parvus Intelligence é a IDE autônoma de engenharia de firmware e sistemas ciberfísicos voltada a indústrias, fábricas de software, centros de pesquisa e integradores B2B. Reduz o ciclo de desenvolvimento de seis semanas para minutos, sintetizando código C++ compilável em PlatformIO, esquemáticos elétricos auditados e contêineres Docker prontos.'
+    question: 'Como funciona a 1ª geração gratuita de teste?',
+    answer: 'Ao criar sua conta gratuita, você recebe 1 geração completa para testar o motor na prática: você digita seu prompt e visualiza na tela o código C++ gerado, a tabela de pinagem sem conflitos e a simulação Wokwi. A exportação do pacote .ZIP completo (para abrir no VS Code/PlatformIO e rodar o Docker) é liberada imediatamente ao assinar qualquer um dos planos pagos (a partir do Starter de R$ 97/mês).'
   },
   {
-    question: 'Como funciona a garantia de compatibilidade elétrica e auditabilidade?',
-    answer: 'O motor determinístico valida cada pino contra colisões físicas: tensões nominais (3.3V vs 5V), barramentos compartilhados (I2C, SPI, UART, Modbus RS-485, CAN bus), limites de corrente por porta e proteção dos GPIOs de strapping do ESP32. Nenhum código é liberado com colisões de hardware.'
+    question: 'Qual a diferença da Parvus para usar o ChatGPT ou Claude puro?',
+    answer: 'IAs genéricas de chat frequentemente alucinam pinos de strapping do ESP32 (como GPIO 0, 2, 12 e 15), misturam canais ADC2 com Wi-Fi ativo (causando travamento) e entregam trechos desconexos de código. A Parvus valida eletricamente a matriz de pinos antes de gerar o código e já entrega o pacote sincronizado: firmware.cpp + platformio.ini + diagram.json do Wokwi + painel WebSerial + docker-compose.yml.'
   },
   {
-    question: 'Quais entregáveis estão inclusos em cada pacote gerado?',
-    answer: 'Cada pacote exportado é uma solução ponta a ponta: código C++ para PlatformIO, esquemático diagramado sem conflitos, topologia Wokwi JSON, painel de telemetria local via WebSerial API no navegador, ponte MQTT e contêiner Docker pronto para deploy.'
+    question: 'Como funcionam os planos Starter (R$ 97), Pro Builder (R$ 297) e Studio Lab (R$ 549)?',
+    answer: 'Todos os planos funcionam em ciclos mensais de 30 dias (expiráveis caso não haja renovação, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ 97/mês) inclui 4 gerações mensais e desbloqueia o download .ZIP; o Plano Pro Builder (R$ 297/mês, o mais recomendado) inclui 20 gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ 549/mês) inclui 40 gerações mensais, até 3 assentos e exportação 100% White-Label.'
   },
   {
-    question: 'Como funcionam os planos Studio Integrador, Corporate Squad e Industrial Enterprise?',
-    answer: 'O Maker Pro (R$ 249/mês) oferece 15 gerações mensais no galão unificado. O Studio Integrador (R$ 549/mês, o mais recomendado) oferece 40 gerações mensais para engenheiros e integradores independentes. O Corporate Squad (R$ 1.290/mês) inclui 120 gerações/mês, 5 assentos de engenharia, exportação 100% white-label e protocolos industriais avançados (Modbus/CAN/WebSerial). O Industrial Enterprise (a partir de R$ 3.490/mês) oferece 350 gerações/mês, assentos ilimitados e SLA dedicado de 1h.'
+    question: 'O que acontece quando meu ciclo de 30 dias vence?',
+    answer: 'Na aba Configurações do sistema, você acompanha exatamente quantos dias faltam para a próxima fatura (sincronizado direto com nosso banco de dados). Se você não renovar após os 30 dias, sua conta volta automaticamente para o status Free (sem cobranças surpresa no seu PIX) e você mantém tudo o que já baixou no seu computador.'
   },
   {
-    question: 'O plano Corporate Squad permite exportação White-Label para entrega a clientes?',
-    answer: 'Sim. Os planos Corporate Squad e Industrial Enterprise contam com esteira white-label completa: manuais de instalação, especificações de pinagem e diagramas técnicos são gerados em PDF sem menção à marca Parvus, permitindo entrega com a sua identidade corporativa.'
+    question: 'Quais arquivos vêm dentro do pacote .ZIP exportado?',
+    answer: 'O pacote .ZIP vem pronto para compilar e rodar: código-fonte C++ (/src/main.cpp), configuração de dependências (platformio.ini), arquivo de simulação interativa (diagram.json + wokwi.toml), interface de calibração USB (WebSerial), infraestrutura backend (docker-compose.yml com MQTT + banco SQL) e memorial descritivo com lista de componentes (BOM).'
   },
   {
-    question: 'A quem pertencem os direitos de propriedade intelectual dos circuitos e códigos?',
-    answer: '100% da propriedade intelectual de todos os esquemáticos, códigos C++ e arquiteturas geradas pertence exclusivamente à sua empresa contratante. Não impomos vendor lock-in nem cobrança de royalties.'
-  },
-  {
-    question: 'A Parvus Intelligence emite Nota Fiscal corporativa (NFS-e) e contrato com NDA?',
-    answer: 'Sim. Todas as assinaturas corporativas são formalizadas com emissão de NFS-e para pessoas jurídicas (CNPJ), termos de conformidade e acordos de confidencialidade (NDA) bilaterais.'
+    question: 'Posso usar os projetos gerados no meu TCC, portfólio ou para vender a clientes?',
+    answer: 'Sim! 100% da propriedade intelectual dos códigos, esquemáticos e arquiteturas geradas pertence a você. Não há fidelidade nem vendor lock-in. Se você presta consultoria ou tem uma software house, o plano Studio Lab (R$ 549/mês) ainda permite exportar os PDFs técnicos em modo White-Label (sem a marca Parvus).'
   }
 ];
 
@@ -50,10 +46,10 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
             Perguntas frequentes
           </Badge>
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Dúvidas frequentes de engenharia
+            Dúvidas sobre planos, bancada e exportação
           </h2>
           <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Respostas diretas sobre governança, propriedade intelectual, esteiras de código e suporte.
+            Respostas diretas sobre a geração gratuita de teste, funcionamento dos planos mensais e arquivos entregues.
           </p>
         </div>
 
@@ -80,14 +76,14 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
         {/* CTA below FAQ */}
         <div className="mt-14 pt-8 border-t border-[var(--line-1)] text-center">
           <p className="text-sm text-[var(--fg-2)] mb-4">
-            Tem alguma exigência técnica específica ou precisa de homologação de componentes?
+            Ficou com alguma dúvida sobre seu projeto de ESP32 ou quer falar direto com o fundador?
           </p>
           <Button
             variant="secondary"
             size="md"
             onClick={() => window.open('https://wa.me/5519994656845', '_blank')}
           >
-            Falar com a engenharia da Parvus
+            Chamar no WhatsApp
           </Button>
         </div>
       </div>

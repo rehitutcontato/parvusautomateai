@@ -18,12 +18,12 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
 
         {/* Big Impact Headline */}
         <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4 leading-tight">
-          De seis semanas para minutos.
+          Do prompt ao Wokwi em 60 segundos.
         </h2>
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg text-[var(--fg-2)] max-w-xl mx-auto leading-relaxed font-sans mb-8">
-          Substitua tentativa e erro em bancada por síntese de firmware C++ auditada eletricamente e pronta para produção.
+          Gere sua 1ª arquitetura gratuitamente agora mesmo: valide os pinos do ESP32, inspecione o código C++ e simule o circuito antes de ir para a bancada.
         </p>
 
         {/* Single Primary Action Button */}
@@ -34,14 +34,14 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
             onClick={onStart}
             icon={<ArrowRight size={14} />}
           >
-            Iniciar projeto agora
+            Testar 1ª Geração Grátis
           </Button>
           <Button
             variant="secondary"
             size="lg"
             onClick={() => window.open('https://wa.me/5519994656845', '_blank')}
           >
-            Falar com a engenharia
+            Falar no WhatsApp
           </Button>
         </div>
 
@@ -49,11 +49,11 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl pt-8 border-t border-[var(--line-1)] text-xs font-mono text-[var(--fg-3)]">
           <div className="flex items-center justify-center gap-2">
             <ShieldCheck size={14} className="text-[var(--ok)] shrink-0" />
-            <span>Código 100% de sua propriedade</span>
+            <span>Planos a partir de R$ 97/mês</span>
           </div>
           <div className="flex items-center justify-center gap-2">
             <Cpu size={14} className="shrink-0" />
-            <span>ESP32 PlatformIO Bare-Metal</span>
+            <span>ESP32 + PlatformIO + Wokwi</span>
           </div>
           <div className="flex items-center justify-center gap-2">
             <Code2 size={14} className="shrink-0" />
