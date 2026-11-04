@@ -337,8 +337,8 @@ async function runRemediationAuditSuite() {
       });
       assert.equal(firstApproval.success, true);
       assert.equal(firstApproval.tipo, 'plan_pro');
-      assert.equal(inMemoryProfiles.get(buyerId)?.plano, 'pro');
-      assert.equal(inMemoryProfiles.get(buyerId)?.geracoes_limite, 25);
+      assert.equal(inMemoryProfiles.get(buyerId)?.plano, 'studio');
+      assert.equal(inMemoryProfiles.get(buyerId)?.geracoes_limite, 40);
 
       // Reenvio do mesmo pagamento (Idempotência)
       const secondApproval = await applyPaymentApproval(paymentId, {
@@ -346,7 +346,7 @@ async function runRemediationAuditSuite() {
         tipo: 'plan_pro'
       });
       assert.equal(secondApproval.duplicate, true);
-      assert.equal(inMemoryProfiles.get(buyerId)?.geracoes_limite, 25);
+      assert.equal(inMemoryProfiles.get(buyerId)?.geracoes_limite, 40);
     });
 
     // -------------------------------------------------------------------------

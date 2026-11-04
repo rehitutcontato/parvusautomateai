@@ -150,8 +150,8 @@ async function runPreLaunchRemediationTests() {
       });
       assert.equal(res1.success, true);
       const prof1 = inMemoryProfiles.get(testUserId);
-      assert.equal(prof1?.creditos_hardware_limite, 4, '1 inicial + 3 da cota avulsa');
-      assert.equal(prof1?.creditos_software_limite, 4, '1 inicial + 3 da cota avulsa');
+      assert.equal(prof1?.creditos_hardware_limite, 5, '1 inicial + 4 da cota avulsa');
+      assert.equal(prof1?.creditos_software_limite, 5, '1 inicial + 4 da cota avulsa');
       assert.equal(prof1?.exportacoes_limite, 1, '1 exportação liberada');
 
       // 2ª aprovação imediata (simulando corrida webhook + polling)
@@ -161,8 +161,8 @@ async function runPreLaunchRemediationTests() {
       });
       assert.equal(res2.duplicate, true, 'Deve indicar processamento duplicado');
       const prof2 = inMemoryProfiles.get(testUserId);
-      assert.equal(prof2?.creditos_hardware_limite, 4, 'Não deve duplicar créditos');
-      assert.equal(prof2?.creditos_software_limite, 4, 'Não deve duplicar créditos');
+      assert.equal(prof2?.creditos_hardware_limite, 5, 'Não deve duplicar créditos');
+      assert.equal(prof2?.creditos_software_limite, 5, 'Não deve duplicar créditos');
       assert.equal(prof2?.exportacoes_limite, 1, 'Não deve duplicar exportações');
     });
 

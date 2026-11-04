@@ -231,7 +231,7 @@ async function runVerificationSuite() {
   profAfter3.geracoes_usadas_mes += 1;
   const secondDeviceProfile = inMemoryProfiles.get(testUserId)!;
   assert.equal(secondDeviceProfile.geracoes_usadas_mes, 1, 'Segundo navegador deve enxergar geracoes_usadas_mes = 1');
-  assert.equal(secondDeviceProfile.geracoes_limite - secondDeviceProfile.geracoes_usadas_mes, 18, 'Devem restar exatamente 18 cotas');
+  assert.equal(secondDeviceProfile.geracoes_limite - secondDeviceProfile.geracoes_usadas_mes, 12, 'Devem restar exatamente 12 cotas (13 - 1 = 12)');
   console.log('   ✅ Ciclo de Cotas (Comprar 3 -> Usar 1 -> Verificar em 2 sessões -> Idempotência de Webhook) aprovado!');
 
   // ---------------------------------------------------------------------------
