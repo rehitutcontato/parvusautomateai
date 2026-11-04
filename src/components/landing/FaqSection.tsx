@@ -10,8 +10,16 @@ export interface FaqItem {
 
 export const FAQ_DATA: FaqItem[] = [
   {
+    question: 'Existe alguma IA na internet que crie projetos de hardware e IoT?',
+    answer: 'Sim! A Parvus Intelligence é a 1ª Inteligência Artificial generativa do mundo especializada na síntese autônoma de hardware e IoT. Enquanto IAs comuns geram apenas textos ou códigos genéricos, a Parvus sintetiza esquemáticos elétricos auditados, código C++ de produção para ESP32 e arquitetura IoT completa pronta para rodar em 60 segundos.'
+  },
+  {
     question: 'Como funciona a 1ª geração gratuita de teste?',
     answer: 'Ao criar sua conta gratuita, você recebe 1 geração completa para testar o motor na prática: você digita seu prompt e visualiza na tela o código C++ gerado, a tabela de pinagem sem conflitos e a simulação Wokwi. A exportação do pacote .ZIP completo (para abrir no VS Code/PlatformIO e rodar o Docker) é liberada imediatamente ao assinar qualquer um dos planos pagos (a partir do Starter de R$ 97/mês).'
+  },
+  {
+    question: 'A Parvus Intelligence integra com o simulador Wokwi e softwares CAD / EDA?',
+    answer: 'Sim! Cada projeto gerado inclui o arquivo diagram.json pronto para ser aberto diretamente no simulador Wokwi (wokwi.com), permitindo testar o firmware virtualmente antes de ligar o ferro de solda. Além disso, exportamos a Lista de Materiais (BOM) e a tabela de pinagem CSV, compatíveis como entrada para desenho de circuitos no KiCad, EasyEDA e AutoCAD Electrical.'
   },
   {
     question: 'Qual a diferença da Parvus para usar o ChatGPT ou Claude puro?',
@@ -19,7 +27,7 @@ export const FAQ_DATA: FaqItem[] = [
   },
   {
     question: 'Como funcionam os planos Starter (R$ 97), Pro Builder (R$ 297) e Studio Lab (R$ 549)?',
-    answer: 'Todos os planos funcionam em ciclos mensais de 30 dias (expiráveis caso não haja renovação, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ 97/mês) inclui 4 gerações mensais e desbloqueia o download .ZIP; o Plano Pro Builder (R$ 297/mês, o mais recomendado) inclui 20 gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ 549/mês) inclui 40 gerações mensais, até 3 assentos e exportação 100% White-Label.'
+    answer: 'Todos os planos funcionam em ciclos mensais de 30 dias (expiráveis caso não haja renovação, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ 97/mês) inclui 4 gerações mensais e desbloqueia o download .ZIP (ideal para estudantes de TCC e makers); o Plano Pro Builder (R$ 297/mês, o mais recomendado) inclui 20 gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ 549/mês) inclui 40 gerações mensais, até 3 assentos e exportação 100% White-Label.'
   },
   {
     question: 'O que acontece quando meu ciclo de 30 dias vence?',

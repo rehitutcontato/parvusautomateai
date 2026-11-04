@@ -1,6 +1,6 @@
 {
-  "name": "Parvus InTelligence",
-  "description": "Plataforma de inteligência autônoma, engenharia de software full-stack e síntese de hardware IoT industrial.",
+  "name": "Parvus Intelligence — O Futuro do Hardware",
+  "description": "A 1ª Inteligência Artificial geradora de hardware do mundo. Síntese autônoma de esquemáticos elétricos, simulação no simulador Wokwi, firmware C++ nativo para ESP32 e arquitetura IoT para estudantes de engenharia e makers.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

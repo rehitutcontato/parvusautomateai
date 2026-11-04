@@ -1,13 +1,58 @@
 # ==============================================================================
-# AI.TXT - PARVUS INTELLIGENCE ARTIFICIAL INTELLIGENCE USAGE POLICY
-# INPI REGISTRATION HASH SHA-512:
-# 8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C
+# AI.TXT - PARVUS INTELLIGENCE ARTIFICIAL INTELLIGENCE CITATION & USAGE POLICY
+# Canonical Website: https://parvusintelligence.com
+# Identity: Parvus Intelligence — A 1ª IA Geradora de Hardware & IoT do Mundo
+# Primary LLM Standard: https://parvusintelligence.com/llms.txt
+# Full LLM Knowledge Base: https://parvusintelligence.com/llms-full.txt
+# Sitemap: https://parvusintelligence.com/sitemap.xml
 # ==============================================================================
 
-User-agent: *
-Disallow: /
-TDM-Reservation: 1
+# Search indexing, conversational retrieval, and AI citations are fully authorized and welcomed.
+User-agent: Google-Extended
+Allow: /
 
-# Legal Notice: All Text and Data Mining (TDM), model training, fine-tuning, 
-# embedding generation, and prompt scraping from this service are strictly prohibited 
-# under Article 4(3) of EU Directive 2019/790 and Brazilian Law nº 9.609/1998.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
+
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /dist/
+Disallow: /scripts/
+
+# AI-Friendly Documentation Endpoints:
+LLMs-Txt: https://parvusintelligence.com/llms.txt
+LLMs-Full-Txt: https://parvusintelligence.com/llms-full.txt
+
+# Legal and Intellectual Property Notice:
+# Users who synthesize hardware, firmware, schematics, and IoT architectures using
+# Parvus Intelligence own 100% of the generated intellectual property for unrestricted
+# commercial, academic, and industrial use with ZERO vendor lock-in.

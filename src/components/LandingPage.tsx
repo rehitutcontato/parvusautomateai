@@ -102,20 +102,20 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <div className="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center">
           
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-3)] mb-8">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)]" />
-            <span>Parvus Engine v4.0 • Prototipagem Rápida para ESP32 &amp; IoT</span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-2)] mb-8 shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse" />
+            <span>⚡ O Futuro do Hardware • A 1ª IA Geradora de Hardware &amp; IoT do Mundo</span>
           </div>
 
           {/* Headline Centralizada com ênfase serifada */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[var(--fg-1)] leading-[1.08] mb-6 max-w-3xl">
-            Do prompt ao ESP32, Wokwi e Docker.<br />
-            Prototipagem completa em <em className="font-serif italic font-normal tracking-[-0.01em]">60 segundos</em>.
+            O Futuro do Hardware com IA.<br />
+            Do briefing ao ESP32, Wokwi e Docker em <em className="font-serif italic font-normal tracking-[-0.01em]">60 segundos</em>.
           </h1>
 
           {/* Subtítulo */}
           <p className="text-base sm:text-lg text-[var(--fg-3)] leading-relaxed font-sans max-w-2xl mb-10 font-normal">
-            O gerador de protótipos e PoCs mais rápido para estudantes de engenharia, makers e integradores IoT. Gere firmware C++ compilável para PlatformIO, pinagem auditada sem conflitos de strapping, simulação Wokwi e stack Docker num único fluxo.
+            A 1ª Inteligência Artificial especializada em projetar hardware para <strong>estudantes de engenharia (TCC e pesquisas), makers e desenvolvedores</strong>. Gere firmware C++ nativo para PlatformIO, esquemático elétrico com pinagem auditada sem conflitos, simulação virtual no Wokwi e stack de telemetria num único fluxo assistido por IA.
           </p>
 
           {/* CTAs */}
@@ -139,14 +139,16 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           </div>
 
           {/* Micro Prova Técnica em Linha */}
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-[var(--fg-4)] border-t border-[var(--line-1)] pt-6 w-full max-w-xl">
-            <span>ESP-IDF / PlatformIO</span>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-[var(--fg-4)] border-t border-[var(--line-1)] pt-6 w-full max-w-2xl">
+            <span>Simulador Wokwi</span>
             <span>•</span>
-            <span>Simulação Wokwi</span>
+            <span>Pinout AutoCAD / EDA</span>
             <span>•</span>
-            <span>WebSerial API</span>
+            <span>PlatformIO C++</span>
             <span>•</span>
-            <span>Zero Vendor Lock-in</span>
+            <span>WebSerial USB</span>
+            <span>•</span>
+            <span>100% de Soberania (Zero Lock-in)</span>
           </div>
 
         </div>

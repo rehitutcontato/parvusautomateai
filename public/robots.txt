@@ -1,9 +1,9 @@
 # ==============================================================================
 # ROBOTS.TXT - PARVUS INTELLIGENCE (https://parvusintelligence.com)
-# Plataforma de IA para Projetos IoT // Motor RVUS 4.0
+# A 1ª IA Geradora de Hardware & IoT do Mundo // O Futuro do Hardware
 # ==============================================================================
 
-# Mecanismos de busca e assistentes de pesquisa pública autorizados:
+# Mecanismos de busca e assistentes de pesquisa generativa de IA autorizados:
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
@@ -28,7 +28,13 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 
+# OpenAI Search & ChatGPT Crawlers
 User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+User-agent: GPTBot
 Allow: /
 Disallow: /api/
 Disallow: /admin/
@@ -38,11 +44,24 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 
+# Anthropic Claude Crawlers
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+# Perplexity AI Crawler
 User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
 Disallow: /admin/
 
+# Applebot & Apple Intelligence
 User-agent: Applebot
 Allow: /
 Disallow: /api/
@@ -61,5 +80,8 @@ Disallow: /admin/
 Disallow: /dist/
 Disallow: /scripts/
 
-# Mapa do site oficial
+# Recursos para IAs e Mapa do Site Oficial
 Sitemap: https://parvusintelligence.com/sitemap.xml
+# LLMs context endpoints:
+# https://parvusintelligence.com/llms.txt
+# https://parvusintelligence.com/llms-full.txt
