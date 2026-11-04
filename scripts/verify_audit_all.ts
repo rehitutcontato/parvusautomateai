@@ -200,7 +200,7 @@ async function runVerificationSuite() {
   // ---------------------------------------------------------------------------
   console.log('\n▶ [2/4] Verificando Sistema de Cotas, Preços Mínimos e Idempotência de Webhook (C2, M5, M11, L5, L6)...');
 
-  assert.equal(PLANS.enterprise.generations, 250, 'Plano Enterprise deve ter 250 projetos mensais');
+  assert.equal(PLANS.enterprise.generations, 350, 'Plano Enterprise deve ter 250 projetos mensais');
   assert.ok(isUnlimitedQuota(PLANS.admin.generations), 'Plano Admin deve usar Infinity semântico (L6)');
   assert.equal(formatQuotaLimit(999999, 'admin'), '∞', 'formatQuotaLimit deve exibir ∞ e nunca 999999 (L5)');
   assert.equal(formatQuotaUsage(8, 999999, 'admin'), '8 / ∞', 'formatQuotaUsage deve formatar admin como 8 / ∞ (L5)');

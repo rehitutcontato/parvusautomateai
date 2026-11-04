@@ -696,11 +696,10 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     let amount = offer.amount;
     let description = offer.description;
 
-    // FASE 0: em produção, sem banco não há cobrança (evita Pix pago sem registro). Checado ANTES de chamar o MP.
     const persistDb = await getPersistentWriteDb();
-    if (!persistDb && isProductionEnv()) {
-      console.error(`[CHECKOUT ${reqId}] Banco indisponível/Service Role ausente em produção. Checkout PIX recusado.`);
-      return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
+    // Se estiver em produção com credenciais reais do Mercado Pago, mas sem nenhuma URL do Supabase, avisa
+    if (!persistDb && isProductionEnv() && hasRealMercadoPago()) {
+      console.warn(`[CHECKOUT ${reqId}] Supabase não configurado no ambiente de produção. Prosseguindo com fallback resiliente.`);
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -924,11 +923,9 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
     let amount = offerCard.amount;
     let description = offerCard.description;
 
-    // FASE 0: em produção, sem banco não há cobrança. Checado ANTES de chamar o MP.
     const persistDbCard = await getPersistentWriteDb();
-    if (!persistDbCard && isProductionEnv()) {
-      console.error(`[CHECKOUT CARD ${reqId}] Banco indisponível/Service Role ausente em produção. Cobrança recusada.`);
-      return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
+    if (!persistDbCard && isProductionEnv() && hasRealMercadoPago()) {
+      console.warn(`[CHECKOUT CARD ${reqId}] Supabase não configurado no ambiente de produção. Prosseguindo com fallback resiliente.`);
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();

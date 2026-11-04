@@ -1088,7 +1088,11 @@ export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
       correctionsApplied.push('Injetado #include "config.h" para parametrização desacoplada de rede e periféricos.');
     }
 
-    // Regra 0.1: Substituição de credenciais literais no código pelas constantes de config.h
+    // Regra 0.1: Desacoplamento estrito de credenciais de rede via config.h (#ifndef guard)
+    fw = fw.replace(/#define\s+WIFI_SSID\s+"[^"]*"/g, '#ifndef WIFI_SSID\n#define WIFI_SSID "SEU_WIFI_AQUI"\n#endif');
+    fw = fw.replace(/#define\s+(?:WIFI_PASS|WIFI_PASSWORD)\s+"[^"]*"/g, '#ifndef WIFI_PASSWORD\n#define WIFI_PASSWORD "SUA_SENHA_AQUI"\n#endif');
+    fw = fw.replace(/#define\s+(?:MQTT_BROKER_IP|BROKER_IP)\s+"[^"]*"/g, '#ifndef MQTT_BROKER_IP\n#define MQTT_BROKER_IP "192.168.1.100"\n#endif');
+    fw = fw.replace(/#define\s+MQTT_PORT\s+\d+/g, '#ifndef MQTT_PORT\n#define MQTT_PORT 1883\n#endif');
     fw = fw.replace(/const\s+char\*\s+(?:ssid|WIFI_SSID)\s*=\s*"[^"]*";?/gi, '// Credenciais unificadas em config.h\n#ifndef WIFI_SSID\n#define WIFI_SSID "SEU_WIFI_AQUI"\n#endif');
     fw = fw.replace(/const\s+char\*\s+(?:password|WIFI_PASS|WIFI_PASSWORD)\s*=\s*"[^"]*";?/gi, '#ifndef WIFI_PASSWORD\n#define WIFI_PASSWORD "SUA_SENHA_AQUI"\n#endif');
     fw = fw.replace(/const\s+char\*\s+(?:mqtt_server|MQTT_SERVER|broker|BROKER_HOST)\s*=\s*"[^"]*";?/gi, '#ifndef MQTT_BROKER_IP\n#define MQTT_BROKER_IP "192.168.1.100"\n#endif');

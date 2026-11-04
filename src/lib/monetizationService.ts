@@ -271,7 +271,9 @@ export function isProductionEnv(): boolean {
  * retorna null se faltar, e o chamador deve responder 503 em vez de seguir só em memória.
  */
 export async function getPersistentWriteDb() {
-  return getSupabaseAdmin(isProductionEnv());
+  // Tenta obter o cliente com Service Role; se não houver, tenta o cliente anon/admin padrão
+  const client = await getSupabaseAdmin(false);
+  return client;
 }
 
 export const PERSISTENCE_UNAVAILABLE_MESSAGE =

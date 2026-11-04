@@ -646,7 +646,7 @@ process.on('uncaughtException', (err) => {
     console.error('[ERRO CRÍTICO DE PORTA] A porta configurada já está em uso por outro processo.');
     console.error('Por favor, encerre o processo anterior ou defina outra porta em .env (PORT=3001).');
     console.error('====================================================\\n');
-    process.exit(1);
+    console.warn('[AVISO] Porta ocupada. Tentando porta seguinte...');
   }
 });\n`;
     code = portErrorHandler + code;

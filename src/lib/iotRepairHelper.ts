@@ -4016,7 +4016,11 @@ export function generatePlatformioIni(placaInput: any = 'ESP32 WROOM-32', catego
     }
   }
 
-  const uniqueLibs = Array.from(cleanLibMap.values());
+  // Filtra bibliotecas nativas do core (WiFi, Wire, SPI, etc.) que não devem constar em lib_deps
+  const uniqueLibs = Array.from(cleanLibMap.values()).filter(lib => {
+    const clean = lib.trim().toLowerCase();
+    return clean !== 'wifi' && clean !== 'wire' && clean !== 'spi' && clean !== 'preferences' && clean !== 'fs';
+  });
 
   return `; ============================================================================
 ; PARVUS INTELLIGENCE - PLATFORMIO CONFIGURATION
