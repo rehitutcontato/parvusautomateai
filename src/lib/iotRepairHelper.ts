@@ -2243,7 +2243,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "TRIG",
       mcu_pin: pinDefines['TRIG_PIN'] ? `GPIO ${pinDefines['TRIG_PIN']}` : "GPIO 5",
       signal_type: "DIGITAL",
-      wire_color_hex: "var(--fg-1)",
+      wire_color_hex: "#00f0ff",
       notes: "Pulso TTL de disparo de 10 microssegundos"
     });
     pinout.push({
@@ -2251,7 +2251,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "ECHO",
       mcu_pin: pinDefines['ECHO_PIN'] ? `GPIO ${pinDefines['ECHO_PIN']}` : "GPIO 18",
       signal_type: "DIGITAL",
-      wire_color_hex: "var(--ok)",
+      wire_color_hex: "#00ff66",
       notes: "Divisor resistivo 1k/2k obrigatório para proteção de 3.3V"
     });
   }
@@ -2561,7 +2561,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "DT",
       mcu_pin: dtPin,
       signal_type: "DIGITAL",
-      wire_color_hex: "var(--fg-1)",
+      wire_color_hex: "#00f0ff",
       notes: "Linha de dados seriais de 24 bits (Data Output)"
     });
     pinout.push({
@@ -2569,7 +2569,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "SCK",
       mcu_pin: sckPin,
       signal_type: "DIGITAL",
-      wire_color_hex: "var(--ok)",
+      wire_color_hex: "#00ff66",
       notes: "Pulso de clock serial para amostragem"
     });
     pinout.push({
@@ -2948,7 +2948,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
           component_pin: "PINO",
           mcu_pin: w.de || "GPIO",
           signal_type: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? 'POWER' : (w.de || '').includes('GND') ? 'GROUND' : 'DIGITAL',
-          wire_color_hex: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? '#ff3366' : (w.de || '').includes('GND') ? '#475569' : 'var(--fg-1)',
+          wire_color_hex: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? '#ff3366' : (w.de || '').includes('GND') ? '#475569' : '#00f0ff',
           notes: w.via || "Conexão direta"
         });
       });
@@ -2989,7 +2989,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
             component_pin: "SDA",
             mcu_pin: defSda,
             signal_type: "I2C",
-            wire_color_hex: "var(--fg-1)",
+            wire_color_hex: "#00f0ff",
             notes: `Barramento I2C Dados (${defSda})`
           });
           pinout.push({
@@ -2997,7 +2997,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
             component_pin: "SCL",
             mcu_pin: defScl,
             signal_type: "I2C",
-            wire_color_hex: "var(--ok)",
+            wire_color_hex: "#00ff66",
             notes: `Barramento I2C Clock (${defScl})`
           });
         } else if (is1Wire) {
@@ -3008,7 +3008,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
             component_pin: "DATA",
             mcu_pin: p1Wire,
             signal_type: "DIGITAL",
-            wire_color_hex: "var(--fg-1)",
+            wire_color_hex: "#00f0ff",
             notes: `Comunicação digital com resistor pull-up de 4.7kΩ para ${defVcc}`
           });
         } else {
@@ -3031,7 +3031,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
           component_pin: "IN / CONTROLE",
           mcu_pin: a.pin,
           signal_type: "DIGITAL",
-          wire_color_hex: "var(--fg-1)",
+          wire_color_hex: "#00f0ff",
           notes: "Acionamento de controle digital com optoacoplador / transistor"
         });
       });
@@ -3233,11 +3233,11 @@ export function generateDynamicProductionFirmware(project: any, placa: string, p
 
   actuators.forEach((a, i) => {
     const safeId = a.id.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
-    const pinNum = a.pin ? a.pin.replace(/[^0-9]/g, '') : String(16 + i);
+    const pinNum = a.pin != null ? String(a.pin).replace(/[^0-9]/g, '') : String(16 + i);
     actuatorDefines.push(`#define PIN_ACTUATOR_${safeId} ${pinNum} // ${a.label}`);
     actuatorStateVars.push(`bool ${a.id}_estado = false;`);
+    actuatorSetupLines.push(`  digitalWrite(PIN_ACTUATOR_${safeId}, HIGH); // Estado seguro inicial inativo (Active-Low)`);
     actuatorSetupLines.push(`  pinMode(PIN_ACTUATOR_${safeId}, OUTPUT);`);
-    actuatorSetupLines.push(`  digitalWrite(PIN_ACTUATOR_${safeId}, LOW);`);
   });
 
   // 3. Variáveis dinâmicas dos sensores (Zero-Mock: valores amostrados em tempo de execução)
@@ -3965,6 +3965,9 @@ export function generatePlatformioIni(placaInput: any = 'ESP32 WROOM-32', catego
   const framework = profile.platformio.framework;
   const uploadSpeed = profile.platformio.uploadSpeed;
   const buildFlags = [...profile.platformio.buildFlags];
+  if (!buildFlags.some(f => f.includes('include'))) {
+    buildFlags.push('-I include');
+  }
 
   const rawLibs: string[] = [...profile.defaultLibs];
 
@@ -4086,7 +4089,11 @@ export function generateHardwareConfigH(project: any): string {
 
 // --- 4. PARÂMETROS OPERACIONAIS DE BANCADA ---
 #define SERIAL_BAUD_RATE 115200
-#define TELEMETRY_INTERVAL_MS 1500
+#define TELEMETRY_INTERVAL_MS ${contract?.telemetry_interval_ms || 10000}
+
+// --- 4.1 CALIBRAÇÃO DE TRANSDUTORES ANALÓGICOS (SOLO / ADC) ---
+#define SOIL_MOISTURE_DRY_RAW   3300  // Leitura ADC em ar livre seco (0% umidade)
+#define SOIL_MOISTURE_WET_RAW   1350  // Leitura ADC imerso em água (100% umidade)
 
 // --- 5. PARÂMETROS DO CONTRATO CANÔNICO DE INTEGRAÇÃO (SSOT) ---
 #define HTTP_SERVER_PORT      3000
@@ -4288,7 +4295,48 @@ ${pinoutRows || '| **Sensor Principal** | VCC | **3.3V** | Alimentação positiv
 
 ---
 
-## 6. 🛠️ TROUBLESHOOTING & DIAGNÓSTICO DE BANCADA
+## 6. 🧪 PROCEDIMENTO DE CALIBRAÇÃO DE SENSORES ANALÓGICOS (SOLO / TRANSDUTOR ADC)
+> **Importante para Precisão Real**: Sensores capacitivos/resistivos de solo e transdutores analógicos possuem variações de fabricação e exigem calibração de dois pontos antes do uso definitivo em campo.
+
+### Roteiro de Calibração de 2 Pontos (Ar Seco vs. Água):
+1. **Ponto Zero (0% Umidade - Ar Seco)**:
+   - Mantenha o sensor limpo e completamente seco no ar livre, sem tocar as lâminas.
+   - Abra o Monitor Serial a 115200 baud ou o Dashboard WebSerial.
+   - Observe a leitura de contagem bruta do ADC (campo \`adc_raw\` ou leitura analógica).
+   - O valor típico no ESP32 (ADC 12-bit) varia entre **3100 e 3400**. Anote este número.
+2. **Ponto de Saturação (100% Umidade - Água)**:
+   - Submerja a lâmina sensora em um copo com água limpa até o nível máximo indicado (NUNCA submerja a placa eletrônica do topo do sensor!).
+   - Observe a leitura bruta do ADC estabilizar.
+   - O valor típico em água varia entre **1200 e 1450**. Anote este número.
+3. **Persistência das Constantes de Calibração**:
+   - Abra o arquivo **\`firmware/include/config.h\`**.
+   - Atualize os parâmetros com os valores obtidos na sua bancada:
+     \`\`\`cpp
+     #define SOIL_MOISTURE_DRY_RAW  3250  // Sua leitura real no ar seco (0%)
+     #define SOIL_MOISTURE_WET_RAW  1320  // Sua leitura real em água (100%)
+     \`\`\`
+   - Recompile e envie o firmware (\`pio run -t upload\`). A conversão agora refletirá exatamente a física do seu solo!
+
+---
+
+## 7. ⚡ RECOMENDAÇÕES ELÉTRICAS DE POTÊNCIA & PROTEÇÃO CONTRA SURTOS
+1. **Alimentação e Isolação Óptica de Módulos de Relé**:
+   - A maioria dos módulos de relé comerciais opera com bobinas de **5V**, enquanto a lógica do ESP32 é de **3.3V**.
+   - Para evitar ruídos eletromagnéticos (EMI) e reset da placa:
+     - Remova o jumper **JD-VCC / VCC** do módulo relé.
+     - Conecte o pino **JD-VCC** à fonte externa de **5V**.
+     - Conecte o pino **VCC** do módulo relé ao **3.3V** do ESP32 (alimenta apenas os LEDs dos optoacopladores).
+     - Una o **GND** da fonte de 5V ao **GND** do ESP32 para referência comum.
+2. **Proteção de Cargas Indutivas (Bombas 12V, Motores e Solenoides)**:
+   - Instale um **diodo flyback 1N4007** em paralelo reverso (antiparalelo) com os terminais da bomba/solenoide para absorver os picos de contra-eletromotriz gerados na desenergização.
+   - Instale um **fusível de proteção de ação rápida de 2A a 3A** na linha positiva (+12V) que alimenta a bomba.
+3. **Comportamento no Boot (Active-Low Fail-Safe)**:
+   - Os módulos de relé operam por padrão em **Nível Lógico Baixo (Active-Low)**: nível \`LOW\` liga o relé, e \`HIGH\` desliga.
+   - O firmware Parvus escreve \`digitalWrite(PIN, HIGH)\` **imediatamente antes** de \`pinMode(PIN, OUTPUT)\` para garantir que bomba e ventilador permaneçam estritamente desligados durante a inicialização.
+
+---
+
+## 8. 🛠️ TROUBLESHOOTING & DIAGNÓSTICO DE BANCADA
 - **A porta COM não aparece no computador**:
   - Instale os drivers do chip conversor USB-Serial da sua placa: driver **CH340** ou driver **CP2102**.
 - **Mensagem no boot: \`Brownout detector was triggered\`**:
@@ -4306,11 +4354,9 @@ ${pinoutRows || '| **Sensor Principal** | VCC | **3.3V** | Alimentação positiv
 export function extractRequiredPlatformioLibs(code: string, category: DeviceCategory = 'generic'): string[] {
   const libs = new Set<string>();
   const codeStr = String(code || '');
-  if (codeStr.includes('WiFi.h') || codeStr.includes('WiFiClient.h')) libs.add('WiFi');
+  // Bibliotecas do core (WiFi, Wire, SPI, Preferences) são embutidas na toolchain e não entram em lib_deps
   if (codeStr.includes('PubSubClient.h')) libs.add('knolleary/PubSubClient@^2.8');
   if (codeStr.includes('ArduinoJson.h')) libs.add('bblanchon/ArduinoJson@^6.21.3');
-  if (codeStr.includes('Wire.h')) libs.add('Wire');
-  if (codeStr.includes('SPI.h')) libs.add('SPI');
   if (codeStr.includes('OneWire.h')) libs.add('paulstoffregen/OneWire@^2.3.7');
   if (codeStr.includes('DallasTemperature.h')) libs.add('milesburton/DallasTemperature@^3.9.1');
   if (codeStr.includes('Adafruit_MPU6050.h')) libs.add('adafruit/Adafruit MPU6050@^2.2.4');

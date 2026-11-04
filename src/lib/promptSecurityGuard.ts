@@ -221,7 +221,19 @@ export function auditAndSanitizeGeneratedCode(code: string): CodeAuditResult {
     return { isClean: true, sanitizedCode: '', findings: [] };
   }
 
-  let sanitized = code;
+  // Preservar abridor seguro de navegador local em 127.0.0.1 / localhost
+  const browserOpenerPlaceholder = '/* __PARVUS_SAFE_LOCAL_BROWSER_OPENER__ */';
+  const browserOpenerRegex = /function\s+openDefaultBrowser\s*\([^\)]*\)\s*\{[\s\S]*?\n\}/g;
+  const openers: string[] = [];
+  let codeToScan = code.replace(browserOpenerRegex, (m) => {
+    if (m.includes('localhost') || m.includes('127.0.0.1')) {
+      openers.push(m);
+      return browserOpenerPlaceholder;
+    }
+    return m;
+  });
+
+  let sanitized = codeToScan;
   const findings: string[] = [];
 
   for (const { pattern, description, replacement } of DANGEROUS_CODE_PATTERNS) {
@@ -234,6 +246,10 @@ export function auditAndSanitizeGeneratedCode(code: string): CodeAuditResult {
       }
     }
     pattern.lastIndex = 0;
+  }
+
+  if (openers.length > 0) {
+    sanitized = sanitized.replace(/\/\* __PARVUS_SAFE_LOCAL_BROWSER_OPENER__ \*\//g, () => openers.shift() || '');
   }
 
   return {

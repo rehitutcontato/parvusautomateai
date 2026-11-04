@@ -214,8 +214,8 @@ async function runPreLaunchRemediationTests() {
     // -------------------------------------------------------------------------
     // H4: Clamping de Prompt (10.000 chars)
     // -------------------------------------------------------------------------
-    await test('H4: Prompt gigante (> 10.000 caracteres) é bloqueado com HTTP 413', async () => {
-      const giantPrompt = 'A'.repeat(10001);
+    await test('H4: Prompt gigante (> 50.000 caracteres) é bloqueado com HTTP 413', async () => {
+      const giantPrompt = 'A'.repeat(50001);
       const res = await request(
         'POST',
         '/api/ai/generate',

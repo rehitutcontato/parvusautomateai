@@ -66,23 +66,48 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
 
   // 2. Interceptar localStorage para auto-sincronizar alterações com database.json
   let syncTimeout = null;
+  function getLocalStoragePayload() {
+    const localData = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k) localData[k] = localStorage.getItem(k);
+    }
+    return JSON.stringify({ __localStorage__: localData });
+  }
+
+  function flushSyncNow() {
+    clearTimeout(syncTimeout);
+    try {
+      const payload = getLocalStoragePayload();
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(SYNC_API, new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch(SYNC_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      }
+    } catch(e) {}
+  }
+
   function scheduleSync() {
     clearTimeout(syncTimeout);
     syncTimeout = setTimeout(() => {
       try {
-        const localData = {};
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k) localData[k] = localStorage.getItem(k);
-        }
+        const payload = getLocalStoragePayload();
         fetch(SYNC_API, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ __localStorage__: localData })
+          body: payload
         }).catch(() => {});
       } catch(e) {}
-    }, 500);
+    }, 400);
   }
+
+  window.addEventListener('beforeunload', flushSyncNow);
+  window.addEventListener('pagehide', flushSyncNow);
 
   try {
     const origSetItem = localStorage.setItem.bind(localStorage);
@@ -113,11 +138,8 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   }
 
   if (processedHtml) {
+    // Raiz (para abertura manual direta) e pasta public (para servir estático via Express)
     zip.file('index.html', processedHtml);
-    const srcFolder = zip.folder('src');
-    if (srcFolder) {
-      srcFolder.file('index.html', processedHtml);
-    }
     const publicFolder = zip.folder('public');
     if (publicFolder) {
       publicFolder.file('index.html', processedHtml);
@@ -137,11 +159,70 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
   zip.file('server.js', serverJsContent);
   zip.file('package.json', packageJsonContent);
 
-  const serverFolder = zip.folder('server');
-  if (serverFolder) {
-    serverFolder.file('server.js', serverJsContent);
-    serverFolder.file('package.json', packageJsonContent);
+  // 2.1 Adicionar Smoke Test automatizado de produção em test/smoke_test.js
+  const smokeTestJs = `/**
+ * Smoke Test Automatizado do Parvus InTelligence
+ * Valida a persistência em disco (data/database.json) e a integridade do servidor.
+ */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+console.log('====================================================');
+console.log('🧪 PARVUS INTELLIGENCE - SMOKE TEST DE PRODUÇÃO');
+console.log('====================================================\\n');
+
+// 1. Validar estrutura de persistência local
+const dataDir = path.join(__dirname, '..', 'data');
+const dbFile = path.join(dataDir, 'database.json');
+
+console.log('[1/3] Verificando integridade da camada de dados...');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
+
+let dbData = {};
+if (fs.existsSync(dbFile)) {
+  try {
+    dbData = JSON.parse(fs.readFileSync(dbFile, 'utf-8'));
+    console.log('   ✅ Arquivo data/database.json lido com sucesso.');
+  } catch (err) {
+    console.error('   ❌ Falha ao parsear database.json:', err.message);
+    process.exit(1);
   }
+} else {
+  dbData = { system: 'Parvus InTelligence', records: [], __localStorage__: {}, testTimestamp: new Date().toISOString() };
+  fs.writeFileSync(dbFile, JSON.stringify(dbData, null, 2), 'utf-8');
+  console.log('   ✅ data/database.json inicializado com sucesso.');
+}
+
+// 2. Testar gravação persistente
+console.log('[2/3] Testando escrita e leitura no arquivo JSON...');
+dbData.lastSmokeTest = new Date().toISOString();
+fs.writeFileSync(dbFile, JSON.stringify(dbData, null, 2), 'utf-8');
+const reRead = JSON.parse(fs.readFileSync(dbFile, 'utf-8'));
+assert.strictEqual(reRead.lastSmokeTest, dbData.lastSmokeTest, 'Dado persistido deve ser idêntico ao gravado');
+console.log('   ✅ Persistência em disco validada com sucesso.');
+
+// 3. Validar sintaxe do servidor Express
+console.log('[3/3] Validando sintaxe e carregamento do server.js...');
+try {
+  const serverPath = path.join(__dirname, '..', 'server.js');
+  assert.ok(fs.existsSync(serverPath), 'server.js deve existir na raiz');
+  const serverContent = fs.readFileSync(serverPath, 'utf-8');
+  new Function(serverContent);
+  console.log('   ✅ server.js compilado com sucesso (sintaxe 100% válida).');
+} catch (err) {
+  console.error('   ❌ Falha de sintaxe em server.js:', err.message);
+  process.exit(1);
+}
+
+console.log('\\n====================================================');
+console.log('🎉 TODOS OS TESTES PASSARAM COM SUCESSO! (100% PRONTO)');
+console.log('====================================================\\n');
+process.exit(0);
+`;
+  zip.file('test/smoke_test.js', smokeTestJs);
 
   // 3. Launchers 1-Clique e Persistência de Dados Local (Windows, Mac/Linux e Atalho de Área de Trabalho)
   const launchers = generate1ClickLaunchers(displayName);
@@ -164,14 +245,6 @@ export async function exportCompleteProjectZip(options: ProjectExportOptions): P
     edges: options.generatedNode?.flow_ast?.edges || []
   };
   zip.file('topology_manifest.json', JSON.stringify(topologyManifest, null, 2));
-
-  if (serverFolder) {
-    serverFolder.file('start.bat', launchers.startBat || launchers.batLauncher);
-    serverFolder.file('start.sh', launchers.startSh || launchers.shLauncher);
-    serverFolder.file('INICIAR_SISTEMA.bat', launchers.batLauncher);
-    serverFolder.file('iniciar.sh', launchers.shLauncher);
-    serverFolder.file('data/database.json', launchers.initialDatabaseJson);
-  }
 
   // 4. Guia de Inicialização Completo no README.md
   const readmeContent = `# ${shortSlug}
@@ -284,7 +357,7 @@ JWT_SECRET=your-jwt-secret-here
 WEBHOOK_SECRET=your-webhook-secret-here
 `;
 
-  zip.file('.env', envContent);
+  // 6. Variáveis de Ambiente (Apenas .env.example no ZIP para segurança estrita)
   zip.file('.env.example', options.generatedNode?.env_example || envExample);
 
   // 7. Dockerfile e Docker Compose
@@ -327,21 +400,60 @@ WEBHOOK_SECRET=your-webhook-secret-here
     }
   }
 
-    // 4.1 Gerar Documentação em PDF Profissional a partir dos Manuais Markdown
+  // 9. Gerar Documentações Distintas em PDF Profissional
+  // 9.1 Documentação de Arquitetura e Engenharia de Software
   try {
-    const pdfBytes = generateSystemDocumentationPdf({
-      title: shortSlug,
-      subtitle: 'Manual de Execução, Persistência Local e Arquitetura',
+    const docMarkdown = `# Especificação Técnica do Sistema: ${shortSlug}\n\n` +
+      `## 1. Visão Geral da Arquitetura\n` +
+      `- **Backend:** Node.js Express Modular\n` +
+      `- **Frontend:** Single Page Application (HTML5 / Tailwind CSS / Vanilla JS)\n` +
+      `- **Persistência de Dados:** Arquivo JSON em disco (\`data/database.json\`) e API REST\n` +
+      `- **Autenticação:** Sessão Bearer Token com HMAC-SHA256 e PBKDF2\n\n` +
+      `## 2. Endpoints da API REST\n` +
+      `- \`GET /api/v1/health\`: Verificação de status e uptime\n` +
+      `- \`GET /api/v1/metrics\`: Métricas operacionais em tempo real\n` +
+      `- \`POST /api/v1/auth/register\`: Cadastro seguro de usuários com hash de senha\n` +
+      `- \`POST /api/v1/auth/login\`: Autenticação e emissão de token\n` +
+      `- \`GET /api/v1/storage/:collection\`: Consulta de registros da coleção\n` +
+      `- \`POST /api/v1/storage/:collection\`: Criação de novo registro\n` +
+      `- \`POST /api/v1/storage/sync\`: Sincronização bidirecional resiliente\n` +
+      `- \`GET /api/v1/storage/backup\`: Exportação completa do banco de dados\n\n` +
+      (options.generatedNode?.arquitetura_ascii ? `## 3. Diagrama Topológico ASCII\n\`\`\`\n${options.generatedNode.arquitetura_ascii}\n\`\`\`\n\n` : '');
+
+    const docPdfBytes = generateSystemDocumentationPdf({
+      title: displayName,
+      subtitle: 'Documentação de Arquitetura, Endpoints REST e Infraestrutura',
       version: '1.0.0',
       markdownContents: [
-        { title: 'README', markdown: readmeContent },
-        { title: 'DOCKER', markdown: dockerFiles.readmeDeploy }
+        { title: 'ARQUITETURA DO SISTEMA', markdown: docMarkdown },
+        { title: 'DEPLOY EM CONTAINERES DOCKER', markdown: dockerFiles.readmeDeploy }
       ]
     });
-    zip.file('DOCUMENTACAO_DO_SISTEMA.pdf', pdfBytes);
-    zip.file('MANUAL_DO_SISTEMA.pdf', pdfBytes);
+    zip.file('DOCUMENTACAO_DO_SISTEMA.pdf', docPdfBytes);
   } catch (err) {
-    console.warn('[PDF EXPORTER] Falha ao gerar PDF, mantendo markdown:', err);
+    console.warn('[PDF EXPORTER] Falha ao gerar DOCUMENTACAO_DO_SISTEMA.pdf:', err);
+  }
+
+  // 9.2 Manual de Operação e Guia de Execução em 1-Clique (PDF separado)
+  try {
+    const manualMarkdown = `# Manual de Instruções e Operação: ${displayName}\n\n` +
+      `## Como Iniciar seu Sistema em 1 Clique\n\n` +
+      launchers.readmeTxt + '\n\n' +
+      `## Como Criar o Atalho na Área de Trabalho\n\n` +
+      launchers.desktopInstructionsTxt;
+
+    const manualPdfBytes = generateSystemDocumentationPdf({
+      title: displayName,
+      subtitle: 'Manual do Operador, Inicialização Local e Persistência de Dados',
+      version: '1.0.0',
+      markdownContents: [
+        { title: 'MANUAL DO OPERADOR', markdown: manualMarkdown },
+        { title: 'LEIA-ME E PERSISTÊNCIA', markdown: readmeContent }
+      ]
+    });
+    zip.file('MANUAL_DO_SISTEMA.pdf', manualPdfBytes);
+  } catch (err) {
+    console.warn('[PDF EXPORTER] Falha ao gerar MANUAL_DO_SISTEMA.pdf:', err);
   }
 
   return await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 9 } });

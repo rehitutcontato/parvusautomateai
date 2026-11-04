@@ -539,7 +539,9 @@ const deviceCommandBuffer = new Map<string, any[]>();
 
 // Rate Limiter em memória por IP e Usuário (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
 const generationRateLimitMap = new Map<string, number[]>();
-const MAX_PROMPT_CHARS = 10000;
+// Limite estrito de segurança aumentado para 50.000 caracteres para suportar briefings industriais
+// densos concatenados aos metaprompts estruturados de hardware/software
+const MAX_PROMPT_CHARS = 50000;
 
 // Whitelist estrita de modelos permitidos para evitar bypass de custo (H4)
 const ALLOWED_AI_MODELS = new Set([

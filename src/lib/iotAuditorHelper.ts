@@ -341,19 +341,22 @@ export function auditIotProjectConsistency(project: any, userPrompt: string = ''
     }
   }
 
-  // Verificação de sensores de pressão de baixa tensão (MPX5700 / MPX5010)
-  const isPressureProject = /mpx\d+|press[aã]o|sist[oó]lica|man[oô]metro/i.test(fullTextContext);
-  if (isPressureProject) {
+  // Verificação de sensores de pressão (MPX5700 / MPX5010 / Transdutor de Pressão real)
+  const hasPressureSensor = componentes.some(c => /mpx\d+|sensor\s*de\s*press[aã]o|transdutor\s*de\s*press[aã]o/i.test(c.nome || '')) ||
+    pinoutMapping.some(p => /mpx\d+|sensor\s*de\s*press[aã]o|transdutor\s*de\s*press[aã]o/i.test(p.component_name || ''));
+  if (hasPressureSensor) {
     const hasAdsOrAmp = componentes.some(c => /ads1115|ads1015|ina128|lm358|ina219|condicionamento|amplificador/i.test(c.nome || '')) ||
                         codigo.includes('ads.readADC') || codigo.includes('Adafruit_ADS1X15');
     if (!hasAdsOrAmp) {
+      const desc = 'Transdutor de pressão analógico conectado diretamente ao ADC interno do ESP32 sem módulo condicionador ou ADC 16-bit dedicado.';
+      discrepancias.push(desc);
       achados.push({
         id: 'AUD-D02',
         categoria: 'D. Hardware, eletrônica e sistemas físicos',
         severidade: 'P2',
         arquivo_ou_modulo: 'hardware/tabela_pinagem.csv',
-        descricao: 'Transdutor de pressão analógico conectado diretamente ao ADC interno do ESP32 sem módulo condicionador ou ADC 16-bit dedicado.',
-        impacto: 'Não-linearidade do ADC interno do ESP32 pode degradar a precisão em leituras clínicas ou de caldeira.',
+        descricao: desc,
+        impacto: 'Não-linearidade do ADC interno do ESP32 pode degradar a precisão em leituras de pressão.',
         causa_provavel: 'Ausência de estágio de instrumentação intermediário na lista de materiais básica.',
         correcao_aplicada_ou_sugerida: 'Recomendada inclusão de módulo conversor ADC 16-bit ADS1115 via I2C.',
         status: 'KNOWN_ISSUE'
@@ -1072,6 +1075,74 @@ export function verifyAndAutoCorrectProjectPackage(rawProject: any): {
         '    #if defined(ESP32)\n    esp_task_wdt_reset();\n    #endif\n    delay(100);\n  }'
       );
       correctionsApplied.push('Loops de espera bloqueante de MQTT atenuados com watchdog feed e timeout assíncrono.');
+    }
+
+    // Regra 0: Inclusão obrigatória de config.h e unificação de credenciais
+    if (!fw.includes('#include "config.h"') && !fw.includes('#include <config.h>')) {
+      const firstInclude = fw.indexOf('#include');
+      if (firstInclude !== -1) {
+        fw = fw.slice(0, firstInclude) + '#include "config.h"\n' + fw.slice(firstInclude);
+      } else {
+        fw = '#include "config.h"\n' + fw;
+      }
+      correctionsApplied.push('Injetado #include "config.h" para parametrização desacoplada de rede e periféricos.');
+    }
+
+    // Regra 0.1: Substituição de credenciais literais no código pelas constantes de config.h
+    fw = fw.replace(/const\s+char\*\s+(?:ssid|WIFI_SSID)\s*=\s*"[^"]*";?/gi, '// Credenciais unificadas em config.h\n#ifndef WIFI_SSID\n#define WIFI_SSID "SEU_WIFI_AQUI"\n#endif');
+    fw = fw.replace(/const\s+char\*\s+(?:password|WIFI_PASS|WIFI_PASSWORD)\s*=\s*"[^"]*";?/gi, '#ifndef WIFI_PASSWORD\n#define WIFI_PASSWORD "SUA_SENHA_AQUI"\n#endif');
+    fw = fw.replace(/const\s+char\*\s+(?:mqtt_server|MQTT_SERVER|broker|BROKER_HOST)\s*=\s*"[^"]*";?/gi, '#ifndef MQTT_BROKER_IP\n#define MQTT_BROKER_IP "192.168.1.100"\n#endif');
+
+    // Regra 0.2: Relés e Atuadores ativos em nível baixo (Active-Low Safe Boot)
+    // Escrever estado inativo (HIGH) antes de pinMode OUTPUT para evitar energização durante o boot
+    const actuatorPins = new Set<string>();
+    if (Array.isArray(project.componentes)) {
+      project.componentes.forEach((c: any) => {
+        if (/relay|relé|rele|bomba|pump|fan|cooler|ventilador|solenoide|valvula|valve|aquecedor|heater/i.test(c.nome || c.descricao || '')) {
+          const pinStr = String(c.pino_sugerido ?? c.pin ?? '');
+          const m = pinStr.match(/\d+/);
+          if (m) actuatorPins.add(m[0]);
+          if (pinStr) actuatorPins.add(pinStr);
+        }
+      });
+    }
+    if (project.simulation_and_telemetry_contract?.virtual_actuators) {
+      project.simulation_and_telemetry_contract.virtual_actuators.forEach((a: any) => {
+        const pinStr = String(a.pin ?? a.pino ?? '');
+        const m = pinStr.match(/\d+/);
+        if (m) actuatorPins.add(m[0]);
+        if (pinStr) actuatorPins.add(pinStr);
+      });
+    }
+
+    fw = fw.replace(/pinMode\s*\(\s*([A-Za-z0-9_]+)\s*,\s*OUTPUT\s*\)\s*;/g, (match, pinName) => {
+      const isNamedActuator = /relay|rele|pump|bomba|fan|cooler|valve|valvula|atuador|actuator/i.test(pinName);
+      const isPinNumberActuator = actuatorPins.has(pinName);
+      if (isNamedActuator || isPinNumberActuator) {
+        return `digitalWrite(${pinName}, HIGH); // Estado inativo seguro antes de configurar saida (Active-Low)\n  pinMode(${pinName}, OUTPUT);`;
+      }
+      return match;
+    });
+
+    // Regra 0.3: Autenticação MQTT parametrizada com usuário/senha e validação de token
+    if (fw.includes('client.connect(') && !fw.includes('MQTT_USER')) {
+      fw = fw.replace(/client\.connect\s*\(\s*("[^"]*"|'[^']*'|[A-Za-z0-9_]+)\s*\)/g,
+        '#if defined(MQTT_USER) && defined(MQTT_PASS) && (strlen(MQTT_USER) > 0)\n' +
+        '    client.connect($1, MQTT_USER, MQTT_PASS)\n' +
+        '    #else\n' +
+        '    client.connect($1)\n' +
+        '    #endif'
+      );
+      correctionsApplied.push('Adicionada autenticação MQTT parametrizada via config.h.');
+    }
+
+    // Regra 0.4: Inclusão obrigatória de device_id no JSON da telemetria antes da publicação
+    if (!fw.includes('["device_id"]') && !fw.includes("['device_id']")) {
+      const docDeclMatch = fw.match(/(?:StaticJsonDocument<\d+>|DynamicJsonDocument|JsonDocument)\s+([A-Za-z0-9_]+)\s*;/);
+      if (docDeclMatch) {
+        const docVar = docDeclMatch[1];
+        fw = fw.replace(docDeclMatch[0], `${docDeclMatch[0]}\n  ${docVar}["device_id"] = DEVICE_ID;`);
+      }
     }
 
     project.codigo.codigo_completo = fw;

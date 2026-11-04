@@ -1432,7 +1432,6 @@ RESPOSTAS: \n${answersText}
    - SERVIR ARQUIVOS ESTÁTICOS DO FRONTEND:
      * O servidor DEVE servir os arquivos estáticos do frontend com:
        app.use(express.static(path.join(__dirname, 'public')));
-       app.use(express.static(__dirname));
      * Adicione fallback para SPA: app.get('*', (req, res, next) => { if (req.path.startsWith('/api/')) return next(); const p = path.join(__dirname, 'public', 'index.html'); if (fs.existsSync(p)) return res.sendFile(p); const r = path.join(__dirname, 'index.html'); if (fs.existsSync(r)) return res.sendFile(r); next(); });
    - PERSISTÊNCIA REAL EM ARQUIVO JSON LOCAL (data/database.json):
      * Crie persistência de dados real em disco no arquivo './data/database.json' usando fs.readFileSync e fs.writeFileSync (garantindo criar a pasta data/ com fs.mkdirSync('./data', { recursive: true })), para que todos os dados cadastrados pelos endpoints fiquem salvos permanentemente no computador do cliente e não se percam ao reiniciar!
@@ -2516,7 +2515,6 @@ TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
    - SERVIR ARQUIVOS ESTÁTICOS DO FRONTEND:
      * O servidor DEVE servir os arquivos estáticos do frontend com:
        app.use(express.static(path.join(__dirname, 'public')));
-       app.use(express.static(__dirname));
      * Adicione fallback para SPA: app.get('*', (req, res, next) => { if (req.path.startsWith('/api/')) return next(); const p = path.join(__dirname, 'public', 'index.html'); if (fs.existsSync(p)) return res.sendFile(p); const r = path.join(__dirname, 'index.html'); if (fs.existsSync(r)) return res.sendFile(r); next(); });
    - PERSISTÊNCIA REAL EM ARQUIVO JSON LOCAL (data/database.json):
      * Crie persistência de dados real em disco no arquivo './data/database.json' usando fs.readFileSync e fs.writeFileSync (garantindo criar a pasta data/ com fs.mkdirSync('./data', { recursive: true })), para que todos os dados cadastrados fiquem salvos permanentemente no computador do cliente!

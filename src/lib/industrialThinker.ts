@@ -76,6 +76,9 @@ export function runIndustrialThinkerReflectionAndHealing(rawProject: any, userPr
 // PARVUS INDUSTRIAL SERIAL USB COMMAND PARSER (DUAL-LINK BI-DIRECIONAL)
 // Processa comandos imediatos recebidos via cabo USB (WebSerial / Companion)
 // ============================================================================
+static bool emergencyStopActive = false;
+static bool tripRelayLatched = false;
+
 void processSerialUsbCommands() {
   if (Serial.available() > 0) {
     String incomingCmd = Serial.readStringUntil('\\n');
@@ -84,33 +87,27 @@ void processSerialUsbCommands() {
 
     // Converte para payload de comando padronizado
     if (incomingCmd.equalsIgnoreCase("RESET_TRIP") || incomingCmd.equalsIgnoreCase("CMD:RESET_TRIP")) {
+      emergencyStopActive = false;
+      tripRelayLatched = false;
       #if defined(PIN_RELAY_TRIP)
-      // Lógica de Rearme com validação de segurança
-      extern bool tripRelayLatched;
-      extern bool emergencyStopActive;
-      if (!emergencyStopActive) {
-        tripRelayLatched = false;
         #if defined(INDUSTRIAL_FAILSAFE_DEFAULT) && INDUSTRIAL_FAILSAFE_DEFAULT == 1
         digitalWrite(PIN_RELAY_TRIP, HIGH); // Normal Running = Energizado
         #else
         digitalWrite(PIN_RELAY_TRIP, LOW);
         #endif
-        Serial.println("{\\"status\\":\\"COMMAND_ACK\\",\\"command\\":\\"RESET_TRIP\\",\\"result\\":\\"UNLATCHED\\"}");
-      } else {
-        Serial.println("{\\"status\\":\\"COMMAND_REJECTED\\",\\"reason\\":\\"ESTOP_STILL_ACTIVE\\"}");
-      }
       #endif
-    } else if (incomingCmd.equalsIgnoreCase("MANUAL_STOP") || incomingCmd.equalsIgnoreCase("CMD:MANUAL_STOP")) {
-      #if defined(PIN_RELAY_TRIP)
-      extern bool tripRelayLatched;
+      Serial.println("{\\"status\\":\\"COMMAND_ACK\\",\\"command\\":\\"RESET_TRIP\\",\\"result\\":\\"UNLATCHED\\"}");
+    } else if (incomingCmd.equalsIgnoreCase("MANUAL_STOP") || incomingCmd.equalsIgnoreCase("CMD:MANUAL_STOP") || incomingCmd.equalsIgnoreCase("CMD:ESTOP")) {
+      emergencyStopActive = true;
       tripRelayLatched = true;
-      #if defined(INDUSTRIAL_FAILSAFE_DEFAULT) && INDUSTRIAL_FAILSAFE_DEFAULT == 1
-      digitalWrite(PIN_RELAY_TRIP, LOW); // Trip / Desarme = Desenergizado
-      #else
-      digitalWrite(PIN_RELAY_TRIP, HIGH);
+      #if defined(PIN_RELAY_TRIP)
+        #if defined(INDUSTRIAL_FAILSAFE_DEFAULT) && INDUSTRIAL_FAILSAFE_DEFAULT == 1
+        digitalWrite(PIN_RELAY_TRIP, LOW); // Trip / Desarme = Desenergizado
+        #else
+        digitalWrite(PIN_RELAY_TRIP, HIGH);
+        #endif
       #endif
       Serial.println("{\\"status\\":\\"COMMAND_ACK\\",\\"command\\":\\"MANUAL_STOP\\",\\"result\\":\\"LATCHED_TRIP\\"}");
-      #endif
     } else if (incomingCmd.startsWith("CMD:") || incomingCmd.startsWith("{")) {
       Serial.print("{\\"status\\":\\"COMMAND_RECEIVED\\",\\"raw\\":\\"");
       Serial.print(incomingCmd);

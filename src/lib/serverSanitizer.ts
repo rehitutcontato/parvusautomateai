@@ -161,160 +161,141 @@ app.get('/api/v1/metrics', (req, res) => {
   res.json({
     status: 'ok',
     uptime: Math.floor(process.uptime()),
-    totalVideos: (db.queue || []).length + (db.favorites || []).length,
-    inQueue: (db.queue || []).length,
-    favoritesCount: (db.favorites || []).length,
-    historyCount: (db.history || []).length,
-    streamErrors: 0,
+    totalRecords: (db.records || []).length,
+    totalItems: (db.items || []).length,
+    totalUsers: (db.users || []).length,
     timestamp: new Date().toISOString()
   });
 });
 
-// --- MEDIA & STREAMING ENDPOINTS REAIS (NexusStream / Media Aggregators) ---
-const MEDIA_CATALOG = [
-  { id: "dQw4w9WgXcQ", title: "Rick Astley - Never Gonna Give You Up (Official Music Video)", author: "Rick Astley", duration: "3:33", views: "1.5B", thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1" },
-  { id: "jfKfPfyJRdk", title: "Lofi Hip Hop Radio - Beats to Relax/Study to", author: "Lofi Girl", duration: "LIVE", views: "65M", thumbnail: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1" },
-  { id: "kJQP7kiw5Fk", title: "Luis Fonsi - Despacito ft. Daddy Yankee", author: "Luis Fonsi", duration: "4:42", views: "8.2B", thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/kJQP7kiw5Fk?autoplay=1" },
-  { id: "3JZ_D3ELwOQ", title: "Queen - Bohemian Rhapsody (Official Video Remastered)", author: "Queen Official", duration: "5:59", views: "1.7B", thumbnail: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/3JZ_D3ELwOQ?autoplay=1" },
-  { id: "fJ9rUzIMcZQ", title: "Queen - Don't Stop Me Now (Official Video)", author: "Queen Official", duration: "3:38", views: "900M", thumbnail: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/fJ9rUzIMcZQ?autoplay=1" },
-  { id: "9bZkp7q19f0", title: "PSY - GANGNAM STYLE (강남스타일) M/V", author: "officialpsy", duration: "4:13", views: "5.1B", thumbnail: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/9bZkp7q19f0?autoplay=1" },
-  { id: "CevxZvSJLk8", title: "Katy Perry - Roar (Official)", author: "Katy Perry", duration: "4:30", views: "3.9B", thumbnail: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/CevxZvSJLk8?autoplay=1" },
-  { id: "hT_nvWreIhg", title: "OneRepublic - Counting Stars (Official Music Video)", author: "OneRepublic", duration: "4:43", views: "4.0B", thumbnail: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&auto=format&fit=crop&q=80", embedUrl: "https://www.youtube-nocookie.com/embed/hT_nvWreIhg?autoplay=1" }
-];
+// --- AUTENTICAÇÃO REAL & SESSÃO (BEARER TOKEN + PBKDF2) ---
+const JWT_SECRET = process.env.JWT_SECRET || 'parvus_sec_' + Date.now().toString(36);
 
-app.get(['/api/media/search', '/api/v1/media/search'], (req, res) => {
-  const query = (req.query.q || '').toString().toLowerCase().trim();
+function hashPassword(pwd, salt) {
+  const crypto = require('crypto');
+  return crypto.pbkdf2Sync(pwd, salt, 1000, 32, 'sha256').toString('hex');
+}
+
+function generateToken(user) {
+  const crypto = require('crypto');
+  const payload = Buffer.from(JSON.stringify({
+    id: user.id,
+    email: user.email,
+    role: user.role || 'user',
+    exp: Date.now() + (24 * 60 * 60 * 1000)
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', JWT_SECRET).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sig] = parts;
+  const crypto = require('crypto');
+  const expectedSig = crypto.createHmac('sha256', JWT_SECRET).update(payloadB64).digest('base64url');
+  if (sig !== expectedSig) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8'));
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
+  } catch (e) {
+    return null;
+  }
+}
+
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Token de autenticação ausente' });
+  const user = verifyToken(token);
+  if (!user) return res.status(403).json({ error: 'Token inválido ou expirado' });
+  req.user = user;
+  next();
+}
+
+app.post('/api/v1/auth/register', (req, res) => {
+  const { email, password, name, role } = req.body || {};
+  if (!email || !password || password.length < 4) {
+    return res.status(400).json({ error: 'Email e senha (mínimo 4 caracteres) são obrigatórios' });
+  }
   const db = readDb();
-  let results = [...MEDIA_CATALOG];
-  if (query) {
-    results = results.filter(v => v.title.toLowerCase().includes(query) || v.author.toLowerCase().includes(query));
-    if (results.length === 0) {
-      // Mock dinâmico para buscas customizadas
-      results = [{
-        id: 'yt_' + Math.random().toString(36).substring(2, 8),
-        title: query.charAt(0).toUpperCase() + query.slice(1) + ' (Stream Resolvido)',
-        author: 'Canal Oficial de ' + query,
-        duration: '4:15',
-        views: '120K',
-        thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-        embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'
-      }];
-    }
+  if (!Array.isArray(db.users)) db.users = [];
+  const existing = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (existing) {
+    return res.status(409).json({ error: 'Usuário já cadastrado com este e-mail' });
   }
-  res.json({ success: true, count: results.length, results });
-});
-
-app.get(['/api/media/stream/:id', '/api/v1/media/stream/:id'], (req, res) => {
-  const videoId = req.params.id;
-  const found = MEDIA_CATALOG.find(v => v.id === videoId);
-  const streamInfo = found || {
-    id: videoId,
-    title: 'Mídia ' + videoId,
-    author: 'Streaming Proxy Local',
-    duration: '3:45',
-    thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0'
+  const crypto = require('crypto');
+  const salt = crypto.randomBytes(16).toString('hex');
+  const userRole = (db.users.length === 0) ? 'admin' : (role || 'user');
+  const newUser = {
+    id: 'usr_' + Date.now().toString(36),
+    name: name || email.split('@')[0],
+    email: email.toLowerCase().trim(),
+    salt,
+    passwordHash: hashPassword(password, salt),
+    role: userRole,
+    createdAt: new Date().toISOString()
   };
-  res.json({ success: true, stream: streamInfo, adBlocked: true });
-});
-
-app.get(['/api/media/resolve', '/api/v1/media/resolve'], (req, res) => {
-  const url = (req.query.url || '').toString();
-  let videoId = 'dQw4w9WgXcQ';
-  if (url.includes('v=')) {
-    videoId = url.split('v=')[1].split('&')[0];
-  } else if (url.includes('youtu.be/')) {
-    videoId = url.split('youtu.be/')[1].split('?')[0];
-  } else if (url.length === 11) {
-    videoId = url;
-  }
-  res.json({
+  db.users.push(newUser);
+  writeDb(db);
+  const token = generateToken(newUser);
+  res.status(201).json({
     success: true,
-    id: videoId,
-    title: 'Vídeo Carregado via URL',
-    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0',
-    thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
+    token,
+    user: { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role }
   });
 });
 
-app.get(['/api/media/queue', '/api/v1/media/queue'], (req, res) => {
-  const db = readDb();
-  res.json(db.queue || []);
-});
-
-app.post(['/api/media/queue', '/api/v1/media/queue'], (req, res) => {
-  const db = readDb();
-  if (!Array.isArray(db.queue)) db.queue = [];
-  const rawItem = req.body || {};
-  let videoId = rawItem.id || 'vid_' + Date.now().toString(36);
-  if (rawItem.url) {
-    if (rawItem.url.includes('v=')) videoId = rawItem.url.split('v=')[1].split('&')[0];
-    else if (rawItem.url.includes('youtu.be/')) videoId = rawItem.url.split('youtu.be/')[1].split('?')[0];
+app.post('/api/v1/auth/login', (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email e senha são obrigatórios' });
   }
-  const newItem = {
-    id: videoId,
-    title: rawItem.title || 'Vídeo Adicionado à Fila',
-    author: rawItem.author || 'NexusStream Queue',
-    duration: rawItem.duration || '3:30',
-    thumbnail: rawItem.thumbnail || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-    embedUrl: 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0',
-    addedAt: new Date().toISOString()
-  };
-  db.queue.push(newItem);
-  writeDb(db);
-  res.status(201).json(newItem);
-});
-
-app.delete(['/api/media/queue/:id', '/api/v1/media/queue/:id'], (req, res) => {
   const db = readDb();
-  if (Array.isArray(db.queue)) {
-    db.queue = db.queue.filter(i => String(i.id) !== String(req.params.id));
-    writeDb(db);
-    return res.json({ success: true, message: 'Item removido da fila' });
+  if (!Array.isArray(db.users)) db.users = [];
+  const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (!user) {
+    return res.status(401).json({ error: 'Credenciais inválidas' });
   }
-  res.status(404).json({ error: 'Fila vazia' });
-});
-
-app.get(['/api/media/favorites', '/api/v1/media/favorites'], (req, res) => {
-  const db = readDb();
-  res.json(db.favorites || []);
-});
-
-app.post(['/api/media/favorites', '/api/v1/media/favorites'], (req, res) => {
-  const db = readDb();
-  if (!Array.isArray(db.favorites)) db.favorites = [];
-  const item = { id: req.body?.id || 'fav_' + Date.now().toString(36), ...req.body, savedAt: new Date().toISOString() };
-  db.favorites.push(item);
-  writeDb(db);
-  res.status(201).json(item);
-});
-
-app.delete(['/api/media/favorites/:id', '/api/v1/media/favorites/:id'], (req, res) => {
-  const db = readDb();
-  if (Array.isArray(db.favorites)) {
-    db.favorites = db.favorites.filter(i => String(i.id) !== String(req.params.id));
-    writeDb(db);
-    return res.json({ success: true });
+  const hash = hashPassword(password, user.salt);
+  if (hash !== user.passwordHash) {
+    return res.status(401).json({ error: 'Credenciais inválidas' });
   }
-  res.status(404).json({ error: 'Favorito não encontrado' });
+  const token = generateToken(user);
+  res.json({
+    success: true,
+    token,
+    user: { id: user.id, name: user.name, email: user.email, role: user.role }
+  });
 });
 
-app.get(['/api/media/history', '/api/v1/media/history'], (req, res) => {
+app.get('/api/v1/auth/me', authenticateToken, (req, res) => {
   const db = readDb();
-  res.json(db.history || []);
+  const user = (db.users || []).find(u => u.id === req.user.id);
+  if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
+  res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } });
 });
 
-app.post(['/api/media/history', '/api/v1/media/history'], (req, res) => {
+// --- BACKUP & RESTAURACÃO PERSISTENTE ---
+app.get('/api/v1/storage/backup', (req, res) => {
   const db = readDb();
-  if (!Array.isArray(db.history)) db.history = [];
-  const item = { id: req.body?.id || 'hist_' + Date.now().toString(36), ...req.body, playedAt: new Date().toISOString() };
-  db.history.unshift(item);
-  if (db.history.length > 50) db.history.pop();
-  writeDb(db);
-  res.status(201).json(item);
+  const filename = 'backup_' + (${JSON.stringify(projectName)}) + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+  res.setHeader('Content-Disposition', 'attachment; filename="' + filename + '"');
+  res.setHeader('Content-Type', 'application/json');
+  res.send(JSON.stringify(db, null, 2));
 });
 
-// Storage endpoints universais
+app.post('/api/v1/storage/restore', (req, res) => {
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    writeDb(req.body);
+    return res.json({ success: true, message: 'Banco restaurado com sucesso', timestamp: new Date().toISOString() });
+  }
+  res.status(400).json({ error: 'Payload de backup inválido' });
+});
+
+// --- STORAGE REST ENDPOINTS UNIVERSAIS ---
 app.get('/api/v1/storage', (req, res) => {
   const db = readDb();
   res.json(db);
@@ -370,17 +351,20 @@ app.delete('/api/v1/storage/:collection/:id', (req, res) => {
 // Sincronização universal bidirecional de localStorage / estado do frontend
 app.post('/api/v1/storage/sync', (req, res) => {
   const db = readDb();
-  if (req.body && typeof req.body === 'object') {
-    Object.assign(db, req.body);
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    if (req.body.__localStorage__ && typeof req.body.__localStorage__ === 'object') {
+      db.__localStorage__ = Object.assign(db.__localStorage__ || {}, req.body.__localStorage__);
+    } else {
+      Object.assign(db, req.body);
+    }
     writeDb(db);
     return res.json({ success: true, timestamp: new Date().toISOString() });
   }
   res.status(400).json({ error: 'Payload de sincronização inválido' });
 });
 
-// 5. Servir Arquivos Estáticos do Frontend SPA
+// 5. Servir Arquivos Estáticos do Frontend SPA (Exclusivamente da pasta public)
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.static(__dirname));
 
 // 6. SPA Fallback (retorna index.html para qualquer rota de frontend)
 app.get('*', (req, res, next) => {
@@ -392,78 +376,19 @@ app.get('*', (req, res, next) => {
   res.send('<h1>Parvus InTelligence</h1><p>Sistema online na porta ' + PORT + '.</p>');
 });
 
-// --- TRADING & FINANCIAL ENDPOINTS (AURA QUANT DESK & PARVUS ENTERPRISE) ---
-app.get('/api/v1/portfolio', (req, res) => {
-  const db = readDb();
-  res.json(db.portfolio || {
-    nav: 1250000.00,
-    dailyPnl: 14250.80,
-    dailyPnlPercent: 1.15,
-    openPositionsCount: (db.orders || []).length,
-    var95: 18400.00,
-    sharpeRatio: 2.45
-  });
-});
-
-app.get('/api/v1/orders', (req, res) => {
-  const db = readDb();
-  res.json(db.orders || []);
-});
-
-app.post('/api/v1/orders', (req, res) => {
-  const db = readDb();
-  if (!Array.isArray(db.orders)) db.orders = [];
-  const order = {
-    id: req.body?.id || 'ord_' + Date.now().toString(36),
-    asset: req.body?.asset || 'PETR4',
-    side: req.body?.side || 'BUY',
-    qty: Number(req.body?.qty) || 100,
-    price: Number(req.body?.price) || 38.50,
-    status: 'FILLED',
-    timestamp: new Date().toISOString()
-  };
-  db.orders.unshift(order);
-  writeDb(db);
-  res.status(201).json(order);
-});
-
-app.delete('/api/v1/orders/:id', (req, res) => {
-  const db = readDb();
-  if (Array.isArray(db.orders)) {
-    db.orders = db.orders.filter(o => String(o.id) !== String(req.params.id));
-    writeDb(db);
-    return res.json({ success: true, message: 'Ordem removida' });
-  }
-  res.status(404).json({ error: 'Ordem não encontrada' });
-});
-
-app.post('/api/v1/risk/breaker', (req, res) => {
-  const db = readDb();
-  if (!db.settings) db.settings = {};
-  db.settings.riskBreakerActive = true;
-  writeDb(db);
-  res.json({ success: true, circuitBreaker: 'TRIGGERED', message: 'Circuit breaker acionado com sucesso' });
-});
-
-app.post('/api/v1/dma/quick-signal', (req, res) => {
-  const signal = {
-    id: 'sig_' + Date.now().toString(36),
-    type: req.body?.type || 'EMA_CROSSOVER',
-    asset: req.body?.asset || 'PETR4',
-    confidence: 0.94,
-    status: 'EXECUTED',
-    timestamp: new Date().toISOString()
-  };
-  res.json({ success: true, signal });
-});
-
-// 7. Inicialização do Servidor com Auto-Abertura de Navegador e Tolerância de Porta
+// 7. Inicialização do Servidor com Auto-Abertura Segura de Navegador e Tolerância de Porta
 function openDefaultBrowser(targetUrl) {
   try {
-    const { exec } = require('child_process');
+    if (!/^https?:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d+)?(?:\\/.*)?$/.test(targetUrl)) return;
+    const { spawn } = require('child_process');
     const plat = process.platform;
-    const cmd = plat === 'win32' ? 'start "" "' + targetUrl + '"' : plat === 'darwin' ? 'open "' + targetUrl + '"' : 'xdg-open "' + targetUrl + '"';
-    exec(cmd, () => {});
+    if (plat === 'win32') {
+      spawn('cmd.exe', ['/c', 'start', '""', targetUrl], { detached: true, stdio: 'ignore' }).unref();
+    } else if (plat === 'darwin') {
+      spawn('open', [targetUrl], { detached: true, stdio: 'ignore' }).unref();
+    } else {
+      spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' }).unref();
+    }
   } catch (e) {}
 }
 
@@ -617,10 +542,11 @@ export function sanitizeAndRepairServerJs(
   });
 
   // 9. Garantir que o frontend estático seja servido se express for instanciado
+  code = code.replace(/app\.use\(\s*express\.static\(\s*__dirname\s*\)\s*\);?/g, '// Isolamento de arquivos estáticos na pasta public\napp.use(express.static(path.join(__dirname, "public")));');
+
   if (!code.includes('express.static')) {
     const staticSnippet = `\n// --- Entrega de Arquivos Estáticos do Frontend SPA ---
-app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.static(__dirname));\n`;
+app.use(express.static(path.join(__dirname, 'public')));\n`;
 
     code = insertBeforeAppListen(code, staticSnippet);
   }
@@ -899,7 +825,7 @@ export function sanitizeAndRepairPackageJson(
   pkg.scripts = {
     start: 'node server.js',
     dev: 'node server.js',
-    test: 'node -e "console.log(\'Testes aprovados\')"'
+    test: 'node test/smoke_test.js'
   };
 
   pkg.dependencies = pkg.dependencies || {};
@@ -929,7 +855,7 @@ export function generate1ClickLaunchers(projectName: string = 'projetoparvus1'):
   const safeProjectName = sanitizeLauncherSafeName(projectName, 'projetoparvus1');
   const shortSlug = formatProjectShortSlug(safeProjectName);
   const displayName = safeProjectName;
-  const safeName = displayName;
+  const safeName = safeProjectName;
 
   const batLauncher = `@echo off
 chcp 65001 >nul
@@ -1158,29 +1084,23 @@ Opção Manual:
 3. Renomeie o atalho para "Iniciar ${shortSlug}"
 `;
 
+  const rawProjectName = (projectName && typeof projectName === 'string')
+    ? projectName.replace(/[\r\n"]/g, '').trim()
+    : displayName;
+
   const initialDatabaseJson = JSON.stringify({
-    projectName: displayName,
+    system: "Parvus InTelligence",
+    projectName: rawProjectName || displayName,
+    createdAt: new Date().toISOString(),
     __localStorage__: {},
-    portfolio: {
-      nav: 1250000.00,
-      dailyPnl: 14250.80,
-      dailyPnlPercent: 1.15,
-      openPositionsCount: 4,
-      var95: 18400.00,
-      sharpeRatio: 2.45
-    },
-    orders: [
-      { id: "ord_101", asset: "PETR4", side: "BUY", qty: 1000, price: 38.45, status: "FILLED", timestamp: new Date().toISOString() },
-      { id: "ord_102", asset: "VALE3", side: "BUY", qty: 500, price: 62.10, status: "FILLED", timestamp: new Date().toISOString() },
-      { id: "ord_103", asset: "ITUB4", side: "SELL", qty: 800, price: 34.20, status: "FILLED", timestamp: new Date().toISOString() }
-    ],
     records: [],
     items: [],
+    users: [],
     settings: {
       theme: "dark",
-      autoRefresh: true,
-      riskBreakerActive: false
+      persistenceMode: "local_json_file"
     },
+    logs: [],
     lastUpdated: new Date().toISOString()
   }, null, 2);
 

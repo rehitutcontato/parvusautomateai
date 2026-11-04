@@ -447,7 +447,6 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
     zip.file('data/database.json', launchers.initialDatabaseJson);
     zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus InTelligence Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
     zip.file('schema.sql', node.schema_sql || `-- Schema SQL gerado para ${rawTitle}\nCREATE TABLE IF NOT EXISTS records (id SERIAL PRIMARY KEY, payload JSONB, created_at TIMESTAMPTZ DEFAULT now());\n`);
-    zip.file('.env', 'PORT=3000\nNODE_ENV=development\n');
     zip.file('.env.example', 'PORT=3000\nNODE_ENV=production\n');
 
     // Docker & Mosquitto

@@ -183,22 +183,50 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   const thinkerMd = generateIndustrialThinkerMarkdown(thinkerResult.verdict, project);
   zip.file('PENSAMENTO_DE_ENGENHARIA_INDUSTRIAL.md', thinkerMd);
 
-  // 5.3 DOCUMENTAÇÃO EM PDF PROFISSIONAL (MANUAIS CONVERTIDOS)
+  // 5.3 DOCUMENTAÇÃO EM PDF PROFISSIONAL (3 DOCUMENTOS DISTINTOS E INDEPENDENTES)
   try {
-    const pdfBytes = generateSystemDocumentationPdf({
+    // 1. Manual de Engenharia e Montagem
+    const manualPdfBytes = generateSystemDocumentationPdf({
       title: titulo,
-      subtitle: 'Manual de Engenharia, Montagem e Auditoria de Qualidade de Hardware',
+      subtitle: 'Manual de Engenharia, Montagem e Calibração de Hardware',
       version: '3.0.0',
       markdownContents: [
-        { title: 'MANUAL DE ENGENHARIA E MONTAGEM', markdown: fieldManual },
+        { title: 'MANUAL DE ENGENHARIA E MONTAGEM', markdown: fieldManual }
+      ]
+    });
+    zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf', manualPdfBytes);
+
+    // 2. Relatório Oficial de Auditoria Técnica
+    const auditPdfBytes = generateSystemDocumentationPdf({
+      title: titulo,
+      subtitle: 'Relatório Técnico de Auditoria e Gatekeeper de Qualidade',
+      version: '3.0.0',
+      markdownContents: [
         { title: 'AUDITORIA TÉCNICA E GATEKEEPER', markdown: auditMd }
       ]
     });
-    zip.file('MANUAL_DE_ENGENHARIA_E_MONTAGEM.pdf', pdfBytes);
-    zip.file('DOCUMENTACAO_DO_SISTEMA.pdf', pdfBytes);
-    zip.file('AUDITORIA_TECNICA.pdf', pdfBytes);
+    zip.file('AUDITORIA_TECNICA.pdf', auditPdfBytes);
+
+    // 3. Documentação Geral do Sistema e Servidores
+    const sysDocMd = `# Documentação de Arquitetura e Sistema: ${titulo}\n\n` +
+      `## 1. Visão Geral do Hardware\n` +
+      `- **Placa:** ${placa}\n` +
+      `- **Categoria:** ${category}\n` +
+      `- **Comunicação:** Dual-Link (USB Serial 115200 + Wi-Fi MQTT)\n\n` +
+      `## 2. Parecer do Pensador Industrial\n\n` + thinkerMd + '\n\n' +
+      `## 3. Instruções da Ponte Companion Local\n\n` + companionReadme;
+
+    const sysPdfBytes = generateSystemDocumentationPdf({
+      title: titulo,
+      subtitle: 'Especificação do Sistema, Dual-Link e Arquitetura de Servidor',
+      version: '3.0.0',
+      markdownContents: [
+        { title: 'DOCUMENTAÇÃO DO SISTEMA', markdown: sysDocMd }
+      ]
+    });
+    zip.file('DOCUMENTACAO_DO_SISTEMA.pdf', sysPdfBytes);
   } catch (pdfErr) {
-    console.warn('[PDF EXPORTER] Falha ao gerar PDF de hardware, mantendo apenas Markdown:', pdfErr);
+    console.warn('[PDF EXPORTER] Falha ao gerar PDFs distintos de hardware, mantendo apenas Markdown:', pdfErr);
   }
 
   // 5.5 MANUAL INTERATIVO OFFLINE (HTML com Blueprint SVG e Tabela Filtrável)
@@ -425,9 +453,15 @@ try {
 
   mqttClient.on('connect', () => {
     console.log('[MQTT] Conectado ao Broker Mosquitto em ' + MQTT_HOST + ':' + MQTT_PORT);
-    mqttClient.subscribe('parvus/devices/#', (err) => {
-      if (!err) console.log('[MQTT] Inscrito no canal: parvus/devices/#');
+    const telemTopic = process.env.MQTT_TOPIC_TELEMETRY || 'parvus/devices/#';
+    mqttClient.subscribe(telemTopic, (err) => {
+      if (!err) console.log('[MQTT] Inscrito no canal: ' + telemTopic);
     });
+    if (telemTopic !== 'parvus/devices/#') {
+      mqttClient.subscribe('parvus/devices/#', (err) => {
+        if (!err) console.log('[MQTT] Inscrito no canal fallback: parvus/devices/#');
+      });
+    }
   });
 
   mqttClient.on('message', (topic, message) => {
@@ -574,14 +608,19 @@ log_dest stdout
 }
 
 function generateIndependentEnvExample(project: any): string {
+  const contract = project?.simulation_and_telemetry_contract || project?._simulation_contract || project?.contract;
+  const slug = contract?.device_slug || (project?.titulo ? String(project.titulo).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') : 'node_01');
+  const topicTelemetry = contract?.mqtt_topic_telemetry || `parvus/devices/${slug}/telemetry`;
+  const topicCommands = contract?.mqtt_topic_commands || `parvus/devices/${slug}/commands`;
+
   return `# ============================================================================
 # PARVUS INTELLIGENCE - VARIÁVEIS DE AMBIENTE DA SUA INFRAESTRUTURA
 # ============================================================================
 PORT=3000
 MQTT_BROKER_IP=127.0.0.1
 MQTT_PORT=1883
-MQTT_TOPIC_TELEMETRY=parvus/devices/telemetry
-MQTT_TOPIC_COMMANDS=parvus/devices/commands
+MQTT_TOPIC_TELEMETRY=${topicTelemetry}
+MQTT_TOPIC_COMMANDS=${topicCommands}
 DEVICE_AUTH_TOKEN=token_seguro_da_sua_escolha
 `;
 }
