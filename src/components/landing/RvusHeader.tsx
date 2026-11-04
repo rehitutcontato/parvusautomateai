@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { ParvusLogo } from '../common/ParvusLogo';
-import { Menu, X, ArrowRight } from 'lucide-react';
+import { Menu, X, ArrowRight, Sun, Moon } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { applyTheme, getInitialThemeMode } from '../../lib/themeEngine';
 
 interface RvusHeaderProps {
   onEnter: () => void;
@@ -10,6 +11,9 @@ interface RvusHeaderProps {
 export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<'dark-oled' | 'mineral-light'>(() =>
+    getInitialThemeMode() === 'mineral-light' ? 'mineral-light' : 'dark-oled'
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -18,6 +22,12 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const handleToggleTheme = () => {
+    const nextTheme = theme === 'mineral-light' ? 'dark-oled' : 'mineral-light';
+    setTheme(nextTheme);
+    applyTheme(nextTheme);
+  };
 
   return (
     <header
@@ -51,7 +61,15 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
         </nav>
 
         {/* Actions */}
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-2.5">
+          <button
+            onClick={handleToggleTheme}
+            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] transition-colors cursor-pointer"
+            title={theme === 'mineral-light' ? 'Mudar para tema escuro' : 'Mudar para tema claro mineral'}
+            aria-label="Alternar tema"
+          >
+            {theme === 'mineral-light' ? <Moon size={15} /> : <Sun size={15} />}
+          </button>
           <Button variant="ghost" size="sm" onClick={onEnter}>
             Entrar
           </Button>
@@ -61,7 +79,14 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
         </div>
 
         {/* Mobile toggle */}
-        <div className="flex sm:hidden items-center gap-2">
+        <div className="flex sm:hidden items-center gap-1.5">
+          <button
+            onClick={handleToggleTheme}
+            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] border border-[var(--line-1)]"
+            aria-label="Alternar tema"
+          >
+            {theme === 'mineral-light' ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)]"
