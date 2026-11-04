@@ -34,7 +34,7 @@ import {
   getInitialSeedHue, 
   ThemeMode 
 } from '../lib/themeEngine';
-import { prefs } from '../lib/feedback';
+import { prefs, feedback } from '../lib/feedback';
 import { Switch } from './ui/Switch';
 
 interface SettingsPageProps {
@@ -69,6 +69,9 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   const handleToggleSound = (v: boolean) => {
     setSoundEnabled(v);
     prefs.sound = v;
+    if (v) {
+      feedback('toggle');
+    }
   };
 
   const handleToggleHaptic = (v: boolean) => {
