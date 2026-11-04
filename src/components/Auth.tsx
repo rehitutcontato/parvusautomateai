@@ -24,6 +24,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -215,6 +216,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/` : undefined,
             data: { 
               nome: name,
+              whatsapp_contato: phone.replace(/\D/g, ''),
               terms_accepted: true,
               terms_accepted_at: new Date().toISOString(),
               terms_version: 'v1.0-inpi-2026'
@@ -256,6 +258,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               id: userId,
               email: email.trim(),
               nome: name || email.trim().split('@')[0],
+              whatsapp_contato: phone.replace(/\D/g, ''),
               plano: initialPlan,
               role: isMaster ? 'admin' : 'user',
               geracoes_limite: isMaster ? 999999 : freeLimit,
@@ -542,14 +545,41 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         {(authMode === 'login' || authMode === 'signup') && (
           <form onSubmit={handleLoginOrSignup} className="space-y-4">
             {authMode === 'signup' && (
-              <Input 
-                label="Nome Completo"
-                type="text" 
-                required 
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="Seu nome"
-              />
+              <>
+                <Input 
+                  label="Nome Completo"
+                  type="text" 
+                  required 
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="Seu nome ou Razão Social"
+                />
+                <div>
+                  <label className="text-[12px] font-medium text-[var(--fg-2)] select-none block mb-1">
+                    WhatsApp (com DDD)
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, '').slice(0, 11);
+                      let formatted = v;
+                      if (v.length > 2 && v.length <= 7) {
+                        formatted = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+                      } else if (v.length > 7) {
+                        formatted = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+                      }
+                      setPhone(formatted);
+                    }}
+                    placeholder="(19) 99999-9999"
+                    className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
+                  />
+                  <span className="text-[10px] text-[var(--fg-3)] mt-1 block">
+                    Utilizado para ativação imediata, envio de NFS-e e avisos de renovação de cotas.
+                  </span>
+                </div>
+              </>
             )}
             
             <Input 

@@ -132,7 +132,7 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
 
     const planoLimpo = (profile.plano || 'free').toLowerCase();
     const mesAtual = new Date().toISOString().slice(0, 7);
-    const isRecurringPlan = ['studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(planoLimpo);
+    const isRecurringPlan = ['maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(planoLimpo);
 
     // 5. Renovação mensal de cotas em planos recorrentes
     if (profile.mes_referencia && profile.mes_referencia !== mesAtual) {
@@ -143,12 +143,13 @@ export async function checkGenerationLimit(userId: string, supabaseClient: any) 
         profile.mes_referencia = mesAtual;
       } else if (isRecurringPlan) {
         const defaultLimits: Record<string, { gen: number; hw: number; sw: number }> = {
-          studio: { gen: 25, hw: 25, sw: 25 },
-          pro: { gen: 25, hw: 25, sw: 25 },
-          corporate: { gen: 80, hw: 80, sw: 80 },
-          agency: { gen: 80, hw: 80, sw: 80 },
-          squad: { gen: 80, hw: 80, sw: 80 },
-          enterprise: { gen: 250, hw: 250, sw: 250 }
+          maker: { gen: 15, hw: 15, sw: 15 },
+          studio: { gen: 40, hw: 40, sw: 40 },
+          pro: { gen: 40, hw: 40, sw: 40 },
+          corporate: { gen: 120, hw: 120, sw: 120 },
+          agency: { gen: 120, hw: 120, sw: 120 },
+          squad: { gen: 120, hw: 120, sw: 120 },
+          enterprise: { gen: 350, hw: 350, sw: 350 }
         };
         const renewed = defaultLimits[planoLimpo] || { gen: 25, hw: 25, sw: 25 };
         const renewUpdate: any = {

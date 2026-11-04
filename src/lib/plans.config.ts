@@ -1,3 +1,7 @@
+import { PRICING_CONFIG, DEFAULT_SINGLE_PROJECT_PRICE } from './pricing';
+
+export { DEFAULT_SINGLE_PROJECT_PRICE };
+
 export interface PlanDeliverable {
   title: string;
   desc: string;
@@ -21,6 +25,8 @@ export interface PlanDefinition {
   name: string;
   subtitle: string;
   price: number;
+  priceAnnualMonthly?: number;
+  annualTotal?: number;
   generations: number;
   hardwareGenerations?: number;
   softwareGenerations?: number;
@@ -31,14 +37,11 @@ export interface PlanDefinition {
   badge?: string;
   popular?: boolean;
   type?: 'subscription' | 'single';
-  checkoutType?: 'single_project_unlock' | 'plan_studio' | 'plan_pro' | 'plan_corporate' | 'plan_agency' | 'plan_enterprise';
+  checkoutType?: 'single_project_unlock' | 'plan_maker' | 'plan_studio' | 'plan_pro' | 'plan_corporate' | 'plan_agency' | 'plan_enterprise';
   deliverables?: PlanDeliverable[];
   specs?: PlanTechnicalSpecs;
   accentColor?: string;
 }
-
-/** Preço configurável padrão para Cota Avulsa de Exportação e Revisão */
-export const DEFAULT_SINGLE_PROJECT_PRICE = 49.00;
 
 export const PLANS: Record<string, PlanDefinition> = {
   free: {
@@ -56,12 +59,12 @@ export const PLANS: Record<string, PlanDefinition> = {
       '1 geração inicial para experimentar o compilador de engenharia',
       'Acesso à visualização do código-fonte e topologia de nós',
       'Download do pacote compactado (.ZIP) bloqueado no modo Free',
-      'Iterações e revisões extras bloqueadas até contratação de plano corporativo'
+      'Iterações e revisões extras bloqueadas até contratação de plano'
     ],
     deliverables: [
       { title: '1 Geração de Demonstração', desc: 'Experimente a criação de arquiteturas e valide a completude técnica do motor Parvus.' },
       { title: 'Inspeção de Código e Topologia', desc: 'Visualização completa da árvore de nós, esquemático e componentes na tela.' },
-      { title: 'Exportação Bloqueada', desc: 'Pacote de download ZIP bloqueado até a contratação de plano corporativo.' }
+      { title: 'Exportação Bloqueada', desc: 'Pacote de download ZIP bloqueado até a contratação de plano ou cota avulsa.' }
     ],
     specs: {
       aiModels: 'Gemini 2.5 Flash (Fila Padrão)',
@@ -80,20 +83,20 @@ export const PLANS: Record<string, PlanDefinition> = {
 
   single_project: {
     id: 'single_project',
-    name: 'Cota Avulsa de Exportação e Revisão',
-    subtitle: 'Exportação Completa + 6 Gerações (3 Hardware + 3 Software)',
-    price: DEFAULT_SINGLE_PROJECT_PRICE,
-    generations: 6,
-    hardwareGenerations: 3,
-    softwareGenerations: 3,
-    exportCredits: 1,
+    name: PRICING_CONFIG.single_project.name,
+    subtitle: PRICING_CONFIG.single_project.subtitle,
+    price: PRICING_CONFIG.single_project.priceMonthly,
+    generations: PRICING_CONFIG.single_project.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.single_project.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.single_project.softwareGenerations,
+    exportCredits: PRICING_CONFIG.single_project.exports,
     type: 'single',
-    badge: 'Sob Demanda • Sem Mensalidade',
+    badge: PRICING_CONFIG.single_project.badge,
     checkoutType: 'single_project_unlock',
-    idealFor: 'Engenheiros de campo, consultores e integradores que precisam validar e entregar um sistema pontual sob demanda.',
+    idealFor: PRICING_CONFIG.single_project.idealFor,
     features: [
       'Exportação completa liberada do pacote compactado (.ZIP)',
-      '6 gerações completas de saldo (3 dedicadas a Hardware/IoT e 3 dedicadas a Software)',
+      '4 gerações no galão unificado (hardware e software consomem da mesma torneira)',
       'Download 100% desbloqueado sem paywall ou marcas d’água',
       'Firmware ESP32 C++ nativo auditado + diagrama Wokwi JSON',
       'Backend Node.js Express, broker MQTT, containers Docker e scripts .bat/.sh',
@@ -101,9 +104,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     ],
     deliverables: [
       { title: 'Exportação .ZIP Desbloqueada', desc: 'Download do código-fonte completo: React SPA, Node.js, SQL DDL e esquemáticos.' },
-      { title: '6 Gerações de Saldo (3 HW + 3 SW)', desc: 'Folga robusta para criar a topologia e realizar revisões e refinamentos técnicos.' },
+      { title: '4 Gerações no Galão Unificado', desc: 'Folga robusta para criar a topologia e realizar revisões e refinamentos técnicos.' },
       { title: 'Firmware ESP32 C++ & Wokwi', desc: 'Código nativo para PlatformIO com bibliotecas WiFi/MQTT e simulação gráfica.' },
-      { title: 'Scripts de Inicialização 1-Clique', desc: 'Lançadores executáveis para Windows (.bat) e Linux/macOS (.sh) com banco de dados embutido.' }
+      { title: 'Scripts de Inicialização 1-Clique', desc: 'Lançadores executáveis para Windows (.bat) e Linux/macOS (.sh) com persistência embutida.' }
     ],
     specs: {
       aiModels: 'Gemini 2.5 Flash + NVIDIA Nemotron Dedicados',
@@ -120,32 +123,80 @@ export const PLANS: Record<string, PlanDefinition> = {
     accentColor: 'var(--fg-1)'
   },
 
-  studio: {
-    id: 'studio',
-    name: 'Studio Integrador',
-    subtitle: 'Engenharia Dedicada & Prototipagem Acelerada',
-    price: 1290,
-    generations: 25,
-    hardwareGenerations: 25,
-    softwareGenerations: 25,
-    exportCredits: 25,
+  maker: {
+    id: 'maker',
+    name: PRICING_CONFIG.maker.name,
+    subtitle: PRICING_CONFIG.maker.subtitle,
+    price: PRICING_CONFIG.maker.priceMonthly,
+    priceAnnualMonthly: PRICING_CONFIG.maker.priceAnnualMonthly,
+    annualTotal: PRICING_CONFIG.maker.annualTotal,
+    generations: PRICING_CONFIG.maker.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.maker.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.maker.softwareGenerations,
+    exportCredits: PRICING_CONFIG.maker.exports,
     seats: 1,
     type: 'subscription',
-    badge: '1 Assento de Engenharia',
-    checkoutType: 'plan_pro',
-    idealFor: 'Integradores de automação, projetistas de firmware e estúdios de desenvolvimento IoT.',
+    badge: PRICING_CONFIG.maker.badge,
+    checkoutType: 'plan_maker',
+    idealFor: PRICING_CONFIG.maker.idealFor,
     features: [
-      '25 gerações e revisões completas mensais',
+      '15 gerações e revisões completas mensais no galão unificado',
+      '1 assento de engenharia independente',
+      'Desbloqueio e exportação ZIP ilimitada dos seus projetos',
+      'Firmware ESP32 C++ auditado e simulação Wokwi',
+      'Painéis locais de diagnóstico via WebSerial API e MQTT',
+      '100% de soberania sobre o código-fonte gerado sem royalties'
+    ],
+    deliverables: [
+      { title: '15 Gerações Unificadas Mensais', desc: 'Volume ideal para makers e criadores de protótipos rápidos.' },
+      { title: 'Esteira C++ PlatformIO & Wokwi', desc: 'Firmware nativo auditado e esquema de ligação virtual.' },
+      { title: 'Painel Local WebSerial & Telemetria', desc: 'Interface de calibração direta via navegador via porta serial e broker MQTT.' },
+      { title: 'Servidor Conteinerizado Docker', desc: 'Infraestrutura Docker pronta para deploy local ou em servidores em nuvem.' }
+    ],
+    specs: {
+      aiModels: 'Gemini 2.5 Flash + NVIDIA Nemotron',
+      esp32Support: true,
+      wokwiSupport: true,
+      dockerSupport: true,
+      telemetry: true,
+      whiteLabel: false,
+      commercialRights: '100% seus: venda, implante ou licencie sem royalties',
+      supportLevel: 'Suporte via e-mail e comunidade',
+      billingType: 'Assinatura Recorrente Mensal / Anual',
+      activationTime: 'Imediata via Mercado Pago (PIX / Cartão)'
+    },
+    accentColor: '#10b981'
+  },
+
+  studio: {
+    id: 'studio',
+    name: PRICING_CONFIG.studio.name,
+    subtitle: PRICING_CONFIG.studio.subtitle,
+    price: PRICING_CONFIG.studio.priceMonthly,
+    priceAnnualMonthly: PRICING_CONFIG.studio.priceAnnualMonthly,
+    annualTotal: PRICING_CONFIG.studio.annualTotal,
+    generations: PRICING_CONFIG.studio.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.studio.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.studio.softwareGenerations,
+    exportCredits: PRICING_CONFIG.studio.exports,
+    seats: 1,
+    popular: true,
+    type: 'subscription',
+    badge: PRICING_CONFIG.studio.badge,
+    checkoutType: 'plan_pro',
+    idealFor: PRICING_CONFIG.studio.idealFor,
+    features: [
+      '40 gerações e revisões completas mensais no galão unificado',
       '1 assento de engenharia dedicado',
       'Desbloqueio e exportação ZIP ilimitada de todos os projetos',
       'Esteira completa de código C++ para PlatformIO e ESP-IDF',
       'Esquemáticos livres de conflito elétrico e simulação Wokwi',
       'Painéis locais de diagnóstico via WebSerial API',
       'Pontes de telemetria MQTT e servidores Docker prontos para implantação',
-      '100% de soberania sobre o código-fonte gerado sem royalties'
+      'Fila prioritária no cluster neural e canal direto'
     ],
     deliverables: [
-      { title: '25 Gerações e Revisões Mensais', desc: 'Capacidade robusta para projetar e revisar até 25 sistemas completos por mês.' },
+      { title: '40 Gerações e Revisões Mensais', desc: 'Capacidade robusta para projetar e revisar múltiplos sistemas por mês.' },
       { title: 'Esteira C++ PlatformIO & Wokwi', desc: 'Firmware nativo auditado e esquema de ligação virtual sem risco de curto elétrico.' },
       { title: 'Painel Local WebSerial & Telemetria', desc: 'Interface de calibração direta via navegador via porta serial e broker MQTT.' },
       { title: 'Servidor Conteinerizado Docker', desc: 'Infraestrutura Docker pronta para deploy local ou em servidores em nuvem.' }
@@ -159,7 +210,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       whiteLabel: false,
       commercialRights: '100% de titularidade industrial e comercial do contratante',
       supportLevel: 'Suporte Especializado de Engenharia Prioritário',
-      billingType: 'Assinatura Mensal Corporativa',
+      billingType: 'Assinatura Recorrente Mensal / Anual',
       activationTime: 'Imediata via Mercado Pago (PIX / Cartão)'
     },
     accentColor: '#38bdf8'
@@ -167,21 +218,22 @@ export const PLANS: Record<string, PlanDefinition> = {
 
   corporate: {
     id: 'corporate',
-    name: 'Corporate Squad',
-    subtitle: 'Fábricas de Software, Integradores B2B & Consultorias',
-    price: 2890,
-    generations: 80,
-    hardwareGenerations: 80,
-    softwareGenerations: 80,
-    exportCredits: 80,
+    name: PRICING_CONFIG.corporate.name,
+    subtitle: PRICING_CONFIG.corporate.subtitle,
+    price: PRICING_CONFIG.corporate.priceMonthly,
+    priceAnnualMonthly: PRICING_CONFIG.corporate.priceAnnualMonthly,
+    annualTotal: PRICING_CONFIG.corporate.annualTotal,
+    generations: PRICING_CONFIG.corporate.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.corporate.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.corporate.softwareGenerations,
+    exportCredits: PRICING_CONFIG.corporate.exports,
     seats: 5,
-    popular: true,
     type: 'subscription',
-    badge: 'Mais Escolhido • 5 Assentos',
+    badge: PRICING_CONFIG.corporate.badge,
     checkoutType: 'plan_agency',
-    idealFor: 'Fábricas de software, integradores B2B de alto valor e squads corporativas de engenharia.',
+    idealFor: PRICING_CONFIG.corporate.idealFor,
     features: [
-      '80 gerações e revisões completas mensais',
+      '120 gerações e revisões completas mensais no galão unificado',
       '5 assentos de engenharia para squads colaborativas',
       'Exportação White-Label nos documentos, manuais e código (sem marca Parvus)',
       'Suporte a protocolos industriais avançados (Modbus RTU/TCP, CAN bus, WebSerial, LoRaWAN)',
@@ -191,9 +243,9 @@ export const PLANS: Record<string, PlanDefinition> = {
       'Canal VIP direto de engenharia via WhatsApp com SLA prioritário'
     ],
     deliverables: [
-      { title: '80 Gerações e Revisões Mensais', desc: 'Volume escalável para múltiplos projetos industriais e clientes simultâneos.' },
+      { title: '120 Gerações e Revisões Mensais', desc: 'Volume escalável para múltiplos projetos industriais e clientes simultâneos.' },
       { title: '5 Assentos de Engenharia', desc: 'Acesso simultâneo para projetistas, desenvolvedores e engenheiros de automação.' },
-      { title: 'Documentação Técnica 100% White-Label', desc: 'Manuais em PDF, esquemas e código livres de qualquer menção à Parvus para entrega aos clientes.' },
+      { title: 'Documentação Técnica 100% White-Label', desc: 'Manuais em PDF, esquemas e código livres de qualquer menção à Parvus.' },
       { title: 'Protocolos Industriais Avançados', desc: 'Integração homologada para Modbus, CAN, WebSerial e infraestruturas IoT.' }
     ],
     specs: {
@@ -205,7 +257,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       whiteLabel: true,
       commercialRights: 'Direitos plenos de comercialização e entrega White-Label a clientes finais',
       supportLevel: 'Canal Direto VIP de Engenharia & SLA Prioritário',
-      billingType: 'Assinatura Mensal Corporativa com NF-e',
+      billingType: 'Assinatura Recorrente Mensal / Anual com NFS-e',
       activationTime: 'Imediata com Setup Assistido'
     },
     accentColor: 'var(--ok)'
@@ -213,31 +265,33 @@ export const PLANS: Record<string, PlanDefinition> = {
 
   enterprise: {
     id: 'enterprise',
-    name: 'Industrial Enterprise',
-    subtitle: 'Indústrias Críticas, Centros de P&D & Grandes Operações',
-    price: 6900,
-    generations: 250,
-    hardwareGenerations: 250,
-    softwareGenerations: 250,
-    exportCredits: 250,
+    name: PRICING_CONFIG.enterprise.name,
+    subtitle: PRICING_CONFIG.enterprise.subtitle,
+    price: PRICING_CONFIG.enterprise.priceMonthly,
+    priceAnnualMonthly: PRICING_CONFIG.enterprise.priceAnnualMonthly,
+    annualTotal: PRICING_CONFIG.enterprise.annualTotal,
+    generations: PRICING_CONFIG.enterprise.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.enterprise.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.enterprise.softwareGenerations,
+    exportCredits: PRICING_CONFIG.enterprise.exports,
     seats: 'Ilimitados',
     type: 'subscription',
-    badge: 'Governança & P&D Ilimitado',
+    badge: PRICING_CONFIG.enterprise.badge,
     checkoutType: 'plan_enterprise',
-    idealFor: 'Indústrias de manufatura, centros de pesquisa e desenvolvimento (P&D) e corporações de grande porte.',
+    idealFor: PRICING_CONFIG.enterprise.idealFor,
     features: [
-      '250 gerações e sínteses industriais completas por mês',
+      '350 gerações e sínteses industriais completas por mês no galão unificado',
       'Assentos de engenharia ilimitados para equipes de P&D e centros de pesquisa',
       'Prioridade máxima no cluster de processamento neural',
       'Padronização de componentes homologados da indústria e bibliotecas proprietárias',
       'Exportação 100% White-Label com customização total de relatórios',
       'SLA contratual de resposta dedicado de até 1h com engenheiro sênior',
-      'Governança corporativa, auditoria de segurança e contratos formais com NF-e',
+      'Governança corporativa, auditoria de segurança e contratos formais com NFS-e',
       'Drivers industriais customizados e pontes com SCADA, MES e ERPs',
       'Ambientes de implantação sob medida: Cloud Privada Dedicada ou On-Premise'
     ],
     deliverables: [
-      { title: '250 Gerações Industriais Mensais', desc: 'Poder de computação reservado com isolamento de tenant e garantia de throughput.' },
+      { title: '350 Gerações Industriais Mensais', desc: 'Poder de computação reservado com isolamento de tenant e garantia de throughput.' },
       { title: 'Assentos Ilimitados de P&D', desc: 'Liberdade para toda a equipe corporativa de pesquisa, engenharia e inovação.' },
       { title: 'Componentes Homologados da Indústria', desc: 'Padronização de catálogo segundo normas industriais vigentes.' },
       { title: 'SLA Dedicado de 1h & Governança', desc: 'Atendimento contratual prioritário com engenheiro sênior de sistemas.' }
@@ -251,7 +305,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       whiteLabel: true,
       commercialRights: 'Propriedade intelectual exclusiva e irrestrita da contratante',
       supportLevel: 'SLA Contratual Dedicado 24/7 com Arquiteto Chefe',
-      billingType: 'Faturamento Corporativo Mensal / Anual com NF-e',
+      billingType: 'Faturamento Corporativo Mensal / Anual com NFS-e',
       activationTime: 'Imediata com Configuração de Contrato'
     },
     accentColor: '#f1c40f'
@@ -260,20 +314,20 @@ export const PLANS: Record<string, PlanDefinition> = {
   // Aliases retrocompatíveis para o código existente
   pro: {
     id: 'pro',
-    name: 'Studio Integrador',
-    subtitle: 'Engenharia Dedicada & Prototipagem Acelerada',
-    price: 1290,
-    generations: 25,
-    hardwareGenerations: 25,
-    softwareGenerations: 25,
-    exportCredits: 25,
+    name: PRICING_CONFIG.studio.name,
+    subtitle: PRICING_CONFIG.studio.subtitle,
+    price: PRICING_CONFIG.studio.priceMonthly,
+    generations: PRICING_CONFIG.studio.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.studio.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.studio.softwareGenerations,
+    exportCredits: PRICING_CONFIG.studio.exports,
     seats: 1,
     type: 'subscription',
     badge: '1 Assento de Engenharia',
     checkoutType: 'plan_pro',
     idealFor: 'Integradores de automação e projetistas de firmware.',
     features: [
-      'Até 25 gerações e revisões mensais',
+      'Até 40 gerações e revisões mensais unificadas',
       '1 assento de engenharia dedicado',
       'Esteira completa de código PlatformIO & Wokwi',
       'Painéis locais via WebSerial API e MQTT'
@@ -281,13 +335,13 @@ export const PLANS: Record<string, PlanDefinition> = {
   },
   agency: {
     id: 'agency',
-    name: 'Corporate Squad',
-    subtitle: 'Fábricas de Software & Integradores B2B',
-    price: 2890,
-    generations: 80,
-    hardwareGenerations: 80,
-    softwareGenerations: 80,
-    exportCredits: 80,
+    name: PRICING_CONFIG.corporate.name,
+    subtitle: PRICING_CONFIG.corporate.subtitle,
+    price: PRICING_CONFIG.corporate.priceMonthly,
+    generations: PRICING_CONFIG.corporate.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.corporate.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.corporate.softwareGenerations,
+    exportCredits: PRICING_CONFIG.corporate.exports,
     seats: 5,
     popular: true,
     type: 'subscription',
@@ -295,7 +349,7 @@ export const PLANS: Record<string, PlanDefinition> = {
     checkoutType: 'plan_agency',
     idealFor: 'Fábricas de software e integradores B2B.',
     features: [
-      'Até 80 gerações e revisões mensais',
+      'Até 120 gerações e revisões mensais unificadas',
       '5 assentos de engenharia',
       'Documentação 100% White-Label sem marca Parvus',
       'Protocolos industriais avançados (Modbus, CAN, WebSerial)'
@@ -303,13 +357,13 @@ export const PLANS: Record<string, PlanDefinition> = {
   },
   squad: {
     id: 'squad',
-    name: 'Corporate Squad',
-    subtitle: 'Fábricas de Software & Integradores B2B',
-    price: 2890,
-    generations: 80,
-    hardwareGenerations: 80,
-    softwareGenerations: 80,
-    exportCredits: 80,
+    name: PRICING_CONFIG.corporate.name,
+    subtitle: PRICING_CONFIG.corporate.subtitle,
+    price: PRICING_CONFIG.corporate.priceMonthly,
+    generations: PRICING_CONFIG.corporate.totalGenerationsPool,
+    hardwareGenerations: PRICING_CONFIG.corporate.hardwareGenerations,
+    softwareGenerations: PRICING_CONFIG.corporate.softwareGenerations,
+    exportCredits: PRICING_CONFIG.corporate.exports,
     seats: 5,
     popular: true,
     type: 'subscription',
@@ -317,28 +371,10 @@ export const PLANS: Record<string, PlanDefinition> = {
     checkoutType: 'plan_agency',
     idealFor: 'Fábricas de software e integradores B2B.',
     features: [
-      'Até 80 gerações e revisões mensais',
+      'Até 120 gerações e revisões mensais unificadas',
       '5 assentos de engenharia',
       'Documentação 100% White-Label sem marca Parvus'
     ]
-  },
-  starter: {
-    id: 'starter',
-    name: 'Starter (Legado)',
-    subtitle: 'Versão Legada',
-    price: 197,
-    generations: 5,
-    idealFor: 'Contas legadas',
-    features: ['5 gerações/mês', 'Acesso aos templates', 'Suporte padrão']
-  },
-  creator: {
-    id: 'creator',
-    name: 'Creator (Legado)',
-    subtitle: 'Versão Legada',
-    price: 397,
-    generations: 10,
-    idealFor: 'Contas legadas',
-    features: ['10 gerações/mês', 'Monitor IoT', 'Modo Agência']
   },
   admin: {
     id: 'admin',
@@ -359,6 +395,7 @@ export interface PlanComparisonRow {
   feature: string;
   free: string | boolean;
   single_project: string | boolean;
+  maker: string | boolean;
   studio: string | boolean;
   corporate: string | boolean;
   enterprise: string | boolean;
@@ -367,18 +404,20 @@ export interface PlanComparisonRow {
 export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
   {
     category: 'Gerações & Volume',
-    feature: 'Cotas de Geração e Revisão',
-    free: '1 teste (Software)',
-    single_project: '6 cotas (3 HW + 3 SW)',
-    studio: '25 / mês',
-    corporate: '80 / mês',
-    enterprise: '250 / mês'
+    feature: 'Cotas de Geração (Galão Unificado)',
+    free: '1 teste',
+    single_project: '4 cotas unificadas',
+    maker: '15 / mês',
+    studio: '40 / mês',
+    corporate: '120 / mês',
+    enterprise: '350 / mês'
   },
   {
     category: 'Gerações & Volume',
     feature: 'Exportação Completa (.ZIP) Desbloqueada',
     free: false,
-    single_project: true,
+    single_project: '1 projeto (.ZIP)',
+    maker: true,
     studio: true,
     corporate: true,
     enterprise: true
@@ -388,6 +427,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Assentos de Engenharia Inclusos',
     free: 'Individual',
     single_project: 'Individual',
+    maker: '1 Assento',
     studio: '1 Assento',
     corporate: '5 Assentos',
     enterprise: 'Ilimitados (Equipe P&D)'
@@ -397,6 +437,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Geração de Hardware & Firmware ESP32 C++',
     free: false,
     single_project: true,
+    maker: true,
     studio: true,
     corporate: true,
     enterprise: true
@@ -406,6 +447,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Esquemáticos sem Conflito & Simulação Wokwi',
     free: 'Visualização',
     single_project: true,
+    maker: true,
     studio: true,
     corporate: true,
     enterprise: true
@@ -415,6 +457,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Painéis Locais via WebSerial API & MQTT',
     free: false,
     single_project: true,
+    maker: true,
     studio: true,
     corporate: true,
     enterprise: true
@@ -424,6 +467,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Servidores Docker & Pontes de Telemetria',
     free: false,
     single_project: true,
+    maker: true,
     studio: true,
     corporate: true,
     enterprise: true
@@ -433,6 +477,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Protocolos Industriais (Modbus, CAN, LoRaWAN)',
     free: false,
     single_project: 'Básico',
+    maker: 'Básico',
     studio: 'Básico',
     corporate: 'Avançado Homologado',
     enterprise: 'Customizado sob Demanda'
@@ -442,6 +487,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Exportação White-Label (Sem marca Parvus)',
     free: false,
     single_project: false,
+    maker: false,
     studio: false,
     corporate: true,
     enterprise: true
@@ -451,6 +497,7 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'Padronização de Componentes da Indústria',
     free: 'Básico',
     single_project: 'Padrão',
+    maker: 'Padrão',
     studio: 'Catálogo Padrão',
     corporate: 'Catálogo Industrial',
     enterprise: 'Homologação Customizada'
@@ -460,15 +507,17 @@ export const PLAN_COMPARISON_MATRIX: PlanComparisonRow[] = [
     feature: 'SLA de Atendimento Dedicado',
     free: 'Comunidade',
     single_project: 'Ativação Rápida',
+    maker: 'E-mail',
     studio: 'Fila Prioritária',
     corporate: 'Canal VIP WhatsApp',
     enterprise: 'Dedicado até 1h (24/7)'
   },
   {
     category: 'Governança & Entrega B2B',
-    feature: 'Contrato Corporativo & Emissão de NF-e',
+    feature: 'Contrato Corporativo & Emissão de NFS-e',
     free: false,
     single_project: 'Recibo',
+    maker: true,
     studio: true,
     corporate: true,
     enterprise: true

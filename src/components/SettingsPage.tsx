@@ -83,7 +83,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   const [checkoutModal, setCheckoutModal] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
     title: string;
   }>({
     isOpen: false,
@@ -91,7 +91,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     title: ''
   });
 
-  const handleCheckout = (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
+  const handleCheckout = (type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
     setCheckoutModal({
       isOpen: true,
       type,

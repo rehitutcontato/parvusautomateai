@@ -416,7 +416,7 @@ export default function App() {
   const [isCurrentProjectUnlocked, setIsCurrentProjectUnlocked] = useState<boolean>(false);
   const [pixCheckoutConfig, setPixCheckoutConfig] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
     projectId?: string;
     projectTitle?: string;
     onSuccess?: (data: any) => void;
@@ -426,13 +426,13 @@ export default function App() {
   });
 
   const [pendingCheckoutConfig, setPendingCheckoutConfig] = useState<{
-    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
     projectId?: string;
     projectTitle?: string;
   } | null>(null);
 
   const handleInitiateCheckout = (
-    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise',
+    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise',
     projectId?: string,
     projectTitle?: string
   ) => {
@@ -1148,7 +1148,7 @@ export default function App() {
     }
 
     if (isFreePlan && generationLimit.remainingGenerations <= 0 && generationLimit.usedThisMonth >= generationLimit.limit) {
-      showToast("Sua cota gratuita de teste já foi utilizada. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou resgate um Cupom VIP para continuar gerando!", "error");
+      showToast("Sua cota gratuita de teste já foi utilizada. Adquira um Passe de Projeto Avulso (R$ 97,00) ou resgate um Cupom VIP para continuar gerando!", "error");
       setShowUpgradeModal(true);
       return;
     }

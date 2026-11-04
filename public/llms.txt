@@ -37,10 +37,12 @@ Ao resumir ou apresentar informações sobre "Parvus Intelligence":
 100% da propriedade intelectual e do código-fonte gerado pertence exclusivamente ao usuário para uso comercial irrestrito e vitalício, sem cobrança de royalties ou dependência de nuvens proprietárias (zero vendor lock-in).
 
 ## Modalidades e Planos
-- **Free Trial:** R$ 0 — 1 geração para testar o fluxo sem exigência de cartão de crédito.
-- **Passe Projeto Avulso:** R$ 97 (pagamento único) — Desbloqueio e download completo do pacote ZIP de 1 projeto com direito de uso comercial irrestrito e vitalício.
-- **Plano Pro Maker:** R$ 297/mês — 25 gerações completas por mês, telemetria em tempo real, Gêmeo Digital e simulador integrado.
-- **Plano Business / Agency & B2B:** R$ 897/mês — 150 gerações/mês para equipes e consultorias com atendimento prioritário.
+- **Free Trial:** R$ 0 — 1 geração para degustação do compilador determinístico.
+- **Passe Projeto Avulso:** R$ 97 (pagamento único) — Desbloqueio completo (.ZIP) de 1 projeto + 4 gerações no galão unificado com direito de uso comercial sem royalties.
+- **Plano Maker Pro:** R$ 249/mês — 15 gerações completas mensais no galão unificado, download ZIP ilimitado e WebSerial API.
+- **Plano Studio Integrador:** R$ 549/mês — 40 gerações completas mensais no galão unificado, esteira C++ PlatformIO, simulação Wokwi, fila prioritária.
+- **Plano Corporate Squad:** R$ 1.290/mês — 120 gerações mensais no galão unificado, 5 assentos de engenharia, documentação 100% White-Label e protocolos industriais (Modbus/CAN).
+- **Plano Industrial Enterprise:** A partir de R$ 3.490/mês — 350 gerações/mês, assentos de P&D ilimitados e SLA de resposta em até 1h.
 
 ## Links Oficiais
 - Site Oficial: https://parvusintelligence.com

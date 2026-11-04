@@ -261,6 +261,50 @@ export async function getSupabaseAdmin(requireServiceRole = false, userToken?: s
   return null;
 }
 
+/** Produção exige persistência real: os Maps em memória não sobrevivem a deploy/cold start. */
+export function isProductionEnv(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
+/**
+ * Cliente de banco para ESCRITA de vendas. Em produção exige Service Role (fail-closed):
+ * retorna null se faltar, e o chamador deve responder 503 em vez de seguir só em memória.
+ */
+export async function getPersistentWriteDb() {
+  return getSupabaseAdmin(isProductionEnv());
+}
+
+export const PERSISTENCE_UNAVAILABLE_MESSAGE =
+  'Serviço de pagamentos temporariamente indisponível (banco de dados não configurado). Nenhuma cobrança foi realizada.';
+
+/** Grava o webhook bruto em public.webhook_events (histórico sobrevive a deploys). Nunca lança. */
+export async function persistWebhookEvent(rec: {
+  event_type?: string;
+  payment_id?: string;
+  status?: string;
+  signature_ok?: boolean | null;
+  latency_ms?: number;
+  payload?: any;
+  processed?: boolean;
+}) {
+  try {
+    const sb = await getSupabaseAdmin();
+    if (!sb) return;
+    await sb.from('webhook_events').insert({
+      source: 'mercadopago',
+      event_type: rec.event_type || null,
+      mp_payment_id: rec.payment_id || null,
+      signature_ok: rec.signature_ok ?? null,
+      result: rec.status || null,
+      latency_ms: rec.latency_ms ?? null,
+      payload: rec.payload ?? {},
+      processed_at: rec.processed ? new Date().toISOString() : null
+    });
+  } catch (e: any) {
+    console.warn('[WEBHOOK_EVENTS] Falha ao persistir evento:', e?.message);
+  }
+}
+
 /**
  * Registra log de auditoria de segurança
  */

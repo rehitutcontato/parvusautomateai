@@ -15,6 +15,10 @@ import {
   inMemoryLaunchCampaign,
   setInMemoryLaunchCampaign,
   getSupabaseAdmin,
+  getPersistentWriteDb,
+  persistWebhookEvent,
+  PERSISTENCE_UNAVAILABLE_MESSAGE,
+  isProductionEnv,
   logSecurityEvent,
   generateQrCodeSvg,
   applyServerPaywall,
@@ -27,6 +31,8 @@ import {
 } from "./monetizationService";
 import { ensureSimulationContract } from "./iotRepairHelper";
 import { CURATED_SHOWROOM_PROJECTS } from "./showroomData";
+import { getOfferPrice, getExpectedMinimumPrice as getPricingExpectedMin, PRICING_CONFIG } from "./pricing";
+import { sendRenewalReminderEmail } from "./renewalNotificationService";
 
 export const monetizationRouter = express.Router();
 
@@ -63,22 +69,8 @@ async function fetchMpPayment(paymentId: string): Promise<any | null> {
 export const MASTER_ADMIN_EMAIL = 'rehitutcontato@gmail.com';
 
 /** Retorna o valor mínimo esperado em R$ para cada modalidade comercial (M5) */
-export function getExpectedMinimumPrice(tipo?: string): number {
-  switch (tipo) {
-    case 'plan_studio':
-    case 'plan_pro':
-      return 1290.00;
-    case 'plan_corporate':
-    case 'plan_agency':
-      return 2890.00;
-    case 'plan_enterprise':
-      return 6900.00;
-    case 'single_project_unlock':
-    case 'single_project':
-    case 'cota_avulsa':
-    default:
-      return 49.00;
-  }
+export function getExpectedMinimumPrice(tipo?: string, billingCycle?: string): number {
+  return getPricingExpectedMin(tipo, billingCycle);
 }
 
 /** Valida a assinatura x-signature do webhook (M5: fail-closed em produção sem MP_WEBHOOK_SECRET). */
@@ -206,41 +198,51 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
     };
 
     const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
-    if (tipo === 'plan_studio' || tipo === 'plan_pro') {
-      existingMemProf.plano = tipo === 'plan_pro' ? 'pro' : 'studio';
+    if (tipo === 'plan_maker') {
+      existingMemProf.plano = 'maker';
       existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 25;
-      existingMemProf.creditos_hardware_limite = 25;
-      existingMemProf.creditos_software_limite = 25;
-      existingMemProf.exportacoes_limite = 25;
+      existingMemProf.geracoes_limite = 15;
+      existingMemProf.creditos_hardware_limite = 15;
+      existingMemProf.creditos_software_limite = 15;
+      existingMemProf.exportacoes_limite = 15;
+      existingMemProf.empresa_assentos = 1;
+      existingMemProf.geracoes_usadas_mes = 0;
+    } else if (tipo === 'plan_studio' || tipo === 'plan_pro') {
+      existingMemProf.plano = 'studio';
+      existingMemProf.plano_expira_em = expiraEm;
+      existingMemProf.geracoes_limite = 40;
+      existingMemProf.creditos_hardware_limite = 40;
+      existingMemProf.creditos_software_limite = 40;
+      existingMemProf.exportacoes_limite = 40;
       existingMemProf.empresa_assentos = 1;
       existingMemProf.geracoes_usadas_mes = 0;
     } else if (tipo === 'plan_corporate' || tipo === 'plan_agency') {
-      existingMemProf.plano = tipo === 'plan_agency' ? 'agency' : 'corporate';
+      existingMemProf.plano = 'corporate';
       existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 80;
-      existingMemProf.creditos_hardware_limite = 80;
-      existingMemProf.creditos_software_limite = 80;
-      existingMemProf.exportacoes_limite = 80;
+      existingMemProf.geracoes_limite = 120;
+      existingMemProf.creditos_hardware_limite = 120;
+      existingMemProf.creditos_software_limite = 120;
+      existingMemProf.exportacoes_limite = 120;
       existingMemProf.empresa_assentos = 5;
       existingMemProf.is_whitelabel = true;
       existingMemProf.geracoes_usadas_mes = 0;
     } else if (tipo === 'plan_enterprise') {
       existingMemProf.plano = 'enterprise';
       existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 250;
-      existingMemProf.creditos_hardware_limite = 250;
-      existingMemProf.creditos_software_limite = 250;
-      existingMemProf.exportacoes_limite = 250;
+      existingMemProf.geracoes_limite = 350;
+      existingMemProf.creditos_hardware_limite = 350;
+      existingMemProf.creditos_software_limite = 350;
+      existingMemProf.exportacoes_limite = 350;
       existingMemProf.is_whitelabel = true;
       existingMemProf.geracoes_usadas_mes = 0;
     } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
       const currentPlan = (existingMemProf.plano || 'free').toLowerCase();
-      existingMemProf.creditos_hardware_limite = (existingMemProf.creditos_hardware_limite || 0) + 3;
-      existingMemProf.creditos_software_limite = (existingMemProf.creditos_software_limite || 0) + 3;
+      // Galão unificado: 4 cotas (hardware e software usam a mesma torneira)
+      existingMemProf.creditos_hardware_limite = (existingMemProf.creditos_hardware_limite || 0) + 4;
+      existingMemProf.creditos_software_limite = (existingMemProf.creditos_software_limite || 0) + 4;
       existingMemProf.exportacoes_limite = (existingMemProf.exportacoes_limite || 0) + 1;
-      existingMemProf.geracoes_limite = (existingMemProf.geracoes_limite || 0) + 6;
-      if (!['studio', 'corporate', 'enterprise', 'pro', 'agency', 'admin'].includes(currentPlan)) {
+      existingMemProf.geracoes_limite = (existingMemProf.geracoes_limite || 0) + 4;
+      if (!['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)) {
         existingMemProf.plano = 'single_project';
       }
     }
@@ -310,14 +312,27 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
 
         if (targetProfile) {
           const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
-          if (tipo === 'plan_studio' || tipo === 'plan_pro') {
+          if (tipo === 'plan_maker') {
+            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
+              plano: 'maker',
+              plano_expira_em: expiraEm,
+              geracoes_limite: 15,
+              creditos_hardware_limite: 15,
+              creditos_software_limite: 15,
+              exportacoes_limite: 15,
+              empresa_assentos: 1,
+              geracoes_usadas_mes: 0,
+              mes_referencia: mesAtual,
+              updated_at: new Date().toISOString()
+            });
+          } else if (tipo === 'plan_studio' || tipo === 'plan_pro') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'studio',
               plano_expira_em: expiraEm,
-              geracoes_limite: 25,
-              creditos_hardware_limite: 25,
-              creditos_software_limite: 25,
-              exportacoes_limite: 25,
+              geracoes_limite: 40,
+              creditos_hardware_limite: 40,
+              creditos_software_limite: 40,
+              exportacoes_limite: 40,
               empresa_assentos: 1,
               geracoes_usadas_mes: 0,
               mes_referencia: mesAtual,
@@ -327,10 +342,10 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'corporate',
               plano_expira_em: expiraEm,
-              geracoes_limite: 80,
-              creditos_hardware_limite: 80,
-              creditos_software_limite: 80,
-              exportacoes_limite: 80,
+              geracoes_limite: 120,
+              creditos_hardware_limite: 120,
+              creditos_software_limite: 120,
+              exportacoes_limite: 120,
               empresa_assentos: 5,
               is_whitelabel: true,
               geracoes_usadas_mes: 0,
@@ -341,10 +356,10 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'enterprise',
               plano_expira_em: expiraEm,
-              geracoes_limite: 250,
-              creditos_hardware_limite: 250,
-              creditos_software_limite: 250,
-              exportacoes_limite: 250,
+              geracoes_limite: 350,
+              creditos_hardware_limite: 350,
+              creditos_software_limite: 350,
+              exportacoes_limite: 350,
               empresa_assentos: 9999,
               is_whitelabel: true,
               geracoes_usadas_mes: 0,
@@ -353,15 +368,15 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
             });
           } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
             const currentPlan = (targetProfile.plano || 'free').toLowerCase();
-            const nextPlan = ['studio', 'corporate', 'enterprise', 'pro', 'agency', 'admin'].includes(currentPlan)
+            const nextPlan = ['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)
               ? targetProfile.plano
               : 'single_project';
 
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: nextPlan,
-              geracoes_limite: (targetProfile.geracoes_limite || 0) + 6,
-              creditos_hardware_limite: (targetProfile.creditos_hardware_limite || 0) + 3,
-              creditos_software_limite: (targetProfile.creditos_software_limite || 0) + 3,
+              geracoes_limite: (targetProfile.geracoes_limite || 0) + 4,
+              creditos_hardware_limite: (targetProfile.creditos_hardware_limite || 0) + 4,
+              creditos_software_limite: (targetProfile.creditos_software_limite || 0) + 4,
               exportacoes_limite: (targetProfile.exportacoes_limite || 0) + 1,
               updated_at: new Date().toISOString()
             });
@@ -566,18 +581,22 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
         limit = 0;
         hardwareLimit = 0;
         softwareLimit = 0;
+      } else if (safePlan === "maker") {
+        limit = 15;
+        hardwareLimit = 15;
+        softwareLimit = 15;
       } else if (safePlan === "studio" || safePlan === "pro") {
-        limit = 25;
-        hardwareLimit = 25;
-        softwareLimit = 25;
+        limit = 40;
+        hardwareLimit = 40;
+        softwareLimit = 40;
       } else if (safePlan === "corporate" || safePlan === "agency") {
-        limit = 80;
-        hardwareLimit = 80;
-        softwareLimit = 80;
+        limit = 120;
+        hardwareLimit = 120;
+        softwareLimit = 120;
       } else if (safePlan === "enterprise") {
-        limit = 250;
-        hardwareLimit = 250;
-        softwareLimit = 250;
+        limit = 350;
+        hardwareLimit = 350;
+        softwareLimit = 350;
       }
     }
 
@@ -585,7 +604,7 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
     const hardwareRemaining = Math.max(0, hardwareLimit - hardwareUsed);
     const softwareRemaining = Math.max(0, softwareLimit - softwareUsed);
     const exportCreditsRemaining = Math.max(0, exportCreditsLimit - exportCreditsUsed);
-    const isPlanEntitled = ["studio", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
+    const isPlanEntitled = ["maker", "studio", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
     const canExport = isPlanEntitled || exportCreditsRemaining > 0;
     const isWhiteLabel = Boolean(profile?.is_whitelabel || ["corporate", "enterprise", "agency", "squad"].includes(safePlan));
 
@@ -672,21 +691,16 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     const firstName = nameParts[0] || 'Cliente';
     const lastName = nameParts.slice(1).join(' ') || 'Parvus';
 
-    let amount = 49.00;
-    let description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
+    const { billingCycle = 'monthly' } = req.body || {};
+    const offer = getOfferPrice(type, billingCycle === 'annual' ? 'annual' : 'monthly');
+    let amount = offer.amount;
+    let description = offer.description;
 
-    if (type === 'plan_studio' || type === 'plan_pro' || planId === 'studio' || planId === 'pro') {
-      amount = 1290.00;
-      description = 'Parvus Intelligence - Assinatura Studio Integrador (Mensal)';
-    } else if (type === 'plan_corporate' || type === 'plan_agency' || planId === 'corporate' || planId === 'agency') {
-      amount = 2890.00;
-      description = 'Parvus Intelligence - Assinatura Corporate Squad (Mensal)';
-    } else if (type === 'plan_enterprise' || planId === 'enterprise') {
-      amount = 6900.00;
-      description = 'Parvus Intelligence - Assinatura Industrial Enterprise (Mensal)';
-    } else {
-      amount = 49.00;
-      description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
+    // FASE 0: em produção, sem banco não há cobrança (evita Pix pago sem registro). Checado ANTES de chamar o MP.
+    const persistDb = await getPersistentWriteDb();
+    if (!persistDb && isProductionEnv()) {
+      console.error(`[CHECKOUT ${reqId}] Banco indisponível/Service Role ausente em produção. Checkout PIX recusado.`);
+      return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -787,7 +801,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     inMemoryTransactions.set(paymentId, transaction);
 
     // Persistência no Supabase com fail-closed (C3)
-    const sb = await getSupabaseAdmin();
+    const sb = persistDb;
     if (sb) {
       try {
         const { error: insErr } = await sb.from('transactions').insert({
@@ -797,8 +811,15 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
           tipo: type,
           status: 'pending',
           valor: amount,
+          valor_original: amount,
+          payment_method: 'pix',
           qr_code: qrCode,
-          metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail }
+          qr_code_base64: qrCodeBase64,
+          user_name: safeUserName,
+          user_email: effectiveUserEmail,
+          user_phone: transaction.user_phone || null,
+          expires_at: new Date(Date.now() + 30 * 60000).toISOString(),
+          metadata: { is_mock: isMock, plan_id: planId, user_name: safeUserName, user_email: effectiveUserEmail }
         });
         if (insErr) {
           console.error(`[CHECKOUT ${reqId}] Erro ao registrar transação no banco (fail-closed):`, insErr);
@@ -898,20 +919,16 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 
     const safeUserName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Cliente Parvus';
 
-    let amount = 49.00;
-    let description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
-    if (type === 'plan_studio' || type === 'plan_pro' || planId === 'studio' || planId === 'pro') {
-      amount = 1290.00;
-      description = 'Parvus Intelligence - Assinatura Studio Integrador (Mensal)';
-    } else if (type === 'plan_corporate' || type === 'plan_agency' || planId === 'corporate' || planId === 'agency') {
-      amount = 2890.00;
-      description = 'Parvus Intelligence - Assinatura Corporate Squad (Mensal)';
-    } else if (type === 'plan_enterprise' || planId === 'enterprise') {
-      amount = 6900.00;
-      description = 'Parvus Intelligence - Assinatura Industrial Enterprise (Mensal)';
-    } else if (type === 'single_project_unlock' || type === 'single_project' || type === 'cota_avulsa') {
-      amount = 49.00;
-      description = 'Parvus Intelligence - Cota Avulsa de Exportação e Revisão (6 Gerações: 3 HW + 3 SW)';
+    const { billingCycle = 'monthly' } = req.body || {};
+    const offerCard = getOfferPrice(type, billingCycle === 'annual' ? 'annual' : 'monthly');
+    let amount = offerCard.amount;
+    let description = offerCard.description;
+
+    // FASE 0: em produção, sem banco não há cobrança. Checado ANTES de chamar o MP.
+    const persistDbCard = await getPersistentWriteDb();
+    if (!persistDbCard && isProductionEnv()) {
+      console.error(`[CHECKOUT CARD ${reqId}] Banco indisponível/Service Role ausente em produção. Cobrança recusada.`);
+      return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
@@ -1015,7 +1032,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
     inMemoryTransactions.set(paymentId, transaction);
 
     // Persistência no Supabase com fail-closed (C3)
-    const sb = await getSupabaseAdmin();
+    const sb = persistDbCard;
     if (sb) {
       try {
         const { error: insErr } = await sb.from('transactions').insert({
@@ -1025,6 +1042,12 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
           tipo: type,
           status: status === 'approved' ? 'approved' : 'pending',
           valor: amount,
+          valor_original: amount,
+          payment_method: 'credit_card',
+          installments: parseInt(String(installments), 10) || 1,
+          user_name: safeUserName,
+          user_email: effectiveUserEmail,
+          approved_at: status === 'approved' ? new Date().toISOString() : null,
           metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
         });
         if (insErr) {
@@ -1285,7 +1308,20 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
     inMemoryWebhookLogs.unshift(webhookRecord);
     if (inMemoryWebhookLogs.length > 50) inMemoryWebhookLogs.pop();
 
+    // FASE 0: histórico bruto persistido (sobrevive a deploy). Resultado final é atualizado em cada saída abaixo.
+    const persistWh = (extra: { status?: string; signature_ok?: boolean | null; processed?: boolean } = {}) =>
+      persistWebhookEvent({
+        event_type: eventType,
+        payment_id: paymentId ? String(paymentId) : undefined,
+        status: extra.status ?? webhookRecord.status,
+        signature_ok: extra.signature_ok ?? null,
+        latency_ms: Date.now() - start,
+        payload: body,
+        processed: extra.processed
+      });
+
     if (!paymentId) {
+      await persistWh({ status: 'no_payment_id' });
       return res.status(200).json({ success: true, processed: false });
     }
 
@@ -1296,6 +1332,7 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
       webhookRecord.status = 'invalid_signature';
       console.warn(`[WEBHOOK MERCADO PAGO] Assinatura inválida para ${paymentId}. Ignorado.`);
       await logSecurityEvent('WEBHOOK_INVALID_SIGNATURE', undefined, req.ip, req.headers['user-agent'], { paymentId });
+      await persistWh({ status: 'invalid_signature', signature_ok: false });
       return res.status(401).json({ success: false, error: 'invalid signature' });
     }
 
@@ -1321,6 +1358,7 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
           expectedMin,
           tipo: metadata.tipo
         });
+        await persistWh({ status: 'amount_mismatch', signature_ok: true });
         return res.status(400).json({ success: false, error: 'amount mismatch' });
       }
       isApproved = paymentData.status === 'approved';
@@ -1336,6 +1374,7 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
         tipo: metadata.tipo
       });
       webhookRecord.status = 'approved';
+      await persistWh({ status: 'approved', signature_ok: true, processed: true });
       await logSecurityEvent('PAYMENT_APPROVED_WEBHOOK', applied.userId, req.ip, req.headers['user-agent'], {
         paymentId,
         projectId: applied.projectId,
@@ -1960,8 +1999,8 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
         success: false,
         code: isShowroom ? 'SHOWROOM_EXPORT_LOCKED' : 'EXPORT_LOCKED_FREE_PLAN',
         error: isShowroom
-          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e baixar o código-fonte, adquira uma Cota Avulsa (R$ 49,00) ou assine um Plano Corporativo."
-          : "Acesso bloqueado: O Plano Free permite apenas a geração e validação conceitual na plataforma. Para exportar o pacote ZIP completo com código-fonte, adquira uma Cota Avulsa de Exportação (R$ 49,00) ou assine um Plano Corporativo."
+          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e baixar o código-fonte, adquira um Passe de Projeto Avulso (R$ 97,00) ou assine um Plano Corporativo."
+          : "Acesso bloqueado: O Plano Free permite apenas a geração e validação conceitual na plataforma. Para exportar o pacote ZIP completo com código-fonte, adquira um Passe de Projeto Avulso (R$ 97,00) ou assine um Plano Corporativo."
       });
     }
 
@@ -2226,9 +2265,10 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       ? Number(((approvedTxns.length / totalPixEmitted) * 100).toFixed(1))
       : 0;
 
-    // 3. KPI Real: Margem Líquida da Operação (baseada em gerações reais usadas * R$ 0.18 por geração)
+    // 3. KPI Real: Margem Líquida da Operação (baseada em gerações reais usadas * custo por geração, padrão R$ 4,00 via AI_COST_PER_GENERATION_BRL)
     const totalGenerationsUsed = dbProfiles.reduce((acc, p) => acc + Number(p.geracoes_usadas_mes || 0), 0);
-    const estimatedAiCosts = Number((totalGenerationsUsed * 0.18).toFixed(2));
+    const aiCostPerGeneration = Number(process.env.AI_COST_PER_GENERATION_BRL) > 0 ? Number(process.env.AI_COST_PER_GENERATION_BRL) : 4;
+    const estimatedAiCosts = Number((totalGenerationsUsed * aiCostPerGeneration).toFixed(2));
     const netProfit = Math.max(0, grossRevenueTotal - estimatedAiCosts);
     const netMargin = grossRevenueTotal > 0
       ? Number(((netProfit / grossRevenueTotal) * 100).toFixed(1))
@@ -3550,3 +3590,101 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
   }
 });
 
+
+// ----------------------------------------------------------------------------
+// CRON: AVISOS DE RENOVAÇÃO TRANSACIONAIS (D-7, D-3, D-1, D0) VIA RESEND & DB
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const authHeader = req.headers.authorization || '';
+  if (cronSecret && authHeader !== `Bearer ${cronSecret}` && req.query.secret !== cronSecret) {
+    return res.status(401).json({ success: false, error: 'Unauthorized cron trigger' });
+  }
+
+  const sb = await getSupabaseAdmin();
+  if (!sb) {
+    return res.status(503).json({ success: false, error: 'Database unavailable' });
+  }
+
+  try {
+    const now = new Date();
+    const sevenDaysFromNow = new Date(now.getTime() + 7 * 86400000).toISOString();
+
+    // Busca perfis com planos recorrentes ativos próximos da expiração
+    const { data: expiringProfiles, error: fetchErr } = await sb
+      .from('profiles')
+      .select('id, email, nome, plano, plano_expira_em, whatsapp_contato')
+      .not('plano_expira_em', 'is', null)
+      .gt('plano_expira_em', now.toISOString())
+      .lte('plano_expira_em', sevenDaysFromNow);
+
+    if (fetchErr) {
+      console.error('[CRON BILLING] Erro ao buscar perfis:', fetchErr);
+      return res.status(500).json({ success: false, error: fetchErr.message });
+    }
+
+    let sentCount = 0;
+    const results = [];
+
+    for (const prof of (expiringProfiles || [])) {
+      if (!prof.email || !prof.plano_expira_em) continue;
+      const expDate = new Date(prof.plano_expira_em);
+      const diffMs = expDate.getTime() - now.getTime();
+      const daysRemaining = Math.max(0, Math.ceil(diffMs / 86400000));
+
+      // Determinar o marco de notificação (D-7, D-3, D-1, D0)
+      let milestone = '';
+      if (daysRemaining === 7) milestone = 'D-7';
+      else if (daysRemaining === 3) milestone = 'D-3';
+      else if (daysRemaining === 1) milestone = 'D-1';
+      else if (daysRemaining === 0) milestone = 'D0';
+
+      if (!milestone) continue;
+
+      const periodKey = prof.plano_expira_em.slice(0, 10); // Data de vencimento YYYY-MM-DD
+
+      // Verificar idempotência no notification_log
+      const { data: alreadySent } = await sb
+        .from('notification_log')
+        .select('id')
+        .eq('user_id', prof.id)
+        .eq('kind', milestone)
+        .eq('channel', 'email')
+        .eq('period_key', periodKey)
+        .maybeSingle();
+
+      if (alreadySent) continue;
+
+      const offer = getOfferPrice(prof.plano);
+      const appUrl = getPublicAppUrl() || 'https://parvuspace.com.br';
+      const pixRenewUrl = `${appUrl}/#planos`;
+
+      const emailResult = await sendRenewalReminderEmail({
+        toEmail: prof.email,
+        userName: prof.nome || prof.email.split('@')[0],
+        planName: offer.description.replace('Parvus Intelligence - Assinatura ', ''),
+        daysRemaining,
+        renewalDateStr: expDate.toLocaleDateString('pt-BR'),
+        amountBrl: offer.amount,
+        pixRenewUrl
+      });
+
+      if (emailResult.success) {
+        await sb.from('notification_log').insert({
+          user_id: prof.id,
+          kind: milestone,
+          channel: 'email',
+          period_key: periodKey,
+          status: 'sent'
+        });
+        sentCount++;
+        results.push({ email: prof.email, milestone, daysRemaining });
+      }
+    }
+
+    return res.json({ success: true, processed: expiringProfiles?.length || 0, sent: sentCount, results });
+  } catch (err: any) {
+    console.error('[CRON BILLING] Falha geral:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});

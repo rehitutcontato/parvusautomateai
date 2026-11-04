@@ -775,13 +775,13 @@ async function verifyServerAiEntitlement(
         const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : totalUsed;
         const hwLimit = typeof memProf.creditos_hardware_limite === 'number'
           ? memProf.creditos_hardware_limite
-          : (memPlan === 'free' ? 1 : (memPlan === 'single_project' || memPlan === 'cota_avulsa' ? 3 : (memProf.geracoes_limite || 25)));
+          : (memPlan === 'free' ? 1 : (memPlan === 'single_project' || memPlan === 'cota_avulsa' ? 4 : (memProf.geracoes_limite || 40)));
 
         if (memPlan === 'free' && (totalUsed >= 1 || hwUsed >= 1)) {
           return {
             allowed: false,
             status: 403,
-            error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+            error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira um Passe de Projeto Avulso (R$ 97,00 com 4 gerações no galão unificado e download liberado) ou assine o Studio Integrador.'
           };
         }
 
@@ -789,7 +789,7 @@ async function verifyServerAiEntitlement(
           return {
             allowed: false,
             status: 403,
-            error: 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
+            error: 'Saldo de cotas de hardware esgotado. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do seu plano.'
           };
         }
 
@@ -814,8 +814,8 @@ async function verifyServerAiEntitlement(
           allowed: false,
           status: 403,
           error: memPlan === 'free'
-            ? 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00) para continuar gerando ou assine o Plano Studio Integrador.'
-            : 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Cota Avulsa (R$ 49,00) ou faça upgrade do seu plano.'
+            ? 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Passe de Projeto Avulso (R$ 97,00) para continuar gerando ou assine o Plano Studio Integrador.'
+            : 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do seu plano.'
         };
       }
 
@@ -914,16 +914,19 @@ async function verifyServerAiEntitlement(
         }
 
         // Reset de virada de mês SOMENTE para assinaturas recorrentes; Cota avulsa NUNCA reseta (H1)
-        const isRecurringPlan = ['studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(safePlan);
+        const isRecurringPlan = ['maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency'].includes(safePlan);
         if (!isSameMonth && isRecurringPlan) {
-          let recSwLimit = 25;
-          let recHwLimit = 25;
-          if (safePlan === 'corporate' || safePlan === 'agency') {
-            recSwLimit = 80;
-            recHwLimit = 80;
+          let recSwLimit = 40;
+          let recHwLimit = 40;
+          if (safePlan === 'maker') {
+            recSwLimit = 15;
+            recHwLimit = 15;
+          } else if (safePlan === 'corporate' || safePlan === 'agency') {
+            recSwLimit = 120;
+            recHwLimit = 120;
           } else if (safePlan === 'enterprise') {
-            recSwLimit = 250;
-            recHwLimit = 250;
+            recSwLimit = 350;
+            recHwLimit = 350;
           }
           await sb.from('profiles').update({
             geracoes_usadas_mes: 0,
@@ -954,7 +957,7 @@ async function verifyServerAiEntitlement(
             return {
               allowed: false,
               status: 403,
-              error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00 com 3 cotas de Hardware + 3 de Software e download liberado) ou assine o Studio Integrador.'
+              error: 'Você já utilizou sua geração inicial gratuita de degustação. Adquira um Passe de Projeto Avulso (R$ 97,00 com 4 gerações no galão unificado e download liberado) ou assine o Studio Integrador.'
             };
           }
 
@@ -962,7 +965,7 @@ async function verifyServerAiEntitlement(
             return {
               allowed: false,
               status: 403,
-              error: 'Saldo de cotas de hardware esgotado. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do seu plano.'
+              error: 'Saldo de cotas de hardware esgotado. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do seu plano.'
             };
           }
 
@@ -1004,7 +1007,7 @@ async function verifyServerAiEntitlement(
           return {
             allowed: false,
             status: 403,
-            error: 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Cota Avulsa de Exportação e Revisão (R$ 49,00) para continuar gerando ou assine o Plano Studio Integrador.'
+            error: 'Você já utilizou sua geração inicial gratuita de degustação do motor. Adquira uma Passe de Projeto Avulso (R$ 97,00) para continuar gerando ou assine o Plano Studio Integrador.'
           };
         }
 
@@ -1012,7 +1015,7 @@ async function verifyServerAiEntitlement(
           return {
             allowed: false,
             status: 403,
-            error: 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Cota Avulsa de Revisão (R$ 49,00) ou faça upgrade do plano.'
+            error: 'Saldo de cotas de software esgotado no ciclo atual. Adquira uma Passe Avulso (R$ 97,00) ou faça upgrade do plano.'
           };
         }
 

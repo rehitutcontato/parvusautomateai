@@ -37,7 +37,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [pixModal, setPixModal] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
     title: string;
   }>({
     isOpen: false,

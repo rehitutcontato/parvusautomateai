@@ -367,7 +367,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                 }`}
               >
                 <Zap size={11} fill={selectedPlanId === 'single_project' ? 'currentColor' : 'none'} className="text-[var(--ok)]" />
-                <span>Cota Avulsa • R$ 49</span>
+                <span>Passe Avulso • R$ 97</span>
               </button>
 
               <button
@@ -688,7 +688,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                               }`}
                             >
                               <Zap size={14} fill="currentColor" />
-                              <span>{isSingle ? 'Comprar Cota Avulsa (R$ 49)' : isAgency ? 'Assinar Corporate Squad' : 'Assinar Studio Integrador'}</span>
+                              <span>{isSingle ? 'Comprar Passe Avulso (R$ 97)' : isAgency ? 'Assinar Corporate Squad' : 'Assinar Studio Integrador'}</span>
                             </button>
                           )}
                         </div>
@@ -1030,7 +1030,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       <tr className="border-b border-[var(--line-2)] text-[var(--fg-2)] font-mono text-[11px]">
                         <th className="py-3 px-4">Recurso / Capacidade</th>
                         <th className="py-3 px-4">Free Trial</th>
-                        <th className="py-3 px-4 text-[var(--fg-1)]">Cota Avulsa (R$ 49)</th>
+                        <th className="py-3 px-4 text-[var(--fg-1)]">Passe Avulso (R$ 97)</th>
                         <th className="py-3 px-4 text-[var(--ok)]">Studio Integrador (R$ 1.290)</th>
                         <th className="py-3 px-4 text-[var(--warn)]">Corporate Squad (R$ 2.890)</th>
                         <th className="py-3 px-4 text-[var(--fg-2)]">Industrial Enterprise (R$ 6.900)</th>

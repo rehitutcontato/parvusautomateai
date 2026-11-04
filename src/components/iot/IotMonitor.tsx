@@ -137,7 +137,7 @@ export interface IotMonitorProps {
   onGenerationComplete?: (project: any) => void;
   onGenerationError?: (error: string) => void;
   initialProject?: any;
-  onOpenCheckout?: (type: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
+  onOpenCheckout?: (type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
   onOpenLogin?: () => void;
   userSession?: any;
 }

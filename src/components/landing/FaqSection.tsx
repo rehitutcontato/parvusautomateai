@@ -23,7 +23,7 @@ export const FAQ_DATA: FaqItem[] = [
   },
   {
     question: 'Como funcionam os planos Studio Integrador, Corporate Squad e Industrial Enterprise?',
-    answer: 'O Studio Integrador (R$ 1.290/mês) atende consultorias individuais com 25 gerações/mês. O Corporate Squad (R$ 2.890/mês, o mais escolhido) foi desenhado para software houses com 80 gerações/mês, 5 assentos, exportação white-label e protocolos industriais. O Industrial Enterprise (R$ 6.900/mês) oferece 250 gerações/mês, assentos ilimitados, componentes homologados e SLA dedicado de 1h.'
+    answer: 'O Maker Pro (R$ 249/mês) oferece 15 gerações mensais no galão unificado. O Studio Integrador (R$ 549/mês, o mais recomendado) oferece 40 gerações mensais para engenheiros e integradores independentes. O Corporate Squad (R$ 1.290/mês) inclui 120 gerações/mês, 5 assentos de engenharia, exportação 100% white-label e protocolos industriais avançados (Modbus/CAN/WebSerial). O Industrial Enterprise (a partir de R$ 3.490/mês) oferece 350 gerações/mês, assentos ilimitados e SLA dedicado de 1h.'
   },
   {
     question: 'O plano Corporate Squad permite exportação White-Label para entrega a clientes?',
@@ -34,8 +34,8 @@ export const FAQ_DATA: FaqItem[] = [
     answer: '100% da propriedade intelectual de todos os esquemáticos, códigos C++ e arquiteturas geradas pertence exclusivamente à sua empresa contratante. Não impomos vendor lock-in nem cobrança de royalties.'
   },
   {
-    question: 'A Parvus Intelligence emite Nota Fiscal corporativa (NF-e) e contrato com NDA?',
-    answer: 'Sim. Todas as assinaturas corporativas são formalizadas com emissão de NF-e para pessoas jurídicas (CNPJ), termos de conformidade e acordos de confidencialidade (NDA) bilaterais.'
+    question: 'A Parvus Intelligence emite Nota Fiscal corporativa (NFS-e) e contrato com NDA?',
+    answer: 'Sim. Todas as assinaturas corporativas são formalizadas com emissão de NFS-e para pessoas jurídicas (CNPJ), termos de conformidade e acordos de confidencialidade (NDA) bilaterais.'
   }
 ];
 
