@@ -84,7 +84,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="bg-[#0e111a] border border-white/15 w-full max-w-4xl rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-white animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-[#0e111a] border border-white/15 w-full max-w-4xl rounded-md shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-white animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
@@ -95,7 +95,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 Configurador de Variáveis (.env)
-                <span className="text-[10px] px-2 py-0.5 rounded bg-[#ff6600]/15 text-[#ff6600] font-mono font-bold">
+                <span className="text-xs px-2 py-0.5 rounded bg-[#ff6600]/15 text-[#ff6600] font-mono font-bold">
                   PRODUCTION READY
                 </span>
               </h2>
@@ -116,12 +116,12 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
           
           <div className="flex items-center justify-between pb-2 border-b border-white/10">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
+            <span className="text-xs font-bold  tracking-wider text-gray-400">
               Parâmetros de Produção
             </span>
             <button
               onClick={handleRegenerateTokens}
-              className="text-xs text-[#00d4ff] hover:underline flex items-center gap-1 font-mono font-bold"
+              className="text-xs text-[var(--fg-1)] hover:underline flex items-center gap-1 font-mono font-bold"
             >
               <RefreshCw size={12} /> Regenerar Tokens Criptográficos
             </button>
@@ -129,7 +129,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 Porta HTTP (PORT)
               </label>
               <input
@@ -141,7 +141,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 Ambiente (NODE_ENV)
               </label>
               <select
@@ -155,7 +155,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 String de Conexão do Banco (DATABASE_URL)
               </label>
               <input
@@ -167,7 +167,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 Supabase URL (SUPABASE_URL)
               </label>
               <input
@@ -179,7 +179,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 Supabase Anon Key (SUPABASE_ANON_KEY)
               </label>
               <input
@@ -191,32 +191,32 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 Token Secreto JWT (JWT_SECRET)
               </label>
               <input
                 type="text"
                 value={jwtSecret}
                 onChange={e => setJwtSecret(e.target.value)}
-                className="w-full bg-[#161a26] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-[#00ff88] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[#161a26] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-[var(--ok)] outline-none focus:border-[#ff6600]"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                 Segredo de Assinatura Webhook (WEBHOOK_SECRET)
               </label>
               <input
                 type="text"
                 value={webhookSecret}
                 onChange={e => setWebhookSecret(e.target.value)}
-                className="w-full bg-[#161a26] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-[#00ff88] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[#161a26] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-[var(--ok)] outline-none focus:border-[#ff6600]"
               />
             </div>
 
             {isIot && (
               <div className="sm:col-span-2">
-                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+                <label className="text-[11px] font-bold text-gray-400  tracking-wider block mb-1">
                   Broker MQTT (MQTT_BROKER_URL)
                 </label>
                 <input
@@ -232,14 +232,14 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
           {/* Preview */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-gray-400  tracking-wider">
                 Conteúdo do Arquivo .env:
               </span>
               <button
                 onClick={handleCopy}
                 className="text-xs text-gray-300 hover:text-white flex items-center gap-1 font-mono"
               >
-                {copied ? <Check size={12} className="text-[#00ff88]" /> : <Copy size={12} />}
+                {copied ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
                 {copied ? 'Copiado!' : 'Copiar Texto'}
               </button>
             </div>
@@ -253,7 +253,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
         <div className="px-6 py-4 border-t border-white/10 bg-black/40 flex items-center justify-between">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-gray-400 hover:text-white uppercase tracking-wider"
+            className="px-4 py-2 text-xs font-bold text-gray-400 hover:text-white  tracking-wider"
           >
             Fechar
           </button>
@@ -261,14 +261,14 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
           <div className="flex gap-3">
             <button
               onClick={handleCopy}
-              className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs uppercase tracking-wider hover:bg-white/20 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs  tracking-wider hover:bg-white/20 transition-all flex items-center gap-1.5"
             >
-              {copied ? <Check size={13} className="text-[#00ff88]" /> : <Copy size={13} />}
+              {copied ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
               {copied ? 'Copiado!' : 'Copiar .env'}
             </button>
             <button
               onClick={handleDownload}
-              className="px-5 py-2.5 rounded-xl bg-[#ff6600] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 hover:scale-[1.02] shadow-[0_0_15px_rgba(255,102,0,0.3)] transition-all"
+              className="px-5 py-2.5 rounded-xl bg-[#ff6600] text-black font-extrabold text-xs  tracking-wider flex items-center gap-2 hover:scale-[1.02]  transition-all"
             >
               <Download size={14} />
               Baixar Arquivo .env

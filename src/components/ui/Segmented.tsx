@@ -2,7 +2,8 @@ import React from 'react';
 import { feedback } from '../../lib/feedback';
 
 export interface SegmentedOption<T extends string = string> {
-  id: T;
+  id?: T;
+  value?: T;
   label: React.ReactNode;
   icon?: React.ReactNode;
 }
@@ -37,14 +38,15 @@ export function Segmented<T extends string = string>({
       className={`inline-flex items-center bg-[var(--bg-1)] border border-[var(--line-1)] rounded-md p-0.5 select-none ${className}`}
     >
       {options.map((opt) => {
-        const isActive = opt.id === value;
+        const optId = (opt.id ?? opt.value) as T;
+        const isActive = optId === value;
         return (
           <button
-            key={opt.id}
+            key={optId}
             type="button"
             role="radio"
             aria-checked={isActive}
-            onClick={() => handleSelect(opt.id)}
+            onClick={() => handleSelect(optId)}
             className={`inline-flex items-center justify-center gap-1.5 font-medium rounded-[5px] pressable cursor-pointer transition-colors duration-150 ${itemHeight} ${
               isActive
                 ? 'bg-[var(--bg-3)] text-[var(--fg-1)] shadow-xs'

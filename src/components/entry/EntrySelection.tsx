@@ -62,11 +62,11 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
         {!loading && (plan === 'free' || !hasSession) && (
           <motion.div 
             variants={itemVariants}
-            className="mb-8 max-w-2xl mx-auto liquid-glass border border-amber-500/30 p-4 rounded-2xl flex items-start gap-4 text-left"
+            className="mb-8 max-w-2xl mx-auto liquid-glass border border-amber-500/30 p-4 rounded-md flex items-start gap-4 text-left"
           >
             <span className="text-xl">⚠️</span>
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider font-mono">Limite de Uso Inicial</h4>
+              <h4 className="text-xs font-bold text-amber-400  tracking-wider font-mono">Limite de Uso Inicial</h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
                 Visitantes e contas sem plano ativo possuem <strong>1 geração de teste grátis</strong> ({usedThisMonth}/1 utilizada). Faça login e assine um plano para obter cotas ilimitadas e salvar seus projetos com persistência na nuvem!
               </p>
@@ -89,8 +89,8 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           {/* Card 1: IA Pura */}
           <motion.div variants={itemVariants} whileHover={{ y: -4 }} className="group relative">
-            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-3xl transition-all duration-300 relative overflow-hidden shadow-xl">
-              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-2xl mb-6 shadow-sm group-hover:border-white/25 transition-all">
+            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-lg transition-all duration-300 relative overflow-hidden shadow-xl">
+              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-md mb-6 shadow-sm group-hover:border-white/25 transition-all">
                 <Brain size={26} className="text-zinc-200" />
               </div>
               
@@ -115,7 +115,7 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
               
               <button 
                 onClick={() => onSelect('ai')}
-                className="w-full py-3.5 rounded-xl bg-white text-black font-semibold text-xs tracking-wider uppercase shadow-[0_4px_20px_rgba(255,255,255,0.12)] hover:bg-zinc-200 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                className="w-full py-3.5 rounded-xl bg-white text-black font-semibold text-xs tracking-wider  shadow-[0_4px_20px_rgba(255,255,255,0.12)] hover:bg-zinc-200 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 Começar com IA <Zap size={14} className="text-black" />
               </button>
@@ -124,8 +124,8 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
           
           {/* Card 2: Templates */}
           <motion.div variants={itemVariants} whileHover={{ y: -4 }} className="group relative">
-            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-3xl transition-all duration-300 relative overflow-hidden shadow-xl">
-              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-2xl mb-6 shadow-sm group-hover:border-white/25 transition-all">
+            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-lg transition-all duration-300 relative overflow-hidden shadow-xl">
+              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-md mb-6 shadow-sm group-hover:border-white/25 transition-all">
                 <Package size={26} className="text-zinc-200" />
               </div>
               
@@ -138,19 +138,19 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
 
               <div className="space-y-2.5 mb-8">
                 <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div> Implantação e deploy imediatos
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--bg-3)]"></div> Implantação e deploy imediatos
                 </div>
                 <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div> Padrões validados pela indústria
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--bg-3)]"></div> Padrões validados pela indústria
                 </div>
                 <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div> Base pronta para customizações
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--bg-3)]"></div> Base pronta para customizações
                 </div>
               </div>
               
               <button 
                 onClick={() => onSelect('templates')}
-                className="w-full py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs tracking-wider uppercase transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                className="w-full py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs tracking-wider  transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 Explorar Modelos <ChevronRight size={14} />
               </button>
@@ -159,8 +159,8 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
           
           {/* Card 3: Briefing */}
           <motion.div variants={itemVariants} whileHover={{ y: -4 }} className="group relative">
-            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-3xl transition-all duration-300 relative overflow-hidden shadow-xl">
-              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-2xl mb-6 shadow-sm group-hover:border-white/25 transition-all">
+            <div className="liquid-glass-elevated border border-white/10 hover:border-white/30 p-8 flex flex-col h-full rounded-lg transition-all duration-300 relative overflow-hidden shadow-xl">
+              <div className="w-14 h-14 bg-white/5 border border-white/10 flex items-center justify-center rounded-md mb-6 shadow-sm group-hover:border-white/25 transition-all">
                 <ClipboardList size={26} className="text-zinc-200" />
               </div>
               
@@ -185,7 +185,7 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
               
               <button 
                 onClick={() => onSelect('briefing')}
-                className="w-full py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs tracking-wider uppercase transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                className="w-full py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs tracking-wider  transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 Iniciar Briefing <ClipboardList size={14} />
               </button>

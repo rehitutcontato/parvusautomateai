@@ -117,7 +117,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       billingType: 'Pagamento Único (Sem renovação automática)',
       activationTime: 'Segundos após aprovação PIX/Cartão'
     },
-    accentColor: '#00d4ff'
+    accentColor: 'var(--fg-1)'
   },
 
   studio: {
@@ -208,7 +208,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       billingType: 'Assinatura Mensal Corporativa com NF-e',
       activationTime: 'Imediata com Setup Assistido'
     },
-    accentColor: '#00ff88'
+    accentColor: 'var(--ok)'
   },
 
   enterprise: {

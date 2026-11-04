@@ -103,9 +103,9 @@ export const CURATED_SHOWROOM_PROJECTS: ShowroomProject[] = [
         }
       ],
       pinout: [
-        { component_name: "HX711 DOUT", component_pin: "DT", mcu_pin: "GPIO 19", wire_color_hex: "#00d4ff", notes: "Sinal de dados serial" },
+        { component_name: "HX711 DOUT", component_pin: "DT", mcu_pin: "GPIO 19", wire_color_hex: "var(--fg-1)", notes: "Sinal de dados serial" },
         { component_name: "HX711 SCK", component_pin: "SCK", mcu_pin: "GPIO 18", wire_color_hex: "#ffaa00", notes: "Pulso de clock de leitura" },
-        { component_name: "Display OLED", component_pin: "SDA / SCL", mcu_pin: "GPIO 21 / GPIO 22", wire_color_hex: "#00ff88", notes: "Barramento I2C padrão" },
+        { component_name: "Display OLED", component_pin: "SDA / SCL", mcu_pin: "GPIO 21 / GPIO 22", wire_color_hex: "var(--ok)", notes: "Barramento I2C padrão" },
         { component_name: "Relé Cortador", component_pin: "IN", mcu_pin: "GPIO 25", wire_color_hex: "#ff3366", notes: "Atuador digital 3.3V optoisolado" }
       ],
       fsm_states: ["INICIALIZANDO", "TARA_CONCLUIDA", "PESAGEM_ESTAVEL", "ALERTA_SOBRECARGA"]
@@ -240,40 +240,40 @@ ESQUEMA DE LIGAÇÃO FÍSICO: ESP32 + CÉLULA DE CARGA + HX711 + RELÉ
   <div class="max-w-4xl mx-auto space-y-6">
     <div class="flex items-center justify-between border-b border-white/10 pb-4">
       <div>
-        <span class="text-[10px] text-[#00ff88] font-bold tracking-widest uppercase">Showroom Oficial // Hardware Industrial</span>
+        <span class="text-xs text-[var(--ok)] font-bold tracking-normal ">Showroom Oficial // Hardware Industrial</span>
         <h1 class="text-2xl font-black text-white">Balança IoT com HX711 & ESP32</h1>
       </div>
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-[#00ff88] animate-pulse"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[var(--ok)] animate-pulse"></span>
         <span class="text-xs text-zinc-400">STATUS: CALIBRADO & ONLINE</span>
       </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="glass p-5 rounded-2xl">
-        <div class="text-xs text-zinc-400 uppercase">Peso Instantâneo</div>
+      <div class="glass p-5 rounded-md">
+        <div class="text-xs text-zinc-400 ">Peso Instantâneo</div>
         <div class="text-4xl font-black text-white mt-2" id="pesoDisplay">14.85 <span class="text-lg text-zinc-500 font-sans">kg</span></div>
-        <div class="text-[10px] text-zinc-500 mt-2">Capacidade Nominal: 50.0 kg</div>
+        <div class="text-xs text-zinc-500 mt-2">Capacidade Nominal: 50.0 kg</div>
       </div>
-      <div class="glass p-5 rounded-2xl">
-        <div class="text-xs text-zinc-400 uppercase">ADC Raw (Counts)</div>
-        <div class="text-3xl font-black text-[#00d4ff] mt-2" id="adcDisplay">412,500</div>
-        <div class="text-[10px] text-zinc-500 mt-2">PGA Ganho 128x / 24-bit</div>
+      <div class="glass p-5 rounded-md">
+        <div class="text-xs text-zinc-400 ">ADC Raw (Counts)</div>
+        <div class="text-3xl font-black text-[var(--fg-1)] mt-2" id="adcDisplay">412,500</div>
+        <div class="text-xs text-zinc-500 mt-2">PGA Ganho 128x / 24-bit</div>
       </div>
-      <div class="glass p-5 rounded-2xl">
-        <div class="text-xs text-zinc-400 uppercase">Relé de Trava</div>
+      <div class="glass p-5 rounded-md">
+        <div class="text-xs text-zinc-400 ">Relé de Trava</div>
         <div class="text-2xl font-black text-emerald-400 mt-2" id="releDisplay">INATIVO (OK)</div>
-        <div class="text-[10px] text-zinc-500 mt-2">Corte automático a >50kg</div>
+        <div class="text-xs text-zinc-500 mt-2">Corte automático a >50kg</div>
       </div>
     </div>
 
-    <div class="glass p-5 rounded-2xl">
+    <div class="glass p-5 rounded-md">
       <div class="flex items-center justify-between mb-3">
-        <span class="text-xs font-bold text-zinc-300 uppercase">Simulador de Força em Tempo Real</span>
-        <span class="text-[10px] text-zinc-500">Mova o slider para simular peso sobre a célula</span>
+        <span class="text-xs font-bold text-zinc-300 ">Simulador de Força em Tempo Real</span>
+        <span class="text-xs text-zinc-500">Mova o slider para simular peso sobre a célula</span>
       </div>
-      <input type="range" min="0" max="55" step="0.5" value="14.85" id="sliderPeso" class="w-full accent-[#00ff88]">
-      <div class="flex justify-between text-[10px] text-zinc-500 mt-1 font-mono">
+      <input type="range" min="0" max="55" step="0.5" value="14.85" id="sliderPeso" class="w-full accent-[var(--ok)]">
+      <div class="flex justify-between text-xs text-zinc-500 mt-1 font-mono">
         <span>0 kg</span>
         <span>25 kg</span>
         <span class="text-red-400 font-bold">50 kg (Sobrecarga)</span>
@@ -395,7 +395,7 @@ app.listen(3000, () => console.log('Servidor de Telemetria de Balança rodando n
         }
       ],
       pinout: [
-        { component_name: "Sensor de pH", component_pin: "AOUT", mcu_pin: "GPIO 34", wire_color_hex: "#00d4ff", notes: "Entrada analógica ADC1" },
+        { component_name: "Sensor de pH", component_pin: "AOUT", mcu_pin: "GPIO 34", wire_color_hex: "var(--fg-1)", notes: "Entrada analógica ADC1" },
         { component_name: "DS18B20", component_pin: "DATA", mcu_pin: "GPIO 4", wire_color_hex: "#ffaa00", notes: "Barramento OneWire com pullup 4.7k" },
         { component_name: "Bomba 12V", component_pin: "GATE MOSFET", mcu_pin: "GPIO 14", wire_color_hex: "#ff3366", notes: "Saída PWM/Digital com flyback diode" }
       ],
@@ -452,7 +452,7 @@ void loop() {
 }`,
       esquema_ligacao: `[Sonda pH] ---> GPIO 34 (ESP32)\n[DS18B20]  ---> GPIO 04 (ESP32 OneWire com 4.7k)\n[Bomba 12V] <--- GPIO 14 (MOSFET IRLZ44N)`
     },
-    htmlGerado: `<!DOCTYPE html><html><body style="background:#08090d;color:#fff;font-family:sans-serif;padding:24px"><h2 style="color:#00d4ff">Reator Hidropônico Autônomo</h2><p>pH Solução: 6.8 | Temperatura: 23.4°C</p></body></html>`,
+    htmlGerado: `<!DOCTYPE html><html><body style="background:#08090d;color:#fff;font-family:sans-serif;padding:24px"><h2 style="color:var(--fg-1)">Reator Hidropônico Autônomo</h2><p>pH Solução: 6.8 | Temperatura: 23.4°C</p></body></html>`,
     nodeGerado: {
       server_js: "// Backend Express para controle hidropônico",
       package_json: "{}",
@@ -494,10 +494,10 @@ void loop() {
   <div class="max-w-3xl mx-auto space-y-6">
     <div class="flex items-center justify-between border-b border-white/10 pb-4">
       <div>
-        <span class="text-[10px] text-[#00d4ff] font-bold uppercase tracking-wider font-mono">Showroom Oficial // Software Full-Stack</span>
+        <span class="text-xs text-[var(--fg-1)] font-bold  tracking-wider font-mono">Showroom Oficial // Software Full-Stack</span>
         <h1 class="text-2xl font-bold text-white mt-1">Lead Dispatcher & WhatsApp Gateway</h1>
       </div>
-      <span class="px-2.5 py-1 rounded-full bg-[#00ff88]/15 text-[#00ff88] text-xs font-mono font-bold">TEMPO DE RESPOSTA: 1.4s</span>
+      <span class="px-2.5 py-1 rounded-full bg-[var(--ok)]/15 text-[var(--ok)] text-xs font-mono font-bold">TEMPO DE RESPOSTA: 1.4s</span>
     </div>
 
     <div class="grid grid-cols-3 gap-4 font-mono text-center">
@@ -507,11 +507,11 @@ void loop() {
       </div>
       <div class="p-4 rounded-xl bg-white/[0.03] border border-white/10">
         <div class="text-xs text-zinc-400">Taxa de Entrega</div>
-        <div class="text-3xl font-black text-[#00ff88] mt-1">99.4%</div>
+        <div class="text-3xl font-black text-[var(--ok)] mt-1">99.4%</div>
       </div>
       <div class="p-4 rounded-xl bg-white/[0.03] border border-white/10">
         <div class="text-xs text-zinc-400">Contatos Ativos</div>
-        <div class="text-3xl font-black text-[#00d4ff] mt-1">87</div>
+        <div class="text-3xl font-black text-[var(--fg-1)] mt-1">87</div>
       </div>
     </div>
   </div>

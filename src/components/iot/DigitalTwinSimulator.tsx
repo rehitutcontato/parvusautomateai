@@ -214,7 +214,7 @@ export function DigitalTwinSimulator({
                           style={{ width: `${progressPct}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-[10px] font-mono text-[var(--fg-4)]">
+                      <div className="flex justify-between text-xs font-mono text-[var(--fg-4)]">
                         <span>{sensor.min} {sensor.unit}</span>
                         <span className={isOutOfNominal ? 'text-[var(--warn)] font-medium' : 'text-[var(--fg-4)]'}>
                           Nom: {sensor.nominal_min} - {sensor.nominal_max}
@@ -224,7 +224,7 @@ export function DigitalTwinSimulator({
                     </div>
 
                     {/* Hardware do Sensor */}
-                    <div className="mt-3 pt-2 border-t border-[var(--line-1)] flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--fg-3)]">
+                    <div className="mt-3 pt-2 border-t border-[var(--line-1)] flex items-center justify-between gap-2 text-xs font-mono text-[var(--fg-3)]">
                       <span className="truncate" title={sensor.sensor_hardware}>
                         {sensor.sensor_hardware}
                       </span>
@@ -235,7 +235,7 @@ export function DigitalTwinSimulator({
 
                     {/* Tooltip de Princípio Físico */}
                     {activeTooltip === sensor.id && (
-                      <div className="mt-2.5 p-2 bg-[var(--bg-2)] border border-[var(--line-1)] rounded text-[10px] font-sans text-[var(--fg-2)] animate-in">
+                      <div className="mt-2.5 p-2 bg-[var(--bg-2)] border border-[var(--line-1)] rounded text-xs font-sans text-[var(--fg-2)] animate-in">
                         <strong className="text-[var(--fg-1)]">Princípio Físico:</strong> {sensor.physical_principle}
                       </div>
                     )}
@@ -274,13 +274,13 @@ export function DigitalTwinSimulator({
                         <span className="text-xs font-medium text-[var(--fg-1)] truncate font-sans" title={actuator.label}>
                           {actuator.label}
                         </span>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-2)] text-[var(--fg-3)] border border-[var(--line-1)] shrink-0" title={actuator.pin}>
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--bg-2)] text-[var(--fg-3)] border border-[var(--line-1)] shrink-0" title={actuator.pin}>
                           {actuator.pin}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 my-2">
                         <StatusDot variant={isActivated ? "ok" : "neutral"} live={isActivated} />
-                        <span className="text-xs font-mono font-medium text-[var(--fg-1)] uppercase tracking-wider">
+                        <span className="text-xs font-mono font-medium text-[var(--fg-1)]  tracking-wider">
                           {currentState}
                         </span>
                       </div>
@@ -344,19 +344,19 @@ export function DigitalTwinSimulator({
                     <div className="flex justify-between items-center pt-0.5">
                       <button
                         onClick={() => setSensorValue(sensor.id, sensor.min)}
-                        className="text-[10px] font-mono text-[var(--fg-4)] hover:text-[var(--fg-2)] transition-colors cursor-pointer"
+                        className="text-xs font-mono text-[var(--fg-4)] hover:text-[var(--fg-2)] transition-colors cursor-pointer"
                       >
                         Mín: {sensor.min}
                       </button>
                       <button
                         onClick={() => setSensorValue(sensor.id, sensor.default_value)}
-                        className="text-[10px] font-mono text-[var(--fg-2)] hover:underline cursor-pointer"
+                        className="text-xs font-mono text-[var(--fg-2)] hover:underline cursor-pointer"
                       >
                         Nominal: {sensor.default_value}
                       </button>
                       <button
                         onClick={() => setSensorValue(sensor.id, sensor.max)}
-                        className="text-[10px] font-mono text-[var(--fg-4)] hover:text-[var(--fg-2)] transition-colors cursor-pointer"
+                        className="text-xs font-mono text-[var(--fg-4)] hover:text-[var(--fg-2)] transition-colors cursor-pointer"
                       >
                         Máx: {sensor.max}
                       </button>

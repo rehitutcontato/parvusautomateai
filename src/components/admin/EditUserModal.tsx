@@ -151,7 +151,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="bg-[#111111] border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
+      <div className="bg-[#111111] border border-white/10 rounded-md max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
         <button 
           onClick={onClose}
           className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors cursor-pointer"
@@ -160,21 +160,21 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         </button>
 
         <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-          <ShieldCheck size={20} className="text-[#00ff88]" />
+          <ShieldCheck size={20} className="text-[var(--ok)]" />
           <span>Editar Permissões & Cotas</span>
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Nome</label>
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Nome</label>
               <div className="text-white bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate">
                 {user.nome || 'Sem nome'}
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Email / ID</label>
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Email / ID</label>
               <div className="text-gray-400 bg-[#0a0a0a] border border-white/5 px-3 py-2 rounded-lg text-xs truncate" title={user.email || user.id}>
                 {user.email || user.id}
               </div>
@@ -182,11 +182,11 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
           </div>
 
           <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Plano Comercial</label>
+            <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Plano Comercial</label>
             <select 
               value={plano} 
               onChange={handlePlanChange}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#00ff88]"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[var(--ok)]"
             >
               <option value="free">Plano Free (1 geração teste)</option>
               <option value="single_project">Cota Avulsa (6 gens: 3 HW + 3 SW, 1 export)</option>
@@ -199,7 +199,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
           <div className="grid grid-cols-3 gap-2.5 pt-1">
             <div>
-              <label className="block text-[10px] font-semibold text-amber-400 uppercase tracking-widest mb-1">Cotas Hardware</label>
+              <label className="block text-xs font-semibold text-amber-400  tracking-normal mb-1">Cotas Hardware</label>
               <input 
                 type="number" 
                 value={creditosHw}
@@ -210,18 +210,18 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold text-cyan-400 uppercase tracking-widest mb-1">Cotas Software</label>
+              <label className="block text-xs font-semibold text-[var(--fg-1)]  tracking-normal mb-1">Cotas Software</label>
               <input 
                 type="number" 
                 value={creditosSw}
                 onChange={(e) => setCreditosSw(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-cyan-400"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-sm focus:outline-none focus:border-[var(--line-3)]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold text-emerald-400 uppercase tracking-widest mb-1">Exportações ZIP</label>
+              <label className="block text-xs font-semibold text-emerald-400  tracking-normal mb-1">Exportações ZIP</label>
               <input 
                 type="number" 
                 value={exportacoes}
@@ -234,23 +234,23 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Limite Total Mensal</label>
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Limite Total Mensal</label>
               <input 
                 type="number" 
                 value={limite}
                 onChange={(e) => setLimite(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-[#00ff88]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Expiração do Teste / Plano</label>
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1">Expiração do Teste / Plano</label>
               <input 
                 type="date" 
                 value={expiraEm}
                 onChange={(e) => setExpiraEm(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-[#00ff88]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
           </div>
@@ -273,7 +273,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
             <button 
               type="submit"
               disabled={saving}
-              className="px-6 py-2 text-xs bg-[#00ff88] text-black font-bold rounded-xl hover:bg-[#00cc6a] transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-md"
+              className="px-6 py-2 text-xs bg-[var(--ok)] text-black font-bold rounded-xl hover:bg-[#00cc6a] transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-md"
             >
               <Save size={14} />
               {saving ? 'Salvando...' : 'Salvar Alterações'}

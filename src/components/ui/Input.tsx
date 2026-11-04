@@ -31,7 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               icon ? 'pl-9 pr-3' : 'px-3'
             } ${
               error
-                ? 'border-[var(--err)] focus:shadow-[0_0_0_1px_var(--bg-0),0_0_0_3px_rgba(242,85,90,.35)]'
+                ? 'border-[var(--err)] focus:ring-2 focus:ring-[var(--err)]'
                 : 'border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] focus:shadow-[var(--ring)]'
             } disabled:opacity-40 disabled:pointer-events-none ${className}`}
             {...props}

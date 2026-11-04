@@ -35,37 +35,40 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
     let baseCenterX = 0;
     let baseCenterY = 0;
 
-    // Center of gravity with inertial damping
     let currentCenterX = 0;
     let currentCenterY = 0;
     let targetCenterX = 0;
     let targetCenterY = 0;
 
-    // Mouse coordinates and velocity tracking
     let mouseX = -9999;
     let mouseY = -9999;
     let targetTilt = -0.32;
     let currentTilt = -0.32;
-    let isMouseActive = false;
+    let isVisible = true;
 
+    const isMobile = window.innerWidth < 768;
+    const isReduced =
+      typeof window !== 'undefined' &&
+      !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+    // Subtle pointer parallax: maximum 12px displacement
     const handlePointerMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
       mouseX = e.clientX - rect.left;
       mouseY = e.clientY - rect.top;
-      isMouseActive = true;
 
-      // Calculate subtle target gravitational displacement (inertia)
-      const deltaX = (mouseX - baseCenterX) * 0.14;
-      const deltaY = (mouseY - baseCenterY) * 0.14;
-      targetCenterX = baseCenterX + deltaX;
-      targetCenterY = baseCenterY + deltaY;
+      const maxOffset = 12;
+      const rawDeltaX = (mouseX - baseCenterX) * 0.04;
+      const rawDeltaY = (mouseY - baseCenterY) * 0.04;
+      const clampedDeltaX = Math.max(-maxOffset, Math.min(maxOffset, rawDeltaX));
+      const clampedDeltaY = Math.max(-maxOffset, Math.min(maxOffset, rawDeltaY));
 
-      // Subtle dynamic tilt in response to mouse position
-      targetTilt = -0.32 + (mouseX / (width || 1) - 0.5) * 0.18;
+      targetCenterX = baseCenterX + clampedDeltaX;
+      targetCenterY = baseCenterY + clampedDeltaY;
+      targetTilt = -0.32 + (mouseX / (width || 1) - 0.5) * 0.1;
     };
 
     const handlePointerLeave = () => {
-      isMouseActive = false;
       targetCenterX = baseCenterX;
       targetCenterY = baseCenterY;
       targetTilt = -0.32;
@@ -75,7 +78,8 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
     document.addEventListener('mouseleave', handlePointerLeave);
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Mobile devicePixelRatio capped at 1.5
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
       width = canvas.parentElement?.clientWidth || window.innerWidth;
       height = canvas.parentElement?.clientHeight || window.innerHeight;
       canvas.width = width * dpr;
@@ -98,23 +102,22 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
     resize();
     window.addEventListener('resize', resize);
 
-    // Particle pool setup - 100% Achromatic Monochromatic palette
-    const PARTICLE_COUNT = 440;
-    const dynamicHorizon = Math.min(width, height) * 0.115;
+    // Particle pool: 50% particle reduction on mobile (< 768px)
+    const PARTICLE_COUNT = isMobile ? 220 : 440;
 
-    const luxuryColors = [
-      '#FFFFFF',                   // Pure White (Photon Edge)
-      '#F1F5F9',                   // Smoky White
-      '#E2E8F0',                   // Platinum Silver
-      '#CBD5E1',                   // Metallic Silver
-      '#94A3B8',                   // Cold Slate Gray
-      'rgba(255, 255, 255, 0.85)', // High-specular white
-      'rgba(226, 232, 240, 0.75)', // Platinum Accent
-      'rgba(148, 163, 184, 0.65)'  // Slate Cold Sheen
+    // 100% Achromatic Monochromatic Palette (Pure Grayscale)
+    const achromaticColors = [
+      '#FFFFFF',
+      '#F1F5F9',
+      '#E2E8F0',
+      '#CBD5E1',
+      '#94A3B8',
+      'rgba(255, 255, 255, 0.85)',
+      'rgba(226, 232, 240, 0.75)',
+      'rgba(148, 163, 184, 0.65)'
     ];
 
     const techTokens = ['C++', '0x', 'ESP32', 'RTOS', 'CAN', 'MODBUS', 'DMA', 'λ', 'I2C', 'SPI', 'PIO'];
-
     const particles: Particle[] = [];
 
     const createParticle = (randomRadius = false): Particle => {
@@ -134,7 +137,7 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
         radialSpeed: 0.3 + Math.random() * 0.85,
         size: Math.random() * 1.9 + 0.6,
         alpha: Math.random() * 0.75 + 0.25,
-        color: luxuryColors[Math.floor(Math.random() * luxuryColors.length)],
+        color: achromaticColors[Math.floor(Math.random() * achromaticColors.length)],
         isCodeBit: isCode,
         char: techTokens[Math.floor(Math.random() * techTokens.length)],
         vx: 0,
@@ -146,16 +149,34 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
       particles.push(createParticle(true));
     }
 
+    // Visibility observer & document.hidden pause
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(canvas);
+
+    const handleVisibilityChange = () => {
+      isVisible = !document.hidden;
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     let time = 0;
-    const isReduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
     const render = () => {
+      if (!isVisible && !isReduced) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
+
       time += 0.014;
 
-      // Inertial movement of the center of gravity towards the mouse
-      currentCenterX += (targetCenterX - currentCenterX) * 0.045;
-      currentCenterY += (targetCenterY - currentCenterY) * 0.045;
-      currentTilt += (targetTilt - currentTilt) * 0.04;
+      // Ease 0.08 interpolation
+      currentCenterX += (targetCenterX - currentCenterX) * 0.08;
+      currentCenterY += (targetCenterY - currentCenterY) * 0.08;
+      currentTilt += (targetTilt - currentTilt) * 0.08;
 
       const horizon = Math.min(width, height) * 0.112;
       const accretion = horizon * 2.75;
@@ -189,29 +210,28 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
       ctx.arc(currentCenterX, currentCenterY, accretion * 1.6, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Monochromatic Luxury Accretion Disk (Photonic plasma disk with high-contrast Doppler beaming)
+      // 2. Monochromatic Accretion Disk (No blue/sky tint)
       ctx.save();
       ctx.translate(currentCenterX, currentCenterY);
       ctx.rotate(currentTilt);
 
-      // Elliptical warped plasma disk (Silver, Smoky White, Ice Sheen)
       const diskGrad = ctx.createRadialGradient(
         0, 0, horizon * 1.01,
         0, 0, accretion
       );
       diskGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-      diskGrad.addColorStop(0.12, 'rgba(241, 245, 249, 0.7)');
-      diskGrad.addColorStop(0.35, 'rgba(203, 213, 225, 0.35)');
-      diskGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.12)');
-      diskGrad.addColorStop(0.88, 'rgba(148, 163, 184, 0.05)');
-      diskGrad.addColorStop(1, 'rgba(7, 10, 15, 0)');
+      diskGrad.addColorStop(0.15, 'rgba(241, 245, 249, 0.65)');
+      diskGrad.addColorStop(0.4, 'rgba(203, 213, 225, 0.3)');
+      diskGrad.addColorStop(0.7, 'rgba(148, 163, 184, 0.1)');
+      diskGrad.addColorStop(0.9, 'rgba(100, 116, 139, 0.04)');
+      diskGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
       ctx.beginPath();
       ctx.ellipse(0, 0, accretion, accretion * 0.32, 0, 0, Math.PI * 2);
       ctx.fillStyle = diskGrad;
       ctx.fill();
 
-      // Secondary Upper Lensing Arc (Einsten light bending above the event horizon)
+      // Secondary Upper Lensing Arc
       ctx.beginPath();
       ctx.ellipse(0, -horizon * 0.48, accretion * 0.82, horizon * 0.62, 0, Math.PI, Math.PI * 2);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
@@ -220,114 +240,75 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
       ctx.shadowBlur = 14;
       ctx.stroke();
 
-      // Subtle lower photon ring reflection
+      // Lower photon ring reflection (Achromatic)
       ctx.beginPath();
       ctx.ellipse(0, horizon * 0.45, accretion * 0.75, horizon * 0.4, 0, 0, Math.PI);
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
       ctx.lineWidth = 1.2;
       ctx.shadowBlur = 8;
       ctx.stroke();
 
       ctx.restore();
 
-      // 3. Update & Render Infalling Particles with Dynamic Cursor Attraction
+      // 3. Particles
       ctx.save();
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-
-        // Gravitational angular acceleration as particles near Schwarzschild radius
         const proximity = Math.max(0.12, (p.radius - horizon) / accretion);
         const currentSpeed = p.speed / (proximity * 0.75 + 0.25);
         p.angle += currentSpeed;
 
-        // Inward radial pull (spiral into the singularity)
         p.radius -= p.radialSpeed * (1 + 0.8 / (proximity * 1.8 + 0.2));
 
-        // Coordinate calculation with orbital ellipticity
         let px = currentCenterX + Math.cos(p.angle) * p.radius;
         let py = currentCenterY + Math.sin(p.angle) * (p.radius * 0.42);
 
-        // Fluid Gravitational Interaction with User Cursor
-        if (isMouseActive) {
-          const mdx = mouseX - px;
-          const mdy = mouseY - py;
-          const distToMouse = Math.sqrt(mdx * mdx + mdy * mdy);
-
-          if (distToMouse < 260 && distToMouse > 5) {
-            // Dynamic attraction force pulling particles toward the pointer with fluid drag
-            const pullStrength = (1 - distToMouse / 260);
-            const force = pullStrength * pullStrength * 2.8;
-
-            p.vx += (mdx / distToMouse) * force;
-            p.vy += (mdy / distToMouse) * force;
-          }
-        }
-
-        // Apply velocities with damping
-        p.vx *= 0.92;
-        p.vy *= 0.92;
-        px += p.vx;
-        py += p.vy;
-
-        p.x = px;
-        p.y = py;
-
-        // Respawn particle if it crosses the event horizon
         if (p.radius <= horizon * 0.96) {
           particles[i] = createParticle(false);
           continue;
         }
 
-        // Render particle
         const normalizedAlpha = Math.min(1, p.alpha * (p.radius / (horizon * 1.6)));
         ctx.globalAlpha = Math.max(0.08, normalizedAlpha);
         ctx.fillStyle = p.color;
 
         if (p.isCodeBit && p.char) {
-          ctx.font = '10px "IBM Plex Mono", monospace';
+          ctx.font = '11px "Geist Mono", monospace';
           ctx.fillText(p.char, px, py);
         } else {
           ctx.beginPath();
           ctx.arc(px, py, p.size, 0, Math.PI * 2);
           ctx.fill();
-
-          // Particle micro-specular glow on larger elements
-          if (p.size > 1.6) {
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 6;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-          }
         }
       }
       ctx.restore();
 
-      // 4. Razor-Thin Intense Pure White Photon Ring (#FFFFFF boundary)
+      // 4. Pure White Photon Ring
       ctx.save();
       ctx.beginPath();
       ctx.arc(currentCenterX, currentCenterY, horizon * 1.02, 0, Math.PI * 2);
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1.8;
-      ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
-      ctx.shadowBlur = 18;
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+      ctx.shadowBlur = 16;
       ctx.stroke();
 
-      // Outer specular cold slate boundary line (1px ultrafine)
+      // Outer boundary line (Achromatic)
       ctx.beginPath();
       ctx.arc(currentCenterX, currentCenterY, horizon * 1.045, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
       ctx.lineWidth = 0.8;
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = 4;
       ctx.stroke();
 
-      // 5. EVENT HORIZON: Absolute Black Void Core (#000000)
+      // 5. EVENT HORIZON: Absolute Black Singularity
       ctx.beginPath();
       ctx.arc(currentCenterX, currentCenterY, horizon, 0, Math.PI * 2);
       ctx.fillStyle = '#000000';
       ctx.shadowBlur = 0;
       ctx.fill();
 
-      // Subtle central quantum focal node (High luxury pulse)
+      // Central focal node
       const corePulse = (Math.sin(time * 2.8) + 1) * 0.5;
       ctx.beginPath();
       ctx.arc(currentCenterX, currentCenterY, 2 + corePulse * 1.2, 0, Math.PI * 2);
@@ -343,6 +324,8 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('mousemove', handlePointerMove);
       document.removeEventListener('mouseleave', handlePointerLeave);
       window.removeEventListener('resize', resize);
@@ -353,7 +336,7 @@ export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({ className = ''
     <canvas
       ref={canvasRef}
       className={`absolute inset-0 pointer-events-auto w-full h-full ${className}`}
-      style={{ background: '#070A0F' }}
+      style={{ background: '#000000' }}
     />
   );
 };

@@ -39,11 +39,11 @@ function DynamicTopologyNode({ data }: NodeProps) {
 
   const themeConfig: Record<string, { border: string; badge: string; tag: string; icon: React.ComponentType<{ size?: number }> }> = {
     frontend_ui: { border: 'border-pink-500/70', badge: 'bg-pink-500/20 text-pink-400', tag: 'UI / FRONTEND', icon: Globe },
-    backend_route: { border: 'border-[#00d4ff]/70', badge: 'bg-[#00d4ff]/20 text-[#00d4ff]', tag: 'API ROUTE', icon: Server },
+    backend_route: { border: 'border-[var(--fg-1)]/70', badge: 'bg-[var(--fg-1)]/20 text-[var(--fg-1)]', tag: 'API ROUTE', icon: Server },
     auth_jwt: { border: 'border-[#38bdf8]/70', badge: 'bg-[#38bdf8]/20 text-[#38bdf8]', tag: 'AUTH JWT', icon: Shield },
-    trigger: { border: 'border-[#00ff88]/70', badge: 'bg-[#00ff88]/20 text-[#00ff88]', tag: 'TRIGGER / EXTRACTION', icon: Zap },
-    webhook_notify: { border: 'border-[#00ff88]/70', badge: 'bg-[#00ff88]/20 text-[#00ff88]', tag: 'WEBHOOK NOTIFY', icon: Zap },
-    database: { border: 'border-purple-500/70', badge: 'bg-purple-500/20 text-purple-300', tag: 'PERSISTENCE', icon: Database },
+    trigger: { border: 'border-[var(--ok)]/70', badge: 'bg-[var(--ok)]/20 text-[var(--ok)]', tag: 'TRIGGER / EXTRACTION', icon: Zap },
+    webhook_notify: { border: 'border-[var(--ok)]/70', badge: 'bg-[var(--ok)]/20 text-[var(--ok)]', tag: 'WEBHOOK NOTIFY', icon: Zap },
+    database: { border: 'border-[var(--line-1)]', badge: 'bg-[var(--bg-2)] text-[var(--fg-2)]', tag: 'PERSISTENCE', icon: Database },
     service_ai: { border: 'border-amber-500/70', badge: 'bg-amber-500/20 text-amber-300', tag: 'DIAGNOSTICS & IA', icon: Sparkles },
     worker_queue: { border: 'border-pink-500/70', badge: 'bg-pink-500/20 text-pink-300', tag: 'WORKER QUEUE', icon: Server },
     cache_redis: { border: 'border-amber-500/70', badge: 'bg-amber-500/20 text-amber-300', tag: 'CACHE MEMORY', icon: Layers },
@@ -51,18 +51,18 @@ function DynamicTopologyNode({ data }: NodeProps) {
   };
 
   const theme = themeConfig[category] || { 
-    border: 'border-[#00d4ff]/70', 
-    badge: 'bg-[#00d4ff]/20 text-[#00d4ff]', 
+    border: 'border-[var(--fg-1)]/70', 
+    badge: 'bg-[var(--fg-1)]/20 text-[var(--fg-1)]', 
     tag: 'MÓDULO', 
     icon: Server 
   };
   const Icon = theme.icon;
 
   return (
-    <div className={`bg-[#0c0e17] border-2 ${theme.border} rounded-2xl p-4 shadow-[0_0_25px_rgba(0,0,0,0.6)] min-w-[270px] max-w-[320px] text-left transition-all hover:scale-[1.02] cursor-pointer`}>
-      <Handle type="target" position={Position.Left} className="!bg-[#00d4ff] !w-3 !h-3" />
-      <Handle type="source" position={Position.Right} className="!bg-[#00ff88] !w-3 !h-3" />
-      <Handle type="target" position={Position.Top} className="!bg-purple-500 !w-3 !h-3" />
+    <div className={`bg-[#0c0e17] border-2 ${theme.border} rounded-md p-4  min-w-[270px] max-w-[320px] text-left transition-all hover:scale-[1.02] cursor-pointer`}>
+      <Handle type="target" position={Position.Left} className="!bg-[var(--fg-1)] !w-3 !h-3" />
+      <Handle type="source" position={Position.Right} className="!bg-[var(--ok)] !w-3 !h-3" />
+      <Handle type="target" position={Position.Top} className="!bg-[var(--bg-2)] !w-3 !h-3" />
       <Handle type="source" position={Position.Bottom} className="!bg-[#fbbf24] !w-3 !h-3" />
       
       {/* Header */}
@@ -72,7 +72,7 @@ function DynamicTopologyNode({ data }: NodeProps) {
             <Icon size={16} />
           </div>
           <div>
-            <span className="text-[9px] font-mono uppercase font-bold tracking-wider block text-white/50">
+            <span className="text-xs font-mono  font-bold tracking-wider block text-white/50">
               {theme.tag}
             </span>
             <span className="text-xs font-extrabold text-white font-display line-clamp-1">
@@ -80,29 +80,29 @@ function DynamicTopologyNode({ data }: NodeProps) {
             </span>
           </div>
         </div>
-        <div className="w-2 h-2 rounded-full bg-[#00ff88] shadow-[0_0_8px_#00ff88]"></div>
+        <div className="w-2 h-2 rounded-full bg-[var(--ok)] "></div>
       </div>
 
       {/* Description */}
       {description && (
-        <p className="text-[10px] text-gray-400 mb-2.5 line-clamp-2 leading-relaxed">
+        <p className="text-xs text-gray-400 mb-2.5 line-clamp-2 leading-relaxed">
           {description}
         </p>
       )}
 
       {/* Details Box */}
-      <div className="space-y-1 font-mono text-[9px] text-gray-300">
+      <div className="space-y-1 font-mono text-xs text-gray-300">
         {sourceFile && (
           <div className="bg-black/40 px-2 py-1 rounded border border-white/5 flex items-center justify-between">
             <span className="text-gray-400">Arquivo:</span>
-            <span className="text-cyan-300 font-bold truncate max-w-[140px]">{sourceFile}</span>
+            <span className="text-[var(--fg-1)] font-bold truncate max-w-[140px]">{sourceFile}</span>
           </div>
         )}
         {exposedEndpoints.length > 0 && (
           <div className="bg-black/40 px-2 py-1 rounded border border-white/5 space-y-0.5">
-            <span className="text-gray-400 block text-[8px] uppercase">Endpoints Expostos:</span>
+            <span className="text-gray-400 block text-xs ">Endpoints Expostos:</span>
             {exposedEndpoints.slice(0, 2).map((ep: any, i: number) => (
-              <div key={i} className="text-[#00ff88] font-bold truncate">
+              <div key={i} className="text-[var(--ok)] font-bold truncate">
                 {ep.method} {ep.path}
               </div>
             ))}
@@ -200,8 +200,8 @@ export function ArchitectureFlowCanvas({
       source: e.source,
       target: e.target,
       animated: e.animated ?? true,
-      style: e.style || { stroke: '#00ff88', strokeWidth: 2 },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#00ff88' },
+      style: e.style || { stroke: 'var(--ok)', strokeWidth: 2 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--ok)' },
       data: e.data
     }));
   }, [currentAST]);
@@ -401,7 +401,7 @@ export function ArchitectureFlowCanvas({
     <div className="w-full h-full relative bg-[#07080c] flex overflow-hidden">
       {/* Toast de Compilação */}
       {compileFeedback && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#00ff88]/20 border border-[#00ff88]/40 text-[#00ff88] text-xs font-semibold shadow-2xl backdrop-blur-xl animate-in fade-in duration-200">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-xl bg-[var(--ok)]/20 border border-[var(--ok)]/40 text-[var(--ok)] text-xs font-semibold shadow-2xl backdrop-blur-xl animate-in fade-in duration-200">
           <CheckCircle2 className="w-4 h-4" />
           <span>{compileFeedback}</span>
         </div>
@@ -425,12 +425,12 @@ export function ArchitectureFlowCanvas({
             nodeColor={(n) => {
               const cat = n.data?.category || n.type;
               if (cat === 'frontend_ui') return '#ec4899';
-              if (cat === 'backend_route' || cat === 'auth_jwt') return '#00d4ff';
-              if (cat === 'trigger' || cat === 'webhook_notify') return '#00ff88';
+              if (cat === 'backend_route' || cat === 'auth_jwt') return 'var(--fg-1)';
+              if (cat === 'trigger' || cat === 'webhook_notify') return 'var(--ok)';
               if (cat === 'database') return '#a855f7';
               if (cat === 'service_ai' || cat === 'cache_redis') return '#f59e0b';
               if (cat === 'iot_device') return '#ff6600';
-              return '#00d4ff';
+              return 'var(--fg-1)';
             }}
             className="!bg-[#0c0e17] !border-white/10 rounded-xl overflow-hidden" 
           />
@@ -438,11 +438,11 @@ export function ArchitectureFlowCanvas({
 
         {/* Barra Flutuante de Topologia e Ações */}
         <div className="absolute top-2 sm:top-4 left-2 sm:left-4 right-2 sm:right-4 flex items-center justify-between pointer-events-none gap-2">
-          <div className="bg-black/80 backdrop-blur-md border border-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl font-mono text-[10px] sm:text-[11px] text-gray-300 flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto shadow-xl max-w-[55%] sm:max-w-none">
-            <div className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse shrink-0"></div>
-            <span className="font-bold text-white uppercase tracking-wider truncate">{currentAST.name}</span>
+          <div className="bg-black/80 backdrop-blur-md border border-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl font-mono text-xs sm:text-[11px] text-gray-300 flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto shadow-xl max-w-[55%] sm:max-w-none">
+            <div className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse shrink-0"></div>
+            <span className="font-bold text-white  tracking-wider truncate">{currentAST.name}</span>
             <span className="text-white/40 hidden sm:inline">•</span>
-            <span className="text-[#00d4ff] font-bold shrink-0">{nodes.length} nós</span>
+            <span className="text-[var(--fg-1)] font-bold shrink-0">{nodes.length} nós</span>
             <span className="text-white/40 hidden md:inline">•</span>
             <span className="text-white/60 hidden md:inline">Topologia v2.0</span>
           </div>
@@ -452,9 +452,9 @@ export function ArchitectureFlowCanvas({
             <div className="relative">
               <button
                 onClick={() => setShowAddBlockDropdown(prev => !prev)}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer border border-white/10 shadow-lg"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs  tracking-wider transition-all cursor-pointer border border-white/10 shadow-lg"
               >
-                <Plus size={14} className="text-[#00ff88]" />
+                <Plus size={14} className="text-[var(--ok)]" />
                 <span className="hidden sm:inline">+ Bloco Funcional</span>
                 <span className="sm:hidden">+ Bloco</span>
                 <ChevronDown size={12} className="text-white/60" />
@@ -471,31 +471,31 @@ export function ArchitectureFlowCanvas({
                     </div>
                     <div>
                       <span className="font-bold block text-[#38bdf8]">Autenticação JWT</span>
-                      <span className="text-[10px] text-white/50 block">Login, registro e proteção de rotas</span>
+                      <span className="text-xs text-white/50 block">Login, registro e proteção de rotas</span>
                     </div>
                   </button>
                   <button
                     onClick={() => handleAddFunctionalBlock('database')}
                     className="w-full text-left p-2 rounded-lg hover:bg-white/5 transition-colors flex items-center space-x-2.5 text-xs text-white cursor-pointer"
                   >
-                    <div className="p-1 rounded bg-purple-500/20 text-purple-400">
+                    <div className="p-1 rounded bg-[var(--bg-2)] text-[var(--fg-2)]">
                       <Database size={14} />
                     </div>
                     <div>
-                      <span className="font-bold block text-purple-300">Banco SQLite Local</span>
-                      <span className="text-[10px] text-white/50 block">Persistência atômica em disco</span>
+                      <span className="font-bold block text-[var(--fg-2)]">Banco SQLite Local</span>
+                      <span className="text-xs text-white/50 block">Persistência atômica em disco</span>
                     </div>
                   </button>
                   <button
                     onClick={() => handleAddFunctionalBlock('webhook_notify')}
                     className="w-full text-left p-2 rounded-lg hover:bg-white/5 transition-colors flex items-center space-x-2.5 text-xs text-white cursor-pointer"
                   >
-                    <div className="p-1 rounded bg-[#00ff88]/20 text-[#00ff88]">
+                    <div className="p-1 rounded bg-[var(--ok)]/20 text-[var(--ok)]">
                       <Zap size={14} />
                     </div>
                     <div>
-                      <span className="font-bold block text-[#00ff88]">Webhook Notifier</span>
-                      <span className="text-[10px] text-white/50 block">Disparador de alertas externos</span>
+                      <span className="font-bold block text-[var(--ok)]">Webhook Notifier</span>
+                      <span className="text-xs text-white/50 block">Disparador de alertas externos</span>
                     </div>
                   </button>
                   <button
@@ -507,7 +507,7 @@ export function ArchitectureFlowCanvas({
                     </div>
                     <div>
                       <span className="font-bold block text-amber-300">Cache Redis / Memória</span>
-                      <span className="text-[10px] text-white/50 block">Cache de alta velocidade com TTL</span>
+                      <span className="text-xs text-white/50 block">Cache de alta velocidade com TTL</span>
                     </div>
                   </button>
                   <button
@@ -519,7 +519,7 @@ export function ArchitectureFlowCanvas({
                     </div>
                     <div>
                       <span className="font-bold block text-pink-300">Background Worker</span>
-                      <span className="text-[10px] text-white/50 block">Fila de processamento assíncrono</span>
+                      <span className="text-xs text-white/50 block">Fila de processamento assíncrono</span>
                     </div>
                   </button>
                 </div>
@@ -528,7 +528,7 @@ export function ArchitectureFlowCanvas({
 
             <button
               onClick={handleCompileClick}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,255,136,0.3)] hover:opacity-95 transition-all cursor-pointer"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black font-extrabold text-xs  tracking-wider  hover:opacity-95 transition-all cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Compilar Código</span>
@@ -544,7 +544,7 @@ export function ArchitectureFlowCanvas({
             {/* Header da Gaveta */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <span className="text-[10px] font-mono font-bold text-[#00ff88] uppercase tracking-wider block">
+                <span className="text-xs font-mono font-bold text-[var(--ok)]  tracking-wider block">
                   Propriedades do Nó
                 </span>
                 <span className="text-xs font-mono text-white/40">
@@ -572,11 +572,11 @@ export function ArchitectureFlowCanvas({
             {/* Arquivo Fonte */}
             {selectedNode.data?.sourceFile && (
               <div className="bg-[#121420] p-3 rounded-xl border border-white/5 space-y-1 font-mono text-xs">
-                <span className="text-gray-400 block text-[10px] uppercase font-bold flex items-center space-x-1">
+                <span className="text-gray-400 block text-xs  font-bold flex items-center space-x-1">
                   <FileCode size={12} className="text-[#38bdf8]" />
                   <span>Arquivo Fonte Vinculado:</span>
                 </span>
-                <span className="text-cyan-300 font-bold block">
+                <span className="text-[var(--fg-1)] font-bold block">
                   {selectedNode.data.sourceFile}
                 </span>
               </div>
@@ -584,8 +584,8 @@ export function ArchitectureFlowCanvas({
 
             {/* Endpoints Expostos */}
             <div className="bg-[#121420] p-3 rounded-xl border border-white/5 space-y-2 font-mono text-xs">
-              <span className="text-gray-400 block text-[10px] uppercase font-bold flex items-center space-x-1">
-                <Globe size={12} className="text-[#00ff88]" />
+              <span className="text-gray-400 block text-xs  font-bold flex items-center space-x-1">
+                <Globe size={12} className="text-[var(--ok)]" />
                 <span>Endpoints Expostos ({selectedNode.data?.exposedEndpoints?.length || 0}):</span>
               </span>
 
@@ -594,9 +594,9 @@ export function ArchitectureFlowCanvas({
                   {selectedNode.data.exposedEndpoints.map((ep: any, idx: number) => (
                     <div key={idx} className="bg-black/40 px-2 py-1.5 rounded border border-white/5 flex items-center justify-between text-[11px]">
                       <div className="flex items-center space-x-2 truncate">
-                        <span className={`px-1 py-0.2 rounded text-[9px] font-bold ${
-                          ep.method === 'GET' ? 'bg-[#00ff88]/20 text-[#00ff88]' :
-                          ep.method === 'POST' ? 'bg-[#00d4ff]/20 text-[#00d4ff]' :
+                        <span className={`px-1 py-0.2 rounded text-xs font-bold ${
+                          ep.method === 'GET' ? 'bg-[var(--ok)]/20 text-[var(--ok)]' :
+                          ep.method === 'POST' ? 'bg-[var(--fg-1)]/20 text-[var(--fg-1)]' :
                           ep.method === 'DELETE' ? 'bg-[#ef4444]/20 text-[#f87171]' :
                           'bg-[#fbbf24]/20 text-[#fbbf24]'
                         }`}>
@@ -608,19 +608,19 @@ export function ArchitectureFlowCanvas({
                   ))}
                 </div>
               ) : (
-                <p className="text-[10px] text-white/40 italic">Sem endpoints REST expostos.</p>
+                <p className="text-xs text-white/40 italic">Sem endpoints REST expostos.</p>
               )}
 
               {/* Formulário: Adicionar Rota / Nova Função */}
               <div className="pt-2 border-t border-white/10 space-y-2">
-                <span className="text-[9px] font-bold text-white/70 uppercase block">
+                <span className="text-xs font-bold text-white/70  block">
                   Adicionar Rota / Nova Função:
                 </span>
                 <div className="grid grid-cols-3 gap-1">
                   <select
                     value={newRouteMethod}
                     onChange={e => setNewRouteMethod(e.target.value as HttpMethod)}
-                    className="col-span-1 bg-black/50 border border-white/10 rounded px-1.5 py-1 text-[10px] text-white font-mono"
+                    className="col-span-1 bg-black/50 border border-white/10 rounded px-1.5 py-1 text-xs text-white font-mono"
                   >
                     <option value="GET">GET</option>
                     <option value="POST">POST</option>
@@ -633,7 +633,7 @@ export function ArchitectureFlowCanvas({
                     value={newRoutePath}
                     placeholder="/api/media/custom"
                     onChange={e => setNewRoutePath(e.target.value)}
-                    className="col-span-2 bg-black/50 border border-white/10 rounded px-2 py-1 text-[10px] text-white font-mono"
+                    className="col-span-2 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white font-mono"
                   />
                 </div>
                 <input
@@ -641,11 +641,11 @@ export function ArchitectureFlowCanvas({
                   value={newRouteDesc}
                   placeholder="Descrição da rota"
                   onChange={e => setNewRouteDesc(e.target.value)}
-                  className="w-full bg-black/50 border border-white/10 rounded px-2 py-1 text-[10px] text-white"
+                  className="w-full bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
                 />
                 <button
                   onClick={handleAddRouteToSelectedNode}
-                  className="w-full py-1.5 rounded-lg bg-[#00ff88]/15 hover:bg-[#00ff88]/25 text-[#00ff88] border border-[#00ff88]/30 font-bold text-[9px] uppercase tracking-wider flex items-center justify-center space-x-1 transition-all cursor-pointer"
+                  className="w-full py-1.5 rounded-lg bg-[var(--ok)]/15 hover:bg-[var(--ok)]/25 text-[var(--ok)] border border-[var(--ok)]/30 font-bold text-xs  tracking-wider flex items-center justify-center space-x-1 transition-all cursor-pointer"
                 >
                   <Plus size={12} />
                   <span>Adicionar Rota ao Nó</span>
@@ -656,15 +656,15 @@ export function ArchitectureFlowCanvas({
             {/* Variáveis de Ambiente */}
             {selectedNode.data?.envVars && selectedNode.data.envVars.length > 0 && (
               <div className="bg-[#121420] p-3 rounded-xl border border-white/5 space-y-1.5 font-mono text-xs">
-                <span className="text-gray-400 block text-[10px] uppercase font-bold flex items-center space-x-1">
+                <span className="text-gray-400 block text-xs  font-bold flex items-center space-x-1">
                   <Key size={12} className="text-[#fbbf24]" />
                   <span>Variáveis de Ambiente:</span>
                 </span>
                 <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
                   {selectedNode.data.envVars.map((env: any, idx: number) => (
-                    <div key={idx} className="bg-black/40 px-2 py-1 rounded border border-white/5 text-[10px] flex items-center justify-between">
+                    <div key={idx} className="bg-black/40 px-2 py-1 rounded border border-white/5 text-xs flex items-center justify-between">
                       <span className="text-[#fbbf24] font-bold">{env.name}</span>
-                      <span className="text-white/60 text-[9px] truncate max-w-[120px]">{env.value}</span>
+                      <span className="text-white/60 text-xs truncate max-w-[120px]">{env.value}</span>
                     </div>
                   ))}
                 </div>
@@ -676,7 +676,7 @@ export function ArchitectureFlowCanvas({
               {onOpenSandbox && (
                 <button
                   onClick={onOpenSandbox}
-                  className="w-full py-2 px-3 bg-[#00ff88]/15 hover:bg-[#00ff88]/25 text-[#00ff88] border border-[#00ff88]/40 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2 px-3 bg-[var(--ok)]/15 hover:bg-[var(--ok)]/25 text-[var(--ok)] border border-[var(--ok)]/40 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Code2 size={14} /> Executar no Sandbox Virtual
                 </button>
@@ -686,7 +686,7 @@ export function ArchitectureFlowCanvas({
 
           <button
             onClick={() => setSelectedNode(null)}
-            className="w-full mt-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold font-mono rounded-xl transition-colors uppercase tracking-wider cursor-pointer"
+            className="w-full mt-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold font-mono rounded-xl transition-colors  tracking-wider cursor-pointer"
           >
             Fechar Inspecionador
           </button>

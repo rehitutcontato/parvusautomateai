@@ -1003,7 +1003,7 @@ export function synthesizeProjectTopology(
         source: 'node-stream-ui',
         target: 'node-stream-proxy',
         animated: true,
-        style: { stroke: '#00ff88', strokeWidth: 2 },
+        style: { stroke: 'var(--ok)', strokeWidth: 2 },
         data: { label: 'Requisição de Stream' }
       },
       {
@@ -1011,7 +1011,7 @@ export function synthesizeProjectTopology(
         source: 'node-stream-proxy',
         target: 'node-stream-queue',
         animated: true,
-        style: { stroke: '#00d4ff', strokeWidth: 2 },
+        style: { stroke: 'var(--fg-1)', strokeWidth: 2 },
         data: { label: 'Gravação de Fila/Histórico' }
       },
       {
@@ -1198,9 +1198,9 @@ export function synthesizeProjectTopology(
 
     const iotEdges: FlowEdge[] = [
       { id: 'e-dev-brk', source: 'node-iot-device', target: 'node-iot-broker', animated: true, style: { stroke: '#ff6600', strokeWidth: 2 } },
-      { id: 'e-brk-api', source: 'node-iot-broker', target: 'node-iot-api', animated: true, style: { stroke: '#00d4ff', strokeWidth: 2 } },
+      { id: 'e-brk-api', source: 'node-iot-broker', target: 'node-iot-api', animated: true, style: { stroke: 'var(--fg-1)', strokeWidth: 2 } },
       { id: 'e-api-db', source: 'node-iot-api', target: 'node-iot-db', animated: true, style: { stroke: '#a855f7', strokeWidth: 2 } },
-      { id: 'e-api-ui', source: 'node-iot-api', target: 'node-iot-ui', animated: true, style: { stroke: '#00ff88', strokeWidth: 2 } }
+      { id: 'e-api-ui', source: 'node-iot-api', target: 'node-iot-ui', animated: true, style: { stroke: 'var(--ok)', strokeWidth: 2 } }
     ];
 
     return {
@@ -1361,7 +1361,7 @@ export function synthesizeProjectTopology(
       source: 'node-app-ui',
       target: 'node-app-controller',
       animated: true,
-      style: { stroke: '#00ff88', strokeWidth: 2 },
+      style: { stroke: 'var(--ok)', strokeWidth: 2 },
       data: { label: 'Requisições REST' }
     },
     {
@@ -1369,7 +1369,7 @@ export function synthesizeProjectTopology(
       source: 'node-app-controller',
       target: 'node-app-storage',
       animated: true,
-      style: { stroke: '#00d4ff', strokeWidth: 2 },
+      style: { stroke: 'var(--fg-1)', strokeWidth: 2 },
       data: { label: 'Persistência de Dados' }
     },
     {

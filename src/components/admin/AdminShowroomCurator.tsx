@@ -120,19 +120,19 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
   };
 
   return (
-    <div className="bg-[#0c0e17] border border-white/10 hover:border-white/20 transition-all rounded-3xl overflow-hidden shadow-2xl">
+    <div className="bg-[#0c0e17] border border-white/10 hover:border-white/20 transition-all rounded-lg overflow-hidden shadow-2xl">
       {/* HEADER RECOLHÍVEL (ACCORDION / GAVETA RETRÁTIL) */}
       <button
         onClick={() => setIsExpanded(prev => !prev)}
         className="w-full p-5 sm:p-6 flex items-center justify-between text-left cursor-pointer group hover:bg-white/[0.02] transition-colors"
       >
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00ff88]/20 to-[#00d4ff]/10 border border-[#00ff88]/30 flex items-center justify-center text-[#00ff88] shadow-[0_0_20px_rgba(0,255,136,0.15)] group-hover:scale-105 transition-all">
+          <div className="w-12 h-12 rounded-md bg-gradient-to-br from-[var(--ok)]/20 to-[var(--fg-1)]/10 border border-[var(--ok)]/30 flex items-center justify-center text-[var(--ok)]  group-hover:scale-105 transition-all">
             <Sparkles size={22} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#00ff88] bg-[#00ff88]/10 px-2 py-0.5 rounded border border-[#00ff88]/20">
+              <span className="text-xs font-mono font-bold  tracking-normal text-[var(--ok)] bg-[var(--ok)]/10 px-2 py-0.5 rounded border border-[var(--ok)]/20">
                 Curadoria Dinâmica
               </span>
               <span className="text-xs text-zinc-400 font-mono">
@@ -164,7 +164,7 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
           
           {/* Feedback messages */}
           {actionSuccess && (
-            <div className="p-3.5 rounded-xl bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-xs font-mono flex items-center gap-2">
+            <div className="p-3.5 rounded-xl bg-[var(--ok)]/10 border border-[var(--ok)]/30 text-[var(--ok)] text-xs font-mono flex items-center gap-2">
               <CheckCircle2 size={16} />
               <span>{actionSuccess}</span>
             </div>
@@ -196,15 +196,15 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* COLUNA 1: ATIVOS NO SHOWROOM */}
-            <div className="bg-[#08090d] border border-[#00ff88]/30 rounded-2xl p-4 sm:p-5 flex flex-col space-y-4">
+            <div className="bg-[#08090d] border border-[var(--ok)]/30 rounded-md p-4 sm:p-5 flex flex-col space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#00ff88] shadow-[0_0_8px_#00ff88] animate-pulse"></div>
-                  <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[var(--ok)]  animate-pulse"></div>
+                  <h3 className="text-sm font-bold text-white  tracking-wider font-mono">
                     Ativos no Showroom
                   </h3>
                 </div>
-                <span className="text-xs font-bold text-[#00ff88] bg-[#00ff88]/15 px-2.5 py-0.5 rounded-full font-mono">
+                <span className="text-xs font-bold text-[var(--ok)] bg-[var(--ok)]/15 px-2.5 py-0.5 rounded-full font-mono">
                   {activeShowroom.length} na vitrine
                 </span>
               </div>
@@ -218,23 +218,23 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
                   activeShowroom.map((project: any) => (
                     <div 
                       key={project.id} 
-                      className="p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/10 hover:border-[#00ff88]/40 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group"
+                      className="p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.05] border border-white/10 hover:border-[var(--ok)]/40 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group"
                     >
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="p-2 rounded-lg bg-[#00ff88]/15 text-[#00ff88] mt-0.5 shrink-0">
+                        <div className="p-2 rounded-lg bg-[var(--ok)]/15 text-[var(--ok)] mt-0.5 shrink-0">
                           {project.tipo === 'HARDWARE' || project.tipo === 'HIBRIDO' ? <Cpu size={16} /> : <Code2 size={16} />}
                         </div>
                         <div className="truncate flex-1">
                           <div className="text-xs font-bold text-white truncate flex items-center gap-2">
                             {project.titulo}
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#00ff88]/20 text-[#00ff88] font-mono uppercase font-bold shrink-0">
+                            <span className="text-xs px-1.5 py-0.2 rounded bg-[var(--ok)]/20 text-[var(--ok)] font-mono  font-bold shrink-0">
                               VISÍVEL
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 text-[10px] text-zinc-400 font-mono mt-1">
+                          <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono mt-1">
                             <span className="text-zinc-300 font-semibold">{project.tipo}</span>
                             <span>•</span>
-                            <span className="text-[#00d4ff]">{project.complexidade || 'INTERMEDIARIO'}</span>
+                            <span className="text-[var(--fg-1)]">{project.complexidade || 'INTERMEDIARIO'}</span>
                             {project.preview_metadata?.platform && (
                               <>
                                 <span>•</span>
@@ -261,11 +261,11 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
             </div>
 
             {/* COLUNA 2: DEMAIS PROJETOS DO BANCO (DISPONÍVEIS) */}
-            <div className="bg-[#08090d] border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col space-y-4">
+            <div className="bg-[#08090d] border border-white/10 rounded-md p-4 sm:p-5 flex flex-col space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-500"></div>
-                  <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                  <h3 className="text-sm font-bold text-white  tracking-wider font-mono">
                     Disponíveis para Promover
                   </h3>
                 </div>
@@ -293,7 +293,7 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
                           <div className="text-xs font-bold text-zinc-200 truncate">
                             {project.titulo}
                           </div>
-                          <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono mt-1">
+                          <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono mt-1">
                             <span>{project.tipo}</span>
                             <span>•</span>
                             <span>{project.complexidade || 'INTERMEDIARIO'}</span>
@@ -306,7 +306,7 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
                       <button
                         onClick={() => handleToggleShowroom(project.id, false)}
                         disabled={togglingId === project.id}
-                        className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-[#00ff88]/15 hover:bg-[#00ff88]/25 border border-[#00ff88]/40 text-[#00ff88] text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                        className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-[var(--ok)]/15 hover:bg-[var(--ok)]/25 border border-[var(--ok)]/40 text-[var(--ok)] text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shrink-0"
                         title="Promover este projeto para exibição pública no Showroom"
                       >
                         <Star size={13} fill="currentColor" />

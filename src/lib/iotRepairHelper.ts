@@ -2243,7 +2243,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "TRIG",
       mcu_pin: pinDefines['TRIG_PIN'] ? `GPIO ${pinDefines['TRIG_PIN']}` : "GPIO 5",
       signal_type: "DIGITAL",
-      wire_color_hex: "#00d4ff",
+      wire_color_hex: "var(--fg-1)",
       notes: "Pulso TTL de disparo de 10 microssegundos"
     });
     pinout.push({
@@ -2251,7 +2251,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "ECHO",
       mcu_pin: pinDefines['ECHO_PIN'] ? `GPIO ${pinDefines['ECHO_PIN']}` : "GPIO 18",
       signal_type: "DIGITAL",
-      wire_color_hex: "#00ff88",
+      wire_color_hex: "var(--ok)",
       notes: "Divisor resistivo 1k/2k obrigatório para proteção de 3.3V"
     });
   }
@@ -2561,7 +2561,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "DT",
       mcu_pin: dtPin,
       signal_type: "DIGITAL",
-      wire_color_hex: "#00d4ff",
+      wire_color_hex: "var(--fg-1)",
       notes: "Linha de dados seriais de 24 bits (Data Output)"
     });
     pinout.push({
@@ -2569,7 +2569,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
       component_pin: "SCK",
       mcu_pin: sckPin,
       signal_type: "DIGITAL",
-      wire_color_hex: "#00ff88",
+      wire_color_hex: "var(--ok)",
       notes: "Pulso de clock serial para amostragem"
     });
     pinout.push({
@@ -2948,7 +2948,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
           component_pin: "PINO",
           mcu_pin: w.de || "GPIO",
           signal_type: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? 'POWER' : (w.de || '').includes('GND') ? 'GROUND' : 'DIGITAL',
-          wire_color_hex: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? '#ff3366' : (w.de || '').includes('GND') ? '#475569' : '#00d4ff',
+          wire_color_hex: (w.de || '').includes('3V3') || (w.de || '').includes('5V') ? '#ff3366' : (w.de || '').includes('GND') ? '#475569' : 'var(--fg-1)',
           notes: w.via || "Conexão direta"
         });
       });
@@ -2989,7 +2989,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
             component_pin: "SDA",
             mcu_pin: defSda,
             signal_type: "I2C",
-            wire_color_hex: "#00d4ff",
+            wire_color_hex: "var(--fg-1)",
             notes: `Barramento I2C Dados (${defSda})`
           });
           pinout.push({
@@ -2997,7 +2997,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
             component_pin: "SCL",
             mcu_pin: defScl,
             signal_type: "I2C",
-            wire_color_hex: "#00ff88",
+            wire_color_hex: "var(--ok)",
             notes: `Barramento I2C Clock (${defScl})`
           });
         } else if (is1Wire) {
@@ -3008,7 +3008,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
             component_pin: "DATA",
             mcu_pin: p1Wire,
             signal_type: "DIGITAL",
-            wire_color_hex: "#00d4ff",
+            wire_color_hex: "var(--fg-1)",
             notes: `Comunicação digital com resistor pull-up de 4.7kΩ para ${defVcc}`
           });
         } else {
@@ -3031,7 +3031,7 @@ export function extractOrInferSimulationContract(project: any, promptText: strin
           component_pin: "IN / CONTROLE",
           mcu_pin: a.pin,
           signal_type: "DIGITAL",
-          wire_color_hex: "#00d4ff",
+          wire_color_hex: "var(--fg-1)",
           notes: "Acionamento de controle digital com optoacoplador / transistor"
         });
       });
@@ -3699,7 +3699,7 @@ export default function DashboardIot() {
 
       {/* Terminal de Status e Ações Rápidas */}
       <section style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '16px' }}>
-        <h3 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: '#94a3b8', textTransform: '', letterSpacing: '0.05em' }}>
           Ações de Diagnóstico e Bancada
         </h3>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>

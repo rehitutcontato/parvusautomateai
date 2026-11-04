@@ -32,35 +32,35 @@ const categoryThemes: Record<NodeType, {
   tag: string;
 }> = {
   trigger: {
-    borderColor: 'border-[#00ff88]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(0,255,136,0.15)]',
-    badgeBg: 'bg-[#00ff88]/15',
-    badgeText: 'text-[#00ff88]',
-    accentText: 'text-[#00ff88]',
+    borderColor: 'border-[var(--ok)]/50',
+    glowColor: '',
+    badgeBg: 'bg-[var(--ok)]/15',
+    badgeText: 'text-[var(--ok)]',
+    accentText: 'text-[var(--ok)]',
     icon: Zap,
     tag: 'TRIGGER'
   },
   webhook_notify: {
-    borderColor: 'border-[#00ff88]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(0,255,136,0.15)]',
-    badgeBg: 'bg-[#00ff88]/15',
-    badgeText: 'text-[#00ff88]',
-    accentText: 'text-[#00ff88]',
+    borderColor: 'border-[var(--ok)]/50',
+    glowColor: '',
+    badgeBg: 'bg-[var(--ok)]/15',
+    badgeText: 'text-[var(--ok)]',
+    accentText: 'text-[var(--ok)]',
     icon: Zap,
     tag: 'WEBHOOK'
   },
   backend_route: {
-    borderColor: 'border-[#00d4ff]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(0,212,255,0.15)]',
-    badgeBg: 'bg-[#00d4ff]/15',
-    badgeText: 'text-[#00d4ff]',
-    accentText: 'text-[#00d4ff]',
+    borderColor: 'border-[var(--fg-1)]/50',
+    glowColor: '',
+    badgeBg: 'bg-[var(--fg-1)]/15',
+    badgeText: 'text-[var(--fg-1)]',
+    accentText: 'text-[var(--fg-1)]',
     icon: Server,
     tag: 'ROUTE'
   },
   auth_jwt: {
     borderColor: 'border-[#38bdf8]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(56,189,248,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#38bdf8]/15',
     badgeText: 'text-[#38bdf8]',
     accentText: 'text-[#38bdf8]',
@@ -69,7 +69,7 @@ const categoryThemes: Record<NodeType, {
   },
   cache_redis: {
     borderColor: 'border-[#f59e0b]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(245,158,11,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#f59e0b]/15',
     badgeText: 'text-[#fbbf24]',
     accentText: 'text-[#fbbf24]',
@@ -78,7 +78,7 @@ const categoryThemes: Record<NodeType, {
   },
   worker_queue: {
     borderColor: 'border-[#ec4899]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(236,72,153,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#ec4899]/15',
     badgeText: 'text-[#f472b6]',
     accentText: 'text-[#f472b6]',
@@ -87,7 +87,7 @@ const categoryThemes: Record<NodeType, {
   },
   database: {
     borderColor: 'border-[#a855f7]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(168,85,247,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#a855f7]/15',
     badgeText: 'text-[#c084fc]',
     accentText: 'text-[#c084fc]',
@@ -96,7 +96,7 @@ const categoryThemes: Record<NodeType, {
   },
   service_ai: {
     borderColor: 'border-[#f59e0b]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(245,158,11,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#f59e0b]/15',
     badgeText: 'text-[#fbbf24]',
     accentText: 'text-[#fbbf24]',
@@ -105,7 +105,7 @@ const categoryThemes: Record<NodeType, {
   },
   iot_device: {
     borderColor: 'border-[#ef4444]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(239,68,68,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#ef4444]/15',
     badgeText: 'text-[#f87171]',
     accentText: 'text-[#f87171]',
@@ -114,7 +114,7 @@ const categoryThemes: Record<NodeType, {
   },
   frontend_ui: {
     borderColor: 'border-[#ec4899]/50',
-    glowColor: 'shadow-[0_0_20px_rgba(236,72,153,0.15)]',
+    glowColor: '',
     badgeBg: 'bg-[#ec4899]/15',
     badgeText: 'text-[#f472b6]',
     accentText: 'text-[#f472b6]',
@@ -182,7 +182,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
             style={{
               top: `${((idx + 1) / (data.inputs.length + 1)) * 100}%`,
               background: '#050608',
-              borderColor: '#00ff88',
+              borderColor: 'var(--ok)',
               borderWidth: 2,
               width: 10,
               height: 10
@@ -202,7 +202,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
             <IconComponent className={`w-3.5 h-3.5 ${theme.badgeText}`} />
           </div>
           <div>
-            <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-white/50 block">
+            <span className="text-xs font-mono font-bold tracking-wider  text-white/50 block">
               {theme.tag}
             </span>
             <h4 className="text-xs font-bold text-white tracking-wide truncate max-w-[140px]">
@@ -216,13 +216,13 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
           <span
             className={`w-2 h-2 rounded-full ${
               data.status === 'ready'
-                ? 'bg-[#00ff88] shadow-[0_0_8px_#00ff88]'
+                ? 'bg-[var(--ok)] '
                 : data.status === 'error'
-                ? 'bg-[#ef4444] shadow-[0_0_8px_#ef4444]'
+                ? 'bg-[#ef4444] '
                 : 'bg-[#f59e0b]'
             }`}
           />
-          <span className="text-[9px] font-mono text-white/40 uppercase">
+          <span className="text-xs font-mono text-white/40 ">
             {data.status}
           </span>
         </div>
@@ -235,7 +235,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
         </p>
 
         {/* Resumo da Configuração / Badges */}
-        <div className="pt-1 flex items-center justify-between text-[10px] font-mono border-t border-white/5">
+        <div className="pt-1 flex items-center justify-between text-xs font-mono border-t border-white/5">
           <span className="text-white/40 truncate max-w-[190px]">
             {getConfigSummary()}
           </span>
@@ -254,7 +254,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps<FlowNodeData>) => 
             style={{
               top: `${((idx + 1) / (data.outputs.length + 1)) * 100}%`,
               background: '#050608',
-              borderColor: '#00d4ff',
+              borderColor: 'var(--fg-1)',
               borderWidth: 2,
               width: 10,
               height: 10

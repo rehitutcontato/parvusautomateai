@@ -690,12 +690,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     }
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
-    const hasRealMpCredentials = Boolean(
-      mpAccessToken &&
-      mpAccessToken !== 'SUA_CHAVE_AQUI' &&
-      !mpAccessToken.startsWith('YOUR_') &&
-      mpAccessToken.length > 20
-    );
+    const hasRealMpCredentials = hasRealMercadoPago();
 
     let paymentId: string;
     let qrCode: string;
@@ -756,6 +751,14 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
         });
       }
     } else {
+      // Sem credenciais: simulação é ESTRITAMENTE bloqueada em produção (HIGH 1)
+      if (process.env.NODE_ENV === 'production' && !hasRealMercadoPago()) {
+        console.error(`[CHECKOUT ${reqId}] Tentativa de simulação PIX em produção bloqueada (sem credenciais MP).`);
+        return res.status(503).json({
+          success: false,
+          error: 'Processamento de pagamentos PIX temporariamente indisponível no ambiente de produção. Utilize outro método ou contate o suporte.'
+        });
+      }
       // Simulação Mock nativa para desenvolvimento e demonstração
       console.log(`[CHECKOUT ${reqId}] Modo Simulação/Mock ativo (sem credenciais MP no ambiente).`);
       paymentId = `mock_pay_${crypto.randomUUID().substring(0, 10)}`;

@@ -18,12 +18,12 @@ export function temAcesso(planoUsuario: string, recurso: keyof typeof ACESSO_POR
 export function getBadgePlano(plano: string) {
   const badges: Record<string, { label: string, cor: string, bg: string }> = {
     free:           { label: 'FREE TRIAL',        cor: '#888888', bg: '#1a1a1a' },
-    single_project: { label: 'COTA AVULSA',       cor: '#00d4ff', bg: 'rgba(0,212,255,0.1)' },
+    single_project: { label: 'COTA AVULSA',       cor: 'var(--fg-1)', bg: 'rgba(0,212,255,0.1)' },
     studio:         { label: 'STUDIO INTEGRADOR', cor: '#38bdf8', bg: 'rgba(56,189,248,0.1)' },
     pro:            { label: 'STUDIO INTEGRADOR', cor: '#38bdf8', bg: 'rgba(56,189,248,0.1)' },
-    corporate:      { label: 'CORPORATE SQUAD',   cor: '#00ff88', bg: 'rgba(0,255,136,0.1)' },
-    agency:         { label: 'CORPORATE SQUAD',   cor: '#00ff88', bg: 'rgba(0,255,136,0.1)' },
-    squad:          { label: 'CORPORATE SQUAD',   cor: '#00ff88', bg: 'rgba(0,255,136,0.1)' },
+    corporate:      { label: 'CORPORATE SQUAD',   cor: 'var(--ok)', bg: 'rgba(0,255,136,0.1)' },
+    agency:         { label: 'CORPORATE SQUAD',   cor: 'var(--ok)', bg: 'rgba(0,255,136,0.1)' },
+    squad:          { label: 'CORPORATE SQUAD',   cor: 'var(--ok)', bg: 'rgba(0,255,136,0.1)' },
     enterprise:     { label: 'ENTERPRISE',        cor: '#f1c40f', bg: 'rgba(241,196,15,0.1)' },
     admin:          { label: 'ADMIN MASTER',      cor: '#ff4444', bg: 'rgba(255,68,68,0.1)'  }
   };

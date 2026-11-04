@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Cpu, Zap, ArrowRight, CheckCircle2, ShieldCheck, Terminal, Sparkles, Activity, Play, Pause, RotateCcw, Code2, Layers } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Code2, Layers } from 'lucide-react';
+import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
+import { StatusDot } from '../ui/StatusDot';
 
 interface Esp32ScrollStageProps {
   onUnlockHardware: () => void;
 }
 
-const CPP_FIRMWARE_CODE = `// ==========================================
-// RVUS MECATRONIC AUTO-SYNTHESIS // ESP32 CORE
-// FIRMWARE C++ // PLATFORMIO / ARDUINO READY
-// ==========================================
+const CPP_FIRMWARE_CODE = `// Parvus Deterministic Firmware Engine // ESP32 Core
+// PlatformIO / Arduino Framework Ready
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <Wire.h>
@@ -35,42 +36,32 @@ void setup() {
   scale.set_scale(2280.f);
   scale.tare();
   
-  // Inicialização do Display OLED I2C
   Wire.begin();
   oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
   oled.clearDisplay();
   oled.setTextSize(1);
   oled.setTextColor(WHITE);
   oled.setCursor(0, 0);
-  oled.println("RVUS IOT 4.0 ONLINE");
+  oled.println("PARVUS IOT ONLINE");
   oled.display();
   
-  // Conexão Segura ao Cluster MQTT Rvus
-  WiFi.begin("RVUS_INDUSTRIAL_AP", "SECRET_KEY");
+  WiFi.begin("REDE_CORPORATIVA", "CREDENCIAIS");
   while (WiFi.status() != WL_CONNECTED) {
     digitalWrite(PIN_LED_STATUS, !digitalRead(PIN_LED_STATUS));
     delay(50);
   }
   
   digitalWrite(PIN_LED_STATUS, HIGH);
-  mqtt.setServer("broker.rvus.io", 1883);
+  mqtt.setServer("broker.internal", 1883);
 }
 
 void loop() {
   if (!mqtt.connected()) reconnectMqtt();
   mqtt.loop();
   
-  float peso_kg = scale.get_units(5);
-  char payload[128];
-  snprintf(payload, sizeof(payload),
-    "{\\"device\\":\\"ESP32_RVUS_01\\",\\"peso_kg\\":%.2f,\\"rssi\\":%d,\\"status\\":\\"HEALTHY\\"}",
-    peso_kg, WiFi.RSSI());
-    
-  mqtt.publish("rvus/telemetry/balanca", payload);
-  
-  // Intertravamento de Segurança Automatizado
-  if (peso_kg > 400.0) {
-    digitalWrite(PIN_RELAY_IND, HIGH); // Ativa alarme de sobrecarga
+  float weight = scale.get_units(5);
+  if (weight > 400.0) {
+    digitalWrite(PIN_RELAY_IND, HIGH); // Intertravamento de corte
   } else {
     digitalWrite(PIN_RELAY_IND, LOW);
   }
@@ -78,431 +69,221 @@ void loop() {
 }`;
 
 export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHardware }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeTab, setActiveTab] = useState<'circuit' | 'code'>('circuit');
-  const [isPlayingAuto, setIsPlayingAuto] = useState(false);
+  const [isCircuitEnergized, setIsCircuitEnergized] = useState(false);
+  const [displayedCode, setDisplayedCode] = useState('');
 
-  // Desktop Scroll-lock physics calculation
+  const handleScroll = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const windowHeight = window.innerHeight;
+    const totalDist = rect.height - windowHeight;
+
+    if (totalDist <= 0) return;
+
+    const currentOffset = -rect.top;
+    const progress = Math.min(1, Math.max(0, currentOffset / totalDist));
+    setScrollProgress(progress);
+    setIsCircuitEnergized(progress > 0.45);
+  }, []);
+
   useEffect(() => {
-    const handleScroll = () => {
-      // Only track scroll-jacking on desktop (lg: min-width: 1024px)
-      if (window.innerWidth < 1024) return;
-      const el = containerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const navHeight = 64; // Altura do navbar fixo
-      const totalScrollable = rect.height - (window.innerHeight - navHeight);
-      if (totalScrollable <= 0) return;
-
-      const currentScroll = navHeight - rect.top;
-      const rawProgress = Math.max(0, Math.min(1, currentScroll / totalScrollable));
-      setScrollProgress(rawProgress);
-    };
-
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [handleScroll]);
 
-  // Auto-simulate feature (helpful on mobile and for quick interactive demos)
   useEffect(() => {
-    if (!isPlayingAuto) return;
-    const interval = setInterval(() => {
-      setScrollProgress(prev => {
-        if (prev >= 1) {
-          setIsPlayingAuto(false);
-          return 1;
-        }
-        return Math.min(1, prev + 0.025);
-      });
-    }, 50);
-    return () => clearInterval(interval);
-  }, [isPlayingAuto]);
+    const charsToShow = Math.floor(scrollProgress * CPP_FIRMWARE_CODE.length);
+    setDisplayedCode(CPP_FIRMWARE_CODE.substring(0, charsToShow));
+  }, [scrollProgress]);
 
-  const progressPct = Math.round(scrollProgress * 100);
-
-  // Dynamic code typing calculation
-  const codeCharsToShow = Math.floor(CPP_FIRMWARE_CODE.length * Math.min(1, scrollProgress * 1.3));
-  const displayedCode = CPP_FIRMWARE_CODE.slice(0, codeCharsToShow);
-
-  // Wire animation parameters (strokeDashoffset based on progress)
-  const wire1Offset = Math.max(0, 100 - scrollProgress * 125);
-  const wire2Offset = Math.max(0, 100 - scrollProgress * 115);
-  const wire3Offset = Math.max(0, 100 - scrollProgress * 105);
-  const isCircuitEnergized = scrollProgress > 0.65;
+  const wire1Offset = Math.max(0, 100 - scrollProgress * 150);
+  const wire2Offset = Math.max(0, 100 - (scrollProgress - 0.25) * 150);
+  const wire3Offset = Math.max(0, 100 - (scrollProgress - 0.5) * 150);
 
   return (
-    <section 
-      id="simulador-esp32"
-      ref={containerRef} 
-      className="relative lg:min-h-[175vh] bg-[#030305] text-white py-12 lg:py-0 border-t border-white/[0.06]"
-    >
-      {/* 
-        Stage Container:
-        - Mobile: Natural flex layout, no screen freeze or cut-off
-        - Desktop: Sticky below fixed navbar (top-16) with exact remaining viewport height
-      */}
-      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] w-full flex flex-col justify-between px-4 sm:px-8 py-4 sm:py-6 z-10 bg-[#030305]/95 backdrop-blur-md">
-        
-        {/* Top Stage Bar */}
-        <div className="max-w-7xl mx-auto w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping shrink-0" />
-            <div className="text-xs font-mono font-bold tracking-wider text-cyan-400 uppercase">
-              SÍNTESE MECATRÔNICA // SIMULADOR ESP32
-            </div>
-            <div className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/5 border border-white/10 text-zinc-300">
-              {progressPct}% CONECTADO
-            </div>
-          </div>
-
-          {/* Scrubber & Simulation Controls */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                if (scrollProgress >= 1) setScrollProgress(0);
-                setIsPlayingAuto(!isPlayingAuto);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-sky-400/10 hover:bg-sky-400/20 text-sky-300 border border-sky-400/30 font-mono text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              {isPlayingAuto ? <Pause size={12} /> : <Play size={12} fill="currentColor" />}
-              {isPlayingAuto ? 'Pausar' : scrollProgress >= 1 ? 'Reiniciar' : 'Auto Simular'}
-            </button>
-
-            <span className="text-[11px] font-mono text-zinc-400 hidden xl:inline">Progresso:</span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={scrollProgress}
-              onChange={(e) => {
-                setIsPlayingAuto(false);
-                setScrollProgress(parseFloat(e.target.value));
-              }}
-              className="w-28 sm:w-40 accent-sky-400 cursor-pointer h-1.5 bg-zinc-800 rounded-lg"
-            />
-            <span className="font-mono text-xs font-bold text-sky-300 min-w-[3ch]">
-              {progressPct}%
-            </span>
-          </div>
+    <section ref={containerRef} className="relative bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)] py-20">
+      <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
+        {/* Section Header */}
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <Badge variant="neutral" size="sm" className="mb-4">
+            Demonstração técnica interativa
+          </Badge>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Da pinagem física ao firmware compilado
+          </h2>
+          <p className="text-base text-[var(--fg-2)] leading-relaxed">
+            Role a página para observar o roteamento elétrico dos barramentos e a escrita do firmware em tempo real.
+          </p>
         </div>
 
-        {/* Main Stage Arena: Left Workstation + Right Floating Card */}
-        <div className="max-w-7xl mx-auto w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center min-h-0 py-4">
-          
-          {/* Left Arena (Col 1-7): Workstation with Clean Tabbed Views */}
-          <div className="lg:col-span-7 h-full flex flex-col justify-center min-h-0">
-            <div className="bg-[#07090E] border border-white/[0.08] rounded-2xl overflow-hidden shadow-2xl flex flex-col">
-              
-              {/* Console Header Tabs */}
-              <div className="px-3 sm:px-4 py-2 border-b border-white/[0.06] bg-black/50 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl">
-                  <button
-                    onClick={() => setActiveTab('circuit')}
-                    className={`px-3 py-1 rounded-lg font-mono text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                      activeTab === 'circuit'
-                        ? 'bg-sky-400/20 text-sky-300 border border-sky-400/30 shadow-sm'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    <Layers size={13} />
-                    ⚡ Bancada Esquemática
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('code')}
-                    className={`px-3 py-1 rounded-lg font-mono text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                      activeTab === 'code'
-                        ? 'bg-white/20 text-white border border-white/30 shadow-sm'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    <Code2 size={13} />
-                    💻 Firmware C++
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 text-[10px] font-mono">
-                  <span className={`px-2 py-0.5 rounded border ${
-                    isCircuitEnergized
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                      : 'bg-zinc-800 text-zinc-400 border-zinc-700'
-                  }`}>
-                    {isCircuitEnergized ? 'CIRCUITO ENERGIZADO' : 'AGUARDANDO FIAÇÃO'}
-                  </span>
-                </div>
+        {/* Interactive Workspace Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-8">
+          {/* Circuit / Code Viewer (Col 7) */}
+          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between">
+            {/* Header / Tabs */}
+            <div className="px-4 py-2.5 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setActiveTab('circuit')}
+                  className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === 'circuit'
+                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-3)]'
+                      : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                  }`}
+                >
+                  <Layers size={13} />
+                  Bancada esquemática
+                </button>
+                <button
+                  onClick={() => setActiveTab('code')}
+                  className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === 'code'
+                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-3)]'
+                      : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                  }`}
+                >
+                  <Code2 size={13} />
+                  Firmware C++
+                </button>
               </div>
 
-              {/* View 1: Circuit Diagram (Crisp, High contrast SVG without overlapping text) */}
-              {activeTab === 'circuit' && (
-                <div className="relative w-full h-[260px] sm:h-[320px] lg:h-[360px] p-2 sm:p-4 flex items-center justify-center bg-[radial-gradient(#151b26_1px,transparent_1px)] [background-size:16px_16px]">
-                  <svg 
-                    viewBox="0 0 800 460" 
-                    fill="none" 
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-full h-full drop-shadow-[0_15px_40px_rgba(0,0,0,0.85)] select-none object-contain"
-                  >
-                    <defs>
-                      <filter id="neonGlowCyan" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="3" result="blur" />
-                        <feMerge>
-                          <feMergeNode in="blur" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
-                      <filter id="neonGlowOrange" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="3.5" result="blur" />
-                        <feMerge>
-                          <feMergeNode in="blur" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
-                      <linearGradient id="pcbBody" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#141820" />
-                        <stop offset="100%" stopColor="#0B0D12" />
-                      </linearGradient>
-                      <linearGradient id="shieldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#8A939E" />
-                        <stop offset="50%" stopColor="#CAD1D9" />
-                        <stop offset="100%" stopColor="#6E7681" />
-                      </linearGradient>
-                    </defs>
-
-                    {/* 1. CENTRAL MICROCONTROLLER: ESP32-WROOM-32 */}
-                    <g id="ESP32_MODULE" transform="translate(300, 50)">
-                      <rect x="0" y="0" width="200" height="330" rx="10" fill="url(#pcbBody)" stroke="#30363D" strokeWidth="2" />
-                      
-                      {/* Corner Mounting Holes */}
-                      <circle cx="15" cy="15" r="5" fill="#030305" stroke="#F59E0B" strokeWidth="1" />
-                      <circle cx="185" cy="15" r="5" fill="#030305" stroke="#F59E0B" strokeWidth="1" />
-                      <circle cx="15" cy="315" r="5" fill="#030305" stroke="#F59E0B" strokeWidth="1" />
-                      <circle cx="185" cy="315" r="5" fill="#030305" stroke="#F59E0B" strokeWidth="1" />
-
-                      {/* Onboard PCB Antenna */}
-                      <path 
-                        d="M 45 10 H 155 V 34 H 140 V 20 H 125 V 34 H 110 V 20 H 95 V 34 H 80 V 20 H 65 V 34 H 45 Z" 
-                        fill="#D97706" 
-                        opacity="0.9"
-                      />
-
-                      {/* Metal RF Shield */}
-                      <rect x="30" y="50" width="140" height="145" rx="4" fill="url(#shieldMetal)" stroke="#D0D7DE" strokeWidth="1" />
-                      <text x="100" y="105" fill="#1F2328" fontSize="11" fontWeight="bold" fontFamily="monospace" textAnchor="middle">ESP-WROOM-32</text>
-                      <text x="100" y="122" fill="#32383F" fontSize="8" fontFamily="monospace" textAnchor="middle">RVUS NEURAL ENGINE</text>
-                      <text x="100" y="136" fill="#57606A" fontSize="7" fontFamily="monospace" textAnchor="middle">CE 2AC7Z-ESPWROOM32</text>
-
-                      {/* USB-C Connector */}
-                      <rect x="68" y="316" width="64" height="18" rx="3" fill="#D0D7DE" stroke="#57606A" strokeWidth="1.5" />
-                      <rect x="76" y="323" width="48" height="7" rx="2" fill="#0D1117" />
-
-                      {/* GPIO Left Header Pins */}
-                      {Array.from({ length: 14 }).map((_, i) => (
-                        <g key={`lpin-${i}`} transform={`translate(6, ${65 + i * 16})`}>
-                          <rect x="0" y="0" width="12" height="10" rx="1.5" fill="#F59E0B" stroke="#B45309" strokeWidth="0.8" />
-                          <circle cx="6" cy="5" r="2" fill="#030305" />
-                        </g>
-                      ))}
-
-                      {/* GPIO Right Header Pins */}
-                      {Array.from({ length: 14 }).map((_, i) => (
-                        <g key={`rpin-${i}`} transform={`translate(182, ${65 + i * 16})`}>
-                          <rect x="0" y="0" width="12" height="10" rx="1.5" fill="#F59E0B" stroke="#B45309" strokeWidth="0.8" />
-                          <circle cx="6" cy="5" r="2" fill="#030305" />
-                        </g>
-                      ))}
-
-                      {/* Power LED */}
-                      <circle cx="45" cy="225" r="3.5" fill={isCircuitEnergized ? "#EF4444" : "#451A1A"} />
-                      <text x="45" y="240" fill="#8B949E" fontSize="7" fontFamily="monospace" textAnchor="middle">PWR</text>
-
-                      {/* GPIO 2 User LED */}
-                      <circle 
-                        cx="155" 
-                        cy="225" 
-                        r="4" 
-                        fill={isCircuitEnergized ? "#06B6D4" : "#164E63"} 
-                        className={isCircuitEnergized ? "animate-pulse" : ""}
-                        filter={isCircuitEnergized ? "url(#neonGlowCyan)" : undefined}
-                      />
-                      <text x="155" y="240" fill="#8B949E" fontSize="7" fontFamily="monospace" textAnchor="middle">D2/IO</text>
-                    </g>
-
-                    {/* 2. SENSOR DE PRESSÃO / CARGA HX711 (Top Left) */}
-                    <g id="SENSOR_HX711" transform="translate(35, 40)">
-                      <rect x="0" y="0" width="180" height="110" rx="8" fill="#121820" stroke="#06B6D4" strokeWidth="1.5" />
-                      <text x="90" y="26" fill="#06B6D4" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle">CÉLULA DE CARGA</text>
-                      <text x="90" y="42" fill="#94A3B8" fontSize="8" fontFamily="monospace" textAnchor="middle">MÓDULO HX711 24-BIT</text>
-
-                      {/* Strain Gauge Wave */}
-                      <path d="M 40 65 Q 65 50 90 65 T 140 65" stroke="#38BDF8" strokeWidth="2" fill="none" />
-                      <circle cx="90" cy="65" r="5" fill="#0284C7" />
-
-                      <rect x="170" y="68" width="14" height="8" fill="#F59E0B" rx="1" />
-                      <text x="162" y="75" fill="#CBD5E1" fontSize="7" fontFamily="monospace" textAnchor="end">DT</text>
-                      <rect x="170" y="83" width="14" height="8" fill="#F59E0B" rx="1" />
-                      <text x="162" y="90" fill="#CBD5E1" fontSize="7" fontFamily="monospace" textAnchor="end">SCK</text>
-                    </g>
-
-                    {/* 3. RELÉ INDUSTRIAL 5V/220V (Bottom Left) */}
-                    <g id="MODULE_RELAY" transform="translate(35, 230)">
-                      <rect x="0" y="0" width="180" height="120" rx="8" fill="#10141D" stroke="#10B981" strokeWidth="1.5" />
-                      <rect x="30" y="18" width="120" height="55" rx="4" fill="#0284C7" stroke="#38BDF8" strokeWidth="1" />
-                      <text x="90" y="42" fill="#FFFFFF" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">SONGLE RELAY</text>
-                      <text x="90" y="55" fill="#E0F2FE" fontSize="8" fontFamily="monospace" textAnchor="middle">10A 250VAC</text>
-
-                      <circle 
-                        cx="45" 
-                        cy="95" 
-                        r="4" 
-                        fill={isCircuitEnergized ? "#10B981" : "#064E3B"}
-                        filter={isCircuitEnergized ? "url(#neonGlowCyan)" : undefined}
-                      />
-                      <text x="55" y="98" fill="#94A3B8" fontSize="8" fontFamily="monospace">STATUS RELÉ</text>
-
-                      <rect x="170" y="90" width="14" height="8" fill="#F59E0B" rx="1" />
-                      <text x="162" y="97" fill="#CBD5E1" fontSize="7" fontFamily="monospace" textAnchor="end">IN</text>
-                    </g>
-
-                    {/* 4. DISPLAY OLED SSD1306 (Right Side) */}
-                    <g id="DISPLAY_OLED" transform="translate(585, 120)">
-                      <rect x="0" y="0" width="180" height="150" rx="8" fill="#0F131A" stroke="#F59E0B" strokeWidth="1.5" />
-                      <rect x="15" y="25" width="150" height="85" rx="3" fill="#000000" stroke="#334155" strokeWidth="1" />
-                      
-                      {isCircuitEnergized ? (
-                        <g transform="translate(25, 45)">
-                          <text x="0" y="0" fill="#06B6D4" fontSize="9" fontWeight="bold" fontFamily="monospace">RVUS IoT 4.0</text>
-                          <text x="0" y="16" fill="#FDE047" fontSize="13" fontWeight="bold" fontFamily="monospace">124.5 kg</text>
-                          <text x="0" y="32" fill="#10B981" fontSize="8" fontFamily="monospace">MQTT: CONECTADO</text>
-                          <text x="0" y="46" fill="#94A3B8" fontSize="7" fontFamily="monospace">PIN D21/D22 OK</text>
-                        </g>
-                      ) : (
-                        <text x="90" y="70" fill="#475569" fontSize="8" fontFamily="monospace" textAnchor="middle">[AGUARDANDO FIO]</text>
-                      )}
-
-                      <rect x="-8" y="105" width="12" height="8" fill="#F59E0B" rx="1" />
-                      <text x="10" y="112" fill="#CBD5E1" fontSize="7" fontFamily="monospace">SDA</text>
-                      <rect x="-8" y="120" width="12" height="8" fill="#F59E0B" rx="1" />
-                      <text x="10" y="127" fill="#CBD5E1" fontSize="7" fontFamily="monospace">SCL</text>
-                    </g>
-
-                    {/* 5. DYNAMIC TRACES & WIRES */}
-                    <path
-                      d="M 215 110 H 260 V 195 H 306"
-                      stroke="#06B6D4"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeDasharray="250"
-                      strokeDashoffset={wire1Offset * 2.5}
-                      filter={isCircuitEnergized ? "url(#neonGlowCyan)" : undefined}
-                    />
-
-                    <path
-                      d="M 215 320 H 265 V 255 H 306"
-                      stroke="#10B981"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeDasharray="250"
-                      strokeDashoffset={wire2Offset * 2.5}
-                      filter={isCircuitEnergized ? "url(#neonGlowCyan)" : undefined}
-                    />
-
-                    <path
-                      d="M 577 230 H 530 V 195 H 494"
-                      stroke="#F59E0B"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeDasharray="250"
-                      strokeDashoffset={wire3Offset * 2.5}
-                      filter={isCircuitEnergized ? "url(#neonGlowOrange)" : undefined}
-                    />
-                  </svg>
-                </div>
-              )}
-
-              {/* View 2: Live Firmware Code Terminal (Crisp, with scroll & syntax look) */}
-              {activeTab === 'code' && (
-                <div className="relative w-full h-[260px] sm:h-[320px] lg:h-[360px] p-4 bg-[#05060A] overflow-y-auto font-mono text-[11px] text-zinc-300">
-                  <div className="flex items-center justify-between pb-2 mb-3 border-b border-white/[0.06] text-xs text-zinc-400">
-                    <span className="text-sky-400 font-bold">src/firmware.cpp</span>
-                    <span className="text-emerald-400">{isCircuitEnergized ? '✓ COMPILADO' : '...DIGITANDO'}</span>
-                  </div>
-                  <pre className="text-zinc-400 leading-relaxed font-mono select-text whitespace-pre-wrap">
-                    <code>{displayedCode}</code>
-                    <span className="inline-block w-2 h-3.5 bg-sky-400 animate-pulse ml-0.5" />
-                  </pre>
-                </div>
-              )}
-
-              {/* Bottom Console Status Ticker */}
-              <div className="px-3 sm:px-4 py-2 border-t border-white/[0.06] bg-black/40 flex items-center justify-between text-[10px] font-mono text-zinc-400">
-                <span className="truncate">
-                  PINAGEM: DT ➔ GPIO 21 • SCK ➔ GPIO 22 • RELÉ ➔ GPIO 19
+              <div className="flex items-center gap-1.5 text-xs font-mono">
+                <StatusDot status={isCircuitEnergized ? 'ok' : 'idle'} />
+                <span className="text-[var(--fg-3)]">
+                  {isCircuitEnergized ? 'Energizado' : 'Aguardando fiação'}
                 </span>
-                <span className="text-emerald-400 shrink-0 ml-2">WOKWI JSON READY</span>
               </div>
+            </div>
 
+            {/* Circuit Diagram SVG */}
+            {activeTab === 'circuit' && (
+              <div className="relative w-full h-[320px] p-4 flex items-center justify-center bg-[var(--bg-0)]">
+                <svg viewBox="0 0 800 460" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full select-none object-contain">
+                  {/* Central ESP32 module */}
+                  <g id="ESP32_MODULE" transform="translate(300, 50)">
+                    <rect x="0" y="0" width="200" height="330" rx="8" fill="#0d1117" stroke="var(--line-2)" strokeWidth="1.5" />
+                    <rect x="30" y="50" width="140" height="145" rx="4" fill="#21262d" stroke="var(--line-3)" strokeWidth="1" />
+                    <text x="100" y="105" fill="#f0f6fc" fontSize="12" fontWeight="600" fontFamily="Geist Mono, monospace" textAnchor="middle">ESP32-WROOM</text>
+                    <text x="100" y="125" fill="#8b949e" fontSize="11" fontFamily="Geist Mono, monospace" textAnchor="middle">Xtensa Dual-Core</text>
+                    <rect x="68" y="316" width="64" height="14" rx="2" fill="#30363d" />
+                  </g>
+
+                  {/* Left Sensor (HX711) */}
+                  <g id="HX711_MODULE" transform="translate(60, 180)">
+                    <rect x="0" y="0" width="150" height="120" rx="6" fill="#0d1117" stroke="var(--line-2)" strokeWidth="1.5" />
+                    <text x="75" y="45" fill="#f0f6fc" fontSize="12" fontWeight="600" fontFamily="Geist Mono, monospace" textAnchor="middle">HX711 ADC</text>
+                    <text x="75" y="65" fill="#8b949e" fontSize="11" fontFamily="Geist Mono, monospace" textAnchor="middle">24-bit Balança</text>
+                  </g>
+
+                  {/* Right Actuator (Relay) */}
+                  <g id="RELAY_MODULE" transform="translate(580, 180)">
+                    <rect x="0" y="0" width="150" height="120" rx="6" fill="#0d1117" stroke="var(--line-2)" strokeWidth="1.5" />
+                    <text x="75" y="45" fill="#f0f6fc" fontSize="12" fontWeight="600" fontFamily="Geist Mono, monospace" textAnchor="middle">Relé Opto 220V</text>
+                    <text x="75" y="65" fill="#8b949e" fontSize="11" fontFamily="Geist Mono, monospace" textAnchor="middle">Intertravamento</text>
+                  </g>
+
+                  {/* Connecting Wires with stroke dashoffset animation (clean, no neon filters) */}
+                  <path
+                    d="M 210 215 H 255 V 195 H 300"
+                    stroke="#ededed"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray="200"
+                    strokeDashoffset={wire1Offset * 2}
+                  />
+                  <path
+                    d="M 210 245 H 265 V 230 H 300"
+                    stroke="var(--ok)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray="200"
+                    strokeDashoffset={wire2Offset * 2}
+                  />
+                  <path
+                    d="M 580 230 H 540 V 210 H 500"
+                    stroke="var(--warn)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray="200"
+                    strokeDashoffset={wire3Offset * 2}
+                  />
+                </svg>
+              </div>
+            )}
+
+            {/* Live Firmware Code Terminal */}
+            {activeTab === 'code' && (
+              <div className="relative w-full h-[320px] p-4 bg-[var(--bg-0)] overflow-y-auto font-mono text-xs text-[var(--fg-2)] leading-relaxed">
+                <div className="flex items-center justify-between pb-2 mb-3 border-b border-[var(--line-1)] text-xs text-[var(--fg-3)]">
+                  <span>src/firmware.cpp</span>
+                  <span className="text-[var(--ok)]">{isCircuitEnergized ? 'Auditado' : 'Digitando...'}</span>
+                </div>
+                <pre className="select-text whitespace-pre-wrap">
+                  <code>{displayedCode}</code>
+                  <span className="inline-block w-1.5 h-3.5 bg-[var(--fg-1)] animate-pulse ml-0.5" />
+                </pre>
+              </div>
+            )}
+
+            {/* Bottom Status Ticker */}
+            <div className="px-4 py-2 border-t border-[var(--line-1)] bg-[var(--bg-2)] flex items-center justify-between text-xs font-mono text-[var(--fg-3)]">
+              <span className="truncate">Pinagem: DT ➔ GPIO 21 · SCK ➔ GPIO 22 · Relé ➔ GPIO 19</span>
+              <span className="text-[var(--ok)] shrink-0 ml-2">Wokwi compatível</span>
             </div>
           </div>
 
-          {/* Right Arena (Col 8-12): Floating Card with Aggressive Typography & CTA */}
-          <div className="lg:col-span-5 flex flex-col justify-center min-h-0">
-            <div className="bg-[#0C0D14]/90 border border-white/[0.08] hover:border-sky-400/40 rounded-2xl p-5 sm:p-6 lg:p-7 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] transition-all">
-              
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-3 w-fit">
-                <Sparkles size={12} className="text-sky-400" />
-                SÍNTESE COMPLETA DE HARDWARE
-              </div>
+          {/* Right Explanation & CTA Card (Col 5) */}
+          <div className="lg:col-span-5 p-6 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between">
+            <div>
+              <Badge variant="neutral" size="sm" className="mb-4">
+                Síntese mecatrônica
+              </Badge>
 
-              {/* Aggressive Quote / Headline */}
-              <h3 className="text-lg sm:text-xl xl:text-2xl font-extrabold text-white tracking-tight leading-snug font-display mb-3">
-                "Precisão mecatrônica determinística: seus requisitos convertidos em circuito físico livre de colisões, pinagem auditada e código PlatformIO C++ compilado na sua frente."
+              <h3 className="text-xl font-semibold text-[var(--fg-1)] mb-3 leading-snug">
+                Precisão de engenharia determinística
               </h3>
 
-              {/* Explanatory Technical Notes */}
-              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed font-sans mb-4">
-                Sem abstrações ou código incompleto. A Parvus Intelligence valida níveis de tensão nominais, audita conflitos de GPIOs no ESP32, escreve rotinas assíncronas em C++ e gera o esquemático elétrico pronto para validação no Wokwi e esteira fabril.
+              <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-6">
+                A Parvus valida tensões elétricas, audita conflitos de GPIO no ESP32, escreve rotinas assíncronas em C++ e exporta esquemáticos compatíveis com bancada e simulação virtual.
               </p>
 
-              {/* Status Checklist */}
-              <div className="space-y-1.5 mb-5 font-mono text-[11px] sm:text-xs">
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <CheckCircle2 size={14} className={scrollProgress > 0.25 ? "text-emerald-400 shrink-0" : "text-zinc-600 shrink-0"} />
-                  <span>Pinagem I2C &amp; GPIOs auditadas sem conflito</span>
+              <div className="space-y-2.5 mb-6 text-xs text-[var(--fg-2)] font-mono">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className={scrollProgress > 0.25 ? "text-[var(--ok)] shrink-0" : "text-[var(--fg-4)] shrink-0"} />
+                  <span>Pinagem I2C e GPIOs livres de conflito de strapping</span>
                 </div>
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <CheckCircle2 size={14} className={scrollProgress > 0.55 ? "text-emerald-400 shrink-0" : "text-zinc-600 shrink-0"} />
-                  <span>Firmware C++ com MQTT &amp; Intertravamento de Segurança</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className={scrollProgress > 0.55 ? "text-[var(--ok)] shrink-0" : "text-[var(--fg-4)] shrink-0"} />
+                  <span>Firmware C++ com telemetria MQTT e intertravamento</span>
                 </div>
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <CheckCircle2 size={14} className={scrollProgress > 0.85 ? "text-emerald-400 shrink-0" : "text-zinc-600 shrink-0"} />
-                  <span>Bill of Materials (BOM) &amp; Mapa de Fiação gerados</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={13} className={scrollProgress > 0.85 ? "text-[var(--ok)] shrink-0" : "text-[var(--fg-4)] shrink-0"} />
+                  <span>Topologia Wokwi e mapa de fiação gerados</span>
                 </div>
               </div>
-
-              {/* Magnetic Pulsing CTA Button */}
-              <button
-                onClick={onUnlockHardware}
-                className="w-full py-3.5 px-5 rounded-xl bg-white hover:bg-slate-200 text-[#070A0F] font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2.5 shadow-[0_0_25px_rgba(255,255,255,0.25)] hover:shadow-[0_0_35px_rgba(255,255,255,0.4)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
-              >
-                <Zap size={16} fill="currentColor" className="text-sky-600" />
-                INICIAR PROJETO DE ENGENHARIA DE FIRMWARE
-                <ArrowRight size={15} />
-              </button>
-
             </div>
+
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full justify-center"
+              onClick={onUnlockHardware}
+              icon={<ArrowRight size={14} />}
+            >
+              Iniciar síntese de firmware
+            </Button>
           </div>
-
         </div>
 
-        {/* Bottom Stage Footnote */}
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-zinc-500 pt-2 border-t border-white/[0.05] shrink-0">
-          <span>ESP32-D0WDQ6-V3 // DUAL-CORE XTENSA 240MHZ // WOKWI COMPATIBLE</span>
-          <span>100% CÓDIGO NATIVO C++ SEM LOCK-IN</span>
+        {/* Footnote */}
+        <div className="flex items-center justify-between text-xs font-mono text-[var(--fg-3)] pt-3 border-t border-[var(--line-1)]">
+          <span>ESP32 Xtensa 240MHz · Wokwi Ready</span>
+          <span>Código C++ 100% de sua propriedade</span>
         </div>
-
       </div>
     </section>
   );

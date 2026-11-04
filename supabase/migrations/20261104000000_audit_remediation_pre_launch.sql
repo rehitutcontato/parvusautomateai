@@ -2,6 +2,20 @@
 -- PARVUS INTELLIGENCE // MIGRAÇÃO V5.0 - AUDITORIA PRÉ-LANÇAMENTO & HARDENING
 -- ============================================================================
 
+-- 0. DEFENSIVE SCHEMA ENSURANCE (COTAS GRANULARES & EXPIRAÇÃO)
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'profiles') THEN
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS creditos_hardware_limite int DEFAULT 1;
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS creditos_software_limite int DEFAULT 1;
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS exportacoes_limite int DEFAULT 0;
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS creditos_hardware_usados int DEFAULT 0;
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS creditos_software_usados int DEFAULT 0;
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS exportacoes_usadas int DEFAULT 0;
+    ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS plano_expira_em timestamptz;
+  END IF;
+END $$;
+
 -- 1. DESATIVAÇÃO ESTRITA DE CUPONS SEMENTE PÚBLICOS (C5)
 UPDATE public.promotional_coupons
 SET is_active = false,
@@ -18,7 +32,127 @@ BEGIN
   END IF;
 END $$;
 
--- 3. RPC ATÔMICA consume_generation_credit COM SUPORTE A EXPIRAÇÃO E COTAS GRANULARES (C1, C4, H1)
+-- 3. TRIGGER DE PROTEÇÃO DE ENTITLEMENTS E COTAS GRANULARES (CRITICAL 1)
+-- Bloqueia adulteração do plano pelo cliente (studio, corporate, pro, enterprise, etc.)
+-- e congela todas as colunas de créditos granulares e expiração de plano.
+CREATE OR REPLACE FUNCTION public.protect_profile_entitlements()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_db_role text := COALESCE(current_setting('role', true), '');
+  v_jwt_role text := COALESCE(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  );
+  v_jwt_email text := LOWER(TRIM(COALESCE(
+    nullif(current_setting('request.jwt.claim.email', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email'),
+    ''
+  )));
+  v_is_service_role boolean := (v_db_role = 'service_role' OR v_jwt_role = 'service_role');
+  v_is_master_admin boolean := (v_jwt_email = 'rehitutcontato@gmail.com');
+BEGIN
+  -- Permite livremente chamadas do backend via service_role e operações do Master Admin
+  IF v_is_service_role OR v_is_master_admin THEN
+    RETURN NEW;
+  END IF;
+
+  -- Para inserções de novos perfis por usuários comuns ou trigger de auth:
+  IF TG_OP = 'INSERT' THEN
+    NEW.plano := 'free';
+    NEW.role := 'user';
+    NEW.is_admin := false;
+    NEW.geracoes_limite := 1;
+    NEW.geracoes_usadas_mes := 0;
+    NEW.creditos_hardware_limite := 1;
+    NEW.creditos_software_limite := 1;
+    NEW.exportacoes_limite := 0;
+    NEW.creditos_hardware_usados := 0;
+    NEW.creditos_software_usados := 0;
+    NEW.exportacoes_usadas := 0;
+    NEW.plano_expira_em := NULL;
+    NEW.mes_referencia := to_char(now(), 'YYYY-MM');
+    RETURN NEW;
+  END IF;
+
+  -- Para atualizações (UPDATE) por clientes / usuários comuns:
+  IF TG_OP = 'UPDATE' THEN
+    -- Impede auto-atribuição de admin ou alteração de role
+    IF NEW.is_admin IS DISTINCT FROM OLD.is_admin THEN
+      NEW.is_admin := OLD.is_admin;
+    END IF;
+    IF NEW.role IS DISTINCT FROM OLD.role THEN
+      NEW.role := OLD.role;
+    END IF;
+
+    -- Impede qualquer alteração de plano pelo cliente (incluindo studio, corporate, pro, enterprise)
+    IF NEW.plano IS DISTINCT FROM OLD.plano THEN
+      NEW.plano := OLD.plano;
+    END IF;
+
+    -- Congela data de expiração de plano
+    IF NEW.plano_expira_em IS DISTINCT FROM OLD.plano_expira_em THEN
+      NEW.plano_expira_em := OLD.plano_expira_em;
+    END IF;
+
+    -- Impede inflar limite de gerações
+    IF COALESCE(NEW.geracoes_limite, 0) > COALESCE(OLD.geracoes_limite, 1) THEN
+      NEW.geracoes_limite := OLD.geracoes_limite;
+    END IF;
+
+    -- Impede zerar uso de cotas no mês pelo cliente
+    IF COALESCE(NEW.geracoes_usadas_mes, 0) < COALESCE(OLD.geracoes_usadas_mes, 0) THEN
+      NEW.geracoes_usadas_mes := OLD.geracoes_usadas_mes;
+    END IF;
+
+    -- Congela todas as colunas de créditos granulares contra adulteração
+    IF NEW.creditos_hardware_limite IS DISTINCT FROM OLD.creditos_hardware_limite THEN
+      NEW.creditos_hardware_limite := OLD.creditos_hardware_limite;
+    END IF;
+    IF NEW.creditos_software_limite IS DISTINCT FROM OLD.creditos_software_limite THEN
+      NEW.creditos_software_limite := OLD.creditos_software_limite;
+    END IF;
+    IF NEW.exportacoes_limite IS DISTINCT FROM OLD.exportacoes_limite THEN
+      NEW.exportacoes_limite := OLD.exportacoes_limite;
+    END IF;
+    IF NEW.creditos_hardware_usados IS DISTINCT FROM OLD.creditos_hardware_usados THEN
+      NEW.creditos_hardware_usados := OLD.creditos_hardware_usados;
+    END IF;
+    IF NEW.creditos_software_usados IS DISTINCT FROM OLD.creditos_software_usados THEN
+      NEW.creditos_software_usados := OLD.creditos_software_usados;
+    END IF;
+    IF NEW.exportacoes_usadas IS DISTINCT FROM OLD.exportacoes_usadas THEN
+      NEW.exportacoes_usadas := OLD.exportacoes_usadas;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'profiles') THEN
+    DROP TRIGGER IF EXISTS trg_protect_profile_entitlements ON public.profiles;
+    CREATE TRIGGER trg_protect_profile_entitlements
+    BEFORE INSERT OR UPDATE ON public.profiles
+    FOR EACH ROW
+    EXECUTE FUNCTION public.protect_profile_entitlements();
+
+    DROP TRIGGER IF EXISTS trg_enforce_profile_security ON public.profiles;
+    CREATE TRIGGER trg_enforce_profile_security
+    BEFORE INSERT OR UPDATE ON public.profiles
+    FOR EACH ROW
+    EXECUTE FUNCTION public.protect_profile_entitlements();
+  END IF;
+END $$;
+
+-- 4. RPC ATÔMICA consume_generation_credit COM SUPORTE A EXPIRAÇÃO, COTAS GRANULARES E BOLA CHECK (CRITICAL 2)
+DROP FUNCTION IF EXISTS public.consume_generation_credit(uuid);
+
 CREATE OR REPLACE FUNCTION public.consume_generation_credit(
   p_user_id uuid,
   p_is_hardware boolean DEFAULT false,
@@ -29,6 +163,28 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 DECLARE
+  v_db_role text := COALESCE(current_setting('role', true), '');
+  v_jwt_role text := COALESCE(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  );
+  v_jwt_email text := LOWER(TRIM(COALESCE(
+    nullif(current_setting('request.jwt.claim.email', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email'),
+    ''
+  )));
+  v_auth_sub text := COALESCE(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'),
+    ''
+  );
+  v_is_service_role boolean := (v_db_role = 'service_role' OR v_jwt_role = 'service_role');
+  v_is_master_admin boolean := (v_jwt_email = 'rehitutcontato@gmail.com');
+  v_is_owner boolean := (
+    (auth.uid() IS NOT NULL AND auth.uid() = p_user_id)
+    OR (v_auth_sub <> '' AND v_auth_sub = p_user_id::text)
+  );
   v_profile RECORD;
   v_now timestamptz := now();
   v_current_month text := to_char(v_now, 'YYYY-MM');
@@ -37,6 +193,12 @@ DECLARE
   v_plan text;
   v_is_recurring boolean;
 BEGIN
+  -- Verificação de autorização e posse (BOLA / IDOR Defense)
+  -- Exige: auth.uid() = p_user_id OR role = 'service_role' OR jwt->email = 'rehitutcontato@gmail.com'
+  IF NOT (v_is_owner OR v_is_service_role OR v_is_master_admin) THEN
+    RETURN jsonb_build_object('allowed', false, 'status', 403, 'error', 'Acesso negado: IDOR/BOLA detectado');
+  END IF;
+
   SELECT * INTO v_profile
   FROM public.profiles
   WHERE id = p_user_id

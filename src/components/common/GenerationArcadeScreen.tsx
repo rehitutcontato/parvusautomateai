@@ -109,7 +109,7 @@ export function GenerationArcadeScreen({
 
         {/* Título & Progresso Tabular */}
         <div className="text-center mb-6">
-          <div className="text-[12px] font-mono text-[var(--fg-3)] uppercase tracking-wider mb-1">
+          <div className="text-[12px] font-mono text-[var(--fg-3)]  tracking-wider mb-1">
             {projectType}
           </div>
           <h2 className="text-[20px] sm:text-[24px] font-semibold text-[var(--fg-1)] tracking-[-0.02em]">

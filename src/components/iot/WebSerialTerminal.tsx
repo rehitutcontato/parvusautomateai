@@ -348,7 +348,7 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
       {latestPacket && (
         <div className="bg-[var(--bg-1)] border-b border-[var(--line-1)] p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
-            <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Leitura Principal</div>
+            <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Leitura Principal</div>
             <div className="text-base font-semibold text-[var(--fg-1)] font-mono tabular-nums">
               {latestPacket.peso !== undefined ? `${latestPacket.peso}g` :
                latestPacket.temperatura !== undefined ? `${latestPacket.temperatura}°C` :
@@ -357,20 +357,20 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
-            <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Estado / FSM</div>
-            <div className="text-sm font-semibold text-[var(--fg-1)] uppercase truncate font-mono">
+            <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Estado / FSM</div>
+            <div className="text-sm font-semibold text-[var(--fg-1)]  truncate font-mono">
               {latestPacket.status || 'OK'}
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
-            <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Pacotes USB Recebidos</div>
+            <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Pacotes USB Recebidos</div>
             <div className="text-sm font-semibold text-[var(--fg-1)] font-mono tabular-nums">
               {parsedPackets.length} amostras
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-between">
             <div>
-              <div className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans">Dispositivo</div>
+              <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Dispositivo</div>
               <div className="text-xs font-semibold text-[var(--fg-2)] truncate font-mono">
                 {latestPacket.device_id || 'esp32_device'}
               </div>
@@ -402,12 +402,12 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
           <div className="h-full flex flex-col items-center justify-center text-[var(--fg-4)] space-y-2 py-10 font-sans">
             <Terminal size={28} className="opacity-40" />
             <p className="text-xs">Conecte o microcontrolador via cabo USB para receber a telemetria dual-link em tempo real.</p>
-            <p className="text-[10px] text-[var(--fg-4)]">Dica: O firmware emite pacotes JSON estruturados a 115200 baud.</p>
+            <p className="text-xs text-[var(--fg-4)]">Dica: O firmware emite pacotes JSON estruturados a 115200 baud.</p>
           </div>
         ) : (
           logs.map((log, idx) => (
             <div key={idx} className="leading-relaxed flex items-start gap-2">
-              <span className="text-[var(--fg-4)] select-none text-[10px]">{log.time}</span>
+              <span className="text-[var(--fg-4)] select-none text-xs">{log.time}</span>
               {log.type === 'rx' && <span className="text-[var(--ok)]">{log.text}</span>}
               {log.type === 'tx' && <span className="text-[var(--fg-1)] font-semibold">&gt;&gt; {log.text}</span>}
               {log.type === 'sys' && <span className="text-[var(--fg-3)] italic">[SYS] {log.text}</span>}
@@ -420,13 +420,13 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
 
       {/* BARRA DE COMANDOS RÁPIDOS DE BANCADA (DUAL-LINK WIRED) */}
       <div className="bg-[var(--bg-1)] border-t border-[var(--line-1)] px-3 py-2 flex flex-wrap items-center gap-2">
-        <span className="text-[10px] text-[var(--fg-4)] uppercase tracking-wider font-sans font-semibold">Comandos:</span>
+        <span className="text-xs text-[var(--fg-4)]  tracking-wider font-sans font-semibold">Comandos:</span>
         {['CMD:STATUS', 'CMD:TARE', 'CMD:RELAY_ON', 'CMD:SET_TARGET=22', 'CMD:RESET_BREAKER', 'CMD:PUMP_ON', 'CMD:PUMP_OFF'].map((cmd) => (
           <button
             key={cmd}
             onClick={() => sendSerialData(cmd)}
             disabled={!isConnected}
-            className="px-2 py-1 text-[10px] font-mono rounded bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-2)] border border-[var(--line-1)] disabled:opacity-30 cursor-pointer transition-colors"
+            className="px-2 py-1 text-xs font-mono rounded bg-[var(--bg-2)] hover:bg-[var(--bg-3)] text-[var(--fg-2)] border border-[var(--line-1)] disabled:opacity-30 cursor-pointer transition-colors"
           >
             {cmd}
           </button>

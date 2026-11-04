@@ -184,10 +184,10 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
   }, [loadAST]);
 
   return (
-    <div className="relative w-full h-full flex-1 min-h-0 min-h-[380px] md:min-h-[550px] flex flex-col bg-[#050608] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+    <div className="relative w-full h-full flex-1 min-h-0 min-h-[380px] md:min-h-[550px] flex flex-col bg-[#050608] border border-white/10 rounded-md overflow-hidden shadow-2xl">
       {/* Toast de Notificação */}
       {syncToast && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#00ff88]/20 border border-[#00ff88]/40 text-[#00ff88] text-xs font-semibold shadow-2xl backdrop-blur-xl animate-in fade-in duration-200">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-xl bg-[var(--ok)]/20 border border-[var(--ok)]/40 text-[var(--ok)] text-xs font-semibold shadow-2xl backdrop-blur-xl animate-in fade-in duration-200">
           <CheckCircle2 className="w-4 h-4" />
           <span>{syncToast}</span>
         </div>
@@ -198,15 +198,15 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
         {/* Esquerda: Seletor Dual Mode & Título */}
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
-            <Network className="w-5 h-5 text-[#00ff88]" />
+            <Network className="w-5 h-5 text-[var(--ok)]" />
             <div>
-              <h2 className="text-xs font-extrabold text-white tracking-wider uppercase flex items-center space-x-1.5">
+              <h2 className="text-xs font-extrabold text-white tracking-wider  flex items-center space-x-1.5">
                 <span>CANVAS STUDIO</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-mono">
+                <span className="text-xs px-1.5 py-0.2 rounded bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-mono">
                   v2.0
                 </span>
               </h2>
-              <span className="text-[10px] text-white/40 block">
+              <span className="text-xs text-white/40 block">
                 {nodes.length} nós • {edges.length} conexões ativas
               </span>
             </div>
@@ -216,7 +216,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           <div className="flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/10">
             <button
               onClick={() => onModeChange('express')}
-              className={`px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase transition-all ${
+              className={`px-3 py-1 rounded-md text-xs font-bold tracking-wider  transition-all ${
                 activeMode === 'express'
                   ? 'bg-white/15 text-white shadow-sm'
                   : 'text-white/40 hover:text-white'
@@ -226,9 +226,9 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
             </button>
             <button
               onClick={() => onModeChange('studio')}
-              className={`px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase transition-all ${
+              className={`px-3 py-1 rounded-md text-xs font-bold tracking-wider  transition-all ${
                 activeMode === 'studio'
-                  ? 'bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 shadow-sm'
+                  ? 'bg-[var(--ok)]/20 text-[var(--ok)] border border-[var(--ok)]/40 shadow-sm'
                   : 'text-white/40 hover:text-white'
               }`}
             >
@@ -245,7 +245,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-semibold transition-colors border border-white/5"
             title="Organizar nós automaticamente em camadas lógicas"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#00d4ff]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--fg-1)]" />
             <span className="hidden sm:inline">Auto-Layout</span>
           </button>
 
@@ -299,7 +299,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
           <button
             onClick={handleCompileAndSync}
             disabled={isCompiling}
-            className="flex items-center space-x-2 px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black text-xs font-extrabold uppercase tracking-wider hover:opacity-95 shadow-[0_0_20px_rgba(0,255,136,0.3)] transition-all disabled:opacity-50"
+            className="flex items-center space-x-2 px-4 py-1.5 rounded-lg bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black text-xs font-extrabold  tracking-wider hover:opacity-95  transition-all disabled:opacity-50"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Compilar Código</span>
@@ -335,8 +335,8 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
             <MiniMap
               nodeColor={node => {
                 const cat = node.data?.category;
-                if (cat === 'trigger' || cat === 'webhook_notify') return '#00ff88';
-                if (cat === 'backend_route' || cat === 'auth_jwt') return '#00d4ff';
+                if (cat === 'trigger' || cat === 'webhook_notify') return 'var(--ok)';
+                if (cat === 'backend_route' || cat === 'auth_jwt') return 'var(--fg-1)';
                 if (cat === 'database') return '#a855f7';
                 if (cat === 'service_ai' || cat === 'cache_redis') return '#f59e0b';
                 if (cat === 'worker_queue') return '#ec4899';
@@ -364,12 +364,12 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
       {/* Modal de Inspeção de AST JSON */}
       {showAstJsonModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="bg-[#0b0c14] border border-white/15 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+          <div className="bg-[#0b0c14] border border-white/15 rounded-md w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
               <div className="flex items-center space-x-2">
                 <FileCode className="w-5 h-5 text-[#38bdf8]" />
                 <div>
-                  <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">
+                  <h3 className="text-sm font-extrabold text-white  tracking-wider">
                     Studio AST — Árvore Sintática da Aplicação
                   </h3>
                   <span className="text-xs text-white/40">
@@ -396,7 +396,7 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
                 </button>
               </div>
             </div>
-            <div className="flex-1 p-4 overflow-auto bg-[#07080c] font-mono text-xs text-cyan-300">
+            <div className="flex-1 p-4 overflow-auto bg-[#07080c] font-mono text-xs text-[var(--fg-1)]">
               <pre><code>{JSON.stringify(exportAST(), null, 2)}</code></pre>
             </div>
           </div>

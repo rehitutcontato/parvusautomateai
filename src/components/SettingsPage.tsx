@@ -250,10 +250,10 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   const getPlanBadgeStyles = (planName: string) => {
     const p = (planName || 'free').toLowerCase();
     if (p === 'admin') return { bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400', label: '🛡️ Administrador' };
-    if (p === 'enterprise') return { bg: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400', label: '⚡ Enterprise' };
+    if (p === 'enterprise') return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '⚡ Enterprise' };
     if (p === 'agency') return { bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400', label: '⭐ Agência' };
     if (p === 'pro') return { bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', label: '🚀 Pro Maker' };
-    if (p === 'single_project') return { bg: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400', label: '🎫 Cota Avulsa' };
+    if (p === 'single_project') return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '🎫 Cota Avulsa' };
     return { bg: 'bg-gray-500/10 border-gray-500/30 text-gray-400', label: 'Plano Gratuito' };
   };
 
@@ -266,11 +266,11 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--pv-border-subtle)]">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl liquid-glass flex items-center justify-center text-emerald-400">
+            <div className="w-11 h-11 rounded-md liquid-glass flex items-center justify-center text-emerald-400">
               <Settings size={22} />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-[var(--pv-text-main)] uppercase tracking-tight font-display">
+              <h1 className="text-xl font-extrabold text-[var(--pv-text-main)]  tracking-tight font-display">
                 Configurações & Design System
               </h1>
               <p className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">
@@ -308,7 +308,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
           {/* Seleção dos Modos de Superfície */}
           <div>
-            <label className="text-xs font-mono font-medium text-[var(--fg-3)] uppercase tracking-wider block mb-3">
+            <label className="text-xs font-mono font-medium text-[var(--fg-3)]  tracking-wider block mb-3">
               Modo de Superfície (Contraste Base)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -360,7 +360,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
           {/* Resposta Sensorial (Som & Háptica) */}
           <div className="pt-4 border-t border-[var(--line-1)]">
-            <label className="text-xs font-mono font-medium text-[var(--fg-3)] uppercase tracking-wider block mb-3">
+            <label className="text-xs font-mono font-medium text-[var(--fg-3)]  tracking-wider block mb-3">
               Resposta Sensorial (Feedback Físico)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -402,8 +402,8 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
           <div className="space-y-6 lg:col-span-1">
             
             {/* Plan stats card */}
-            <div className="liquid-glass rounded-3xl p-6 shadow-xl relative overflow-hidden group">
-              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-sm uppercase mb-4 tracking-wider font-mono">
+            <div className="liquid-glass rounded-lg p-6 shadow-xl relative overflow-hidden group">
+              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-sm  mb-4 tracking-wider font-mono">
                 <Crown size={16} className="text-emerald-400" />
                 Status de Uso do Plano
               </div>
@@ -415,16 +415,16 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 </div>
                 <div className="w-full h-2.5 bg-[var(--pv-input-bg)] rounded-full overflow-hidden border border-[var(--pv-border-subtle)] p-0.5">
                   <div 
-                    className="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] rounded-full transition-all duration-500"
                     style={{ width: `${isUnlimited ? 0 : usagePercentage}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-[var(--pv-text-muted)] mt-2 font-sans">
+                <p className="text-xs text-[var(--pv-text-muted)] mt-2 font-sans">
                   {isUnlimited ? 'Uso irrestrito habilitado para Administradores.' : `Consumido ${usagePercentage}% das gerações do seu plano.`}
                 </p>
               </div>
 
-              <div className="bg-[var(--pv-input-bg)] border border-[var(--pv-border-subtle)] rounded-2xl p-4 space-y-3 font-mono">
+              <div className="bg-[var(--pv-input-bg)] border border-[var(--pv-border-subtle)] rounded-md p-4 space-y-3 font-mono">
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-[var(--pv-text-muted)]">Tipo de Conta:</span>
                   <span className="font-bold text-[var(--pv-text-main)] capitalize">{plan === 'single_project' ? 'Cota de Projeto Avulso' : plan}</span>
@@ -439,11 +439,11 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   <div className="pt-2 border-t border-[var(--pv-border-subtle)]">
                     <div className="flex justify-between items-center text-xs mb-2">
                       <span className="text-[var(--pv-text-muted)]">Cotas Restantes:</span>
-                      <span className="font-bold text-cyan-400">{Math.max(0, numLimit - numUsed)} cota(s)</span>
+                      <span className="font-bold text-[var(--fg-1)]">{Math.max(0, numLimit - numUsed)} cota(s)</span>
                     </div>
                     <button
                       onClick={() => handleCheckout('single_project_unlock', '1 Cota de Projeto IoT / Software Avulso')}
-                      className="w-full glass-btn-secondary py-2 text-cyan-400 rounded-xl text-[11px] font-bold uppercase tracking-wider"
+                      className="w-full glass-btn-secondary py-2 text-[var(--fg-1)] rounded-xl text-[11px] font-bold  tracking-wider"
                     >
                       + Comprar Mais Cotas (R$ 97)
                     </button>
@@ -453,15 +453,15 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             </div>
 
             {/* Quick Info card */}
-            <div className="liquid-glass rounded-3xl p-6 shadow-xl space-y-3 font-mono">
-              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-xs uppercase tracking-wider">
-                <Sparkles size={14} className="text-cyan-400" />
+            <div className="liquid-glass rounded-lg p-6 shadow-xl space-y-3 font-mono">
+              <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-xs  tracking-wider">
+                <Sparkles size={14} className="text-[var(--fg-1)]" />
                 Parvus Engine v4.0
               </div>
               <p className="text-xs text-[var(--pv-text-muted)] font-sans leading-relaxed">
                 Suas chaves de acesso pessoais e dados coletados são processados localmente e criptografados nos servidores do Google Cloud & Supabase com rigor absoluto de privacidade.
               </p>
-              <div className="text-[10px] text-[var(--pv-text-subtle)] pt-2 border-t border-[var(--pv-border-subtle)]">
+              <div className="text-xs text-[var(--pv-text-subtle)] pt-2 border-t border-[var(--pv-border-subtle)]">
                 Design System: Liquid Glass 4.0<br/>
                 Framework: React 19 + Vite + Tailwind CSS 4
               </div>
@@ -472,10 +472,10 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
           <div className="space-y-6 lg:col-span-2">
             
             {/* Card: Edit Profile */}
-            <div className="liquid-glass rounded-3xl p-6 sm:p-7 shadow-xl">
+            <div className="liquid-glass rounded-lg p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
                 <User size={18} className="text-emerald-400" />
-                <h2 className="text-base font-bold text-[var(--pv-text-main)] uppercase tracking-wider font-display">Informações de Perfil</h2>
+                <h2 className="text-base font-bold text-[var(--pv-text-main)]  tracking-wider font-display">Informações de Perfil</h2>
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-6">
@@ -483,7 +483,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   
                   {/* Full name */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
                       <User size={13} className="text-emerald-500" /> Nome Completo
                     </label>
                     <input 
@@ -498,7 +498,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* Company */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
                       <Building2 size={13} className="text-emerald-500" /> Empresa
                     </label>
                     <input 
@@ -512,7 +512,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* WhatsApp */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
                       <Phone size={13} className="text-emerald-500" /> WhatsApp
                     </label>
                     <input 
@@ -527,7 +527,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* Email Address */}
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
                       <Mail size={13} className="text-emerald-500" /> Endereço de E-mail
                     </label>
                     <input 
@@ -542,9 +542,9 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
                   {/* Custom API Key */}
                   <div className="space-y-2 sm:col-span-2 pt-4 border-t border-[var(--pv-border-subtle)]">
-                    <label className="text-xs font-mono font-bold text-emerald-500 uppercase tracking-wider flex items-center justify-between">
+                    <label className="text-xs font-mono font-bold text-emerald-500  tracking-wider flex items-center justify-between">
                       <span className="flex items-center gap-1.5"><KeyRound size={13} /> NVIDIA API Key Própria (NIM)</span>
-                      <span className="text-[9px] bg-emerald-500/10 text-emerald-500 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold uppercase">Opcional</span>
+                      <span className="text-xs bg-emerald-500/10 text-emerald-500 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold ">Opcional</span>
                     </label>
                     <p className="text-[11px] text-[var(--pv-text-muted)] leading-normal mb-2 font-sans">
                       Oferecemos limites generosos por padrão. No entanto, você pode inserir sua chave própria da NVIDIA (nvapi-) para rodar requisições ilimitadas sem consumir cotas da sua conta.
@@ -560,14 +560,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 </div>
 
                 {error && (
-                  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3.5 rounded-2xl text-xs">
+                  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3.5 rounded-md text-xs">
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 {success && (
-                  <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 p-3.5 rounded-2xl text-xs font-medium">
+                  <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 p-3.5 rounded-md text-xs font-medium">
                     <CheckCircle2 size={16} className="shrink-0" />
                     <span>{success}</span>
                   </div>
@@ -577,7 +577,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   <button 
                     type="submit"
                     disabled={saving}
-                    className="glass-btn-primary px-8 py-3.5 rounded-xl text-xs uppercase tracking-wider font-extrabold cursor-pointer"
+                    className="glass-btn-primary px-8 py-3.5 rounded-xl text-xs  tracking-wider font-extrabold cursor-pointer"
                   >
                     {saving ? 'Salvando...' : 'Salvar Alterações'}
                   </button>
@@ -586,21 +586,21 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             </div>
 
             {/* Card: Security / Password Change */}
-            <div className="liquid-glass rounded-3xl p-6 sm:p-7 shadow-xl">
+            <div className="liquid-glass rounded-lg p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
-                <Lock size={18} className="text-cyan-400" />
-                <h2 className="text-base font-bold text-[var(--pv-text-main)] uppercase tracking-wider font-display">Segurança da Conta</h2>
+                <Lock size={18} className="text-[var(--fg-1)]" />
+                <h2 className="text-base font-bold text-[var(--pv-text-main)]  tracking-wider font-display">Segurança da Conta</h2>
               </div>
 
               <form onSubmit={handleUpdateSecurity} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2 relative">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider flex items-center justify-between">
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center justify-between">
                       <span>Nova Senha</span>
                       <button 
                         type="button" 
                         onClick={() => setShowPassword(!showPassword)}
-                        className="text-[10px] text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] transition-colors flex items-center gap-1 normal-case cursor-pointer"
+                        className="text-xs text-[var(--pv-text-muted)] hover:text-[var(--pv-text-main)] transition-colors flex items-center gap-1 normal-case cursor-pointer"
                       >
                         {showPassword ? <EyeOff size={11} /> : <Eye size={11} />} {showPassword ? 'Ocultar' : 'Visualizar'}
                       </button>
@@ -610,31 +610,31 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Mínimo 6 caracteres"
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-cyan-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--line-3)] transition-all font-sans"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)] uppercase tracking-wider block text-left">Confirmar Senha</label>
+                    <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider block text-left">Confirmar Senha</label>
                     <input 
                       type={showPassword ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
                       placeholder="Repita a nova senha"
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-cyan-400 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--line-3)] transition-all font-sans"
                     />
                   </div>
                 </div>
 
                 {securityError && (
-                  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3.5 rounded-2xl text-xs">
+                  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3.5 rounded-md text-xs">
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{securityError}</span>
                   </div>
                 )}
 
                 {securitySuccess && (
-                  <div className="flex items-center gap-2 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 p-3.5 rounded-2xl text-xs font-medium">
+                  <div className="flex items-center gap-2 bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--fg-1)] p-3.5 rounded-md text-xs font-medium">
                     <CheckCircle2 size={16} className="shrink-0" />
                     <span>{securitySuccess}</span>
                   </div>
@@ -644,7 +644,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   <button 
                     type="submit"
                     disabled={updatingSecurity}
-                    className="glass-btn-secondary px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer"
+                    className="glass-btn-secondary px-6 py-3 rounded-xl text-xs font-bold  tracking-wider cursor-pointer"
                   >
                     {updatingSecurity ? 'Atualizando...' : 'Atualizar Senha'}
                   </button>
@@ -653,14 +653,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             </div>
 
             {/* Card: System Out */}
-            <div className="flex items-center justify-between p-6 liquid-glass border-rose-500/20 rounded-3xl">
+            <div className="flex items-center justify-between p-6 liquid-glass border-rose-500/20 rounded-lg">
               <div>
-                <h3 className="text-sm font-bold text-[var(--pv-text-main)] uppercase tracking-wider mb-1 font-display">Encerrar Sessão</h3>
+                <h3 className="text-sm font-bold text-[var(--pv-text-main)]  tracking-wider mb-1 font-display">Encerrar Sessão</h3>
                 <p className="text-xs text-[var(--pv-text-muted)] font-sans">Desconectar sua conta com segurança deste dispositivo.</p>
               </div>
               <button 
                 onClick={onLogout}
-                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold  tracking-wider bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer"
               >
                 Sair da Conta
               </button>

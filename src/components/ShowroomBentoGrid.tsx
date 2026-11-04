@@ -99,7 +99,7 @@ export function ShowroomBentoGrid({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--pv-border-subtle)] pb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass-subtle border border-[var(--pv-border-subtle)] text-[11px] font-mono text-[var(--pv-text-muted)] mb-3 shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00ff88] animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)] animate-pulse" />
             SHOWROOM OFICIAL • ENGENHARIA CIBER-FÍSICA
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-[var(--pv-text-main)] tracking-tight font-display">
@@ -164,7 +164,7 @@ export function ShowroomBentoGrid({
             <div
               key={item.id || `proj_${idx}`}
               onClick={() => onSelectProject(item, isShowroom)}
-              className={`group relative liquid-glass-elevated border border-[var(--pv-border-subtle)] hover:border-[var(--pv-border-prominent)] rounded-3xl p-6 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,0,0,0.1)] flex flex-col justify-between cursor-pointer overflow-hidden ${
+              className={`group relative liquid-glass-elevated border border-[var(--pv-border-subtle)] hover:border-[var(--pv-border-prominent)] rounded-lg p-6 transition-all duration-300 hover: flex flex-col justify-between cursor-pointer overflow-hidden ${
                 isFeatured ? 'md:col-span-2 bg-gradient-to-br from-white/[0.04] to-transparent' : 'bg-[var(--pv-card-bg)]'
               }`}
             >
@@ -176,27 +176,27 @@ export function ShowroomBentoGrid({
                 <div className="flex items-center justify-between gap-2 mb-4">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {isShowroom ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-2)] flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-2)] flex items-center gap-1">
                         <Sparkles size={11} />
                         VITRINE OFICIAL
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-1)] flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-1)] flex items-center gap-1">
                         <CheckCircle2 size={11} />
                         MEU PROJETO
                       </span>
                     )}
 
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-3)] uppercase">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-3)] ">
                       {item.tipo || 'SOFTWARE'}
                     </span>
 
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-2)] text-[var(--fg-4)]">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-[var(--bg-2)] text-[var(--fg-4)]">
                       {item.complexidade || 'AVANÇADO'}
                     </span>
                   </div>
 
-                  <div className="text-[10px] font-mono text-[var(--fg-4)]">
+                  <div className="text-xs font-mono text-[var(--fg-4)]">
                     {isShowroom ? 'MODO LEITURA' : 'PROPRIETÁRIO'}
                   </div>
                 </div>

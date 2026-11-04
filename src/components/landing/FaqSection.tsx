@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { ChevronDown, HelpCircle, Sparkles, MessageCircle, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { HelpCircle, Plus } from 'lucide-react';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 
 export interface FaqItem {
   question: string;
@@ -9,127 +11,85 @@ export interface FaqItem {
 export const FAQ_DATA: FaqItem[] = [
   {
     question: 'O que é a Parvus Intelligence e qual o seu foco de mercado?',
-    answer: 'A Parvus Intelligence é a infraestrutura autônoma de engenharia de firmware e sistemas ciberfísicos voltada exclusivamente a indústrias, fábricas de software, centros de pesquisa e integradores B2B de alto valor. Nosso motor reduz o ciclo de desenvolvimento de firmware e eletrônica de seis semanas para minutos, gerando código C++ compilável em PlatformIO, esquemáticos elétricos livres de conflitos e contêineres Docker prontos para esteira de produção.'
+    answer: 'A Parvus Intelligence é a IDE autônoma de engenharia de firmware e sistemas ciberfísicos voltada a indústrias, fábricas de software, centros de pesquisa e integradores B2B. Reduz o ciclo de desenvolvimento de seis semanas para minutos, sintetizando código C++ compilável em PlatformIO, esquemáticos elétricos auditados e contêineres Docker prontos.'
   },
   {
     question: 'Como funciona a garantia de compatibilidade elétrica e auditabilidade?',
-    answer: 'O motor RVUS 4.0 executa validação determinística de cada pino contra colisões físicas: verifica tensões nominais (3.3V vs 5V), barramentos compartilhados (I2C, SPI, UART, Modbus RS-485, CAN bus), limites de corrente por porta e proteção de GPIOs de boot strapping do ESP32. Nenhum código ou esquemático é liberado sem passar por essa camada de verificação mecatrônica.'
+    answer: 'O motor determinístico valida cada pino contra colisões físicas: tensões nominais (3.3V vs 5V), barramentos compartilhados (I2C, SPI, UART, Modbus RS-485, CAN bus), limites de corrente por porta e proteção dos GPIOs de strapping do ESP32. Nenhum código é liberado com colisões de hardware.'
   },
   {
     question: 'Quais entregáveis estão inclusos em cada pacote gerado?',
-    answer: 'Cada pacote exportado é uma solução ponta a ponta pronta para implantação: código C++ limpo e modularizado para PlatformIO, esquemático elétrico diagramado sem conflitos, arquitetura de simulação Wokwi, painel local de telemetria via WebSerial API no navegador, ponte de telemetria MQTT/HTTP e contêiner Docker para o servidor de dados.'
+    answer: 'Cada pacote exportado é uma solução ponta a ponta: código C++ para PlatformIO, esquemático diagramado sem conflitos, topologia Wokwi JSON, painel de telemetria local via WebSerial API no navegador, ponte MQTT e contêiner Docker pronto para deploy.'
   },
   {
     question: 'Como funcionam os planos Studio Integrador, Corporate Squad e Industrial Enterprise?',
-    answer: 'O Studio Integrador (R$ 1.290/mês) atende consultorias e engenheiros individuais com até 25 gerações/revisões mensais e esteira completa de código e simulação. O Corporate Squad (R$ 2.890/mês, o mais escolhido) foi desenhado para software houses e equipes de engenharia com até 80 gerações/mês, 5 assentos, exportação White-Label e protocolos industriais. O Industrial Enterprise (R$ 6.900/mês) oferece 250 gerações/mês, assentos ilimitados para equipes de P&D, biblioteca de componentes homologados da indústria, SLA dedicado de 1h e governança corporativa.'
+    answer: 'O Studio Integrador (R$ 1.290/mês) atende consultorias individuais com 25 gerações/mês. O Corporate Squad (R$ 2.890/mês, o mais escolhido) foi desenhado para software houses com 80 gerações/mês, 5 assentos, exportação white-label e protocolos industriais. O Industrial Enterprise (R$ 6.900/mês) oferece 250 gerações/mês, assentos ilimitados, componentes homologados e SLA dedicado de 1h.'
   },
   {
-    question: 'O plano Corporate Squad permite exportação White-Label para entrega a clientes finais?',
-    answer: 'Sim. Os planos Corporate Squad e Industrial Enterprise contam com a esteira White-Label completa: manuais de instalação, especificações de pinagem, diagramas e documentação técnica são gerados em PDF sem qualquer menção à marca Parvus, permitindo que sua empresa entregue os relatórios com a sua própria marca corporativa diretamente aos seus clientes.'
-  },
-  {
-    question: 'A plataforma oferece suporte a barramentos e protocolos industriais avançados?',
-    answer: 'Sim. O motor da Parvus Intelligence suporta barramentos e protocolos críticos de chão de fábrica, incluindo Modbus RTU/TCP sobre RS-485, barramento automotivo CAN Bus (ISO 11898), interfaces I2C/SPI isoladas, além de telemetria industrial em tempo real via WebSerial API direto pelo navegador.'
+    question: 'O plano Corporate Squad permite exportação White-Label para entrega a clientes?',
+    answer: 'Sim. Os planos Corporate Squad e Industrial Enterprise contam com esteira white-label completa: manuais de instalação, especificações de pinagem e diagramas técnicos são gerados em PDF sem menção à marca Parvus, permitindo entrega com a sua identidade corporativa.'
   },
   {
     question: 'A quem pertencem os direitos de propriedade intelectual dos circuitos e códigos?',
-    answer: '100% da propriedade intelectual de todos os esquemáticos, códigos C++ e arquivos de arquitetura pertence exclusivamente à sua empresa contratante. A Parvus Intelligence não impõe vendor lock-in, não cobra royalties e garante soberania total para você patentear, comercializar ou fabricar em larga escala.'
+    answer: '100% da propriedade intelectual de todos os esquemáticos, códigos C++ e arquiteturas geradas pertence exclusivamente à sua empresa contratante. Não impomos vendor lock-in nem cobrança de royalties.'
   },
   {
     question: 'A Parvus Intelligence emite Nota Fiscal corporativa (NF-e) e contrato com NDA?',
-    answer: 'Sim. Todas as assinaturas corporativas são formalizadas com emissão de Nota Fiscal eletrônica (NF-e) para pessoas jurídicas (CNPJ), termos de conformidade e acordos de confidencialidade (NDA) bilaterais para resguardo irrestrito do segredo industrial do seu projeto.'
+    answer: 'Sim. Todas as assinaturas corporativas são formalizadas com emissão de NF-e para pessoas jurídicas (CNPJ), termos de conformidade e acordos de confidencialidade (NDA) bilaterais.'
   }
 ];
 
 export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartProject }) => {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-
-  const toggle = (idx: number) => {
-    setOpenIndex(prev => (prev === idx ? null : idx));
-  };
-
   return (
-    <section id="faq" className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08]">
-      <div className="max-w-4xl mx-auto px-4 sm:px-8">
-        
+    <section id="faq" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+      <div className="max-w-[760px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
-            <HelpCircle size={14} className="text-sky-400" />
-            GOVERNANÇA & ESCLARECIMENTOS TÉCNICOS
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            Perguntas Frequentes
+          <Badge variant="neutral" size="sm" className="mb-4">
+            <HelpCircle size={13} className="mr-1" />
+            Perguntas frequentes
+          </Badge>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Dúvidas frequentes de engenharia
           </h2>
-          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
-            Esclarecimentos sobre arquitetura, homologação, esteira White-Label, propriedade intelectual e contratação corporativa.
+          <p className="text-base text-[var(--fg-2)] leading-relaxed">
+            Respostas diretas sobre governança, propriedade intelectual, esteiras de código e suporte.
           </p>
         </div>
 
-        {/* Accordion List */}
-        <div className="space-y-3.5 mb-14">
-          {FAQ_DATA.map((item, index) => {
-            const isOpen = openIndex === index;
-            return (
-              <div
-                key={index}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-                  isOpen
-                    ? 'bg-[#0E131D] border-sky-400/40 shadow-lg shadow-sky-500/5'
-                    : 'bg-[#0E131D]/50 border-white/[0.06] hover:border-white/15'
-                }`}
-              >
-                <button
-                  onClick={() => toggle(index)}
-                  className="w-full text-left p-5 sm:p-6 flex items-center justify-between gap-4 cursor-pointer focus:outline-none"
-                  aria-expanded={isOpen}
-                >
-                  <span className={`text-base sm:text-lg font-bold font-display leading-snug ${
-                    isOpen ? 'text-white' : 'text-slate-300'
-                  }`}>
-                    {item.question}
-                  </span>
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 ${
-                    isOpen
-                      ? 'bg-sky-400/15 border-sky-400/30 text-sky-300 rotate-180'
-                      : 'bg-white/5 border-white/10 text-slate-400'
-                  }`}>
-                    <ChevronDown size={18} />
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="px-5 sm:px-6 pb-6 pt-1 text-sm sm:text-base text-slate-400 leading-relaxed font-sans border-t border-white/[0.04] animate-in fade-in duration-200">
-                    <p>{item.answer}</p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        {/* Native Styled Details Accordion */}
+        <div className="border-t border-[var(--line-1)] divide-y divide-[var(--line-1)]">
+          {FAQ_DATA.map((item, idx) => (
+            <details
+              key={idx}
+              className="group py-5 transition-colors cursor-pointer"
+            >
+              <summary className="flex items-center justify-between font-medium text-base text-[var(--fg-1)] list-none outline-none group-hover:text-[var(--fg-2)]">
+                <span>{item.question}</span>
+                <span className="ml-4 shrink-0 p-1 rounded text-[var(--fg-3)] transition-transform duration-160 group-open:rotate-45">
+                  <Plus size={16} />
+                </span>
+              </summary>
+              <p className="pt-3 text-sm text-[var(--fg-2)] leading-relaxed font-sans pr-6">
+                {item.answer}
+              </p>
+            </details>
+          ))}
         </div>
 
-        {/* Bottom Help / Corporate Desk Banner */}
-        <div className="p-6 rounded-2xl bg-[#0E131D]/80 border border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left backdrop-blur-xl">
-          <div>
-            <div className="text-sm font-bold text-white mb-0.5">
-              Necessita de homologação específica ou contrato Enterprise com SLA?
-            </div>
-            <div className="text-xs text-slate-400">
-              Converse diretamente com nossos arquitetos de sistemas embarcados.
-            </div>
-          </div>
-
-          <a
-            href="https://wa.me/5519994656845?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20a%20implanta%C3%A7%C3%A3o%20corporativa%20da%20Parvus%20Intelligence."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs font-bold inline-flex items-center gap-2 transition-all shrink-0 cursor-pointer"
+        {/* CTA below FAQ */}
+        <div className="mt-14 pt-8 border-t border-[var(--line-1)] text-center">
+          <p className="text-sm text-[var(--fg-2)] mb-4">
+            Tem alguma exigência técnica específica ou precisa de homologação de componentes?
+          </p>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => window.open('https://wa.me/5519994656845', '_blank')}
           >
-            <MessageCircle size={15} className="text-sky-400" />
-            <span>Falar com Engenharia de Vendas</span>
-          </a>
+            Falar com a engenharia da Parvus
+          </Button>
         </div>
-
       </div>
     </section>
   );

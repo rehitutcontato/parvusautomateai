@@ -30,7 +30,7 @@ export function ErrorRecoveryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#0b0c10] border border-amber-500/30 rounded-2xl max-w-lg w-full p-6 shadow-[0_15px_50px_rgba(245,158,11,0.15)] relative overflow-hidden">
+      <div className="bg-[#0b0c10] border border-amber-500/30 rounded-md max-w-lg w-full p-6 shadow-[0_15px_50px_rgba(245,158,11,0.15)] relative overflow-hidden">
         {/* Glow corner */}
         <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -63,11 +63,11 @@ export function ErrorRecoveryModal({
 
         <div className="space-y-2 mb-6 text-xs text-gray-400">
           <div className="flex items-center gap-2 text-gray-300">
-            <Sparkles size={14} className="text-[#00ff88]" />
+            <Sparkles size={14} className="text-[var(--ok)]" />
             <span>Fallback dinâmico disponível: NVIDIA NIM (Llama 3.3 & Nemotron) com contingência Google Gemini (3.8 Flash).</span>
           </div>
           <div className="flex items-center gap-2 text-gray-300">
-            <Cpu size={14} className="text-[#00d4ff]" />
+            <Cpu size={14} className="text-[var(--fg-1)]" />
             <span>Reparador sintático defensivo ativado para recompor estrutura de nós e código.</span>
           </div>
         </div>
@@ -84,7 +84,7 @@ export function ErrorRecoveryModal({
               onClose();
               onRetry();
             }}
-            className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-[#00ff88] text-black font-extrabold text-xs uppercase tracking-wider rounded-xl hover:opacity-95 transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-[var(--ok)] text-black font-extrabold text-xs  tracking-wider rounded-xl hover:opacity-95 transition-all  flex items-center gap-2 cursor-pointer"
           >
             <RefreshCw size={14} />
             Regenerar com Ajuste Automático

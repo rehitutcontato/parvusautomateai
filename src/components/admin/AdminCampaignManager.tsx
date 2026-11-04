@@ -234,7 +234,7 @@ export function AdminCampaignManager() {
       {notification && (
         <div className={`p-4 rounded-xl flex items-center justify-between text-xs font-mono font-bold shadow-lg animate-in fade-in duration-200 ${
           notification.type === 'success' 
-            ? 'bg-[#00ff88]/20 border border-[#00ff88]/50 text-[#00ff88]' 
+            ? 'bg-[var(--ok)]/20 border border-[var(--ok)]/50 text-[var(--ok)]' 
             : 'bg-red-500/20 border border-red-500/50 text-red-400'
         }`}>
           <div className="flex items-center gap-2">
@@ -246,10 +246,10 @@ export function AdminCampaignManager() {
       )}
 
       {/* FERRAMENTA 1: CAMPANHA DE LANÇAMENTO POR DATA */}
-      <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 relative overflow-hidden">
+      <div className="bg-[#111111] border border-white/5 rounded-md p-6 relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/5">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-mono font-bold  tracking-wider mb-2">
               <Rocket size={12} className="text-emerald-400" />
               <span>Automação de Aquisição B2B • LinkedIn Launch</span>
             </div>
@@ -276,7 +276,7 @@ export function AdminCampaignManager() {
         <form onSubmit={handleSaveCampaign} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1.5">
                 Nome da Campanha
               </label>
               <input
@@ -289,7 +289,7 @@ export function AdminCampaignManager() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1.5">
                 Data de Início
               </label>
               <input
@@ -301,7 +301,7 @@ export function AdminCampaignManager() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
+              <label className="block text-xs font-semibold text-gray-400  tracking-normal mb-1.5">
                 Data de Término
               </label>
               <input
@@ -314,7 +314,7 @@ export function AdminCampaignManager() {
           </div>
 
           <div className="bg-[#0a0a0a] border border-white/5 rounded-xl p-4">
-            <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 mb-3 flex items-center gap-1.5">
+            <h4 className="text-xs font-mono font-bold  tracking-wider text-emerald-400 mb-3 flex items-center gap-1.5">
               <Sparkles size={14} /> Benefícios Automáticos ao Cadastrar:
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -369,7 +369,7 @@ export function AdminCampaignManager() {
             <button
               type="submit"
               disabled={savingCampaign}
-              className="w-full sm:w-auto px-6 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-xs  tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center justify-center gap-2"
             >
               {savingCampaign ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
               <span>{savingCampaign ? 'Salvando...' : 'Salvar Campanha de Lançamento'}</span>
@@ -379,11 +379,11 @@ export function AdminCampaignManager() {
       </div>
 
       {/* FERRAMENTA 2: CENTRAL DE CUPONS PROMOCIONAIS E VOUCHERS VIP */}
-      <div className="bg-[#111111] border border-white/5 rounded-2xl p-6">
+      <div className="bg-[#111111] border border-white/5 rounded-md p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/5">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
-              <Gift size={12} className="text-cyan-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--fg-1)] text-[11px] font-mono font-bold  tracking-wider mb-2">
+              <Gift size={12} className="text-[var(--fg-1)]" />
               <span>Vouchers VIP & Códigos Personalizados</span>
             </div>
             <h2 className="text-xl font-bold text-white">
@@ -404,7 +404,7 @@ export function AdminCampaignManager() {
 
         {/* Form para gerar novo cupom */}
         <form onSubmit={handleCreateCoupon} className="bg-[#0a0a0a] border border-white/5 rounded-xl p-5 mb-8 space-y-4">
-          <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+          <h3 className="text-xs font-mono font-bold  tracking-wider text-[var(--fg-1)] flex items-center gap-1.5">
             <Plus size={14} /> Novo Cupom Promocional / Voucher VIP
           </h3>
 
@@ -416,7 +416,7 @@ export function AdminCampaignManager() {
                 value={newCode}
                 onChange={e => setNewCode(e.target.value.toUpperCase())}
                 placeholder="Ex: LINKEDIN-VIP-3"
-                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400 font-mono font-bold uppercase"
+                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--line-3)] font-mono font-bold "
               />
             </div>
 
@@ -425,7 +425,7 @@ export function AdminCampaignManager() {
               <select
                 value={couponType}
                 onChange={e => setCouponType(e.target.value as any)}
-                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--line-3)]"
               >
                 <option value="generation_package">Pacote de Gerações & Exportação</option>
                 <option value="trial_plan">Degustação Temporária de Plano (30d)</option>
@@ -439,7 +439,7 @@ export function AdminCampaignManager() {
                 min="1"
                 value={maxUses}
                 onChange={e => setMaxUses(Number(e.target.value))}
-                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400 font-mono"
+                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--line-3)] font-mono"
               />
             </div>
 
@@ -450,7 +450,7 @@ export function AdminCampaignManager() {
                 min="1"
                 value={expiryDays}
                 onChange={e => setExpiryDays(Number(e.target.value))}
-                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400 font-mono"
+                className="w-full bg-[#111] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--line-3)] font-mono"
               />
             </div>
           </div>
@@ -519,7 +519,7 @@ export function AdminCampaignManager() {
             <button
               type="submit"
               disabled={creatingCoupon}
-              className="px-5 py-2 bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center gap-1.5"
+              className="px-5 py-2 bg-[var(--bg-3)] hover:bg-[var(--bg-3)] text-black font-bold text-xs  tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center gap-1.5"
             >
               {creatingCoupon ? <RefreshCw size={13} className="animate-spin" /> : <Plus size={13} />}
               <span>{creatingCoupon ? 'Criando...' : 'Criar Cupom VIP'}</span>
@@ -531,7 +531,7 @@ export function AdminCampaignManager() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10px] uppercase font-mono text-gray-500">
+              <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
                 <th className="p-3">Código</th>
                 <th className="p-3">Tipo / Benefício</th>
                 <th className="p-3">Usos / Limite</th>
@@ -561,7 +561,7 @@ export function AdminCampaignManager() {
                           <button
                             onClick={() => copyToClipboard(coupon.code)}
                             title="Copiar código"
-                            className="text-gray-400 hover:text-cyan-400 transition-colors cursor-pointer"
+                            className="text-gray-400 hover:text-[var(--fg-1)] transition-colors cursor-pointer"
                           >
                             <Copy size={13} />
                           </button>
@@ -585,7 +585,7 @@ export function AdminCampaignManager() {
                       </td>
 
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold  ${
                           isActive
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                             : 'bg-red-500/20 text-red-400 border border-red-500/30'

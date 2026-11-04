@@ -116,8 +116,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Disparo HTTP POST externo para alertas, eventos e integrações de terceiros com retry.',
     badge: 'WEBHOOK',
     icon: Zap,
-    colorClass: 'text-[#00ff88]',
-    bgClass: 'bg-[#00ff88]/10 border-[#00ff88]/30',
+    colorClass: 'text-[var(--ok)]',
+    bgClass: 'bg-[var(--ok)]/10 border-[var(--ok)]/30',
     defaultData: {
       label: 'Webhook Notifier',
       description: 'Dispara notificações para endpoints remotos com payload estruturado.',
@@ -217,8 +217,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Ponto de entrada de requisições POST com validação HMAC.',
     badge: 'POST',
     icon: Zap,
-    colorClass: 'text-[#00ff88]',
-    bgClass: 'bg-[#00ff88]/10 border-[#00ff88]/30',
+    colorClass: 'text-[var(--ok)]',
+    bgClass: 'bg-[var(--ok)]/10 border-[var(--ok)]/30',
     defaultData: {
       label: 'Webhook HTTP Ingest',
       description: 'Recebe webhooks externos via POST.',
@@ -236,8 +236,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Agendamento recorrente de tarefas automatizadas.',
     badge: 'CRON',
     icon: Zap,
-    colorClass: 'text-[#00ff88]',
-    bgClass: 'bg-[#00ff88]/10 border-[#00ff88]/30',
+    colorClass: 'text-[var(--ok)]',
+    bgClass: 'bg-[var(--ok)]/10 border-[var(--ok)]/30',
     defaultData: {
       label: 'Agendador Cron',
       description: 'Executa a rotina a cada 5 minutos.',
@@ -256,8 +256,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Endpoint REST com tratamento de erros e validação.',
     badge: 'ROUTE',
     icon: Server,
-    colorClass: 'text-[#00d4ff]',
-    bgClass: 'bg-[#00d4ff]/10 border-[#00d4ff]/30',
+    colorClass: 'text-[var(--fg-1)]',
+    bgClass: 'bg-[var(--fg-1)]/10 border-[var(--fg-1)]/30',
     defaultData: {
       label: 'Endpoint REST Express',
       description: 'Endpoint de processamento de regras de negócio.',
@@ -409,13 +409,13 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
       {/* Header */}
       <div className="p-3.5 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <Layers className="w-4 h-4 text-[#00ff88]" />
+          <Layers className="w-4 h-4 text-[var(--ok)]" />
           {!collapsed && (
             <div>
-              <h3 className="text-xs font-bold text-white tracking-wide uppercase">
+              <h3 className="text-xs font-bold text-white tracking-wide ">
                 Blocos Funcionais
               </h3>
-              <p className="text-[10px] text-white/40">Arraste ou clique para adicionar</p>
+              <p className="text-xs text-white/40">Arraste ou clique para adicionar</p>
             </div>
           )}
         </div>
@@ -432,7 +432,7 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
                 placeholder="Filtrar nós funcionais..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full bg-white/[0.03] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#00ff88]/50"
+                className="w-full bg-white/[0.03] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[var(--ok)]/50"
               />
             </div>
           </div>
@@ -455,22 +455,22 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
                         {item.label}
                       </span>
                     </div>
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/40 text-white/60">
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-black/40 text-white/60">
                       {item.badge}
                     </span>
                   </div>
 
-                  <p className="text-[10px] text-white/60 mb-2 leading-relaxed">
+                  <p className="text-xs text-white/60 mb-2 leading-relaxed">
                     {item.description}
                   </p>
 
                   <div className="flex items-center justify-between pt-1 border-t border-white/5">
-                    <span className="text-[9px] font-mono text-white/30 uppercase">
+                    <span className="text-xs font-mono text-white/30 ">
                       Drag & Drop
                     </span>
                     <button
                       onClick={() => onAddNode(item.type, undefined, item.defaultData)}
-                      className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-white/5 hover:bg-[#00ff88]/20 hover:text-[#00ff88] text-[10px] text-white/70 font-semibold transition-colors"
+                      className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-white/5 hover:bg-[var(--ok)]/20 hover:text-[var(--ok)] text-xs text-white/70 font-semibold transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Adicionar</span>

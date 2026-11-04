@@ -75,11 +75,11 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 shadow-[0_0_20px_rgba(255,102,0,0.1)]">
+              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
                 <LayoutGrid size={24} className="text-[#ff6600]" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">O que você quer automatizar?</h2>
+                <h2 className="text-2xl font-black text-white  tracking-tight">O que você quer automatizar?</h2>
                 <p className="text-[#888888] font-light mt-1">Defina o objetivo principal do seu sistema.</p>
               </div>
             </div>
@@ -135,11 +135,11 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 shadow-[0_0_20px_rgba(255,102,0,0.1)]">
+              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
                 <Database size={24} className="text-[#ff6600]" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">De onde vêm os dados?</h2>
+                <h2 className="text-2xl font-black text-white  tracking-tight">De onde vêm os dados?</h2>
                 <p className="text-[#888888] font-light mt-1">Selecione todas as fontes aplicáveis.</p>
               </div>
             </div>
@@ -189,11 +189,11 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 shadow-[0_0_20px_rgba(255,102,0,0.1)]">
+              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
                 <Cpu size={24} className="text-[#ff6600]" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">O que precisa acontecer?</h2>
+                <h2 className="text-2xl font-black text-white  tracking-tight">O que precisa acontecer?</h2>
                 <p className="text-[#888888] font-light mt-1">Como devemos processar estes dados?</p>
               </div>
             </div>
@@ -243,11 +243,11 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 shadow-[0_0_20px_rgba(255,102,0,0.1)]">
+              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
                 <Globe size={24} className="text-[#ff6600]" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">O que fazer com o resultado?</h2>
+                <h2 className="text-2xl font-black text-white  tracking-tight">O que fazer com o resultado?</h2>
                 <p className="text-[#888888] font-light mt-1">Qual o destino ou ação final recomendada?</p>
               </div>
             </div>
@@ -298,18 +298,18 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 shadow-[0_0_20px_rgba(255,102,0,0.1)]">
+              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
                 <LayoutGrid size={24} className="text-[#ff6600]" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">Conte mais sobre seu negócio</h2>
+                <h2 className="text-2xl font-black text-white  tracking-tight">Conte mais sobre seu negócio</h2>
                 <p className="text-[#888888] font-light mt-1">Isso ajuda a dimensionar a arquitetura.</p>
               </div>
             </div>
             
             <div className="grid gap-6">
               <div className="space-y-3">
-                <label className="text-xs font-bold uppercase tracking-widest text-[#888888] ml-1">Setor/Indústria</label>
+                <label className="text-xs font-bold  tracking-normal text-[#888888] ml-1">Setor/Indústria</label>
                 <input 
                   type="text" 
                   className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl p-4 text-sm text-white focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none transition-all"
@@ -321,7 +321,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               
               <div className="grid sm:grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <label className="text-xs font-bold uppercase tracking-widest text-[#888888] ml-1">Volume (por dia)</label>
+                  <label className="text-xs font-bold  tracking-normal text-[#888888] ml-1">Volume (por dia)</label>
                   <select 
                     className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl p-4 text-sm text-white focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none transition-all"
                     value={answers.volume}
@@ -336,7 +336,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 </div>
                 
                 <div className="space-y-3">
-                  <label className="text-xs font-bold uppercase tracking-widest text-[#888888] ml-1">Frequência</label>
+                  <label className="text-xs font-bold  tracking-normal text-[#888888] ml-1">Frequência</label>
                   <select 
                     className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl p-4 text-sm text-white focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none transition-all"
                     value={answers.frequencia}
@@ -352,7 +352,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               </div>
               
               <div className="space-y-3">
-                <label className="text-xs font-bold uppercase tracking-widest text-[#888888] ml-1">Descrição livre (opcional)</label>
+                <label className="text-xs font-bold  tracking-normal text-[#888888] ml-1">Descrição livre (opcional)</label>
                 <textarea 
                   className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl p-4 text-sm text-white focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none min-h-[120px] resize-y transition-all"
                   placeholder="Detalhes adicionais ou requisitos únicos..."
@@ -405,7 +405,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
           </div>
         </div>
         
-        <div className="liquid-glass-elevated border border-white/10 rounded-3xl p-6 md:p-10 shadow-2xl flex-1 flex flex-col">
+        <div className="liquid-glass-elevated border border-white/10 rounded-lg p-6 md:p-10 shadow-2xl flex-1 flex flex-col">
           <div className="flex-1 min-h-[420px] overflow-x-hidden p-1">
              <AnimatePresence mode="wait" custom={direction}>
                 {renderStep()}
@@ -416,7 +416,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             <button 
               onClick={() => { setDirection(-1); handlePrev(); }} 
               disabled={step === 1}
-              className="px-6 py-2.5 rounded-xl border border-white/10 text-zinc-400 hover:text-white font-medium text-xs uppercase tracking-wider hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-xl border border-white/10 text-zinc-400 hover:text-white font-medium text-xs  tracking-wider hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
             >
               Voltar
             </button>
@@ -425,7 +425,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               <button 
                 onClick={() => { setDirection(1); handleNext(); }} 
                 disabled={!isStepValid()}
-                className="px-8 py-2.5 rounded-xl bg-white text-black font-semibold text-xs uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
+                className="px-8 py-2.5 rounded-xl bg-white text-black font-semibold text-xs  tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
               >
                 Próxima Etapa &rarr;
               </button>
@@ -433,7 +433,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               <button 
                 onClick={() => onSubmit(answers)} 
                 disabled={!isStepValid()}
-                className="px-8 py-3 rounded-xl bg-white text-black font-semibold flex items-center gap-2 text-xs uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
+                className="px-8 py-3 rounded-xl bg-white text-black font-semibold flex items-center gap-2 text-xs  tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
               >
                 <Play size={14} fill="currentColor" /> Gerar Solução
               </button>

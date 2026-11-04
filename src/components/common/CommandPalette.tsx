@@ -97,7 +97,7 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-2xl liquid-glass-elevated rounded-3xl overflow-hidden shadow-[0_25px_70px_rgba(0,0,0,0.8)] border border-white/15 flex flex-col max-h-[520px]"
+        className="w-full max-w-2xl liquid-glass-elevated rounded-lg overflow-hidden shadow-[0_25px_70px_rgba(0,0,0,0.8)] border border-white/15 flex flex-col max-h-[520px]"
         onClick={e => e.stopPropagation()}
       >
         {/* Search Input Bar */}
@@ -112,7 +112,7 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
             className="flex-1 bg-transparent text-white placeholder-gray-500 text-sm focus:outline-none font-sans"
           />
           <div className="flex items-center gap-1.5 shrink-0">
-            <kbd className="px-2 py-0.5 rounded bg-white/10 text-gray-300 text-[10px] font-mono border border-white/10">
+            <kbd className="px-2 py-0.5 rounded bg-white/10 text-gray-300 text-xs font-mono border border-white/10">
               ESC
             </kbd>
           </div>
@@ -154,7 +154,7 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold truncate text-white">{cmd.title}</span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded-full font-mono bg-white/5 text-gray-400 border border-white/5">
+                        <span className="text-xs px-1.5 py-0.2 rounded-full font-mono bg-white/5 text-gray-400 border border-white/5">
                           {cmd.category}
                         </span>
                       </div>
@@ -166,12 +166,12 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
 
                   <div className="flex items-center gap-2 shrink-0">
                     {cmd.shortcut && (
-                      <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-gray-400 text-[9px] font-mono border border-white/10">
+                      <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-gray-400 text-xs font-mono border border-white/10">
                         {cmd.shortcut}
                       </kbd>
                     )}
                     {isSelected && (
-                      <kbd className="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 text-[9px] font-mono">
+                      <kbd className="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 text-xs font-mono">
                         ↵
                       </kbd>
                     )}
@@ -183,7 +183,7 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="px-4 py-2.5 bg-black/60 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-500 font-mono">
+        <div className="px-4 py-2.5 bg-black/60 border-t border-white/10 flex items-center justify-between text-xs text-gray-500 font-mono">
           <div className="flex items-center gap-3">
             <span><strong className="text-gray-300">↑↓</strong> Navegar</span>
             <span><strong className="text-gray-300">↵</strong> Executar</span>

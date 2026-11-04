@@ -65,7 +65,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
         >
           
           <div className="flex-1">
-            <button onClick={() => setSelectedTemplate(null)} className="flex items-center gap-2 text-[#888888] hover:text-white mb-8 uppercase tracking-widest text-[10px] font-bold transition-colors">
+            <button onClick={() => setSelectedTemplate(null)} className="flex items-center gap-2 text-[#888888] hover:text-white mb-8  tracking-normal text-xs font-bold transition-colors">
               <ArrowLeft size={14} /> Voltar para templates
             </button>
             
@@ -75,16 +75,16 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
             <p className="text-[#888888] mb-8 font-light">Customize as variáveis abaixo para gerar sua automação.</p>
             
             <div className="mb-8">
-              <div className="flex items-center justify-between text-[10px] text-[#888888] uppercase tracking-widest font-bold mb-3">
+              <div className="flex items-center justify-between text-xs text-[#888888]  tracking-normal font-bold mb-3">
                 <span>Progresso de Configuração</span>
-                <span className={progress === 100 ? "text-[#00ff88]" : ""}>{answeredCount} de {totalQuestions} respondidas</span>
+                <span className={progress === 100 ? "text-[var(--ok)]" : ""}>{answeredCount} de {totalQuestions} respondidas</span>
               </div>
               <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className={`h-full transition-all duration-500 ease-out ${progress === 100 ? 'bg-[#00ff88]' : 'bg-[#0066ff]'}`} style={{ width: `${progress}%` }}></div>
+                <div className={`h-full transition-all duration-500 ease-out ${progress === 100 ? 'bg-[var(--ok)]' : 'bg-[#0066ff]'}`} style={{ width: `${progress}%` }}></div>
               </div>
             </div>
 
-            <div className="space-y-6 bg-[#111111]/80 backdrop-blur-md rounded-2xl border border-white/10 p-6 md:p-8 shadow-2xl">
+            <div className="space-y-6 bg-[#111111]/80 backdrop-blur-md rounded-md border border-white/10 p-6 md:p-8 shadow-2xl">
               {selectedTemplate.perguntas_customizacao.map((q: any, i: number) => (
                 <motion.div 
                   initial={{ opacity: 0, y: 10 }}
@@ -131,7 +131,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                   <button
                     type="button"
                     onClick={() => onLoadDirectly(selectedTemplate)}
-                    className="px-6 py-4 rounded-xl border border-[#00ff88]/50 bg-[#00ff88]/10 text-[#00ff88] hover:bg-[#00ff88] hover:text-black font-extrabold text-xs tracking-widest uppercase transition-all flex items-center gap-2"
+                    className="px-6 py-4 rounded-xl border border-[var(--ok)]/50 bg-[var(--ok)]/10 text-[var(--ok)] hover:bg-[var(--ok)] hover:text-black font-extrabold text-xs tracking-normal  transition-all flex items-center gap-2"
                   >
                     ⚡ Carregar Versão Salva Sem IA
                   </button>
@@ -139,7 +139,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 <button
                   onClick={handleGenerate}
                   disabled={answeredCount < totalQuestions}
-                  className="px-8 py-4 bg-[#0066ff] rounded-xl text-white font-black text-sm tracking-widest uppercase shadow-[0_0_20px_rgba(0,102,255,0.2)] hover:shadow-[0_0_30px_rgba(0,102,255,0.4)] disabled:hover:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ml-auto"
+                  className="px-8 py-4 bg-[#0066ff] rounded-xl text-white font-black text-sm tracking-normal   hover: disabled:hover:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ml-auto"
                 >
                   <Play size={16} fill="currentColor" />
                   Gerar Automação
@@ -149,35 +149,35 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
           </div>
           
           <div className="w-full lg:w-[380px] shrink-0 lg:pt-20">
-             <div className="rounded-2xl border border-[#0066ff]/20 bg-gradient-to-b from-[#0066ff]/10 to-transparent p-6 md:p-8 sticky top-8">
-                <h3 className="text-[10px] font-bold uppercase tracking-widest text-[#0066ff] mb-6 flex items-center gap-2">
+             <div className="rounded-md border border-[#0066ff]/20 bg-gradient-to-b from-[#0066ff]/10 to-transparent p-6 md:p-8 sticky top-8">
+                <h3 className="text-xs font-bold  tracking-normal text-[#0066ff] mb-6 flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-[#0066ff] animate-pulse"></div>
                   Metadados do Template
                 </h3>
                 
                 <div className="space-y-6">
                   <div>
-                    <div className="text-[10px] text-[#888888] uppercase tracking-widest mb-1">Tipo de Solução</div>
+                    <div className="text-xs text-[#888888]  tracking-normal mb-1">Tipo de Solução</div>
                     <div className="text-white font-medium flex items-center gap-2">
                       <div className="px-2 py-1 bg-white/10 rounded text-xs">{selectedTemplate.tipo}</div>
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-[#888888] uppercase tracking-widest mb-1">Complexidade Backend</div>
+                    <div className="text-xs text-[#888888]  tracking-normal mb-1">Complexidade Backend</div>
                     <div className="text-white font-medium">
                       <div className="px-2 py-1 bg-white/10 rounded text-xs inline-block">{selectedTemplate.complexidade}</div>
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-[#888888] uppercase tracking-widest mb-2">Tech Stack Sugerida</div>
+                    <div className="text-xs text-[#888888]  tracking-normal mb-2">Tech Stack Sugerida</div>
                     <div className="text-white font-medium flex flex-wrap gap-2">
                       {selectedTemplate.tecnologias.map((tech: string) => (
-                        <span key={tech} className="bg-black/50 border border-white/10 rounded-md px-2.5 py-1 pt-1.5 text-[10px] uppercase font-bold tracking-wider">{tech}</span>
+                        <span key={tech} className="bg-black/50 border border-white/10 rounded-md px-2.5 py-1 pt-1.5 text-xs  font-bold tracking-wider">{tech}</span>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-[#888888] uppercase tracking-widest mb-1">Tempo de Setup Estimado</div>
+                    <div className="text-xs text-[#888888]  tracking-normal mb-1">Tempo de Setup Estimado</div>
                     <div className="text-white font-medium flex items-baseline gap-1">
                       <span className="text-2xl font-light">{selectedTemplate.tempo_minutos}</span> 
                       <span className="text-sm text-[#888888]">min</span>
@@ -222,7 +222,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
           </p>
 
           {/* Tab Selector */}
-          <div className="inline-flex p-1 bg-black/40 border border-white/10 rounded-2xl mb-4">
+          <div className="inline-flex p-1 bg-black/40 border border-white/10 rounded-md mb-4">
             <button
               onClick={() => setTemplateSourceTab('official')}
               className={`px-4 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
@@ -255,17 +255,17 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 variants={itemVariants} 
                 whileHover={{ y: -4 }}
                 onClick={() => handleSelectTemplate(tpl)}
-                className="liquid-glass-elevated border border-white/10 hover:border-white/30 rounded-3xl p-6 flex flex-col transition-all cursor-pointer group shadow-xl"
+                className="liquid-glass-elevated border border-white/10 hover:border-white/30 rounded-lg p-6 flex flex-col transition-all cursor-pointer group shadow-xl"
               >
-                <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-2xl mb-6 shadow-inner group-hover:scale-105 transition-all">
+                <div className="w-12 h-12 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-2xl mb-6 shadow-inner group-hover:scale-105 transition-all">
                   {tpl.icone}
                 </div>
                 <h2 className="text-lg font-bold text-white mb-2 leading-tight tracking-tight font-display">
                   {tpl.nome}
                 </h2>
                 <div className="flex gap-2 mb-4">
-                  <span className="text-[10px] font-mono text-zinc-300 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">{tpl.tipo}</span>
-                  <span className="text-[10px] font-mono text-zinc-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">{tpl.complexidade}</span>
+                  <span className="text-xs font-mono text-zinc-300 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">{tpl.tipo}</span>
+                  <span className="text-xs font-mono text-zinc-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">{tpl.complexidade}</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed mb-6 flex-1 font-light">
                   {tpl.descricao}
@@ -284,7 +284,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
         ) : (
           <div className="mb-16">
             {customTemplates.length === 0 ? (
-              <div className="p-12 liquid-glass border border-dashed border-white/15 rounded-3xl text-center">
+              <div className="p-12 liquid-glass border border-dashed border-white/15 rounded-lg text-center">
                 <FolderPlus size={36} className="mx-auto text-zinc-500 mb-4" />
                 <h3 className="text-base font-bold text-white mb-1.5 font-display">Nenhum template salvo ainda</h3>
                 <p className="text-xs text-zinc-400 max-w-md mx-auto mb-6 font-light leading-relaxed">
@@ -292,7 +292,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 </p>
                 <button
                   onClick={onGoToAI}
-                  className="px-6 py-2.5 rounded-xl bg-white text-black font-semibold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-all shadow-sm cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-white text-black font-semibold text-xs  tracking-wider hover:bg-zinc-200 transition-all shadow-sm cursor-pointer"
                 >
                   Criar Primeiro Sistema com IA
                 </button>
@@ -305,7 +305,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                     variants={itemVariants} 
                     whileHover={{ y: -4 }}
                     onClick={() => handleSelectTemplate(tpl)}
-                    className="border border-[#00ff88]/30 rounded-2xl bg-[#0c1410]/80 backdrop-blur-sm p-6 flex flex-col hover:border-[#00ff88] hover:shadow-[0_10px_40px_-10px_rgba(0,255,136,0.2)] transition-all cursor-pointer group relative"
+                    className="border border-[var(--ok)]/30 rounded-md bg-[#0c1410]/80 backdrop-blur-sm p-6 flex flex-col hover:border-[var(--ok)] hover:shadow-[0_10px_40px_-10px_rgba(0,255,136,0.2)] transition-all cursor-pointer group relative"
                   >
                     <button
                       onClick={(e) => {
@@ -319,15 +319,15 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                       <Trash2 size={15} />
                     </button>
 
-                    <div className="w-12 h-12 rounded-xl bg-[#00ff88]/10 border border-[#00ff88]/20 flex items-center justify-center text-2xl mb-6 shadow-inner group-hover:scale-110 transition-all">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--ok)]/10 border border-[var(--ok)]/20 flex items-center justify-center text-2xl mb-6 shadow-inner group-hover:scale-110 transition-all">
                       {tpl.icone || '⚡'}
                     </div>
                     <h2 className="text-xl font-black text-white mb-2 leading-tight tracking-tight">
                       {tpl.nome}
                     </h2>
                     <div className="flex gap-2 mb-4">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-[#00ff88] bg-[#00ff88]/10 px-2 py-1 rounded">{tpl.tipo}</span>
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded">CUSTOMIZADO</span>
+                      <span className="text-xs font-bold  tracking-normal text-[var(--ok)] bg-[var(--ok)]/10 px-2 py-1 rounded">{tpl.tipo}</span>
+                      <span className="text-xs font-bold  tracking-normal text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded">CUSTOMIZADO</span>
                     </div>
                     <p className="text-sm text-[#888888] leading-relaxed mb-6 flex-1 line-clamp-3">
                       {tpl.descricao}
@@ -340,13 +340,13 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                             e.stopPropagation();
                             onLoadDirectly(tpl);
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-[#00ff88]/15 border border-[#00ff88]/50 text-[#00ff88] hover:bg-[#00ff88] hover:text-black font-extrabold text-[10px] uppercase tracking-wider transition-all"
+                          className="px-3 py-1.5 rounded-lg bg-[var(--ok)]/15 border border-[var(--ok)]/50 text-[var(--ok)] hover:bg-[var(--ok)] hover:text-black font-extrabold text-xs  tracking-wider transition-all"
                           title="Carregar o código gerado salvo instantaneamente sem gastar IA"
                         >
                           ⚡ Carregar
                         </button>
                       )}
-                      <span className="text-[10px] font-black uppercase tracking-widest text-white group-hover:text-[#00ff88] transition-colors flex items-center ml-auto">
+                      <span className="text-xs font-black  tracking-normal text-white group-hover:text-[var(--ok)] transition-colors flex items-center ml-auto">
                         Customizar <ChevronRight size={14} className="ml-1 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                       </span>
                     </div>
@@ -357,11 +357,11 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
           </div>
         )}
         
-        <motion.div variants={itemVariants} className="text-center p-8 rounded-2xl border border-dashed border-white/20 bg-white/5 flex flex-col sm:flex-row items-center justify-center gap-6">
+        <motion.div variants={itemVariants} className="text-center p-8 rounded-md border border-dashed border-white/20 bg-white/5 flex flex-col sm:flex-row items-center justify-center gap-6">
           <span className="text-[#888888]">Sua regra de negócio não se encaixa nos moldes?</span>
           <button 
             onClick={onGoToAI}
-            className="text-sm font-black uppercase tracking-widest text-[#00ff88] hover:text-black transition-all border border-[#00ff88]/30 bg-[#00ff88]/10 hover:bg-[#00ff88] px-6 py-3 rounded-xl flex items-center gap-2 shrink-0"
+            className="text-sm font-black  tracking-normal text-[var(--ok)] hover:text-black transition-all border border-[var(--ok)]/30 bg-[var(--ok)]/10 hover:bg-[var(--ok)] px-6 py-3 rounded-xl flex items-center gap-2 shrink-0"
           >
             Gerar com IA Absoluta <Zap size={16} />
           </button>

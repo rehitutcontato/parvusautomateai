@@ -124,7 +124,7 @@ export function generateSystemDocumentationPdf(options: PdfDocumentationOptions)
   doc.setLineWidth(0.3);
   doc.roundedRect(marginLeft, cursorY, contentWidth, 34, 3, 3, 'FD');
 
-  doc.setFillColor(6, 182, 212); // cyan-500
+  doc.setFillColor(6, 182, 212); // accent
   doc.rect(marginLeft, cursorY, 3, 34, 'F');
 
   doc.setFont('helvetica', 'bold');
@@ -408,7 +408,7 @@ export function generateSystemDocumentationPdf(options: PdfDocumentationOptions)
       else badgeTitle = 'NOTA TÉCNICA';
     }
 
-    let barColor = [6, 182, 212]; // cyan-500
+    let barColor = [6, 182, 212]; // accent
     let bgColor = [241, 245, 249]; // slate-100
     let titleColor = [15, 23, 42];
 

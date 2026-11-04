@@ -1,8 +1,7 @@
 import React from 'react';
-import { 
-  Terminal, Sparkles, Download, ArrowRight, CheckCircle2, 
-  Cpu, Code2, Play, Sliders, ShieldCheck, Binary, Workflow
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, Workflow } from 'lucide-react';
+import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
 
 interface HowItWorksProps {
   onStart: () => void;
@@ -12,104 +11,100 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
   const steps = [
     {
       num: '01',
-      title: 'Especificação Técnica ou Seleção de Componentes',
-      subtitle: 'Entrada de Engenharia Estruturada',
-      desc: 'Insira o descritivo de requisitos do sistema ciberfísico em linguagem técnica ou utilize nossa biblioteca de sensores e atuadores homologados para mapear barramentos, tensões e protocolos de comunicação.',
-      tag: 'BRIEFING DE ENGENHARIA',
-      tagColor: 'text-sky-300 bg-sky-400/10 border-sky-400/20'
+      title: 'Especificação técnica e componentes',
+      subtitle: 'Entrada estruturada',
+      desc: 'Descreva os requisitos do dispositivo ou selecione sensores e atuadores para mapear barramentos, tensões e protocolos de comunicação.',
+      tag: 'Briefing'
     },
     {
       num: '02',
-      title: 'Síntese de Firmware & Auditoria Elétrica Determinística',
-      subtitle: 'Motor RVUS 4.0 em Ação',
-      desc: 'O motor matemático audita cada nó de hardware contra colisões de tensão (3.3V/5V), saturação de barramentos (I2C/SPI/CAN/RS-485) e pinos de strapping. Simultaneamente, sintetiza firmware C++ nativo e conteinerização Docker.',
-      tag: 'VERIFICAÇÃO MECATRÔNICA',
-      tagColor: 'text-cyan-300 bg-cyan-400/10 border-cyan-400/20'
+      title: 'Síntese de firmware e auditoria elétrica',
+      subtitle: 'Verificação determinística',
+      desc: 'O motor matemático audita cada nó contra colisões de tensão (3.3V/5V), barramentos (I2C/SPI/CAN) e pinos de strapping, sintetizando o firmware C++.',
+      tag: 'Auditoria'
     },
     {
       num: '03',
-      title: 'Validação em Simulação & Esteira Fabril Imediata',
-      subtitle: 'Zero Fricção de Implantação',
-      desc: 'Inicie a simulação virtual no Wokwi para validação de lógica em segundos, audite a telemetria local via WebSerial API e exporte o código para compilação direta no PlatformIO ou esteira CI/CD corporativa.',
-      tag: 'ENTREGA DE PRODUÇÃO',
-      tagColor: 'text-slate-200 bg-slate-400/10 border-slate-400/20'
+      title: 'Simulação virtual e gravação',
+      subtitle: 'Entrega de produção',
+      desc: 'Execute no Wokwi em segundos, audite a telemetria via WebSerial API e exporte o código para gravação direta no PlatformIO.',
+      tag: 'Produção'
     }
   ];
 
   return (
-    <section id="como-funciona" className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        
+    <section id="como-funciona" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+      <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
-            <Workflow size={14} className="text-sky-400" />
-            FLUXO CORPORATIVO DE ENGENHARIA
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            Como a Parvus Intelligence acelera sua equipe
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <Badge variant="neutral" size="sm" className="mb-4">
+            <Workflow size={13} className="mr-1" />
+            Fluxo de trabalho
+          </Badge>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Como a Parvus acelera sua esteira
           </h2>
-          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
-            Do briefing funcional à gravação física no chip: uma esteira determinística que reduz o ciclo de desenvolvimento de firmware de seis semanas para minutos.
+          <p className="text-base text-[var(--fg-2)] leading-relaxed">
+            Do briefing funcional à gravação física no microcontrolador: uma esteira determinística que substitui semanas de configuração por minutos.
           </p>
         </div>
 
-        {/* 3 Step Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14 items-stretch">
+        {/* 3 Steps: Shared-Border Grid (Linear/Vercel pattern) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--line-1)] border border-[var(--line-1)] rounded-lg overflow-hidden mb-12">
           {steps.map((step, idx) => (
             <div
               key={idx}
-              className="bg-[#0E131D]/80 border border-white/[0.08] hover:border-sky-400/30 rounded-3xl p-7 flex flex-col justify-between backdrop-blur-xl transition-all shadow-xl hover:-translate-y-1 group"
+              className="bg-[var(--bg-0)] p-8 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between mb-5">
-                  <span className="text-3xl font-extrabold font-mono text-slate-600 group-hover:text-sky-400 transition-colors">
+                <div className="flex items-center justify-between mb-6">
+                  <span className="text-3xl font-mono font-medium text-[var(--fg-4)]">
                     {step.num}
                   </span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${step.tagColor}`}>
+                  <Badge variant="neutral" size="sm">
                     {step.tag}
-                  </span>
+                  </Badge>
                 </div>
 
-                <div className="text-[11px] font-mono uppercase text-slate-400 mb-1">
+                <div className="text-xs font-mono text-[var(--fg-3)] mb-1.5">
                   {step.subtitle}
                 </div>
-                <h3 className="text-xl font-bold font-display text-white mb-3">
+                <h3 className="text-lg font-semibold text-[var(--fg-1)] mb-3">
                   {step.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans mb-6">
+                <p className="text-sm text-[var(--fg-2)] leading-relaxed mb-6 font-sans">
                   {step.desc}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-white/[0.06] flex items-center gap-2 text-xs font-mono text-slate-400">
-                <CheckCircle2 size={14} className="text-sky-400 shrink-0" />
-                <span>Conformidade elétrica e arquitetura aberta</span>
+              <div className="pt-4 border-t border-[var(--line-1)] flex items-center gap-2 text-xs font-mono text-[var(--fg-3)]">
+                <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                <span>Conformidade elétrica auditada</span>
               </div>
             </div>
           ))}
         </div>
 
         {/* Action Callout */}
-        <div className="max-w-4xl mx-auto p-6 sm:p-8 rounded-3xl bg-[#0E131D]/90 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6 backdrop-blur-2xl shadow-2xl text-center sm:text-left">
+        <div className="p-6 sm:p-8 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
           <div>
-            <h4 className="text-lg sm:text-xl font-bold font-display text-white mb-1">
-              Acelere a esteira de desenvolvimento de firmware da sua empresa
+            <h4 className="text-lg font-semibold text-[var(--fg-1)] mb-1">
+              Pronto para construir seu primeiro dispositivo?
             </h4>
-            <p className="text-xs sm:text-sm text-slate-400 font-sans">
-              Comece agora ou agende uma demonstração técnica com nossos engenheiros de aplicação.
+            <p className="text-sm text-[var(--fg-2)]">
+              Gere o firmware, esquemático e simulador em menos de 4 minutos.
             </p>
           </div>
 
-          <button
+          <Button
+            variant="primary"
+            size="lg"
             onClick={onStart}
-            className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-200 text-[#070A0F] font-mono font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-white/10 transition-all cursor-pointer shrink-0 transform hover:-translate-y-0.5"
+            icon={<ArrowRight size={14} />}
           >
-            <span>Iniciar Projeto de Engenharia</span>
-            <ArrowRight size={14} />
-          </button>
+            Iniciar projeto
+          </Button>
         </div>
-
       </div>
     </section>
   );

@@ -145,7 +145,7 @@ export function UsersTable() {
             placeholder="Buscar por nome, email ou ID..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-[#00ff88]"
+            className="w-full bg-[#0a0a0a] border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-[var(--ok)]"
           />
         </div>
       </div>
@@ -153,7 +153,7 @@ export function UsersTable() {
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-white/10 text-xs uppercase tracking-widest text-gray-500 font-mono">
+            <tr className="border-b border-white/10 text-xs  tracking-normal text-gray-500 font-mono">
               <th className="p-3 font-medium">Nome / ID</th>
               <th className="p-3 font-medium">Contato</th>
               <th className="p-3 font-medium">Plano</th>
@@ -186,7 +186,7 @@ export function UsersTable() {
                     </td>
                     <td className="p-3">
                       <span 
-                        className="px-2 py-1 rounded text-[11px] font-semibold uppercase"
+                        className="px-2 py-1 rounded text-[11px] font-semibold "
                         style={{ 
                           color: getBadgePlano(user.plano).cor, 
                           backgroundColor: getBadgePlano(user.plano).bg 
@@ -199,7 +199,7 @@ export function UsersTable() {
                       <div className="flex items-center gap-1.5 text-gray-300">
                         <span className="text-amber-400" title="Saldo de Gerações Hardware">HW: <strong>{hwRemaining}</strong></span>
                         <span className="text-gray-600">|</span>
-                        <span className="text-cyan-400" title="Saldo de Gerações Software">SW: <strong>{swRemaining}</strong></span>
+                        <span className="text-[var(--fg-1)]" title="Saldo de Gerações Software">SW: <strong>{swRemaining}</strong></span>
                         <span className="text-gray-600">|</span>
                         <span className="text-emerald-400" title="Exportações ZIP Liberadas">Exp: <strong>{expRemaining}</strong></span>
                       </div>
@@ -208,28 +208,28 @@ export function UsersTable() {
                       <div className="flex items-center justify-end gap-1.5 flex-wrap">
                         <button
                           onClick={() => handleQuickAction(user.id, 'add_quota_3')}
-                          className="px-2 py-1 rounded bg-[#00ff88]/15 hover:bg-[#00ff88]/30 text-[#00ff88] text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          className="px-2 py-1 rounded bg-[var(--ok)]/15 hover:bg-[var(--ok)]/30 text-[var(--ok)] text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
                           title="Adicionar 3 cotas de HW + 3 SW + 3 Exportações grátis"
                         >
                           ⚡ +3 Cotas
                         </button>
                         <button
                           onClick={() => handleQuickAction(user.id, 'unlock_export')}
-                          className="px-2 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          className="px-2 py-1 rounded bg-[var(--bg-2)] hover:bg-[var(--bg-2)] text-[var(--fg-1)] text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
                           title="Liberar 1 Cota de Exportação ZIP completa"
                         >
                           🔓 Export
                         </button>
                         <button
                           onClick={() => handleQuickAction(user.id, 'trial_30d_studio')}
-                          className="px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          className="px-2 py-1 rounded bg-[var(--bg-2)] hover:bg-[var(--bg-2)] text-[var(--fg-1)] text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
                           title="Conceder 30 dias de Plano Studio Integrador"
                         >
                           🎁 30d Studio
                         </button>
                         <button
                           onClick={() => handleQuickAction(user.id, 'trial_30d_squad')}
-                          className="px-2 py-1 rounded bg-purple-500/15 hover:bg-purple-500/30 text-purple-300 text-[10px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
+                          className="px-2 py-1 rounded bg-[var(--bg-2)] hover:bg-[var(--bg-2)] text-[var(--fg-2)] text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap"
                           title="Conceder 30 dias de Plano Corporate Squad (White-Label)"
                         >
                           🎁 30d Squad

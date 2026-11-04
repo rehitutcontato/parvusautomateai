@@ -87,7 +87,7 @@ export function useFlowStore(initialAST?: FlowAST, onASTChange?: (ast: FlowAST) 
     setEdges(eds => addEdge({
       ...connection,
       animated: true,
-      style: { stroke: '#00ff88', strokeWidth: 2 },
+      style: { stroke: 'var(--ok)', strokeWidth: 2 },
       data: { label: 'Fluxo Conectado' }
     }, eds));
   }, []);

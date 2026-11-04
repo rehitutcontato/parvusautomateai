@@ -771,7 +771,7 @@ export function PixCheckoutModal({
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--ok)]/10 border border-[var(--ok)]/30 text-[var(--ok)] text-[11px] font-mono font-bold  tracking-wider mb-2">
             <ShieldCheck size={13} />
             Checkout Seguro Mercado Pago • Parvus InTelligence
           </div>
@@ -792,8 +792,8 @@ export function PixCheckoutModal({
         {/* STEP 1: AUTHENTICATION ENFORCEMENT (Se o usuário não estiver logado) */}
         {!currentUser && paymentStatus !== 'approved' && (
           <div className="space-y-4 animate-in fade-in duration-200">
-            <div className="bg-[#121520] border border-[#00d4ff]/30 rounded-2xl p-4 text-left">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#00d4ff] mb-1">
+            <div className="bg-[#121520] border border-[var(--fg-1)]/30 rounded-md p-4 text-left">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--fg-1)] mb-1">
                 <Lock size={15} />
                 <span>Conta Obrigatória para Ativação do Plano</span>
               </div>
@@ -803,13 +803,13 @@ export function PixCheckoutModal({
             </div>
 
             {/* Auth Mode Toggle */}
-            <div className="grid grid-cols-2 gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
+            <div className="grid grid-cols-2 gap-2 bg-black/40 p-1.5 rounded-md border border-white/10">
               <button
                 type="button"
                 onClick={() => { setAuthMode('register'); setAuthError(null); }}
                 className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   authMode === 'register'
-                    ? 'bg-[#00ff88] text-black shadow-[0_0_15px_rgba(0,255,136,0.3)]'
+                    ? 'bg-[var(--ok)] text-black '
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -821,7 +821,7 @@ export function PixCheckoutModal({
                 onClick={() => { setAuthMode('login'); setAuthError(null); }}
                 className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   authMode === 'login'
-                    ? 'bg-[#00d4ff] text-black shadow-[0_0_15px_rgba(0,212,255,0.3)]'
+                    ? 'bg-[var(--fg-1)] text-black '
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -840,7 +840,7 @@ export function PixCheckoutModal({
             <form onSubmit={handleAuthSubmit} className="space-y-3">
               {authMode === 'register' && (
                 <div>
-                  <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                  <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                     Nome Completo
                   </label>
                   <div className="relative">
@@ -851,14 +851,14 @@ export function PixCheckoutModal({
                       placeholder="Seu nome ou Razão Social"
                       value={authName}
                       onChange={(e) => setAuthName(e.target.value)}
-                      className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00ff88]"
+                      className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[var(--ok)]"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                   E-mail
                 </label>
                 <div className="relative">
@@ -869,13 +869,13 @@ export function PixCheckoutModal({
                     placeholder="seu.email@empresa.com"
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
-                    className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00ff88]"
+                    className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[var(--ok)]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                   Senha
                 </label>
                 <div className="relative">
@@ -886,7 +886,7 @@ export function PixCheckoutModal({
                     placeholder="Mínimo 6 caracteres"
                     value={authPassword}
                     onChange={(e) => setAuthPassword(e.target.value)}
-                    className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00ff88]"
+                    className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[var(--ok)]"
                   />
                 </div>
               </div>
@@ -894,7 +894,7 @@ export function PixCheckoutModal({
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full bg-gradient-to-r from-[#00ff88] to-[#00d4ff] hover:opacity-90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,255,136,0.3)] cursor-pointer disabled:opacity-50 mt-2"
+                className="w-full bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] hover:opacity-90 text-black font-extrabold py-3 rounded-xl text-xs  tracking-wider transition-all flex items-center justify-center gap-2  cursor-pointer disabled:opacity-50 mt-2"
               >
                 {authLoading ? (
                   <>
@@ -917,26 +917,26 @@ export function PixCheckoutModal({
           <div className="space-y-5 animate-in fade-in duration-200">
             
             {/* User Account Verification Badge */}
-            <div className="bg-white/[0.03] border border-white/10 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div className="bg-white/[0.03] border border-white/10 rounded-md px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-ping"></span>
+                <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse"></span>
                 <span className="text-gray-400">
                   Conta vinculada: <strong className="text-white font-mono">{currentUser.email}</strong>
                 </span>
               </div>
-              <span className="text-[10px] font-mono font-bold text-[#00ff88] bg-[#00ff88]/10 px-2 py-0.5 rounded border border-[#00ff88]/20">
+              <span className="text-xs font-mono font-bold text-[var(--ok)] bg-[var(--ok)]/10 px-2 py-0.5 rounded border border-[var(--ok)]/20">
                 Ativação Direta
               </span>
             </div>
 
             {/* Payment Method Selector Tabs */}
-            <div className="grid grid-cols-2 gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
+            <div className="grid grid-cols-2 gap-2 bg-black/40 p-1.5 rounded-md border border-white/10">
               <button
                 type="button"
                 onClick={() => setActiveMethod('pix')}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeMethod === 'pix'
-                    ? 'bg-[#00ff88] text-black shadow-[0_0_15px_rgba(0,255,136,0.3)]'
+                    ? 'bg-[var(--ok)] text-black '
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -948,7 +948,7 @@ export function PixCheckoutModal({
                 onClick={() => setActiveMethod('card')}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeMethod === 'card'
-                    ? 'bg-[#00d4ff] text-black shadow-[0_0_15px_rgba(0,212,255,0.3)]'
+                    ? 'bg-[var(--fg-1)] text-black '
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -958,27 +958,27 @@ export function PixCheckoutModal({
             </div>
 
             {/* Price & Summary Tag */}
-            <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+            <div className="bg-white/[0.03] border border-white/10 rounded-md p-4 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-mono uppercase text-gray-400 tracking-wider">Total a Pagar</span>
-                <div className="text-2xl font-black text-[#00ff88] font-mono">
+                <span className="text-xs font-mono  text-gray-400 tracking-wider">Total a Pagar</span>
+                <div className="text-2xl font-black text-[var(--ok)] font-mono">
                   R$ {currentAmount.toFixed(2).replace('.', ',')}
                 </div>
               </div>
               <div className="text-right">
                 {activeMethod === 'pix' ? (
                   <>
-                    <span className="text-[10px] font-mono uppercase text-gray-400 tracking-wider flex items-center gap-1 justify-end">
+                    <span className="text-xs font-mono  text-gray-400 tracking-wider flex items-center gap-1 justify-end">
                       <Clock size={11} className="text-amber-400" /> Expira em
                     </span>
                     <span className="text-base font-mono font-bold text-white">{timeFormatted}</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-[10px] font-mono uppercase text-gray-400 tracking-wider flex items-center gap-1 justify-end">
-                      <Lock size={11} className="text-[#00d4ff]" /> SSL 256-Bit
+                    <span className="text-xs font-mono  text-gray-400 tracking-wider flex items-center gap-1 justify-end">
+                      <Lock size={11} className="text-[var(--fg-1)]" /> SSL 256-Bit
                     </span>
-                    <span className="text-xs font-mono font-bold text-[#00d4ff]">
+                    <span className="text-xs font-mono font-bold text-[var(--fg-1)]">
                       {isMonthlyPlan ? 'Cobrança Mensal à Vista' : 'Em até 12x sem juros'}
                     </span>
                   </>
@@ -990,14 +990,14 @@ export function PixCheckoutModal({
             {activeMethod === 'pix' && (
               <div className="space-y-4 animate-in fade-in duration-200">
                 {loading && (
-                  <div className="bg-white/5 rounded-2xl p-10 flex flex-col items-center justify-center text-center space-y-3">
-                    <RefreshCw size={28} className="animate-spin text-[#00ff88]" />
+                  <div className="bg-white/5 rounded-md p-10 flex flex-col items-center justify-center text-center space-y-3">
+                    <RefreshCw size={28} className="animate-spin text-[var(--ok)]" />
                     <p className="text-xs text-gray-300 font-mono">Gerando QR Code PIX seguro via Mercado Pago...</p>
                   </div>
                 )}
 
                 {error && !loading && (
-                  <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 space-y-3">
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-md p-4 space-y-3">
                     <div className="flex items-center gap-2 text-red-400 text-xs font-bold">
                       <AlertCircle size={16} />
                       <span>{error}</span>
@@ -1013,7 +1013,7 @@ export function PixCheckoutModal({
                       <button
                         type="button"
                         onClick={() => setActiveMethod('card')}
-                        className="bg-[#00d4ff] text-black font-bold px-3 py-1.5 rounded-lg text-xs"
+                        className="bg-[var(--fg-1)] text-black font-bold px-3 py-1.5 rounded-lg text-xs"
                       >
                         Pagar com Cartão
                       </button>
@@ -1024,7 +1024,7 @@ export function PixCheckoutModal({
                 {!loading && !error && checkoutData && (
                   <>
                     {/* QR Code Container */}
-                    <div className="bg-white rounded-2xl p-4 flex items-center justify-center mx-auto w-60 h-60 border-4 border-[#00ff88]/30 shadow-[0_0_30px_rgba(0,255,136,0.15)] relative overflow-hidden">
+                    <div className="bg-white rounded-md p-4 flex items-center justify-center mx-auto w-60 h-60 border-4 border-[var(--ok)]/30  relative overflow-hidden">
                       {checkoutData.qr_code_base64 ? (
                         <img
                           src={checkoutData.qr_code_base64}
@@ -1040,7 +1040,7 @@ export function PixCheckoutModal({
 
                     {/* Copia e Cola Field */}
                     <div>
-                      <label className="text-[11px] font-mono font-bold uppercase text-gray-300 block mb-1.5">
+                      <label className="text-[11px] font-mono font-bold  text-gray-300 block mb-1.5">
                         Código PIX Copia e Cola
                       </label>
                       <div className="flex gap-2">
@@ -1053,7 +1053,7 @@ export function PixCheckoutModal({
                         <button
                           type="button"
                           onClick={handleCopyPix}
-                          className="bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all whitespace-nowrap shadow-[0_0_15px_rgba(0,255,136,0.3)] cursor-pointer"
+                          className="bg-[var(--ok)] hover:bg-[var(--ok)]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all whitespace-nowrap  cursor-pointer"
                         >
                           {copied ? <Check size={14} /> : <Copy size={14} />}
                           {copied ? 'Copiado!' : 'Copiar'}
@@ -1063,8 +1063,8 @@ export function PixCheckoutModal({
 
                     {/* Mock Sandbox Simulation Button (M4: oculto no bundle de produção) */}
                     {checkoutData.is_mock && !(import.meta as any).env?.PROD && (
-                      <div className="bg-[#121824] border border-[#00d4ff]/30 rounded-2xl p-3.5 space-y-2">
-                        <div className="flex items-center gap-2 text-xs font-bold text-[#00d4ff]">
+                      <div className="bg-[#121824] border border-[var(--fg-1)]/30 rounded-md p-3.5 space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-bold text-[var(--fg-1)]">
                           <Sparkles size={14} />
                           <span>Modo Demonstração (Ambiente de Testes)</span>
                         </div>
@@ -1075,7 +1075,7 @@ export function PixCheckoutModal({
                           type="button"
                           onClick={handleSimulateApproval}
                           disabled={isSimulatingApproval}
-                          className="w-full bg-gradient-to-r from-[#00d4ff] to-[#00ff88] text-black font-extrabold py-2 rounded-xl text-xs uppercase tracking-wider transition-all hover:scale-[1.01] flex items-center justify-center gap-2 shadow-lg shadow-[#00d4ff]/20 cursor-pointer disabled:opacity-50"
+                          className="w-full bg-gradient-to-r from-[var(--fg-1)] to-[var(--ok)] text-black font-extrabold py-2 rounded-xl text-xs  tracking-wider transition-all hover:scale-[1.01] flex items-center justify-center gap-2 shadow-lg shadow-[var(--fg-1)]/20 cursor-pointer disabled:opacity-50"
                         >
                           <Zap size={14} fill="black" className={isSimulatingApproval ? 'animate-bounce' : ''} />
                           {isSimulatingApproval ? 'Aprovando...' : '⚡ Simular Aprovação Imediata PIX (Teste)'}
@@ -1085,7 +1085,7 @@ export function PixCheckoutModal({
 
                     {/* Waiting Indicator */}
                     <div className="flex items-center justify-center gap-2 text-xs text-gray-400 font-mono pt-1">
-                      <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-ping"></span>
+                      <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse"></span>
                       <span>Aguardando confirmação do Banco Central...</span>
                     </div>
                   </>
@@ -1105,7 +1105,7 @@ export function PixCheckoutModal({
 
                 {/* Número do Cartão */}
                 <div>
-                  <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                  <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                     Número do Cartão de Crédito
                   </label>
                   <div className="relative">
@@ -1115,10 +1115,10 @@ export function PixCheckoutModal({
                       placeholder="0000 0000 0000 0000"
                       value={cardNumber}
                       onChange={handleCardNumberChange}
-                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[#00d4ff]"
+                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[var(--fg-1)]"
                     />
                     {cardBrand && (
-                      <span className="absolute right-3 top-2.5 text-[10px] font-mono font-bold text-[#00d4ff] bg-[#00d4ff]/10 px-2 py-0.5 rounded-md border border-[#00d4ff]/30">
+                      <span className="absolute right-3 top-2.5 text-xs font-mono font-bold text-[var(--fg-1)] bg-[var(--fg-1)]/10 px-2 py-0.5 rounded-md border border-[var(--fg-1)]/30">
                         {cardBrand}
                       </span>
                     )}
@@ -1127,7 +1127,7 @@ export function PixCheckoutModal({
 
                 {/* Nome do Titular */}
                 <div>
-                  <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                  <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                     Nome Impresso no Cartão
                   </label>
                   <input
@@ -1136,14 +1136,14 @@ export function PixCheckoutModal({
                     placeholder="NOME COMO ESTÁ NO CARTÃO"
                     value={cardholderName}
                     onChange={(e) => setCardholderName(e.target.value.toUpperCase())}
-                    className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[#00d4ff]"
+                    className="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-gray-600 focus:outline-none focus:border-[var(--fg-1)]"
                   />
                 </div>
 
                 {/* Validade, CVV e CPF */}
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                    <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                       Validade
                     </label>
                     <input
@@ -1152,11 +1152,11 @@ export function PixCheckoutModal({
                       placeholder="MM/AA"
                       value={cardExpiration}
                       onChange={handleExpirationChange}
-                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[#00d4ff] text-center"
+                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[var(--fg-1)] text-center"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                    <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                       CVV
                     </label>
                     <input
@@ -1166,11 +1166,11 @@ export function PixCheckoutModal({
                       placeholder="123"
                       value={securityCode}
                       onChange={(e) => setSecurityCode(e.target.value.replace(/\D/g, '').substring(0, 4))}
-                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[#00d4ff] text-center"
+                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[var(--fg-1)] text-center"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                    <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                       CPF do Titular
                     </label>
                     <input
@@ -1179,31 +1179,31 @@ export function PixCheckoutModal({
                       placeholder="000.000.000-00"
                       value={docNumber}
                       onChange={handleCpfChange}
-                      className="w-full bg-black/60 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[#00d4ff] text-center"
+                      className="w-full bg-black/60 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-[var(--fg-1)] text-center"
                     />
                   </div>
                 </div>
 
                 {/* Parcelamento: À Vista para Planos Mensais / Até 12x para Passe Avulso */}
                 {isMonthlyPlan ? (
-                  <div className="bg-white/[0.04] border border-[#00d4ff]/30 rounded-xl p-3 flex items-center justify-between text-xs">
+                  <div className="bg-white/[0.04] border border-[var(--fg-1)]/30 rounded-xl p-3 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 text-gray-300">
-                      <RefreshCw size={14} className="text-[#00d4ff]" />
+                      <RefreshCw size={14} className="text-[var(--fg-1)]" />
                       <span>Cobrança: <strong>Mensal Recorrente</strong></span>
                     </div>
-                    <span className="text-[#00d4ff] font-mono font-bold bg-[#00d4ff]/10 px-2.5 py-1 rounded-md border border-[#00d4ff]/20">
+                    <span className="text-[var(--fg-1)] font-mono font-bold bg-[var(--fg-1)]/10 px-2.5 py-1 rounded-md border border-[var(--fg-1)]/20">
                       1x de R$ {currentAmount.toFixed(2).replace('.', ',')} (À Vista)
                     </span>
                   </div>
                 ) : (
                   <div>
-                    <label className="text-[10px] font-mono font-bold uppercase text-gray-400 block mb-1">
+                    <label className="text-xs font-mono font-bold  text-gray-400 block mb-1">
                       Número de Parcelas
                     </label>
                     <select
                       value={installments}
                       onChange={(e) => setInstallments(e.target.value)}
-                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00d4ff] cursor-pointer"
+                      className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[var(--fg-1)] cursor-pointer"
                     >
                       {installmentOptions.map(opt => (
                         <option key={opt.value} value={opt.value} className="bg-[#0b0c12] text-white">
@@ -1218,7 +1218,7 @@ export function PixCheckoutModal({
                 <button
                   type="submit"
                   disabled={isSubmittingCard}
-                  className="w-full bg-gradient-to-r from-[#00d4ff] to-[#00ff88] hover:opacity-90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,212,255,0.3)] cursor-pointer disabled:opacity-50 mt-2"
+                  className="w-full bg-gradient-to-r from-[var(--fg-1)] to-[var(--ok)] hover:opacity-90 text-black font-extrabold py-3 rounded-xl text-xs  tracking-wider transition-all flex items-center justify-center gap-2  cursor-pointer disabled:opacity-50 mt-2"
                 >
                   {isSubmittingCard ? (
                     <>
@@ -1238,7 +1238,7 @@ export function PixCheckoutModal({
             {/* Footer WhatsApp direct */}
             <div className="border-t border-white/10 pt-4 flex items-center justify-between gap-3 text-[11px] text-gray-500">
               <div className="flex items-center gap-1.5">
-                <ShieldCheck size={14} className="text-[#00ff88]" />
+                <ShieldCheck size={14} className="text-[var(--ok)]" />
                 <span>Criptografia de ponta a ponta</span>
               </div>
               <a
@@ -1257,7 +1257,7 @@ export function PixCheckoutModal({
         {/* STEP 3: SUCCESS VIEW */}
         {paymentStatus === 'approved' && (
           <div className="text-center py-8 space-y-5">
-            <div className="w-20 h-20 rounded-full bg-[#00ff88]/20 border-2 border-[#00ff88] flex items-center justify-center mx-auto text-[#00ff88] shadow-[0_0_40px_rgba(0,255,136,0.4)] animate-in zoom-in duration-300">
+            <div className="w-20 h-20 rounded-full bg-[var(--ok)]/20 border-2 border-[var(--ok)] flex items-center justify-center mx-auto text-[var(--ok)]  animate-in zoom-in duration-300">
               <Check size={40} strokeWidth={3} />
             </div>
 
@@ -1271,7 +1271,7 @@ export function PixCheckoutModal({
             </div>
 
             {projectId && (
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3 text-left">
+              <div className="bg-white/5 border border-white/10 rounded-md p-4 flex items-center justify-between gap-3 text-left">
                 <div>
                   <p className="text-xs font-bold text-white">{projectTitle || 'Pacote ZIP Completo'}</p>
                   <p className="text-[11px] text-gray-400">Download direto com código-fonte e firmware integral</p>
@@ -1279,7 +1279,7 @@ export function PixCheckoutModal({
                 <a
                   href={`/api/projects/${projectId}/export`}
                   download
-                  className="bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-[0_0_20px_rgba(0,255,136,0.3)]"
+                  className="bg-[var(--ok)] hover:bg-[var(--ok)]/90 text-black font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all "
                 >
                   <Download size={14} /> Baixar ZIP
                 </a>
@@ -1288,7 +1288,7 @@ export function PixCheckoutModal({
 
             <button
               onClick={onClose}
-              className="w-full bg-[#00ff88] hover:bg-[#00ff88]/90 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_20px_rgba(0,255,136,0.3)]"
+              className="w-full bg-[var(--ok)] hover:bg-[var(--ok)]/90 text-black font-extrabold py-3 rounded-xl text-xs  tracking-wider transition-all cursor-pointer "
             >
               Concluir e Começar a Usar
             </button>

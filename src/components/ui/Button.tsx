@@ -55,7 +55,7 @@ export const Button: React.FC<ButtonProps> = ({
       ) : null}
       {children && <span>{children}</span>}
       {kbd && (
-        <kbd className="ml-1 h-4 min-w-4 px-1 rounded-sm border border-[var(--line-2)] bg-[var(--bg-2)] text-[10px] font-mono text-[var(--fg-3)] inline-flex items-center justify-center">
+        <kbd className="ml-1 h-4 min-w-4 px-1 rounded-sm border border-[var(--line-2)] bg-[var(--bg-2)] text-[11px] font-mono text-[var(--fg-3)] inline-flex items-center justify-center">
           {kbd}
         </kbd>
       )}

@@ -320,9 +320,9 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
       // Top Header Tech Metadata
       ctx.font = '700 13px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#00ff88';
+      ctx.fillStyle = 'var(--ok)';
       ctx.fillText(`● REC [ONLINE] | FPS: 60 | TIMECODE: ${localCurrentTime.toFixed(2)}s / ${TOTAL_DURATION}s`, 80, 80);
-      ctx.fillStyle = '#00d4ff';
+      ctx.fillStyle = 'var(--fg-1)';
       ctx.fillText('PARVUS INTELLIGENCE // AI ARCHITECTURE SUITE V3.0', w - 500, 80);
       ctx.restore();
 
@@ -364,9 +364,9 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         // Holographic AI Prompt Box
         ctx.save();
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.strokeStyle = '#00d4ff';
+        ctx.strokeStyle = 'var(--fg-1)';
         ctx.lineWidth = 2;
-        ctx.shadowColor = '#00d4ff';
+        ctx.shadowColor = 'var(--fg-1)';
         ctx.shadowBlur = 25;
         ctx.strokeRect(w / 2 - 500, 280, 1000, 220);
         ctx.fillRect(w / 2 - 500, 280, 1000, 220);
@@ -376,7 +376,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         const charsToShow = Math.min(typedText.length, Math.floor(sceneProgress * typedText.length * 1.5));
         
         ctx.font = '22px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.fillText('>_ LINGUAGEM NATURAL PROMPT:', w / 2 - 460, 330);
 
         ctx.font = '19px "Inter", sans-serif';
@@ -385,7 +385,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
         // Model tags
         ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#00d4ff';
+        ctx.fillStyle = 'var(--fg-1)';
         ctx.fillText('⚡ NVIDIA NIM NEMOTRON 70B + GEMINI 3.8 FLASH // SÍNTESE EM 30 SEGUNDOS', w / 2 - 460, 450);
         ctx.restore();
       }
@@ -399,16 +399,16 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
         // Central MCU Block (ESP32)
         ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#00ff88';
+        ctx.strokeStyle = 'var(--ok)';
         ctx.lineWidth = 2;
-        ctx.shadowColor = '#00ff88';
+        ctx.shadowColor = 'var(--ok)';
         ctx.shadowBlur = 20;
         ctx.strokeRect(mcuX - 120, mcuY - 140, 240, 280);
         ctx.fillRect(mcuX - 120, mcuY - 140, 240, 280);
         ctx.shadowBlur = 0;
 
         ctx.font = '900 16px "Syne", sans-serif';
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.textAlign = 'center';
         ctx.fillText('ESP32 DEVKIT V1', mcuX, mcuY - 90);
         ctx.font = '10px "JetBrains Mono", monospace';
@@ -435,7 +435,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.fillText('SENSOR pH (AOUT)', mcuX - 490, mcuY - 78);
 
         // Wire 2: Right to Relé 5V (Green)
-        ctx.strokeStyle = '#00ff88';
+        ctx.strokeStyle = 'var(--ok)';
         ctx.beginPath();
         ctx.moveTo(mcuX + 120, mcuY);
         ctx.lineTo(mcuX + 260, mcuY);
@@ -443,21 +443,21 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.lineTo(mcuX + 420, mcuY - 60);
         ctx.stroke();
 
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.fillRect(mcuX + 420, mcuY - 90, 140, 55);
         ctx.fillStyle = '#000000';
         ctx.font = '900 12px "JetBrains Mono", monospace';
         ctx.fillText('RELÉ 5V IRRIG.', mcuX + 490, mcuY - 58);
 
         // Wire 3: Bottom to Turbidez (Cyan)
-        ctx.strokeStyle = '#00d4ff';
+        ctx.strokeStyle = 'var(--fg-1)';
         ctx.beginPath();
         ctx.moveTo(mcuX, mcuY + 140);
         ctx.lineTo(mcuX, mcuY + 200);
         ctx.lineTo(mcuX - 300, mcuY + 200);
         ctx.stroke();
 
-        ctx.fillStyle = '#00d4ff';
+        ctx.fillStyle = 'var(--fg-1)';
         ctx.fillRect(mcuX - 440, mcuY + 175, 140, 50);
         ctx.fillStyle = '#000000';
         ctx.font = '900 12px "JetBrains Mono", monospace';
@@ -478,7 +478,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.fillRect(w / 2 - 550, 280, 520, 240);
 
         ctx.font = '700 13px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#00d4ff';
+        ctx.fillStyle = 'var(--fg-1)';
         ctx.fillText('>_ WEBSERIAL USB (115200 BAUD) // PLUG & PLAY', w / 2 - 520, 315);
         ctx.fillStyle = '#888888';
         ctx.font = '12px "JetBrains Mono", monospace';
@@ -486,12 +486,12 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.fillText(`{"device": "esp32_greenhouse_01", "rssi": -57}`, w / 2 - 520, 375);
         ctx.fillText(`{"ph": 6.9, "temp": 23.3, "turbidez_ntu": 1.6}`, w / 2 - 520, 405);
         ctx.fillText(`{"umid_solo": 41.7, "rele_irrigacao": "LIGADO"}`, w / 2 - 520, 435);
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.fillText(`✓ BUFFER: 27 PACOTES RECEBIDOS EM TEMPO REAL`, w / 2 - 520, 475);
 
         // Right Telemetry KPI Cards
         ctx.fillStyle = '#0e1424';
-        ctx.strokeStyle = '#00ff88';
+        ctx.strokeStyle = 'var(--ok)';
         ctx.strokeRect(w / 2 + 30, 280, 520, 240);
         ctx.fillRect(w / 2 + 30, 280, 520, 240);
 
@@ -502,13 +502,13 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         // KPI mini boxes
         ctx.fillStyle = 'rgba(0, 255, 136, 0.1)';
         ctx.fillRect(w / 2 + 60, 340, 210, 60);
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.font = '900 24px "JetBrains Mono", monospace';
         ctx.fillText('6.9 pH', w / 2 + 80, 380);
 
         ctx.fillStyle = 'rgba(0, 212, 255, 0.1)';
         ctx.fillRect(w / 2 + 300, 340, 210, 60);
-        ctx.fillStyle = '#00d4ff';
+        ctx.fillStyle = 'var(--fg-1)';
         ctx.font = '900 24px "JetBrains Mono", monospace';
         ctx.fillText('23.3 °C', w / 2 + 320, 380);
 
@@ -528,7 +528,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.textAlign = 'center';
 
         // Glowing emblem
-        ctx.shadowColor = '#00ff88';
+        ctx.shadowColor = 'var(--ok)';
         ctx.shadowBlur = 40;
         ctx.font = '900 52px "Syne", sans-serif';
         ctx.fillStyle = '#ffffff';
@@ -536,7 +536,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.shadowBlur = 0;
 
         ctx.font = '700 20px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.fillText('AUTONOMOUS AI CODE & HARDWARE SYNTHESIS', w / 2, 385);
 
         ctx.font = '16px "Inter", sans-serif';
@@ -544,7 +544,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.fillText('STUDIO INTEGRADOR R$ 1.290/MÊS // CORPORATE SQUAD R$ 2.890/MÊS // INDUSTRIAL ENTERPRISE R$ 6.900/MÊS', w / 2, 440);
 
         // Big CTA Pill Button
-        ctx.fillStyle = '#00ff88';
+        ctx.fillStyle = 'var(--ok)';
         ctx.shadowColor = 'rgba(0, 255, 136, 0.5)';
         ctx.shadowBlur = 30;
         ctx.fillRect(w / 2 - 220, 475, 440, 60);
@@ -564,7 +564,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
       // Tag pill
       ctx.font = '800 12px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#00ff88';
+      ctx.fillStyle = 'var(--ok)';
       ctx.fillText(`[ ${curScene.tag} ]`, w / 2, 700);
 
       // Kinetic Headline (with neon drop shadow)
@@ -587,7 +587,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
       ctx.strokeRect(w / 2 - 600, 860, 1200, 60);
 
       ctx.font = '500 15px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#00ff88';
+      ctx.fillStyle = 'var(--ok)';
       ctx.fillText(`🎙️ "${curScene.narration}"`, w / 2, 897);
 
       ctx.textAlign = 'left';
@@ -600,8 +600,8 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
       const progWidth = ((localCurrentTime / TOTAL_DURATION) * (w - 120));
       const progGrad = ctx.createLinearGradient(60, 0, 60 + progWidth, 0);
-      progGrad.addColorStop(0, '#00ff88');
-      progGrad.addColorStop(1, '#00d4ff');
+      progGrad.addColorStop(0, 'var(--ok)');
+      progGrad.addColorStop(1, 'var(--fg-1)');
       ctx.fillStyle = progGrad;
       ctx.fillRect(60, h - 30, progWidth, 6);
       ctx.restore();
@@ -691,17 +691,17 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-2xl p-2 sm:p-6 animate-in fade-in duration-300">
-      <div className="relative w-full max-w-6xl bg-[#07090e] border border-[#00d4ff]/30 rounded-3xl overflow-hidden shadow-[0_0_80px_rgba(0,212,255,0.15)] flex flex-col">
+      <div className="relative w-full max-w-6xl bg-[#07090e] border border-[var(--fg-1)]/30 rounded-lg overflow-hidden  flex flex-col">
         
         {/* Top bar control */}
         <div className="h-14 border-b border-white/10 bg-[#0a0d14] px-4 sm:px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-[#00ff88] animate-pulse"></div>
-            <span className="text-white font-extrabold uppercase tracking-wider text-xs sm:text-sm font-syne flex items-center gap-2">
-              <Sparkles size={16} className="text-[#00ff88]" />
+            <div className="w-3 h-3 rounded-full bg-[var(--ok)] animate-pulse"></div>
+            <span className="text-white font-extrabold  tracking-wider text-xs sm:text-sm font-sans flex items-center gap-2">
+              <Sparkles size={16} className="text-[var(--ok)]" />
               PARVUS CINEMA STUDIO // TEASER OFICIAL 4K
             </span>
-            <span className="hidden md:inline text-[10px] bg-[#00d4ff]/10 text-[#00d4ff] border border-[#00d4ff]/30 px-2 py-0.5 rounded font-mono font-bold">
+            <span className="hidden md:inline text-xs bg-[var(--fg-1)]/10 text-[var(--fg-1)] border border-[var(--fg-1)]/30 px-2 py-0.5 rounded font-mono font-bold">
               60s ULTRA-CINEMÁTICO
             </span>
           </div>
@@ -709,10 +709,10 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
           <div className="flex items-center gap-2">
             <button
               onClick={isRecording ? stopRecording : startRecording}
-              className={`px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black  tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                 isRecording 
-                  ? 'bg-red-500 text-white animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.5)]' 
-                  : 'bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black hover:brightness-110 shadow-[0_0_20px_rgba(0,255,136,0.3)]'
+                  ? 'bg-red-500 text-white animate-pulse ' 
+                  : 'bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black hover:brightness-110 '
               }`}
               title="Gravar vídeo e baixar em arquivo .webm / .mp4"
             >
@@ -742,10 +742,10 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
           {/* Overlay play button when paused */}
           {!isPlaying && currentTime === 0 && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 cursor-pointer" onClick={togglePlay}>
-              <div className="w-20 h-20 rounded-full bg-[#00ff88] text-black flex items-center justify-center pl-1 shadow-[0_0_40px_rgba(0,255,136,0.6)] hover:scale-110 transition-transform">
+              <div className="w-20 h-20 rounded-full bg-[var(--ok)] text-black flex items-center justify-center pl-1  hover:scale-110 transition-transform">
                 <Play size={36} fill="black" />
               </div>
-              <p className="text-white font-black text-sm uppercase tracking-widest font-syne">
+              <p className="text-white font-black text-sm  tracking-normal font-sans">
                 INICIAR APRESENTAÇÃO CINEMÁTICA COM ÁUDIO
               </p>
             </div>
@@ -757,7 +757,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
           <div className="flex items-center gap-3">
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-xl bg-white/10 hover:bg-[#00ff88] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-white/10 hover:bg-[var(--ok)] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
               title={isPlaying ? "Pausar" : "Reproduzir"}
             >
               {isPlaying ? <Pause size={18} /> : <Play size={18} className="ml-0.5" />}
@@ -779,18 +779,18 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
               className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 flex items-center justify-center transition-all cursor-pointer"
               title={isMuted ? "Ativar Áudio e Voz" : "Mutar Áudio"}
             >
-              {isMuted ? <VolumeX size={16} className="text-red-400" /> : <Volume2 size={16} className="text-[#00ff88]" />}
+              {isMuted ? <VolumeX size={16} className="text-red-400" /> : <Volume2 size={16} className="text-[var(--ok)]" />}
             </button>
 
             <div className="text-xs font-mono text-gray-400">
-              <span className="text-[#00ff88] font-bold">{Math.floor(currentTime)}s</span> / {TOTAL_DURATION}s
+              <span className="text-[var(--ok)] font-bold">{Math.floor(currentTime)}s</span> / {TOTAL_DURATION}s
             </div>
           </div>
 
           {/* Current Scene Badge */}
           <div className="hidden sm:flex items-center gap-2 text-xs font-mono bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
             <span className="text-gray-500">CENA {activeScene.id}/5:</span>
-            <span className="text-[#00d4ff] font-bold">{activeScene.tag}</span>
+            <span className="text-[var(--fg-1)] font-bold">{activeScene.tag}</span>
           </div>
 
           <div className="flex items-center gap-2">

@@ -15,7 +15,7 @@ export function renderCyberSchematicSvg(project: any): string {
     : [
         { component_name: 'Sensor Principal', component_pin: 'VCC', mcu_pin: '3V3', signal_type: 'POWER', wire_color_hex: '#ef4444', notes: 'Alimentação 3.3V' },
         { component_name: 'Sensor Principal', component_pin: 'GND', mcu_pin: 'GND', signal_type: 'GROUND', wire_color_hex: '#38bdf8', notes: 'Terra comum' },
-        { component_name: 'Sensor Principal', component_pin: 'OUT', mcu_pin: 'GPIO 4', signal_type: 'DIGITAL', wire_color_hex: '#00ff88', notes: 'Sinal digital' },
+        { component_name: 'Sensor Principal', component_pin: 'OUT', mcu_pin: 'GPIO 4', signal_type: 'DIGITAL', wire_color_hex: 'var(--ok)', notes: 'Sinal digital' },
         { component_name: 'Módulo Relé', component_pin: 'IN', mcu_pin: 'GPIO 16', signal_type: 'DIGITAL', wire_color_hex: '#ffaa00', notes: 'Comando optoacoplado' }
       ];
 
@@ -112,7 +112,7 @@ export function renderCyberSchematicSvg(project: any): string {
       return `
         <g>
           <text x="${bX + 12}" y="${py + 4}" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', monospace">${conn.mcu_pin} ${conn.component_pin}</text>
-          <circle cx="${px}" cy="${py}" r="4" fill="${conn.wire_color_hex || '#00d4ff'}" stroke="#06080e" stroke-width="1.5" />
+          <circle cx="${px}" cy="${py}" r="4" fill="${conn.wire_color_hex || 'var(--fg-1)'}" stroke="#06080e" stroke-width="1.5" />
         </g>
       `;
     }).join('\n');
@@ -120,9 +120,9 @@ export function renderCyberSchematicSvg(project: any): string {
     return `
       <!-- Módulo Periférico: ${compName} -->
       <g>
-        <rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="#0b0f19" stroke="#00d4ff" stroke-width="1.5" filter="url(#glow-soft)" />
+        <rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="#0b0f19" stroke="var(--fg-1)" stroke-width="1.5" filter="url(#glow-soft)" />
         <rect x="${bX}" y="${bY}" width="${bW}" height="24" rx="8" fill="rgba(0, 212, 255, 0.15)" />
-        <text x="${bX + 12}" y="${bY + 16}" fill="#00d4ff" font-size="11" font-weight="bold" font-family="'JetBrains Mono', monospace">${compName.substring(0, 26)}</text>
+        <text x="${bX + 12}" y="${bY + 16}" fill="var(--fg-1)" font-size="11" font-weight="bold" font-family="'JetBrains Mono', monospace">${compName.substring(0, 26)}</text>
         ${pinRows}
       </g>
     `;
@@ -182,7 +182,7 @@ export function renderCyberSchematicSvg(project: any): string {
 
     if (!compPt || !mcuPt) return '';
 
-    const color = conn.wire_color_hex || '#00ff88';
+    const color = conn.wire_color_hex || 'var(--ok)';
     const x1 = compPt.x;
     const y1 = compPt.y;
     const x2 = mcuPt.x;
@@ -266,8 +266,8 @@ export function renderCyberSchematicSvg(project: any): string {
 
   <!-- Cabeçalho Técnico Superior -->
   <g transform="translate(40, 48)">
-    <rect x="0" y="0" width="380" height="42" rx="6" fill="#0d111a" stroke="#00d4ff" stroke-width="1.2" />
-    <text x="14" y="18" fill="#00d4ff" font-size="11" font-weight="bold">PARVUS INTELLIGENCE V3.0 // HARDWARE SCHEMATIC</text>
+    <rect x="0" y="0" width="380" height="42" rx="6" fill="#0d111a" stroke="var(--fg-1)" stroke-width="1.2" />
+    <text x="14" y="18" fill="var(--fg-1)" font-size="11" font-weight="bold">PARVUS INTELLIGENCE V3.0 // HARDWARE SCHEMATIC</text>
     <text x="14" y="32" fill="#94a3b8" font-size="10">${titulo.substring(0, 45)}</text>
   </g>
 
@@ -278,13 +278,13 @@ export function renderCyberSchematicSvg(project: any): string {
     <text x="32" y="25" fill="#e2e8f0" font-size="9">3.3V/5V</text>
     <circle cx="85" cy="21" r="5" fill="#38bdf8" />
     <text x="97" y="25" fill="#e2e8f0" font-size="9">GND</text>
-    <circle cx="140" cy="21" r="5" fill="#00ff88" />
+    <circle cx="140" cy="21" r="5" fill="var(--ok)" />
     <text x="152" y="25" fill="#e2e8f0" font-size="9">I2C/SPI</text>
     <circle cx="215" cy="21" r="5" fill="#ffaa00" />
     <text x="227" y="25" fill="#e2e8f0" font-size="9">ADC</text>
     <circle cx="270" cy="21" r="5" fill="#ec4899" />
     <text x="282" y="25" fill="#e2e8f0" font-size="9">PWM/DIG</text>
-    <text x="350" y="25" fill="#00ff88" font-size="9" font-weight="bold">ORTHO 90°</text>
+    <text x="350" y="25" fill="var(--ok)" font-size="9" font-weight="bold">ORTHO 90°</text>
   </g>
 
   <!-- Trilhas de Fiação Ortogonais -->
@@ -293,11 +293,11 @@ export function renderCyberSchematicSvg(project: any): string {
   <!-- Bloco Central do Microcontrolador / SBC -->
   <g>
     <!-- Sombra Glow do MCU -->
-    <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="${mcuH}" rx="12" fill="#080c14" stroke="#00ff88" stroke-width="2" filter="url(#glow-soft)" />
+    <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="${mcuH}" rx="12" fill="#080c14" stroke="var(--ok)" stroke-width="2" filter="url(#glow-soft)" />
     
     <!-- Cabeçalho do MCU -->
     <rect x="${mcuX}" y="${mcuY}" width="${mcuW}" height="42" rx="12" fill="rgba(0, 255, 136, 0.12)" />
-    <text x="${mcuX + mcuW / 2}" y="${mcuY + 20}" text-anchor="middle" fill="#00ff88" font-size="12" font-weight="bold">${mcuName}</text>
+    <text x="${mcuX + mcuW / 2}" y="${mcuY + 20}" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="bold">${mcuName}</text>
     <text x="${mcuX + mcuW / 2}" y="${mcuY + 34}" text-anchor="middle" fill="#94a3b8" font-size="9">CORE PROCESSOR & EMBEDDED BUS</text>
 
     <!-- Antena RF / Indicador de Conectividade -->
@@ -320,7 +320,7 @@ export function renderCyberSchematicSvg(project: any): string {
   </g>
 
   <g transform="translate(${width - 240}, ${height - 52})">
-    <text x="180" y="14" text-anchor="end" fill="#00ff88" font-size="10" font-weight="bold">REV: V3.0-DETERMINISTIC</text>
+    <text x="180" y="14" text-anchor="end" fill="var(--ok)" font-size="10" font-weight="bold">REV: V3.0-DETERMINISTIC</text>
     <text x="180" y="28" text-anchor="end" fill="#64748b" font-size="9">STATUS: VERIFICADO PARA BANCADA</text>
   </g>
 </svg>

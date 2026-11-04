@@ -7,6 +7,8 @@ process.env.NODE_ENV = 'test';
 
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   inMemoryProfiles,
   inMemoryProjects,
@@ -320,6 +322,77 @@ async function runPreLaunchRemediationTests() {
       assert.equal(afterRevoke?.creditos_software_limite, 1, 'Deve decrementar 3 SW');
       assert.equal(afterRevoke?.exportacoes_limite, 0, 'Deve decrementar 1 exportação');
       assert.equal(afterRevoke?.geracoes_limite, 1, 'Limite geral decrementado em 6');
+    });
+
+    // -------------------------------------------------------------------------
+    // HIGH 1: Mercado Pago PIX Fail-Closed em Produção
+    // -------------------------------------------------------------------------
+    await test('HIGH 1: Endpoint /api/checkout/mercadopago retorna HTTP 503 fail-closed em produção sem credenciais reais', async () => {
+      const prevEnv = process.env.NODE_ENV;
+      const prevToken = process.env.MP_ACCESS_TOKEN;
+      try {
+        process.env.NODE_ENV = 'production';
+        delete process.env.MP_ACCESS_TOKEN;
+
+        const res = await request(
+          'POST',
+          '/api/checkout/mercadopago',
+          {},
+          {
+            type: 'single_project_unlock',
+            userEmail: 'pix_fail_closed@test.com',
+            userName: 'Teste Fail Closed'
+          }
+        );
+        assert.equal(res.status, 503, `Status deve ser 503 Service Unavailable, recebido ${res.status}`);
+        assert.equal(res.json?.success, false);
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+        if (prevToken !== undefined) {
+          process.env.MP_ACCESS_TOKEN = prevToken;
+        } else {
+          delete process.env.MP_ACCESS_TOKEN;
+        }
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // CRITICAL 1 & 2: Migração SQL com Trigger Defensivo e BOLA Check
+    // -------------------------------------------------------------------------
+    await test('CRITICAL 1 & 2: Migração SQL v5.0 contém protect_profile_entitlements e BOLA check com DROP FUNCTION', async () => {
+      const migrationFile = path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261104000000_audit_remediation_pre_launch.sql'
+      );
+      assert.ok(fs.existsSync(migrationFile), 'Arquivo de migração v5.0 deve existir');
+      const sql = fs.readFileSync(migrationFile, 'utf8');
+
+      // CRITICAL 1: Trigger de proteção contra tampering
+      assert.ok(sql.includes('protect_profile_entitlements()'), 'Deve definir protect_profile_entitlements');
+      assert.ok(sql.includes('creditos_hardware_limite'), 'Deve proteger creditos_hardware_limite');
+      assert.ok(sql.includes('creditos_software_limite'), 'Deve proteger creditos_software_limite');
+      assert.ok(sql.includes('exportacoes_limite'), 'Deve proteger exportacoes_limite');
+      assert.ok(sql.includes('creditos_hardware_usados'), 'Deve proteger creditos_hardware_usados');
+      assert.ok(sql.includes('creditos_software_usados'), 'Deve proteger creditos_software_usados');
+      assert.ok(sql.includes('exportacoes_usadas'), 'Deve proteger exportacoes_usadas');
+      assert.ok(sql.includes('plano_expira_em'), 'Deve proteger plano_expira_em');
+      assert.ok(sql.includes('rehitutcontato@gmail.com'), 'Deve permitir Master Admin rehitutcontato@gmail.com');
+
+      // CRITICAL 2: BOLA / IDOR Defense
+      assert.ok(
+        sql.includes('DROP FUNCTION IF EXISTS public.consume_generation_credit(uuid);'),
+        'Deve conter DROP FUNCTION IF EXISTS public.consume_generation_credit(uuid);'
+      );
+      assert.ok(sql.includes('auth.uid() = p_user_id'), 'Deve verificar posse auth.uid() = p_user_id');
+      assert.ok(sql.includes('service_role'), 'Deve permitir service_role');
+    });
+
+    // -------------------------------------------------------------------------
+    // CRITICAL 3: Integridade do Repositório (scripts perigosos deletados)
+    // -------------------------------------------------------------------------
+    await test('CRITICAL 3: Script perigoso scripts/migrate_event_horizon.cjs não existe no repositório', async () => {
+      const dangerousScript = path.resolve(process.cwd(), 'scripts/migrate_event_horizon.cjs');
+      assert.equal(fs.existsSync(dangerousScript), false, 'scripts/migrate_event_horizon.cjs NÃO deve existir');
     });
 
   } finally {

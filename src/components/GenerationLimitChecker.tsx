@@ -24,7 +24,7 @@ export function GenerationLimitChecker({ children, onLimitExceeded }: Generation
   
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-6 text-[#00ff88]">
+      <div className="flex items-center justify-center p-6 text-[var(--ok)]">
         <Loader2 className="animate-spin" size={24} />
       </div>
     );

@@ -412,7 +412,7 @@ app.get('/health', (req, res) => {
 // Fallback caso dashboard_web nao seja estatico
 if (!servedDashboard) {
   app.get('/', (req, res) => {
-    res.send('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Parvus IoT Server</title><style>body{font-family:sans-serif;background:#0b0f19;color:#fff;padding:40px;text-align:center;}a{color:#00d4ff;}</style></head><body><h1>Parvus IoT Local Telemetry Server</h1><p>Servidor online e recebendo telemetria na porta ' + PORT + '</p><p><a href="/api/v1/telemetry">Ver Dados de Telemetria (JSON)</a> | <a href="/health">Health Check</a></p></body></html>');
+    res.send('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Parvus IoT Server</title><style>body{font-family:sans-serif;background:#0b0f19;color:#fff;padding:40px;text-align:center;}a{color:var(--fg-1);}</style></head><body><h1>Parvus IoT Local Telemetry Server</h1><p>Servidor online e recebendo telemetria na porta ' + PORT + '</p><p><a href="/api/v1/telemetry">Ver Dados de Telemetria (JSON)</a> | <a href="/health">Health Check</a></p></body></html>');
   });
 }
 
@@ -1170,7 +1170,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
         step="${s.step || 1}"
         value="${s.default_value}"
         oninput="updateSimulatedSensor('${s.id}', this.value)"
-        style="width: 100%; margin: 8px 0 4px 0; accent-color: #00d4ff; cursor: pointer;"
+        style="width: 100%; margin: 8px 0 4px 0; accent-color: var(--fg-1); cursor: pointer;"
         title="Simular estímulo físico: ${s.label} (${s.min} a ${s.max} ${s.unit})"
       />
       <div class="card-progress">
@@ -1247,7 +1247,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       margin-top: 4px;
     }
     .title-group span.highlight {
-      color: #00d4ff;
+      color: var(--fg-1);
       font-weight: 700;
     }
     .mode-selector {
@@ -1265,9 +1265,9 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     .mode-label {
       font-size: 0.75rem;
       font-family: monospace;
-      color: #00d4ff;
+      color: var(--fg-1);
       font-weight: 700;
-      text-transform: uppercase;
+      text-transform: ;
       letter-spacing: 0.5px;
     }
     .mode-buttons {
@@ -1295,19 +1295,19 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     }
     .btn-mode:hover {
       background: rgba(0, 212, 255, 0.1);
-      color: #00d4ff;
+      color: var(--fg-1);
       border-color: rgba(0, 212, 255, 0.3);
     }
     .btn-mode.active {
       background: rgba(0, 212, 255, 0.2);
-      color: #00d4ff;
-      border-color: #00d4ff;
+      color: var(--fg-1);
+      border-color: var(--fg-1);
       box-shadow: 0 0 15px rgba(0, 212, 255, 0.25);
     }
     .btn-primary {
-      background: #00d4ff;
+      background: var(--fg-1);
       color: #000;
-      border-color: #00d4ff;
+      border-color: var(--fg-1);
     }
     .btn-primary:hover {
       background: #33ddff;
@@ -1320,7 +1320,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     }
     .btn-action {
       background: rgba(0, 255, 136, 0.15);
-      color: #00ff88;
+      color: var(--ok);
       border-color: rgba(0, 255, 136, 0.3);
       padding: 4px 10px;
       font-size: 0.75rem;
@@ -1342,7 +1342,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     }
     .btn-chart-metric.active {
       background: rgba(0, 255, 136, 0.15);
-      color: #00ff88;
+      color: var(--ok);
       border-color: rgba(0, 255, 136, 0.4);
     }
     .status-pill {
@@ -1362,12 +1362,12 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     }
     .status-connected {
       background: rgba(0, 255, 136, 0.15);
-      color: #00ff88;
+      color: var(--ok);
       border: 1px solid rgba(0, 255, 136, 0.3);
     }
     .status-loopback {
       background: rgba(0, 212, 255, 0.15);
-      color: #00d4ff;
+      color: var(--fg-1);
       border: 1px solid rgba(0, 212, 255, 0.3);
     }
     .status-network {
@@ -1433,7 +1433,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       font-size: 0.75rem;
       color: #94a3b8;
       font-family: monospace;
-      text-transform: uppercase;
+      text-transform: ;
       font-weight: 700;
     }
     .badge {
@@ -1443,7 +1443,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       font-weight: 700;
       font-family: monospace;
     }
-    .badge-ok { background: rgba(0,255,136,0.15); color: #00ff88; }
+    .badge-ok { background: rgba(0,255,136,0.15); color: var(--ok); }
     .badge-warn { background: rgba(245,158,11,0.15); color: #f59e0b; }
     .card-value {
       font-size: 2rem;
@@ -1454,7 +1454,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     }
     .card-unit {
       font-size: 0.9rem;
-      color: #00d4ff;
+      color: var(--fg-1);
       font-weight: 400;
       margin-left: 4px;
     }
@@ -1467,7 +1467,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     }
     .card-progress-bar {
       height: 100%;
-      background: #00d4ff;
+      background: var(--fg-1);
       transition: width 0.3s ease;
     }
     .card-footer {
@@ -1521,8 +1521,8 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     .section-title {
       font-size: 0.85rem;
       font-family: monospace;
-      color: #00d4ff;
-      text-transform: uppercase;
+      color: var(--fg-1);
+      text-transform: ;
       letter-spacing: 1px;
       margin-bottom: 12px;
       font-weight: 800;
@@ -1551,7 +1551,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
     .actuator-name { font-size: 0.8rem; font-weight: 700; color: #fff; font-family: monospace; }
     .actuator-pin { font-size: 0.7rem; color: #64748b; font-family: monospace; }
     .actuator-ctrl { display: flex; align-items: center; gap: 8px; }
-    .actuator-status { font-size: 0.75rem; font-family: monospace; font-weight: 700; color: #00ff88; }
+    .actuator-status { font-size: 0.75rem; font-family: monospace; font-weight: 700; color: var(--ok); }
     .terminal-box {
       background: #07090e;
       border: 1px solid rgba(255,255,255,0.1);
@@ -1576,7 +1576,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       padding: 12px 16px;
       font-family: 'JetBrains Mono', Consolas, monospace;
       font-size: 0.75rem;
-      color: #00d4ff;
+      color: var(--fg-1);
       background: #05060a;
     }
     .log-line { margin-bottom: 4px; word-break: break-all; }
@@ -1660,7 +1660,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
         <span class="card-unit">dBm</span>
       </div>
       <div class="card-progress">
-        <div class="card-progress-bar" style="width: 75%; background: #00ff88;"></div>
+        <div class="card-progress-bar" style="width: 75%; background: var(--ok);"></div>
       </div>
       <div class="card-footer">
         <span>Canal RF</span>
@@ -1836,7 +1836,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
       points.forEach(p => ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = '#00d4ff';
+      ctx.strokeStyle = 'var(--fg-1)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
@@ -1844,7 +1844,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       const last = points[points.length - 1];
       ctx.beginPath();
       ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#00ff88';
+      ctx.fillStyle = 'var(--ok)';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
@@ -2200,19 +2200,19 @@ export function generateInteractiveManualHtml(project: any): string {
       <td>${i + 1}</td>
       <td style="font-weight: bold; color: #fff;">${c.nome}</td>
       <td>${c.quantidade || 1}x</td>
-      <td style="color: #00d4ff;">${c.pino_sugerido || 'Conexão direta'}</td>
+      <td style="color: var(--fg-1);">${c.pino_sugerido || 'Conexão direta'}</td>
       <td>${c.especificacao || 'Padrão industrial'}</td>
-      <td style="color: #00ff88; font-weight: bold;">R$ ${(c.preco_estimado_brl || 0).toFixed(2)}</td>
+      <td style="color: var(--ok); font-weight: bold;">R$ ${(c.preco_estimado_brl || 0).toFixed(2)}</td>
     </tr>
   `).join('\n');
 
   const pinoutRowsHtml = pinouts.map((p: any) => `
     <tr class="pin-row" data-search="${p.component_name} ${p.component_pin} ${p.mcu_pin} ${p.signal_type}">
       <td style="font-weight: bold; color: #fff;">${p.component_name}</td>
-      <td style="color: #00d4ff; font-weight: bold;">${p.component_pin}</td>
-      <td style="color: #00ff88; font-weight: bold;">${p.mcu_pin}</td>
+      <td style="color: var(--fg-1); font-weight: bold;">${p.component_pin}</td>
+      <td style="color: var(--ok); font-weight: bold;">${p.mcu_pin}</td>
       <td><span class="badge badge-sig">${p.signal_type}</span></td>
-      <td><span class="color-dot" style="background: ${p.wire_color_hex || '#00d4ff'};"></span> ${p.wire_color_hex || '#00d4ff'}</td>
+      <td><span class="color-dot" style="background: ${p.wire_color_hex || 'var(--fg-1)'};"></span> ${p.wire_color_hex || 'var(--fg-1)'}</td>
       <td style="color: #94a3b8;">${p.notes || 'Conexão direta'}</td>
     </tr>
   `).join('\n');
@@ -2241,7 +2241,7 @@ export function generateInteractiveManualHtml(project: any): string {
       margin-bottom: 28px;
     }
     h1 { font-size: 1.6rem; color: #fff; font-weight: 800; }
-    .subtitle { color: #00d4ff; font-family: monospace; font-size: 0.85rem; margin-top: 4px; }
+    .subtitle { color: var(--fg-1); font-family: monospace; font-size: 0.85rem; margin-top: 4px; }
     .section {
       background: #0b0f19;
       border: 1px solid rgba(255,255,255,0.08);
@@ -2252,8 +2252,8 @@ export function generateInteractiveManualHtml(project: any): string {
     h2 {
       font-size: 1rem;
       font-family: monospace;
-      text-transform: uppercase;
-      color: #00d4ff;
+      text-transform: ;
+      color: var(--fg-1);
       margin-bottom: 16px;
       letter-spacing: 1px;
     }
@@ -2277,7 +2277,7 @@ export function generateInteractiveManualHtml(project: any): string {
       text-align: left;
       padding: 10px 14px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
-      text-transform: uppercase;
+      text-transform: ;
     }
     td {
       padding: 10px 14px;
@@ -2297,10 +2297,10 @@ export function generateInteractiveManualHtml(project: any): string {
       font-size: 0.8rem;
       outline: none;
     }
-    .search-box:focus { border-color: #00d4ff; }
+    .search-box:focus { border-color: var(--fg-1); }
     .badge-sig {
       background: rgba(0, 212, 255, 0.15);
-      color: #00d4ff;
+      color: var(--fg-1);
       border: 1px solid rgba(0, 212, 255, 0.3);
       padding: 2px 6px;
       border-radius: 4px;
@@ -2380,7 +2380,7 @@ export function generateInteractiveManualHtml(project: any): string {
           </tbody>
         </table>
       </div>
-      <div style="margin-top: 14px; font-family: monospace; font-size: 0.9rem; color: #00ff88; font-weight: bold;">
+      <div style="margin-top: 14px; font-family: monospace; font-size: 0.9rem; color: var(--ok); font-weight: bold;">
         Custo Total Estimado de Hardware: R$ ${precoTotal.toFixed(2)}
       </div>
     </div>

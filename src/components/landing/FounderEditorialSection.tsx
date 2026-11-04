@@ -1,187 +1,127 @@
 import React from 'react';
-import { Globe2, GraduationCap, Compass, MessageCircle, ArrowUpRight, BookOpen, Sparkles } from 'lucide-react';
+import { MessageCircle, ArrowUpRight, ShieldCheck, Compass } from 'lucide-react';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 
 export const FounderEditorialSection: React.FC = () => {
   return (
-    <section id="fundador" className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08] overflow-hidden">
-      {/* Background radial accent */}
-      <div className="absolute top-1/2 right-10 w-[600px] h-[500px] bg-gradient-to-l from-sky-500/10 via-slate-800/10 to-transparent blur-[160px] pointer-events-none -z-10" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        
-        {/* Editorial Eyebrow */}
+    <section id="fundador" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+      <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
+        {/* Section Header */}
         <div className="mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
-            <Compass size={14} className="text-sky-400" />
-            PERFIL EDITORIAL // LEADERSHIP &amp; VISION
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white max-w-4xl">
-            O Fundador ("O Parvo") &amp; A Rota da Engenharia Global
+          <Badge variant="neutral" size="sm" className="mb-4">
+            <Compass size={13} className="mr-1" />
+            Perfil editorial e manifesto
+          </Badge>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)]">
+            Por que construí a Parvus
           </h2>
-          <p className="text-slate-400 font-mono text-xs uppercase tracking-widest mt-2">
-            PABLO PEREIRA • BORN 2009 • FOUNDER &amp; CHIEF ARCHITECT
+          <p className="text-xs font-mono text-[var(--fg-3)] mt-2">
+            Pablo Pereira · Fundador &amp; Arquiteto Chefe
           </p>
         </div>
 
-        {/* Grid: Left Column Narrative / Right Column Strategic Credential Card */}
+        {/* 2 Columns: First-Person Editorial + B&W Portrait Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          
-          {/* Left Narrative Column (7 cols) */}
-          <div className="lg:col-span-7 space-y-6 text-slate-300 font-sans leading-relaxed text-base sm:text-lg">
-            <p className="text-white font-medium text-lg sm:text-xl leading-relaxed">
-              Investidores e mentes analíticas não investem apenas em software — eles apostam em <strong>fundadores implacáveis</strong> que dominam os fundamentos da computação e recusam a mediocridade.
+          {/* Narrative in first-person with font-serif statement */}
+          <div className="lg:col-span-7 space-y-6 text-[var(--fg-2)] leading-relaxed text-base">
+            <p className="font-serif italic text-2xl sm:text-3xl text-[var(--fg-1)] leading-snug">
+              "Construí a Parvus porque cansei de ver engenheiros gastando quatro semanas para fazer um ESP32 piscar com segurança industrial."
             </p>
 
             <p>
-              Nascido em <strong>2009 no interior de São Paulo</strong>, Pablo Pereira (conhecido no ecossistema como <em>"O Parvo"</em>) construiu a Parvus Intelligence a partir de uma ambição visceral: trazer um padrão de engenharia de software e síntese mecatrônica de classe mundial para o Brasil, sem intermediários, sem atalhos preguiçosos e sem a estética genérica das IAs comerciais descartáveis.
+              A maioria das ferramentas modernas de IA produz código superficial: mocks desconectados do silício, esquemáticos com curtos de tensão e bibliotecas genéricas que travam no primeiro loop assíncrono.
             </p>
 
             <p>
-              Dotado de alta disciplina intelectual e visão macroeconômica, é <strong>poliglota capaz de se comunicar em cinco idiomas</strong> (Português, Inglês, Espanhol, Francês e Italiano — mantendo três deles em constante aperfeiçoamento ativo). Essa amplitude linguística reflete sua filosofia de engenharia: a capacidade de navegar fluidamente entre a semântica humana e os dialetos das máquinas.
+              A engenharia eletrônica não tolera abstração vazia. Um pino de strapping configurado errado impede o boot da placa. Um resistor de pull-up esquecido corrompe o barramento I2C inteiro. Na Parvus, cada linha de C++ é sintetizada a partir de uma matriz determinística de compatibilidade elétrica pino a pino.
             </p>
 
             <p>
-              A consolidação da Parvus Intelligence anda de mãos dadas com a escalada agressiva da <strong>Parvus Space</strong> (<a href="https://parvuspace.com" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline hover:text-sky-300 font-mono font-semibold">parvuspace.com</a>), empresa de tecnologia focada em landing pages de altíssima conversão, vitrines virtuais e arquitetura de sistemas com bancos de dados relacionais e em tempo real.
+              Em um projeto real da nossa esteira: <strong>412 linhas de C++ PlatformIO, 14 componentes validados eletricamente e simulação completa no Wokwi gerados em 3 minutos e 12 segundos</strong>. Com código 100% de sua propriedade intelectual, sem royalties e sem lock-in.
             </p>
 
-            <div className="p-6 rounded-2xl bg-[#0E131D]/80 border border-white/[0.08] backdrop-blur-xl mt-6">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-sky-400/10 border border-sky-400/20 flex items-center justify-center text-sky-400 shrink-0">
-                  <GraduationCap size={20} />
-                </div>
-                <div>
-                  <h4 className="text-white font-bold font-display text-base mb-1">
-                    Da FHO ao Berço do Método Científico: Università di Padova (1222)
-                  </h4>
-                  <p className="text-xs text-slate-400 leading-relaxed font-sans">
-                    A trajetória acadêmica traçada por Pablo une a robustez técnica da computação com a ciência econômica na FHO, tendo como destino mapeado o Mestrado em Economia na prestigiada <strong>Universidade de Pádua (Itália)</strong> — uma das universidades mais antigas do planeta, fundada em 1222, onde <strong>Galileu Galilei</strong> lecionou e revolucionou a física por duas décadas. É a convergência entre o rigor empírico renascentista e a velocidade das Deep Techs modernas.
-                  </p>
+            {/* Handwritten Signature SVG */}
+            <div className="pt-4 border-t border-[var(--line-1)] flex items-center justify-between">
+              <div>
+                <svg width="180" height="48" viewBox="0 0 180 48" fill="none" className="text-[var(--fg-1)]">
+                  <path
+                    d="M10 32C24 20 42 12 58 18C74 24 68 40 82 34C96 28 114 16 130 22C142 26 156 36 170 30"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M38 14L46 38M92 16L102 36"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    opacity="0.6"
+                  />
+                </svg>
+                <div className="text-xs font-mono text-[var(--fg-3)] mt-1">
+                  Pablo Pereira · São Paulo, Brasil
                 </div>
               </div>
+              <Badge variant="neutral" size="sm">
+                Soberania Intelectual
+              </Badge>
             </div>
           </div>
 
-          {/* Right Strategic Credential Card (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col justify-between bg-[#0E131D]/80 border border-white/[0.08] hover:border-sky-400/30 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl transition-all">
+          {/* Right Card: Grayscale Portrait & Facts */}
+          <div className="lg:col-span-5 p-6 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between">
             <div>
-              {/* Founder Portrait & Identity */}
-              <div className="relative mb-6 rounded-2xl overflow-hidden border border-white/[0.12] bg-zinc-950/80 shadow-2xl group">
-                <div className="relative aspect-[4/4.5] w-full overflow-hidden">
+              <div className="relative mb-5 rounded-md overflow-hidden border border-[var(--line-1)] bg-[var(--bg-0)]">
+                <div className="aspect-[4/4.2] w-full overflow-hidden">
                   <img
                     src="/pablo-pereira.jpg"
-                    alt="Pablo Pereira - Fundador da Parvus Space e Rvus Autonomous"
-                    className="w-full h-full object-cover object-top filter brightness-95 contrast-[1.02] group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+                    alt="Pablo Pereira - Fundador da Parvus"
+                    className="w-full h-full object-cover object-top filter grayscale contrast-110"
                     loading="lazy"
                   />
-                  {/* Subtle vignette and bottom gradient for seamless text overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0C0D14] via-[#0C0D14]/30 to-transparent pointer-events-none" />
-
-                  {/* Badges on the photo */}
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-amber-500/30 text-[10px] font-mono text-amber-300 font-semibold shadow-lg">
-                    <Sparkles size={11} className="text-amber-400" />
-                    FOUNDER &amp; CHIEF ARCHITECT
-                  </div>
-
-                  <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-emerald-500/30 text-[10px] font-mono text-emerald-400 shadow-lg">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    ACTIVE LEAD
-                  </div>
-
-                  {/* Bottom info overlay */}
-                  <div className="absolute bottom-3 left-4 right-4">
-                    <div className="flex items-end justify-between gap-3">
-                      <div>
-                        <h3 className="text-2xl font-extrabold font-display text-white tracking-tight drop-shadow-md">
-                          Pablo Pereira
-                        </h3>
-                        <p className="text-xs font-mono text-sky-400 font-medium">
-                          "O Parvo" • Founder &amp; Chief Architect
-                        </p>
-                        <p className="text-[11px] font-mono text-slate-400 mt-0.5">
-                          Parvus Space &amp; Parvus Intelligence
-                        </p>
-                      </div>
-                      <div className="w-10 h-10 rounded-xl bg-sky-400/10 border border-sky-400/30 flex items-center justify-center text-sky-400 font-mono font-bold text-sm shadow-inner shrink-0">
-                        PP
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
 
-              {/* Header Badge */}
-              <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-5">
-                <span className="text-xs font-mono font-bold text-sky-400">
-                  BIO MATRIX // 2026
-                </span>
-                <span className="text-[10px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded border border-white/10">
-                  PARVUS SPACE
-                </span>
-              </div>
-
-              {/* Language Matrix */}
-              <div className="mb-6">
-                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-2">
-                  DOMÍNIO MULTILINGUE (5 IDIOMAS)
-                </span>
-                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                  <div className="p-2 rounded-lg bg-black/40 border border-white/[0.05] text-slate-300 flex items-center justify-between">
-                    <span>Português</span>
-                    <span className="text-emerald-400 text-[10px]">Nativo</span>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40 border border-white/[0.05] text-slate-300 flex items-center justify-between">
-                    <span>Inglês</span>
-                    <span className="text-cyan-400 text-[10px]">Avançado</span>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40 border border-white/[0.05] text-slate-300 flex items-center justify-between">
-                    <span>Espanhol</span>
-                    <span className="text-slate-200 text-[10px]">Fluente</span>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40 border border-white/[0.05] text-slate-300 flex items-center justify-between">
-                    <span>Italiano</span>
-                    <span className="text-emerald-400 text-[10px]">Acadêmico</span>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40 border border-white/[0.05] text-slate-300 flex items-center justify-between col-span-2">
-                    <span>Francês</span>
-                    <span className="text-slate-400 text-[10px]">Aperfeiçoamento Ativo</span>
-                  </div>
+              <div className="space-y-3 font-mono text-xs text-[var(--fg-2)] mb-6">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                  <span className="text-[var(--fg-3)]">Fundação</span>
+                  <span className="text-[var(--fg-1)]">Parvus Intelligence &amp; Space</span>
                 </div>
-              </div>
-
-              {/* Strategic Pillars */}
-              <div className="space-y-2 mb-6 text-xs font-mono text-slate-300">
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.04] flex items-center gap-2.5">
-                  <Globe2 size={14} className="text-cyan-400 shrink-0" />
-                  <span>Escalabilidade Global • parvuspace.com</span>
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                  <span className="text-[var(--fg-3)]">Formação</span>
+                  <span className="text-[var(--fg-1)]">Economia FHO · P&amp;D Padova (1222)</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.04] flex items-center gap-2.5">
-                  <BookOpen size={14} className="text-slate-300 shrink-0" />
-                  <span>Economia FHO + Università di Padova (1222)</span>
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                  <span className="text-[var(--fg-3)]">Idiomas</span>
+                  <span className="text-[var(--fg-1)]">PT, EN, ES, IT, FR</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.04] flex items-center gap-2.5">
-                  <Sparkles size={14} className="text-sky-400 shrink-0" />
-                  <span>Soberania Tecnológica &amp; Firmware ESP32 C++</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--fg-3)]">Diretriz</span>
+                  <span className="text-[var(--ok)]">Zero-Mock Determinístico</span>
                 </div>
               </div>
             </div>
 
-            {/* Direct Channel with Founder Button */}
-            <div className="pt-4 border-t border-white/[0.06]">
+            <div className="pt-4 border-t border-[var(--line-1)]">
               <a
-                href="https://wa.me/5519994656845?text=Ol%C3%A1%20Pablo!%20Li%20seu%20perfil%20editorial%20na%20Parvus%20e%20gostaria%20de%20conversar%20diretamente%20com%20voc%C3%AA."
+                href="https://wa.me/5519994656845"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-xs font-bold border border-white/20 transition-all flex items-center justify-center gap-2"
+                className="w-full"
               >
-                <MessageCircle size={15} className="text-[#25D366]" />
-                Conversar com Pablo no WhatsApp (19 99465-6845)
-                <ArrowUpRight size={14} />
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="w-full justify-center"
+                  icon={<MessageCircle size={14} />}
+                >
+                  Falar diretamente com Pablo
+                </Button>
               </a>
             </div>
           </div>
-
         </div>
-
       </div>
     </section>
   );

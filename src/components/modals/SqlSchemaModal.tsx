@@ -51,18 +51,18 @@ export function SqlSchemaModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="bg-[#0e111a] border border-white/15 w-full max-w-4xl rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-white animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-[#0e111a] border border-white/15 w-full max-w-4xl rounded-md shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-white animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#00d4ff]/10 border border-[#00d4ff]/30 flex items-center justify-center">
-              <Database className="text-[#00d4ff]" size={18} />
+            <div className="w-9 h-9 rounded-xl bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/30 flex items-center justify-center">
+              <Database className="text-[var(--fg-1)]" size={18} />
             </div>
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 Esquema SQL & Supabase (PostgreSQL)
-                <span className="text-[10px] px-2 py-0.5 rounded bg-[#00d4ff]/15 text-[#00d4ff] font-mono font-bold">
+                <span className="text-xs px-2 py-0.5 rounded bg-[var(--fg-1)]/15 text-[var(--fg-1)] font-mono font-bold">
                   RLS ATIVADO
                 </span>
               </h2>
@@ -83,9 +83,9 @@ export function SqlSchemaModal({
         <div className="px-6 pt-3 flex gap-2 border-b border-white/10 bg-[#0a0c13]">
           <button
             onClick={() => setActiveSubTab('sql')}
-            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all ${
+            className={`px-4 py-2 text-xs font-bold  tracking-wider border-b-2 transition-all ${
               activeSubTab === 'sql'
-                ? 'border-[#00d4ff] text-[#00d4ff] bg-[#00d4ff]/5'
+                ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
                 : 'border-transparent text-gray-400 hover:text-white'
             }`}
           >
@@ -93,9 +93,9 @@ export function SqlSchemaModal({
           </button>
           <button
             onClick={() => setActiveSubTab('guide')}
-            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all ${
+            className={`px-4 py-2 text-xs font-bold  tracking-wider border-b-2 transition-all ${
               activeSubTab === 'guide'
-                ? 'border-[#00d4ff] text-[#00d4ff] bg-[#00d4ff]/5'
+                ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
                 : 'border-transparent text-gray-400 hover:text-white'
             }`}
           >
@@ -116,12 +116,12 @@ export function SqlSchemaModal({
                     onClick={handleCopy}
                     className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-bold hover:bg-white/10 text-white flex items-center gap-1.5 transition-colors"
                   >
-                    {copied ? <Check size={13} className="text-[#00ff88]" /> : <Copy size={13} />}
+                    {copied ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
                     {copied ? 'Copiado!' : 'Copiar SQL'}
                   </button>
                   <button
                     onClick={handleDownload}
-                    className="px-3 py-1.5 rounded-lg bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-xs font-bold hover:bg-[#00d4ff]/20 text-[#00d4ff] flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/30 text-xs font-bold hover:bg-[var(--fg-1)]/20 text-[var(--fg-1)] flex items-center gap-1.5 transition-colors"
                   >
                     <Download size={13} />
                     Baixar .sql
@@ -135,9 +135,9 @@ export function SqlSchemaModal({
             </div>
           ) : (
             <div className="font-sans space-y-6 text-sm text-gray-300">
-              <div className="p-4 bg-[#00d4ff]/10 border border-[#00d4ff]/20 rounded-xl">
+              <div className="p-4 bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/20 rounded-xl">
                 <h3 className="font-bold text-white text-base mb-2 flex items-center gap-2">
-                  <ShieldCheck className="text-[#00d4ff]" />
+                  <ShieldCheck className="text-[var(--fg-1)]" />
                   Passo a Passo para Implantação no Supabase
                 </h3>
                 <p className="text-xs text-gray-300">
@@ -149,7 +149,7 @@ export function SqlSchemaModal({
                 <li className="p-3 bg-black/30 border border-white/5 rounded-lg">
                   <strong className="text-white">Acesse o seu Projeto Supabase:</strong>
                   <p className="mt-1 text-gray-400">
-                    Faça login no painel do Supabase (<a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-[#00d4ff] underline inline-flex items-center gap-1">supabase.com/dashboard <ExternalLink size={10} /></a>) e entre no seu projeto.
+                    Faça login no painel do Supabase (<a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-[var(--fg-1)] underline inline-flex items-center gap-1">supabase.com/dashboard <ExternalLink size={10} /></a>) e entre no seu projeto.
                   </p>
                 </li>
                 <li className="p-3 bg-black/30 border border-white/5 rounded-lg">
@@ -177,7 +177,7 @@ export function SqlSchemaModal({
                   href="https://supabase.com/dashboard"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00d4ff] text-black font-extrabold text-xs uppercase tracking-wider hover:brightness-110 shadow-[0_0_20px_rgba(0,212,255,0.3)] transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--fg-1)] text-black font-extrabold text-xs  tracking-wider hover:brightness-110  transition-all"
                 >
                   Abrir Dashboard do Supabase <ExternalLink size={14} />
                 </a>
@@ -190,14 +190,14 @@ export function SqlSchemaModal({
         <div className="px-6 py-4 border-t border-white/10 bg-black/40 flex items-center justify-between">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-gray-400 hover:text-white uppercase tracking-wider"
+            className="px-4 py-2 text-xs font-bold text-gray-400 hover:text-white  tracking-wider"
           >
             Fechar
           </button>
           
           <button
             onClick={handleCopy}
-            className="px-6 py-2.5 rounded-xl bg-[#00ff88] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 hover:scale-[1.02] shadow-[0_0_15px_rgba(0,255,136,0.3)] transition-all"
+            className="px-6 py-2.5 rounded-xl bg-[var(--ok)] text-black font-extrabold text-xs  tracking-wider flex items-center gap-2 hover:scale-[1.02]  transition-all"
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
             {copied ? 'SQL Copiado com Sucesso!' : 'Copiar Script SQL'}

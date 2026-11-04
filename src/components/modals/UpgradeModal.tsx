@@ -222,16 +222,16 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
           
           {/* Lado Esquerdo: Identidade & Título */}
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400/20 to-cyan-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400/20 to-[var(--bg-1)] border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 ">
               <Sparkles size={18} />
             </div>
             <div className="truncate">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold text-emerald-400 uppercase tracking-widest">
+                <span className="text-xs sm:text-[11px] font-mono font-bold text-emerald-400  tracking-normal">
                   PARVUS INTELLIGENCE
                 </span>
                 <span className="hidden sm:inline text-gray-600 text-xs">•</span>
-                <span className="hidden sm:inline text-[10px] font-mono text-gray-400 uppercase">
+                <span className="hidden sm:inline text-xs font-mono text-gray-400 ">
                   Licenciamento & Infraestrutura
                 </span>
               </div>
@@ -260,7 +260,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               onClick={() => setActiveTab('matrix')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                 activeTab === 'matrix'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                  ? 'bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-2)] shadow-sm'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -290,8 +290,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                 {userEmail || 'Visitante'}
               </span>
               <span className="hidden lg:inline text-gray-600">•</span>
-              <span className="text-[10px] text-gray-400">Plano: </span>
-              <strong className="text-emerald-400 uppercase font-bold text-[10px] sm:text-xs">
+              <span className="text-xs text-gray-400">Plano: </span>
+              <strong className="text-emerald-400  font-bold text-xs sm:text-xs">
                 {currentUserPlan}
               </strong>
             </div>
@@ -304,7 +304,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               aria-label="Voltar"
             >
               <span className="hidden sm:inline">Voltar ao App</span>
-              <span className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-gray-400 border border-white/10">Esc</span>
+              <span className="hidden sm:inline text-xs font-mono px-1.5 py-0.5 rounded bg-black/40 text-gray-400 border border-white/10">Esc</span>
               <X size={16} />
             </button>
           </div>
@@ -330,7 +330,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               onClick={() => setActiveTab('matrix')}
               className={`flex-1 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all ${
                 activeTab === 'matrix'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                  ? 'bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-2)] shadow-sm'
                   : 'text-gray-400'
               }`}
             >
@@ -382,7 +382,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                     : 'bg-[#121624] text-gray-200 border border-white/20'
                 }`}
               >
-                <Star size={11} fill={(selectedPlanId === 'corporate' || selectedPlanId === 'agency') ? 'currentColor' : 'none'} className="text-sky-400" />
+                <Star size={11} fill={(selectedPlanId === 'corporate' || selectedPlanId === 'agency') ? 'currentColor' : 'none'} className="text-[var(--fg-1)]" />
                 <span>Corporate Squad • R$ 2.890</span>
               </button>
 
@@ -394,8 +394,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                 }}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
                   (selectedPlanId === 'studio' || selectedPlanId === 'pro') && mobileViewStyle === 'focused'
-                    ? 'bg-sky-400 text-black font-black ring-1 ring-sky-300'
-                    : 'bg-[#121624] text-gray-200 border border-sky-500/30'
+                    ? 'bg-[var(--bg-3)] text-black font-black ring-1 ring-[var(--line-2)]'
+                    : 'bg-[#121624] text-gray-200 border border-[var(--line-2)]'
                 }`}
               >
                 <Zap size={11} fill={(selectedPlanId === 'studio' || selectedPlanId === 'pro') ? 'currentColor' : 'none'} />
@@ -430,7 +430,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
           {/* HERO PRINCIPAL: Título, Subtítulo & Filtro de Periodicidade     */}
           {/* =============================================================== */}
           <div className="text-center max-w-3xl mx-auto space-y-3.5 pt-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold  tracking-wider shadow-sm">
               <Sparkles size={13} className="text-emerald-400" />
               <span>CLUSTER DE COMPILAÇÃO DEDICADA & FIRMWARE NATIVO</span>
             </div>
@@ -446,10 +446,10 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
             {/* Selos de Confiança */}
             <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 pt-1 text-xs font-mono text-gray-400">
               <div className="flex items-center gap-1.5 text-emerald-400">
-                <Zap size={13} fill="#00ff88" />
+                <Zap size={13} fill="var(--ok)" />
                 <span>PIX Instantâneo & Cartão até 12x</span>
               </div>
-              <div className="flex items-center gap-1.5 text-cyan-400">
+              <div className="flex items-center gap-1.5 text-[var(--fg-1)]">
                 <Lock size={12} />
                 <span>Mercado Pago Oficial (SSL 256-Bit)</span>
               </div>
@@ -461,7 +461,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
 
             {/* Box de Resgate de Cupom VIP */}
             <div className="max-w-xl mx-auto pt-2">
-              <form onSubmit={handleRedeemCoupon} className="p-2.5 sm:p-3 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-transparent border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+              <form onSubmit={handleRedeemCoupon} className="p-2.5 sm:p-3 rounded-md bg-gradient-to-r from-emerald-500/10 via-[var(--bg-2)] to-transparent border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
                 <div className="flex items-center gap-2.5 text-left w-full sm:w-auto">
                   <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                     <Gift size={16} />
@@ -469,9 +469,9 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   <div>
                     <div className="text-xs font-bold text-white flex items-center gap-1.5">
                       <span>Possui um Voucher VIP ou Cupom?</span>
-                      <span className="text-[9px] text-emerald-400 font-mono px-1.5 py-0.2 bg-emerald-500/15 rounded border border-emerald-500/25">LinkedIn / Reunião</span>
+                      <span className="text-xs text-emerald-400 font-mono px-1.5 py-0.2 bg-emerald-500/15 rounded border border-emerald-500/25">LinkedIn / Reunião</span>
                     </div>
-                    <div className="text-[10px] text-gray-400">Resgate cotas gratuitas ou 30 dias de teste de plano</div>
+                    <div className="text-xs text-gray-400">Resgate cotas gratuitas ou 30 dias de teste de plano</div>
                   </div>
                 </div>
 
@@ -481,7 +481,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                     placeholder="EX: LINKEDIN-VIP-3"
-                    className="bg-black/60 border border-white/20 rounded-xl px-3 py-1.5 text-xs text-white uppercase font-mono font-bold focus:outline-none focus:border-emerald-400 w-full sm:w-36"
+                    className="bg-black/60 border border-white/20 rounded-xl px-3 py-1.5 text-xs text-white  font-mono font-bold focus:outline-none focus:border-emerald-400 w-full sm:w-36"
                   />
                   <button
                     type="submit"
@@ -510,7 +510,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                         onClose();
                         onContinueFree();
                       }}
-                      className="px-2.5 py-1 bg-emerald-400 text-black rounded-lg text-[10px] font-sans font-black uppercase tracking-wider hover:bg-emerald-300 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 bg-emerald-400 text-black rounded-lg text-xs font-sans font-black  tracking-wider hover:bg-emerald-300 transition-colors cursor-pointer"
                     >
                       Iniciar Geração
                     </button>
@@ -521,7 +521,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
 
             {/* Filtro de Modalidade (Desktop & Tablet) */}
             {activeTab === 'plans' && (
-              <div className="hidden sm:inline-flex items-center p-1 rounded-2xl bg-black/60 border border-white/10 text-xs mt-3 shadow-inner">
+              <div className="hidden sm:inline-flex items-center p-1 rounded-md bg-black/60 border border-white/10 text-xs mt-3 shadow-inner">
                 <button
                   type="button"
                   onClick={() => setBillingFilter('all')}
@@ -544,7 +544,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   type="button"
                   onClick={() => setBillingFilter('single')}
                   className={`px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
-                    billingFilter === 'single' ? 'bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30' : 'text-gray-400 hover:text-white'
+                    billingFilter === 'single' ? 'bg-[var(--bg-2)] text-[var(--fg-1)] shadow-sm border border-[var(--line-2)]' : 'text-gray-400 hover:text-white'
                   }`}
                 >
                   Passe Avulso (Pagamento Único)
@@ -576,17 +576,17 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
 
                   // Estilos visuais de destaque (Pro Maker em destaque esmeralda elevado)
                   const borderClass = isPro
-                    ? 'border-2 border-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.25)] ring-1 ring-emerald-400/40'
+                    ? 'border-2 border-emerald-400  ring-1 ring-emerald-400/40'
                     : isSingle
-                      ? 'border border-cyan-500/40 hover:border-cyan-400 shadow-[0_0_25px_rgba(6,182,212,0.15)]'
+                      ? 'border border-[var(--line-2)] hover:border-[var(--line-2)] '
                       : isAgency
-                        ? 'border border-amber-500/40 hover:border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.15)]'
+                        ? 'border border-amber-500/40 hover:border-amber-400 '
                         : 'border border-white/10 hover:border-white/20';
 
                   const bgGradient = isPro
                     ? 'bg-gradient-to-b from-emerald-500/[0.14] via-[#0d101a] to-[#0a0c14]'
                     : isSingle
-                      ? 'bg-gradient-to-b from-cyan-500/[0.08] via-[#0d101a] to-[#0a0c14]'
+                      ? 'bg-gradient-to-b from-[var(--bg-1)]/[0.08] via-[#0d101a] to-[#0a0c14]'
                       : isAgency
                         ? 'bg-gradient-to-b from-amber-500/[0.08] via-[#0d101a] to-[#0a0c14]'
                         : 'bg-[#0d101a]';
@@ -595,18 +595,18 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                     <div
                       key={key}
                       onClick={() => setSelectedPlanId(key)}
-                      className={`rounded-3xl ${borderClass} ${bgGradient} p-6 flex flex-col justify-between transition-all cursor-pointer relative group ${
+                      className={`rounded-lg ${borderClass} ${bgGradient} p-6 flex flex-col justify-between transition-all cursor-pointer relative group ${
                         isPro ? 'transform lg:-translate-y-2' : ''
                       }`}
                     >
                       {/* Topo do Card: Badge de Destaque */}
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-3">
-                          <span className={`text-[10px] font-mono font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                          <span className={`text-xs font-mono font-extrabold  tracking-wider px-2.5 py-0.5 rounded-full border ${
                             isPro
                               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
                               : isSingle
-                                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                                ? 'bg-[var(--bg-2)] text-[var(--fg-1)] border-[var(--line-2)]'
                                 : isAgency
                                   ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                                   : 'bg-white/10 text-gray-300 border-white/20'
@@ -628,7 +628,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                               {plan.name}
                             </h3>
                             {isCurrent && (
-                              <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded">
+                              <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded">
                                 Atual
                               </span>
                             )}
@@ -643,7 +643,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                           <div className="flex items-baseline gap-1 font-mono">
                             <span className="text-sm text-gray-400 font-sans">R$</span>
                             <span className={`text-4xl font-black tracking-tight ${
-                              isPro ? 'text-emerald-400' : isSingle ? 'text-cyan-400' : isAgency ? 'text-amber-400' : 'text-white'
+                              isPro ? 'text-emerald-400' : isSingle ? 'text-[var(--fg-1)]' : isAgency ? 'text-amber-400' : 'text-white'
                             }`}>
                               {plan.price === 0 ? '0' : plan.price}
                             </span>
@@ -666,7 +666,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                                 onClose();
                                 if (onContinueFree) onContinueFree();
                               }}
-                              className="w-full text-center bg-white/10 hover:bg-white/15 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer border border-white/15"
+                              className="w-full text-center bg-white/10 hover:bg-white/15 text-white font-bold py-3 rounded-xl text-xs  tracking-wider transition-all cursor-pointer border border-white/15"
                             >
                               {isCurrent ? 'Plano Atual' : 'Continuar no Free'}
                             </button>
@@ -679,11 +679,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                                   handleOpenCheckout(plan.checkoutType, plan.name);
                                 }
                               }}
-                              className={`w-full text-center py-3.5 rounded-xl text-xs uppercase tracking-wider font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-[0.98] ${
+                              className={`w-full text-center py-3.5 rounded-xl text-xs  tracking-wider font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-[0.98] ${
                                 isPro
                                   ? 'bg-emerald-400 hover:bg-emerald-300 text-black shadow-emerald-500/30'
                                   : isSingle
-                                    ? 'bg-cyan-400 hover:bg-cyan-300 text-black shadow-cyan-500/30'
+                                    ? 'bg-[var(--bg-3)] hover:bg-[var(--bg-3)] text-black border border-[var(--line-1)]'
                                     : 'bg-amber-400 hover:bg-amber-300 text-black shadow-amber-500/30'
                               }`}
                             >
@@ -695,14 +695,14 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
 
                         {/* Lista de Recursos Visíveis (Sem truncamento) */}
                         <div className="space-y-2.5 pt-2">
-                          <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-wider block">
+                          <span className="text-xs font-mono font-bold text-gray-400  tracking-wider block">
                             O que está incluso:
                           </span>
                           <ul className="text-xs text-gray-300 space-y-2.5">
                             {plan.features.map((f, i) => (
                               <li key={i} className="flex items-start gap-2.5 leading-snug">
                                 <CheckCircle2 size={15} className={`shrink-0 mt-0.5 ${
-                                  isPro ? 'text-emerald-400' : isSingle ? 'text-cyan-400' : isAgency ? 'text-amber-400' : 'text-gray-400'
+                                  isPro ? 'text-emerald-400' : isSingle ? 'text-[var(--fg-1)]' : isAgency ? 'text-amber-400' : 'text-gray-400'
                                 }`} />
                                 <span>{f}</span>
                               </li>
@@ -737,22 +737,22 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               {/* ------------------------------------------------------------ */}
               <div className="sm:hidden space-y-4">
                 {mobileViewStyle === 'focused' ? (
-                  <div className={`rounded-2xl border p-5 relative overflow-hidden transition-all shadow-xl ${
+                  <div className={`rounded-md border p-5 relative overflow-hidden transition-all shadow-xl ${
                     selectedPlanId === 'pro'
-                      ? 'border-emerald-400 bg-gradient-to-b from-emerald-500/[0.12] via-[#0e121e] to-[#0a0d15] shadow-[0_0_30px_rgba(16,185,129,0.2)]'
+                      ? 'border-emerald-400 bg-gradient-to-b from-emerald-500/[0.12] via-[#0e121e] to-[#0a0d15] '
                       : selectedPlanId === 'single_project'
-                        ? 'border-cyan-400 bg-gradient-to-b from-cyan-500/[0.10] via-[#0e121e] to-[#0a0d15] shadow-[0_0_30px_rgba(6,182,212,0.2)]'
+                        ? 'border-[var(--line-2)] bg-gradient-to-b from-[var(--bg-1)]/[0.10] via-[#0e121e] to-[#0a0d15] '
                         : selectedPlanId === 'agency'
-                          ? 'border-amber-400 bg-gradient-to-b from-amber-500/[0.10] via-[#0e121e] to-[#0a0d15] shadow-[0_0_30px_rgba(245,158,11,0.2)]'
+                          ? 'border-amber-400 bg-gradient-to-b from-amber-500/[0.10] via-[#0e121e] to-[#0a0d15] '
                           : 'border-white/20 bg-[#0e121e]'
                   }`}>
                     
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className={`text-[10px] font-mono font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                      <span className={`text-xs font-mono font-extrabold  tracking-wider px-2.5 py-0.5 rounded-full border ${
                         selectedPlanId === 'pro'
                           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                           : selectedPlanId === 'single_project'
-                            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                            ? 'bg-[var(--bg-2)] text-[var(--fg-1)] border-[var(--line-2)]'
                             : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                       }`}>
                         {selectedPlan.badge || selectedPlan.subtitle}
@@ -781,7 +781,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                           {selectedPlan.price === 0 ? '/grátis' : selectedPlan.type === 'single' ? '/avulso' : '/mês'}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-gray-400 block mt-1">
+                      <span className="text-xs font-mono text-gray-400 block mt-1">
                         {selectedPlan.type === 'single' ? 'Pagamento único sem mensalidade' : 'Sem fidelidade • Cancele quando quiser'}
                       </span>
                     </div>
@@ -790,7 +790,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       <button
                         type="button"
                         onClick={() => handleOpenCheckout(selectedPlan.checkoutType!, selectedPlan.name)}
-                        className="w-full py-3.5 px-4 rounded-xl font-black text-xs uppercase tracking-wider text-black bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all flex items-center justify-center gap-2 shadow-lg mb-4"
+                        className="w-full py-3.5 px-4 rounded-xl font-black text-xs  tracking-wider text-black bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] transition-all flex items-center justify-center gap-2 shadow-lg mb-4"
                       >
                         <Zap size={15} fill="currentColor" />
                         <span>{selectedPlan.type === 'single' ? 'Comprar Cota Avulsa (R$ 97)' : `Assinar Plano (${selectedPlan.price}/mês)`}</span>
@@ -850,7 +850,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       const plan = PLANS[key];
                       if (!plan) return null;
                       return (
-                        <div key={key} className="rounded-2xl border border-white/10 p-4 bg-[#0e121e] space-y-3">
+                        <div key={key} className="rounded-md border border-white/10 p-4 bg-[#0e121e] space-y-3">
                           <div className="flex items-center justify-between">
                             <h4 className="font-bold text-white">{plan.name}</h4>
                             <span className="text-emerald-400 font-mono font-bold">R$ {plan.price}</span>
@@ -860,7 +860,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                             <button
                               type="button"
                               onClick={() => handleOpenCheckout(plan.checkoutType!, plan.name)}
-                              className="w-full py-2.5 rounded-xl font-bold text-xs uppercase text-black bg-emerald-400"
+                              className="w-full py-2.5 rounded-xl font-bold text-xs  text-black bg-emerald-400"
                             >
                               Contratar Plano
                             </button>
@@ -875,11 +875,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               {/* ------------------------------------------------------------ */}
               {/* PAINEL DE FICHA TÉCNICA E ENTREGÁVEIS (ESPELHO INSTITUCIONAL) */}
               {/* ------------------------------------------------------------ */}
-              <div className="bg-[#0b0e17] border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+              <div className="bg-[#0b0e17] border border-white/15 rounded-lg p-6 sm:p-8 shadow-2xl relative overflow-hidden">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-5 mb-6">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">
+                      <span className="text-xs font-mono font-bold text-emerald-400  tracking-wider">
                         FICHA TÉCNICA INSTITUCIONAL //
                       </span>
                       <span className="text-xs font-mono text-gray-400">
@@ -899,7 +899,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       <button
                         type="button"
                         onClick={() => selectedPlan.checkoutType && handleOpenCheckout(selectedPlan.checkoutType, selectedPlan.name)}
-                        className="bg-gradient-to-r from-emerald-400 to-cyan-400 hover:opacity-95 text-black font-black px-6 py-3 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-[0_0_25px_rgba(16,185,129,0.3)] cursor-pointer active:scale-95"
+                        className="bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] hover:opacity-95 text-black font-black px-6 py-3 rounded-xl text-xs  tracking-wider transition-all flex items-center gap-2  cursor-pointer active:scale-95"
                       >
                         <CreditCard size={15} />
                         <span>Contratar via Mercado Pago (PIX / Cartão)</span>
@@ -922,7 +922,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
                   
                   {/* Coluna 1: Entregáveis do Projeto */}
-                  <div className="bg-black/40 border border-white/10 rounded-2xl p-5 space-y-3.5">
+                  <div className="bg-black/40 border border-white/10 rounded-md p-5 space-y-3.5">
                     <div className="flex items-center gap-2 font-bold text-emerald-400 border-b border-white/10 pb-2.5">
                       <Box size={16} />
                       <span className="text-sm">Entregáveis no Pacote ZIP</span>
@@ -947,56 +947,56 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   </div>
 
                   {/* Coluna 2: Especificações Técnicas & Inteligência Artificial */}
-                  <div className="bg-black/40 border border-white/10 rounded-2xl p-5 space-y-3.5">
-                    <div className="flex items-center gap-2 font-bold text-cyan-400 border-b border-white/10 pb-2.5">
+                  <div className="bg-black/40 border border-white/10 rounded-md p-5 space-y-3.5">
+                    <div className="flex items-center gap-2 font-bold text-[var(--fg-1)] border-b border-white/10 pb-2.5">
                       <Cpu size={16} />
                       <span className="text-sm">Cluster de IA & Infraestrutura</span>
                     </div>
                     <div className="space-y-2.5 text-xs">
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Modelos Alocados:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Modelos Alocados:</span>
                         <span className="text-white font-medium">{selectedPlan.specs?.aiModels || 'Cluster Gemini / NVIDIA'}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Hardware & ESP32:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Hardware & ESP32:</span>
                         <span className="text-white font-medium">
                           {selectedPlan.specs?.esp32Support ? 'Firmware PlatformIO C++ + Diagrama Wokwi JSON' : 'Apenas degustação inicial'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Containers & Deploy:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Containers & Deploy:</span>
                         <span className="text-white font-medium">
                           {selectedPlan.specs?.dockerSupport ? 'Docker Compose + Mosquitto MQTT nativo' : 'Não incluso'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Ativação do Acesso:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Ativação do Acesso:</span>
                         <span className="text-emerald-400 font-mono font-bold">{selectedPlan.specs?.activationTime}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Coluna 3: Segurança Jurídica, Garantia & Mercado Pago */}
-                  <div className="bg-black/40 border border-white/10 rounded-2xl p-5 space-y-3.5">
+                  <div className="bg-black/40 border border-white/10 rounded-md p-5 space-y-3.5">
                     <div className="flex items-center gap-2 font-bold text-amber-400 border-b border-white/10 pb-2.5">
                       <Shield size={16} />
                       <span className="text-sm">Licença & Segurança Mercado Pago</span>
                     </div>
                     <div className="space-y-2.5 text-xs">
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Propriedade Intelectual:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Propriedade Intelectual:</span>
                         <span className="text-white font-medium">{selectedPlan.specs?.commercialRights}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Modalidade de Cobrança:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Modalidade de Cobrança:</span>
                         <span className="text-white font-medium">{selectedPlan.specs?.billingType}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Suporte Técnico:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Suporte Técnico:</span>
                         <span className="text-white font-medium">{selectedPlan.specs?.supportLevel}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block font-mono uppercase text-[10px]">Proteção INPI & Legislação:</span>
+                        <span className="text-gray-400 block font-mono  text-xs">Proteção INPI & Legislação:</span>
                         <span className="text-gray-300">Software registrado sob a Lei nº 9.609/1998</span>
                       </div>
                     </div>
@@ -1013,10 +1013,10 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
           {/* =============================================================== */}
           {activeTab === 'matrix' && (
             <div className="space-y-6 animate-in fade-in duration-200">
-              <div className="bg-[#0b0e17] border border-white/15 rounded-3xl p-6 sm:p-8">
+              <div className="bg-[#0b0e17] border border-white/15 rounded-lg p-6 sm:p-8">
                 <div className="mb-6">
                   <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                    <Sliders size={18} className="text-cyan-400" />
+                    <Sliders size={18} className="text-[var(--fg-1)]" />
                     Comparativo Técnico Completo de Recursos
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-400 mt-1">
@@ -1030,10 +1030,10 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       <tr className="border-b border-white/15 text-gray-400 font-mono text-[11px]">
                         <th className="py-3 px-4">Recurso / Capacidade</th>
                         <th className="py-3 px-4">Free Trial</th>
-                        <th className="py-3 px-4 text-cyan-400">Cota Avulsa (R$ 49)</th>
+                        <th className="py-3 px-4 text-[var(--fg-1)]">Cota Avulsa (R$ 49)</th>
                         <th className="py-3 px-4 text-emerald-400">Studio Integrador (R$ 1.290)</th>
                         <th className="py-3 px-4 text-amber-400">Corporate Squad (R$ 2.890)</th>
-                        <th className="py-3 px-4 text-purple-400">Industrial Enterprise (R$ 6.900)</th>
+                        <th className="py-3 px-4 text-[var(--fg-2)]">Industrial Enterprise (R$ 6.900)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -1053,13 +1053,13 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                           <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
                             <td className="py-3 px-4 font-semibold text-white">
                               <span>{row.feature}</span>
-                              <span className="block text-[10px] font-mono text-gray-400 font-normal">{row.category}</span>
+                              <span className="block text-xs font-mono text-gray-400 font-normal">{row.category}</span>
                             </td>
                             <td className="py-3 px-4">{renderCell(row.free)}</td>
-                            <td className="py-3 px-4 text-cyan-300 font-semibold">{renderCell(row.single_project)}</td>
+                            <td className="py-3 px-4 text-[var(--fg-1)] font-semibold">{renderCell(row.single_project)}</td>
                             <td className="py-3 px-4 text-emerald-300 font-semibold">{renderCell((row as any).studio ?? (row as any).pro)}</td>
                             <td className="py-3 px-4 text-amber-300 font-semibold">{renderCell((row as any).corporate ?? (row as any).agency)}</td>
-                            <td className="py-3 px-4 text-purple-300">{renderCell(row.enterprise)}</td>
+                            <td className="py-3 px-4 text-[var(--fg-2)]">{renderCell(row.enterprise)}</td>
                           </tr>
                         );
                       })}
@@ -1081,15 +1081,15 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   const colorClass = item.color === 'emerald'
                     ? 'text-emerald-400'
                     : item.color === 'cyan'
-                      ? 'text-cyan-400'
+                      ? 'text-[var(--fg-1)]'
                       : item.color === 'amber'
                         ? 'text-amber-400'
-                        : 'text-purple-400';
+                        : 'text-[var(--fg-2)]';
 
                   return (
                     <div
                       key={idx}
-                      className="bg-[#0b0e17] border border-white/10 rounded-2xl p-5 transition-all hover:border-white/20"
+                      className="bg-[#0b0e17] border border-white/10 rounded-md p-5 transition-all hover:border-white/20"
                     >
                       <button
                         type="button"
@@ -1112,9 +1112,9 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               </div>
 
               {/* Box de Atendimento WhatsApp */}
-              <div className="bg-emerald-500/[0.08] border border-emerald-500/25 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+              <div className="bg-emerald-500/[0.08] border border-emerald-500/25 rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#25D366]/20 border border-[#25D366]/30 flex items-center justify-center text-[#25D366] shrink-0">
+                  <div className="w-12 h-12 rounded-md bg-[#25D366]/20 border border-[#25D366]/30 flex items-center justify-center text-[#25D366] shrink-0">
                     <MessageCircle size={24} />
                   </div>
                   <div>
@@ -1127,7 +1127,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   href={handleWhatsAppContact('Dúvidas Gerais sobre Planos', 0)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-6 py-3 bg-[#25D366] hover:bg-[#1ebd58] text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center gap-2 shrink-0"
+                  className="px-6 py-3 bg-[#25D366] hover:bg-[#1ebd58] text-white font-bold text-xs  tracking-wider rounded-xl transition-all shadow-lg flex items-center gap-2 shrink-0"
                 >
                   <span>Atendimento WhatsApp</span>
                   <ArrowRight size={14} />

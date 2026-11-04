@@ -351,7 +351,7 @@ export function generateQrCodeSvg(text: string, size = 280): string {
       if (matrix[r][c]) {
         const x = c * cellSize;
         const y = r * cellSize;
-        rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellSize.toFixed(1)}" height="${cellSize.toFixed(1)}" fill="#00ff88" />\n`;
+        rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellSize.toFixed(1)}" height="${cellSize.toFixed(1)}" fill="var(--ok)" />\n`;
       }
     }
   }
@@ -361,8 +361,8 @@ export function generateQrCodeSvg(text: string, size = 280): string {
     <g transform="translate(10, 10) scale(${(size - 20) / size})">
       ${rects}
       <!-- Emblema Central Parvus Space -->
-      <rect x="${(size / 2 - 24).toFixed(1)}" y="${(size / 2 - 24).toFixed(1)}" width="48" height="48" rx="10" fill="#0b0c10" stroke="#00ff88" stroke-width="2" />
-      <text x="${(size / 2).toFixed(1)}" y="${(size / 2 + 6).toFixed(1)}" fill="#00ff88" font-family="monospace" font-size="16" font-weight="900" text-anchor="middle">PIX</text>
+      <rect x="${(size / 2 - 24).toFixed(1)}" y="${(size / 2 - 24).toFixed(1)}" width="48" height="48" rx="10" fill="#0b0c10" stroke="var(--ok)" stroke-width="2" />
+      <text x="${(size / 2).toFixed(1)}" y="${(size / 2 + 6).toFixed(1)}" fill="var(--ok)" font-family="monospace" font-size="16" font-weight="900" text-anchor="middle">PIX</text>
     </g>
   </svg>`;
 

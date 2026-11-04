@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, RotateCcw, Trophy, Terminal, Zap, Pause } from 'lucide-react';
+import { Play, RotateCcw, Trophy, Terminal } from 'lucide-react';
+import { Button } from '../ui/Button';
 
 interface Point {
   x: number;
@@ -17,7 +18,7 @@ export const SnakeGame: React.FC = () => {
   ]);
   const [food, setFood] = useState<Point>({ x: 12, y: 8 });
   const [direction, setDirection] = useState<'UP' | 'DOWN' | 'LEFT' | 'RIGHT'>('RIGHT');
-  const [gameState, setGameState] = useState<'IDLE' | 'PLAYING' | 'GAMEOVER' | 'PAUSED'>('IDLE');
+  const [gameState, setGameState] = useState<'IDLE' | 'PLAYING' | 'GAMEOVER'>('IDLE');
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
 
@@ -75,19 +76,19 @@ export const SnakeGame: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  // Main game tick loop
   useEffect(() => {
     if (gameState !== 'PLAYING') return;
 
-    const interval = setInterval(() => {
+    const timer = setInterval(() => {
       setSnake(prevSnake => {
         const head = { ...prevSnake[0] };
-        const currentDir = directionRef.current;
 
-        if (currentDir === 'UP') head.y -= 1;
-        if (currentDir === 'DOWN') head.y += 1;
-        if (currentDir === 'LEFT') head.x -= 1;
-        if (currentDir === 'RIGHT') head.x += 1;
+        switch (directionRef.current) {
+          case 'UP': head.y -= 1; break;
+          case 'DOWN': head.y += 1; break;
+          case 'LEFT': head.x -= 1; break;
+          case 'RIGHT': head.x += 1; break;
+        }
 
         // Collision with walls
         if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
@@ -103,7 +104,7 @@ export const SnakeGame: React.FC = () => {
 
         const newSnake = [head, ...prevSnake];
 
-        // Check if ate food
+        // Eat food
         if (head.x === food.x && head.y === food.y) {
           setScore(s => {
             const nextScore = s + 10;
@@ -119,154 +120,114 @@ export const SnakeGame: React.FC = () => {
       });
     }, INITIAL_SPEED);
 
-    return () => clearInterval(interval);
-  }, [gameState, food, generateFood, highScore]);
+    return () => clearInterval(timer);
+  }, [gameState, food, highScore, generateFood]);
 
   return (
-    <div className="w-full bg-[#0E131D]/90 border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col justify-between backdrop-blur-xl shadow-2xl relative overflow-hidden">
-      {/* Top Console Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-3">
-        <div className="flex items-center gap-2">
-          <Terminal size={14} className="text-sky-400" />
-          <span className="text-[11px] font-mono font-bold tracking-wider text-sky-300 uppercase">
-            ESTADO_DE_EXECUÇÃO // CONTROLE EM TEMPO REAL
-          </span>
+    <div className="w-full max-w-[320px] mx-auto p-4 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] font-mono">
+      {/* Header */}
+      <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-3 text-xs">
+        <div className="flex items-center gap-1.5 text-[var(--fg-1)]">
+          <Terminal size={13} />
+          <span>Controle Determinístico</span>
         </div>
-        <div className="flex items-center gap-3 font-mono text-xs">
-          <div className="flex items-center gap-1.5 text-slate-400">
-            <span>CICLOS:</span>
-            <span className="text-white font-bold">{score}</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-sky-400">
-            <Trophy size={12} />
-            <span className="font-bold">{highScore}</span>
-          </div>
+        <div className="flex items-center gap-2 text-xs text-[var(--fg-3)]">
+          <Trophy size={12} />
+          <span>Recorde: {highScore}</span>
         </div>
       </div>
 
-      {/* Grid Canvas Board */}
-      <div className="relative aspect-square w-full max-w-[260px] mx-auto bg-black/60 rounded-xl border border-white/[0.05] p-2 flex items-center justify-center overflow-hidden">
-        {/* Subtle grid background dots */}
-        <div className="absolute inset-0 grid grid-cols-16 grid-rows-16 pointer-events-none opacity-20">
-          {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, i) => (
-            <div key={i} className="border-r border-b border-white/[0.04]" />
-          ))}
-        </div>
-
+      {/* Grid Canvas */}
+      <div className="relative aspect-square w-full bg-[var(--bg-0)] rounded border border-[var(--line-1)] overflow-hidden">
         {/* Snake & Food rendering */}
-        <div 
-          className="relative w-full h-full grid"
+        <div
+          className="grid w-full h-full p-1"
           style={{
             gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${GRID_SIZE}, minmax(0, 1fr))`
           }}
         >
-          {/* Target node */}
-          <div
-            className="rounded-full bg-sky-400 shadow-[0_0_12px_#38BDF8] animate-ping"
-            style={{
-              gridColumnStart: food.x + 1,
-              gridRowStart: food.y + 1,
-            }}
-          />
-          <div
-            className="rounded-full bg-white"
-            style={{
-              gridColumnStart: food.x + 1,
-              gridRowStart: food.y + 1,
-            }}
-          />
+          {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
+            const x = idx % GRID_SIZE;
+            const y = Math.floor(idx / GRID_SIZE);
+            const isHead = snake[0]?.x === x && snake[0]?.y === y;
+            const isBody = snake.slice(1).some(seg => seg.x === x && seg.y === y);
+            const isFood = food.x === x && food.y === y;
 
-          {/* Snake Segments */}
-          {snake.map((seg, idx) => {
-            const isHead = idx === 0;
             return (
               <div
                 key={idx}
-                className={`rounded-[3px] transition-all duration-75 ${
+                className={`w-full h-full rounded-[1px] ${
                   isHead
-                    ? 'bg-white shadow-[0_0_10px_#FFFFFF] z-10'
-                    : 'bg-sky-500/80 border border-sky-400/30'
+                    ? 'bg-[var(--fg-1)]'
+                    : isBody
+                    ? 'bg-[var(--fg-3)]'
+                    : isFood
+                    ? 'bg-[var(--ok)]'
+                    : 'bg-transparent'
                 }`}
-                style={{
-                  gridColumnStart: seg.x + 1,
-                  gridRowStart: seg.y + 1,
-                }}
               />
             );
           })}
         </div>
 
-        {/* Overlay for Idle / Game Over */}
+        {/* Overlay */}
         {gameState !== 'PLAYING' && (
-          <div className="absolute inset-0 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+          <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-4 text-center">
             {gameState === 'GAMEOVER' ? (
               <>
-                <p className="text-rose-400 font-mono text-xs font-bold tracking-wider mb-1">
-                  [SISTEMA_REINICIADO] // RESET
+                <p className="text-xs text-[var(--err)] font-semibold mb-1">
+                  Ciclo interrompido
                 </p>
-                <p className="text-white text-xs mb-3 font-mono">
-                  Ciclos executados: <span className="text-sky-300 font-bold">{score}</span>
+                <p className="text-xs text-[var(--fg-2)] mb-3">
+                  Pontos: <span className="text-[var(--fg-1)] font-bold">{score}</span>
                 </p>
-                <button
-                  onClick={startGame}
-                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-200 text-black font-mono font-bold text-[11px] flex items-center gap-1.5 transition-all shadow-lg shadow-white/20 cursor-pointer"
-                >
-                  <RotateCcw size={12} /> REINICIAR CONTROLE
-                </button>
+                <Button variant="secondary" size="sm" onClick={startGame} icon={<RotateCcw size={12} />}>
+                  Reiniciar
+                </Button>
               </>
             ) : (
               <>
-                <div className="w-8 h-8 rounded-full bg-sky-400/10 border border-sky-400/30 flex items-center justify-center text-sky-400 mb-2">
-                  <Zap size={16} />
-                </div>
-                <p className="text-white font-mono text-xs font-bold mb-1">
-                  MÁQUINA DE ESTADOS INTERATIVA
+                <p className="text-xs text-[var(--fg-1)] font-semibold mb-1">
+                  Máquina de estados
                 </p>
-                <p className="text-slate-400 text-[10px] font-mono mb-3 max-w-[190px]">
-                  Teste de latência e controle determinístico de malha fechada.
+                <p className="text-xs text-[var(--fg-3)] mb-3 max-w-[200px]">
+                  Simulação de malha fechada e temporização do loop RTOS.
                 </p>
-                <button
-                  onClick={startGame}
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-slate-200 text-[#070A0F] font-mono font-bold text-xs flex items-center gap-1.5 transition-all shadow-lg shadow-white/20 cursor-pointer"
-                >
-                  <Play size={13} fill="currentColor" /> INICIAR EXECUÇÃO
-                </button>
+                <Button variant="primary" size="sm" onClick={startGame} icon={<Play size={12} />}>
+                  Iniciar
+                </Button>
               </>
             )}
           </div>
         )}
       </div>
 
-      {/* On-Screen D-Pad for Mobile / Quick Click Controls */}
-      <div className="mt-3 flex items-center justify-between pt-2 border-t border-white/[0.04]">
-        <span className="text-[10px] font-mono text-slate-500 hidden sm:inline">
-          Controle [W, A, S, D] ou Setas
-        </span>
-        <div className="flex items-center gap-1 mx-auto sm:mx-0">
+      {/* D-Pad Controls for mobile / clicking */}
+      <div className="mt-3 flex items-center justify-between pt-2 border-t border-[var(--line-1)] text-xs text-[var(--fg-3)]">
+        <span>WASD ou Setas</span>
+        <div className="flex items-center gap-1">
           <button
             onClick={() => directionRef.current !== 'RIGHT' && setDirection('LEFT')}
-            className="w-7 h-7 rounded bg-white/5 hover:bg-white/10 active:bg-sky-400/20 border border-white/10 text-xs font-mono text-white flex items-center justify-center cursor-pointer"
+            className="w-6 h-6 rounded bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-2)] flex items-center justify-center"
           >
             ←
           </button>
-          <div className="flex flex-col gap-1">
-            <button
-              onClick={() => directionRef.current !== 'DOWN' && setDirection('UP')}
-              className="w-7 h-7 rounded bg-white/5 hover:bg-white/10 active:bg-sky-400/20 border border-white/10 text-xs font-mono text-white flex items-center justify-center cursor-pointer"
-            >
-              ↑
-            </button>
-            <button
-              onClick={() => directionRef.current !== 'UP' && setDirection('DOWN')}
-              className="w-7 h-7 rounded bg-white/5 hover:bg-white/10 active:bg-sky-400/20 border border-white/10 text-xs font-mono text-white flex items-center justify-center cursor-pointer"
-            >
-              ↓
-            </button>
-          </div>
+          <button
+            onClick={() => directionRef.current !== 'DOWN' && setDirection('UP')}
+            className="w-6 h-6 rounded bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-2)] flex items-center justify-center"
+          >
+            ↑
+          </button>
+          <button
+            onClick={() => directionRef.current !== 'UP' && setDirection('DOWN')}
+            className="w-6 h-6 rounded bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-2)] flex items-center justify-center"
+          >
+            ↓
+          </button>
           <button
             onClick={() => directionRef.current !== 'LEFT' && setDirection('RIGHT')}
-            className="w-7 h-7 rounded bg-white/5 hover:bg-white/10 active:bg-sky-400/20 border border-white/10 text-xs font-mono text-white flex items-center justify-center cursor-pointer"
+            className="w-6 h-6 rounded bg-[var(--bg-2)] border border-[var(--line-1)] text-[var(--fg-2)] flex items-center justify-center"
           >
             →
           </button>

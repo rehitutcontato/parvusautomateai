@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Send, Building, DollarSign, MapPin, Clock, Calendar, MessageCircle, Copy, Check, Sparkles, Handshake } from 'lucide-react';
+import { Send, Building, DollarSign, MapPin, Clock, Calendar, MessageCircle, Copy, Check, Handshake } from 'lucide-react';
+import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
 
 export const InvestorProposalTerminal: React.FC = () => {
   const [empresa, setEmpresa] = useState('');
@@ -9,7 +11,6 @@ export const InvestorProposalTerminal: React.FC = () => {
   const [dias, setDias] = useState('');
   const [copied, setCopied] = useState(false);
 
-  // Formatted exact message required by the specification
   const formattedMessage = useMemo(() => {
     const safeEmpresa = empresa.trim() || '[Sua Empresa/Fundo]';
     const safeOrcamento = orcamento.trim() || '[Orçamento Estimado]';
@@ -29,163 +30,126 @@ export const InvestorProposalTerminal: React.FC = () => {
   const handleCopyMessage = () => {
     navigator.clipboard.writeText(formattedMessage);
     setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
-    <section className="py-24 bg-[#070A0F] text-white relative border-t border-white/[0.08] overflow-hidden">
-      {/* Background ambient lighting */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[800px] h-[450px] bg-gradient-to-r from-sky-500/10 via-slate-800/10 to-transparent blur-[180px] pointer-events-none -z-10" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/20 mb-4">
-            <Handshake size={14} className="text-sky-400" />
-            MESA INSTITUCIONAL // PARCERIAS ESTRATÉGICAS B2B &amp; INVESTIDORES
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white mb-4">
-            Canal Direto de Parcerias &amp; Investimento
+    <section className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+      <div className="max-w-[880px] mx-auto px-4 sm:px-6">
+        {/* Header */}
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <Badge variant="neutral" size="sm" className="mb-4">
+            <Handshake size={13} className="mr-1" />
+            Parcerias estratégicas
+          </Badge>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Canal direto de parcerias e investimento
           </h2>
-          <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-sans">
-            A Parvus Intelligence está aberta para <strong>rodadas estratégicas de investimento, pilotos industriais e parcerias corporativas</strong> de alto valor voltadas a sistemas ciberfísicos e firmware autônomo.
+          <p className="text-base text-[var(--fg-2)] leading-relaxed font-sans">
+            A Parvus Intelligence está aberta para rodadas estratégicas de investimento, pilotos industriais e parcerias corporativas.
           </p>
         </div>
 
-        {/* Interactive Proposal Builder Box */}
-        <div className="max-w-4xl mx-auto bg-[#0E131D]/80 border border-white/[0.08] hover:border-sky-400/40 rounded-3xl p-6 sm:p-10 backdrop-blur-2xl shadow-[0_20px_70px_rgba(0,0,0,0.85)] transition-all">
-          
-          <div className="flex items-center justify-between pb-6 border-b border-white/[0.06] mb-8">
-            <div className="flex items-center gap-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping" />
-              <span className="text-xs font-mono font-bold tracking-wider text-sky-300 uppercase">
-                CONSTRUTOR DE BRIEFING INSTITUCIONAL DIRETO AO FUNDADOR
-              </span>
-            </div>
-            <span className="text-[11px] font-mono text-slate-400 hidden sm:inline">
-              CANAL EXECUTIVO • WHATSAPP: +55 (19) 99465-6845
+        {/* Builder Box */}
+        <div className="border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] p-6 sm:p-8">
+          <div className="flex items-center justify-between pb-4 border-b border-[var(--line-1)] mb-6">
+            <span className="text-xs font-mono font-medium text-[var(--fg-2)]">
+              Gerador de proposta técnica executiva
             </span>
+            <Badge variant="ok" size="sm">Direto ao fundador</Badge>
           </div>
 
-          {/* 5 Styled Inputs Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-            
-            {/* 1. Empresa / Fundo */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                <Building size={13} className="text-sky-400" />
-                Empresa / Organização:
+          {/* Inputs Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-xs">
+            <div>
+              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+                <Building size={13} />
+                Empresa ou fundo
               </label>
               <input
                 type="text"
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                placeholder="Ex: Sua Empresa, Software House, Indústria"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-sky-400 transition-colors"
+                placeholder="Ex: Venture Capital / Indústria Metalúrgica"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
               />
             </div>
 
-            {/* 2. Tamanho do Orçamento */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                <DollarSign size={13} className="text-emerald-400" />
-                Orçamento Estimado:
+            <div>
+              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+                <DollarSign size={13} />
+                Orçamento ou porte
               </label>
               <input
                 type="text"
                 value={orcamento}
                 onChange={(e) => setOrcamento(e.target.value)}
-                placeholder="Ex: R$ 50k, R$ 250k, A definir"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-emerald-400 transition-colors"
+                placeholder="Ex: R$ 50.000 a R$ 250.000 / equity"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
               />
             </div>
 
-            {/* 3. Região */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                <MapPin size={13} className="text-cyan-400" />
-                Região / Localização:
+            <div>
+              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+                <MapPin size={13} />
+                Região / Cidade
               </label>
               <input
                 type="text"
                 value={regiao}
                 onChange={(e) => setRegiao(e.target.value)}
-                placeholder="Ex: São Paulo, Campinas, Sul, Remoto"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-cyan-400 transition-colors"
+                placeholder="Ex: São Paulo - SP / Joinville - SC"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
               />
             </div>
 
-            {/* 4. Melhor Horário */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                <Clock size={13} className="text-sky-400" />
-                Melhor Horário:
+            <div>
+              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+                <Clock size={13} />
+                Melhor horário e dias
               </label>
               <input
                 type="text"
                 value={horario}
                 onChange={(e) => setHorario(e.target.value)}
-                placeholder="Ex: 10:00, 14h30, 16h00"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-sky-400 transition-colors"
+                placeholder="Ex: 14h às 17h, Terças ou Quintas"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
               />
             </div>
-
-            {/* 5. Dias Disponíveis */}
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
-              <label className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                <Calendar size={13} className="text-emerald-400" />
-                Dias Disponíveis para Reunião:
-              </label>
-              <input
-                type="text"
-                value={dias}
-                onChange={(e) => setDias(e.target.value)}
-                placeholder="Ex: terça e quinta, ou datas específicas"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-emerald-400 transition-colors"
-              />
-            </div>
-
           </div>
 
-          {/* Live Message Preview Box */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between pb-2 mb-2">
-              <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                PREVIEW AO VIVO DA MENSAGEM FORMULADA:
-              </span>
+          {/* Formatted Message Preview */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between pb-2 mb-2 text-xs text-[var(--fg-3)] font-mono">
+              <span>Mensagem estruturada:</span>
               <button
                 onClick={handleCopyMessage}
-                className="text-xs font-mono text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer transition-colors"
+                className="hover:text-[var(--fg-1)] flex items-center gap-1 cursor-pointer"
               >
-                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                {copied ? 'Copiado!' : 'Copiar Texto'}
+                {copied ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
+                <span>{copied ? 'Copiado!' : 'Copiar'}</span>
               </button>
             </div>
-
-            <div className="p-4 sm:p-5 rounded-2xl bg-black/60 border border-white/[0.08] font-mono text-xs sm:text-sm text-slate-200 leading-relaxed shadow-inner">
-              <span className="text-sky-400 select-none">"</span>
+            <div className="p-3.5 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] text-xs text-[var(--fg-2)] leading-relaxed font-sans">
               {formattedMessage}
-              <span className="text-sky-400 select-none">"</span>
             </div>
           </div>
 
-          {/* Imposing Action Button: Direct to Founder WhatsApp */}
-          <button
-            onClick={handleSendWhatsApp}
-            className="w-full py-4 px-6 rounded-2xl bg-white hover:bg-slate-200 text-[#070A0F] font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-3 shadow-[0_0_35px_rgba(255,255,255,0.2)] hover:shadow-[0_0_45px_rgba(255,255,255,0.35)] transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
-          >
-            <MessageCircle size={20} className="text-sky-600" />
-            ENVIAR PROPOSTA DIRETO PARA O WHATSAPP DO FUNDADOR (19 99465-6845)
-            <Send size={16} />
-          </button>
-
-          <p className="text-center text-[10px] font-mono text-slate-500 mt-3">
-            Acordo de Confidencialidade (NDA) mútuo disponível antes de qualquer compartilhamento de métricas financeiras ou código proprietário.
-          </p>
-
+          {/* Action */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[var(--line-1)]">
+            <span className="text-xs text-[var(--fg-3)]">
+              Contato direto no WhatsApp com Pablo Pereira (Fundador).
+            </span>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handleSendWhatsApp}
+              icon={<MessageCircle size={14} />}
+            >
+              Enviar proposta no WhatsApp
+            </Button>
+          </div>
         </div>
-
       </div>
     </section>
   );

@@ -308,7 +308,7 @@ export function VirtualSandboxRunner({
         className={`flex flex-col bg-[#0b0c10] text-gray-200 overflow-hidden font-sans transition-all duration-200 ${
           isFullscreen
             ? 'w-full h-full h-[100dvh] max-h-[100dvh] rounded-none border-0 shadow-none'
-            : 'w-full max-w-7xl h-[90vh] max-h-[92dvh] rounded-2xl border border-white/15 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]'
+            : 'w-full max-w-7xl h-[90vh] max-h-[92dvh] rounded-md border border-white/15 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]'
         }`}
       >
         {/* Top Header Controls */}
@@ -332,11 +332,11 @@ export function VirtualSandboxRunner({
               />
             </div>
             <span className="font-mono text-xs font-bold text-white flex items-center gap-2 truncate">
-              <Server size={14} className="text-[#00ff88] shrink-0" />
+              <Server size={14} className="text-[var(--ok)] shrink-0" />
               <span className="hidden sm:inline">IDE Virtual & Sandboxed Runner</span>
               <span className="sm:hidden truncate">{projectName}</span>
             </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold shrink-0 hidden xs:inline">
+            <span className="px-2 py-0.5 rounded text-xs font-mono bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-bold shrink-0 hidden xs:inline">
               {serverStatus === 'running' ? '● RUNTIME ATIVO' : '● REINICIANDO'}
             </span>
           </div>
@@ -353,7 +353,7 @@ export function VirtualSandboxRunner({
             <button
               onClick={handleExportZip}
               disabled={isExporting}
-              className="px-2.5 sm:px-3 py-1 text-xs bg-[#00ff88] hover:bg-[#00e676] text-black font-extrabold rounded flex items-center gap-1.5 transition-all font-mono uppercase tracking-wider shadow-[0_0_12px_rgba(0,255,136,0.3)] cursor-pointer"
+              className="px-2.5 sm:px-3 py-1 text-xs bg-[var(--ok)] hover:bg-[#00e676] text-black font-extrabold rounded flex items-center gap-1.5 transition-all font-mono  tracking-wider  cursor-pointer"
             >
               <Download size={13} />
               <span className="hidden sm:inline">{isExporting ? 'Exportando...' : 'Exportar para VS Code'}</span>
@@ -366,7 +366,7 @@ export function VirtualSandboxRunner({
               className="px-2 sm:px-2.5 py-1 text-xs bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white rounded flex items-center gap-1.5 transition-all font-mono border border-white/10 cursor-pointer"
               title={isFullscreen ? 'Restaurar modo janela' : 'Maximizar para tela cheia'}
             >
-              {isFullscreen ? <Minimize2 size={13} className="text-[#00d4ff]" /> : <Maximize2 size={13} className="text-[#00d4ff]" />}
+              {isFullscreen ? <Minimize2 size={13} className="text-[var(--fg-1)]" /> : <Maximize2 size={13} className="text-[var(--fg-1)]" />}
               <span className="hidden lg:inline font-semibold">{isFullscreen ? 'Restaurar' : 'Tela Cheia'}</span>
             </button>
 
@@ -390,7 +390,7 @@ export function VirtualSandboxRunner({
             onClick={() => { setViewMode('browser'); setActiveRightTab('preview'); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'browser' 
-                ? 'bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/40 shadow-[0_0_10px_rgba(0,212,255,0.2)]' 
+                ? 'bg-[var(--fg-1)]/20 text-[var(--fg-1)] border border-[var(--fg-1)]/40 ' 
                 : 'text-gray-400 hover:text-white hover:bg-white/5'
             }`}
             title="Visualização pura do navegador (100% da tela, sem barras laterais)"
@@ -416,7 +416,7 @@ export function VirtualSandboxRunner({
             onClick={() => setViewMode('code')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'code' 
-                ? 'bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 shadow-[0_0_10px_rgba(0,255,136,0.2)]' 
+                ? 'bg-[var(--ok)]/20 text-[var(--ok)] border border-[var(--ok)]/40 ' 
                 : 'text-gray-400 hover:text-white hover:bg-white/5'
             }`}
             title="Exibir editor de código e árvore de arquivos"
@@ -440,7 +440,7 @@ export function VirtualSandboxRunner({
         </div>
 
         <div className="hidden sm:flex items-center gap-2 text-[11px] text-gray-500 font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#00ff88] animate-pulse"></span>
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)] animate-pulse"></span>
           <span className="text-gray-300 font-medium">http://localhost:3000</span>
         </div>
       </div>
@@ -462,11 +462,11 @@ export function VirtualSandboxRunner({
                 onClick={() => handleSelectFile(f)}
                 className={`flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded transition-colors whitespace-nowrap cursor-pointer ${
                   activeFile.path === f.path
-                    ? 'bg-white/15 text-white font-bold border-b border-[#00ff88]'
+                    ? 'bg-white/15 text-white font-bold border-b border-[var(--ok)]'
                     : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
                 }`}
               >
-                <FileCode size={12} className={activeFile.path === f.path ? 'text-[#00ff88]' : 'text-gray-500'} />
+                <FileCode size={12} className={activeFile.path === f.path ? 'text-[var(--ok)]' : 'text-gray-500'} />
                 {f.name}
               </button>
             ))}
@@ -482,16 +482,16 @@ export function VirtualSandboxRunner({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="hover:text-white flex items-center gap-1 text-[10px]"
+                className="hover:text-white flex items-center gap-1 text-xs"
               >
-                {copied ? <Check size={11} className="text-[#00ff88]" /> : <Copy size={11} />}
+                {copied ? <Check size={11} className="text-[var(--ok)]" /> : <Copy size={11} />}
                 {copied ? 'Copiado' : 'Copiar'}
               </button>
             </div>
             <textarea
               value={editorContent}
               onChange={e => setEditorContent(e.target.value)}
-              className="flex-1 w-full bg-[#050608] text-gray-200 font-mono text-xs p-4 leading-relaxed resize-none outline-none overflow-auto select-text selection:bg-[#00d4ff]/30"
+              className="flex-1 w-full bg-[#050608] text-gray-200 font-mono text-xs p-4 leading-relaxed resize-none outline-none overflow-auto select-text selection:bg-[var(--fg-1)]/30"
               spellCheck={false}
             />
           </div>
@@ -512,7 +512,7 @@ export function VirtualSandboxRunner({
                   onClick={() => setActiveRightTab('preview')}
                   className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold font-mono rounded transition-colors ${
                     activeRightTab === 'preview'
-                      ? 'bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30'
+                      ? 'bg-[var(--fg-1)]/15 text-[var(--fg-1)] border border-[var(--fg-1)]/30'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
@@ -523,7 +523,7 @@ export function VirtualSandboxRunner({
                   onClick={() => setActiveRightTab('terminal')}
                   className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold font-mono rounded transition-colors ${
                     activeRightTab === 'terminal'
-                      ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30'
+                      ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
@@ -532,7 +532,7 @@ export function VirtualSandboxRunner({
                 </button>
               </div>
 
-              <div className="text-[10px] text-gray-500 font-mono hidden sm:block">
+              <div className="text-xs text-gray-500 font-mono hidden sm:block">
                 http://localhost:3000
               </div>
             </div>
@@ -556,9 +556,9 @@ export function VirtualSandboxRunner({
                     <div
                       key={index}
                       className={
-                        log.type === 'success' ? 'text-[#00ff88]' :
+                        log.type === 'success' ? 'text-[var(--ok)]' :
                         log.type === 'warn' ? 'text-amber-400' :
-                        log.type === 'cmd' ? 'text-cyan-400 font-bold' :
+                        log.type === 'cmd' ? 'text-[var(--fg-1)] font-bold' :
                         'text-gray-300'
                       }
                     >
@@ -569,7 +569,7 @@ export function VirtualSandboxRunner({
                 </div>
 
                 <form onSubmit={handleTerminalSubmit} className="mt-2 flex items-center gap-2 border-t border-white/10 pt-2">
-                  <span className="text-[#00ff88] font-bold">$</span>
+                  <span className="text-[var(--ok)] font-bold">$</span>
                   <input
                     type="text"
                     value={terminalInput}

@@ -31,30 +31,30 @@ export function BackgroundGenerationWidget({
 
   return (
     <div className="fixed bottom-12 right-6 z-[999] animate-in fade-in slide-in-from-bottom-5 duration-300">
-      <div className={`backdrop-blur-xl border rounded-2xl shadow-[0_15px_50px_rgba(0,0,0,0.8)] transition-all overflow-hidden ${
+      <div className={`backdrop-blur-xl border rounded-md shadow-[0_15px_50px_rgba(0,0,0,0.8)] transition-all overflow-hidden ${
         generationType === 'iot'
-          ? 'bg-[#0a0f1d]/95 border-[#00d4ff]/40 shadow-[0_0_35px_rgba(0,212,255,0.15)]'
-          : 'bg-[#0c120e]/95 border-[#00ff88]/40 shadow-[0_0_35px_rgba(0,255,136,0.15)]'
+          ? 'bg-[#0a0f1d]/95 border-[var(--fg-1)]/40 '
+          : 'bg-[#0c120e]/95 border-[var(--ok)]/40 '
       } ${!isExpanded ? 'w-auto' : 'w-80 sm:w-96'}`}>
         
         {/* Header / Bar */}
         <div className="p-3.5 flex items-center justify-between gap-3 border-b border-white/10 bg-black/40">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative">
-              <div className={`w-3 h-3 rounded-full animate-ping absolute inset-0 ${
-                generationType === 'iot' ? 'bg-[#00d4ff]' : 'bg-[#00ff88]'
+              <div className={`w-3 h-3 rounded-full animate-pulse absolute inset-0 ${
+                generationType === 'iot' ? 'bg-[var(--fg-1)]' : 'bg-[var(--ok)]'
               } opacity-75`} />
               <div className={`w-3 h-3 rounded-full ${
-                generationType === 'iot' ? 'bg-[#00d4ff]' : 'bg-[#00ff88]'
+                generationType === 'iot' ? 'bg-[var(--fg-1)]' : 'bg-[var(--ok)]'
               }`} />
             </div>
             
             <div className="truncate">
-              <span className="text-[10px] uppercase font-black tracking-widest text-white block leading-none">
+              <span className="text-xs  font-black tracking-normal text-white block leading-none">
                 Geração em Segundo Plano
               </span>
-              <span className={`text-[9px] font-mono ${
-                generationType === 'iot' ? 'text-[#00d4ff]' : 'text-[#00ff88]'
+              <span className={`text-xs font-mono ${
+                generationType === 'iot' ? 'text-[var(--fg-1)]' : 'text-[var(--ok)]'
               }`}>
                 {activeModel}
               </span>
@@ -80,7 +80,7 @@ export function BackgroundGenerationWidget({
                 {currentMessage || 'Processando pipeline de IA...'}
               </span>
               <span className={`font-mono font-black text-xs shrink-0 ${
-                generationType === 'iot' ? 'text-[#00d4ff]' : 'text-[#00ff88]'
+                generationType === 'iot' ? 'text-[var(--fg-1)]' : 'text-[var(--ok)]'
               }`}>
                 {progress}%
               </span>
@@ -91,25 +91,25 @@ export function BackgroundGenerationWidget({
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   generationType === 'iot'
-                    ? 'bg-gradient-to-r from-[#00d4ff] to-[#0066ff]'
-                    : 'bg-gradient-to-r from-[#00ff88] to-[#00d4ff]'
+                    ? 'bg-gradient-to-r from-[var(--fg-1)] to-[#0066ff]'
+                    : 'bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)]'
                 }`}
                 style={{ width: `${Math.max(progress, 5)}%` }}
               />
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-1.5 text-[9px] text-gray-400">
+              <div className="flex items-center gap-1.5 text-xs text-gray-400">
                 <Loader2 size={11} className="animate-spin text-white" />
                 <span>Navegue à vontade enquanto compila</span>
               </div>
 
               <button
                 onClick={onReturnToBuild}
-                className={`px-3 py-1.5 rounded-lg text-black font-extrabold text-[10px] uppercase tracking-wider flex items-center gap-1 hover:scale-105 transition-all shadow-md ${
+                className={`px-3 py-1.5 rounded-lg text-black font-extrabold text-xs  tracking-wider flex items-center gap-1 hover:scale-105 transition-all shadow-md ${
                   generationType === 'iot'
-                    ? 'bg-[#00d4ff] hover:bg-[#38bdf8]'
-                    : 'bg-[#00ff88] hover:bg-[#34d399]'
+                    ? 'bg-[var(--fg-1)] hover:bg-[#38bdf8]'
+                    : 'bg-[var(--ok)] hover:bg-[#34d399]'
                 }`}
               >
                 Ver Geração <ArrowUpRight size={12} />

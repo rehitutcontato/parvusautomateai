@@ -84,8 +84,8 @@ export function AdminDashboard() {
   if (loading) {
     return (
       <div className="p-12 text-center space-y-4">
-        <RefreshCw size={36} className="text-[#00ff88] animate-spin mx-auto" />
-        <p className="text-[#00ff88] font-mono text-sm tracking-wider uppercase">
+        <RefreshCw size={36} className="text-[var(--ok)] animate-spin mx-auto" />
+        <p className="text-[var(--ok)] font-mono text-sm tracking-wider ">
           Carregando Parvus Command Center V2.0...
         </p>
       </div>
@@ -95,7 +95,7 @@ export function AdminDashboard() {
   if (error || !metrics) {
     return (
       <div className="p-8">
-        <div className="bg-red-500/10 border border-red-500/50 p-6 rounded-2xl text-red-400 max-w-2xl space-y-3">
+        <div className="bg-red-500/10 border border-red-500/50 p-6 rounded-md text-red-400 max-w-2xl space-y-3">
           <div className="flex items-center gap-2 font-bold text-lg text-white">
             <ShieldAlert size={20} className="text-red-400" />
             Falha na Comunicação com o Servidor
@@ -103,7 +103,7 @@ export function AdminDashboard() {
           <p className="text-sm">{error}</p>
           <button
             onClick={() => loadMetrics(isDemoPreview)}
-            className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs uppercase font-mono"
+            className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs  font-mono"
           >
             Tentar Novamente
           </button>
@@ -119,7 +119,7 @@ export function AdminDashboard() {
       
       {/* Top Banner Alert */}
       {actionSuccess && (
-        <div className="bg-[#00ff88]/20 border border-[#00ff88]/50 px-4 py-3 rounded-xl text-[#00ff88] text-xs font-mono font-bold flex items-center justify-between shadow-lg">
+        <div className="bg-[var(--ok)]/20 border border-[var(--ok)]/50 px-4 py-3 rounded-xl text-[var(--ok)] text-xs font-mono font-bold flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={16} />
             <span>{actionSuccess}</span>
@@ -131,7 +131,7 @@ export function AdminDashboard() {
       {/* Header Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00ff88]/10 border border-[#00ff88]/30 text-[#00ff88] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--ok)]/10 border border-[var(--ok)]/30 text-[var(--ok)] text-[11px] font-mono font-bold  tracking-wider mb-2">
             <Radio size={12} className="animate-pulse" />
             {isDemoPreview ? 'Modo Apresentação • Prévia Demo (1M+)' : 'Nuvem Funcional • Produção Real (Supabase)'}
           </div>
@@ -148,7 +148,7 @@ export function AdminDashboard() {
         <div className="flex items-center gap-2 self-start md:self-auto">
           <button
             onClick={() => setIsDemoPreview(prev => !prev)}
-            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase tracking-wider border transition-all cursor-pointer ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-mono  tracking-wider border transition-all cursor-pointer ${
               isDemoPreview
                 ? 'bg-amber-400/20 border-amber-400/50 text-amber-300 font-bold'
                 : 'bg-white/[0.03] hover:bg-white/10 border-white/10 text-gray-500 hover:text-gray-300'
@@ -171,21 +171,21 @@ export function AdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* KPI 1: Faturamento Bruto Aprovado */}
-        <div className="bg-[#0c0e17] border border-[#00ff88]/30 rounded-2xl p-5 relative overflow-hidden shadow-[0_0_25px_rgba(0,255,136,0.1)]">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-[#00ff88]/10 blur-2xl pointer-events-none"></div>
+        <div className="bg-[#0c0e17] border border-[var(--ok)]/30 rounded-md p-5 relative overflow-hidden ">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--ok)]/10 blur-2xl pointer-events-none"></div>
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono uppercase text-gray-400 font-bold tracking-wider">Faturamento Aprovado</span>
-            <div className="w-8 h-8 rounded-lg bg-[#00ff88]/15 flex items-center justify-center text-[#00ff88]">
+            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Faturamento Aprovado</span>
+            <div className="w-8 h-8 rounded-lg bg-[var(--ok)]/15 flex items-center justify-center text-[var(--ok)]">
               <DollarSign size={16} />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#00ff88] font-display">
+          <div className="text-2xl sm:text-3xl font-black text-[var(--ok)] font-display">
             R$ {Number(kpis.faturamento_bruto || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-2 text-[10px] font-mono text-gray-400 flex items-center gap-1">
-            <TrendingUp size={12} className="text-[#00ff88]" />
+          <div className="mt-2 text-xs font-mono text-gray-400 flex items-center gap-1">
+            <TrendingUp size={12} className="text-[var(--ok)]" />
             {isDemoPreview ? (
-              <span><strong className="text-[#00ff88]">+24.6%</strong> escala demonstrativa (PIX + Planos)</span>
+              <span><strong className="text-[var(--ok)]">+24.6%</strong> escala demonstrativa (PIX + Planos)</span>
             ) : (
               <span>Soma real de pagamentos aprovados no banco</span>
             )}
@@ -193,25 +193,25 @@ export function AdminDashboard() {
         </div>
 
         {/* KPI 2: Taxa de Conversão PIX */}
-        <div className="bg-[#0c0e17] border border-[#00d4ff]/30 rounded-2xl p-5 relative overflow-hidden shadow-[0_0_25px_rgba(0,212,255,0.1)]">
+        <div className="bg-[#0c0e17] border border-[var(--fg-1)]/30 rounded-md p-5 relative overflow-hidden ">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono uppercase text-gray-400 font-bold tracking-wider">Conversão PIX</span>
-            <div className="w-8 h-8 rounded-lg bg-[#00d4ff]/15 flex items-center justify-center text-[#00d4ff]">
+            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Conversão PIX</span>
+            <div className="w-8 h-8 rounded-lg bg-[var(--fg-1)]/15 flex items-center justify-center text-[var(--fg-1)]">
               <Percent size={16} />
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-black text-white font-display">
             {kpis.taxa_conversao_pix}%
           </div>
-          <div className="mt-2 text-[10px] font-mono text-gray-400">
+          <div className="mt-2 text-xs font-mono text-gray-400">
             PIX emitidos pagos em &lt; 3 minutos
           </div>
         </div>
 
         {/* KPI 3: Margem Líquida da Operação */}
-        <div className="bg-[#0c0e17] border border-[#f1c40f]/30 rounded-2xl p-5 relative overflow-hidden shadow-[0_0_25px_rgba(241,196,15,0.1)]">
+        <div className="bg-[#0c0e17] border border-[#f1c40f]/30 rounded-md p-5 relative overflow-hidden ">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono uppercase text-gray-400 font-bold tracking-wider">Margem Líquida</span>
+            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Margem Líquida</span>
             <div className="w-8 h-8 rounded-lg bg-[#f1c40f]/15 flex items-center justify-center text-[#f1c40f]">
               <TrendingUp size={16} />
             </div>
@@ -219,15 +219,15 @@ export function AdminDashboard() {
           <div className="text-2xl sm:text-3xl font-black text-[#f1c40f] font-display">
             {kpis.margem_liquida}%
           </div>
-          <div className="mt-2 text-[10px] font-mono text-gray-400">
+          <div className="mt-2 text-xs font-mono text-gray-400">
             Dedução de IA Nemotron/Gemini e nuvem
           </div>
         </div>
 
         {/* KPI 4: Total de Projetos & Taxa de Desbloqueio */}
-        <div className="bg-[#0c0e17] border border-[#9b59b6]/30 rounded-2xl p-5 relative overflow-hidden shadow-[0_0_25px_rgba(155,89,182,0.1)]">
+        <div className="bg-[#0c0e17] border border-[#9b59b6]/30 rounded-md p-5 relative overflow-hidden ">
           <div className="flex justify-between items-start mb-3">
-            <span className="text-[11px] font-mono uppercase text-gray-400 font-bold tracking-wider">Desbloqueio de Projetos</span>
+            <span className="text-[11px] font-mono  text-gray-400 font-bold tracking-wider">Desbloqueio de Projetos</span>
             <div className="w-8 h-8 rounded-lg bg-[#9b59b6]/15 flex items-center justify-center text-[#9b59b6]">
               <Layers size={16} />
             </div>
@@ -235,7 +235,7 @@ export function AdminDashboard() {
           <div className="text-2xl sm:text-3xl font-black text-white font-display flex items-baseline gap-2">
             {kpis.projetos_desbloqueados} <span className="text-xs font-normal text-gray-400">de {kpis.total_projetos}</span>
           </div>
-          <div className="mt-2 text-[10px] font-mono text-purple-300 font-bold">
+          <div className="mt-2 text-xs font-mono text-[var(--fg-2)] font-bold">
             Taxa de liberação: {kpis.taxa_desbloqueio}%
           </div>
         </div>
@@ -246,11 +246,11 @@ export function AdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Gráfico 1: Área Dupla (30 dias Receita vs Volume PIX) */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Activity size={16} className="text-[#00ff88]" />
+                <Activity size={16} className="text-[var(--ok)]" />
                 Receita Diária vs Volume de Cobranças PIX (30 dias)
               </h3>
               <p className="text-[11px] text-gray-400">Curva de tração de vendas e frequência de checkouts</p>
@@ -261,31 +261,31 @@ export function AdminDashboard() {
               <AreaChart data={charts.doubleArea} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
                 <defs>
                   <linearGradient id="areaReceita" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00ff88" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#00ff88" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--ok)" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="var(--ok)" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="areaPix" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00d4ff" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#00d4ff" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--fg-1)" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="var(--fg-1)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1f2333" />
                 <XAxis dataKey="data" stroke="#666" tick={{ fill: '#888', fontSize: 10 }} />
                 <YAxis stroke="#666" tick={{ fill: '#888', fontSize: 10 }} />
                 <Tooltip contentStyle={{ backgroundColor: '#0c0e17', borderColor: '#333', borderRadius: '10px', fontSize: '11px', fontFamily: 'monospace' }} />
-                <Area type="monotone" dataKey="receita" name="Receita (R$)" stroke="#00ff88" strokeWidth={2} fill="url(#areaReceita)" />
-                <Area type="monotone" dataKey="volumePix" name="Volume PIX" stroke="#00d4ff" strokeWidth={2} fill="url(#areaPix)" />
+                <Area type="monotone" dataKey="receita" name="Receita (R$)" stroke="var(--ok)" strokeWidth={2} fill="url(#areaReceita)" />
+                <Area type="monotone" dataKey="volumePix" name="Volume PIX" stroke="var(--fg-1)" strokeWidth={2} fill="url(#areaPix)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Gráfico 2: Barras Empilhadas (Receita Bruta vs Custo de IA) */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <BarChart3 size={16} className="text-[#00d4ff]" />
+                <BarChart3 size={16} className="text-[var(--fg-1)]" />
                 Demonstrativo de Resultado: Receita vs Custos de IA
               </h3>
               <p className="text-[11px] text-gray-400">Eficiência de margem e despesas com tokens LLM</p>
@@ -299,7 +299,7 @@ export function AdminDashboard() {
                 <YAxis stroke="#666" tick={{ fill: '#888', fontSize: 10 }} />
                 <Tooltip contentStyle={{ backgroundColor: '#0c0e17', borderColor: '#333', borderRadius: '10px', fontSize: '11px', fontFamily: 'monospace' }} />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="margem" name="Lucro Líquido (R$)" stackId="a" fill="#00ff88" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="margem" name="Lucro Líquido (R$)" stackId="a" fill="var(--ok)" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="custoIa" name="Custo de IA (R$)" stackId="a" fill="#ff4444" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -307,7 +307,7 @@ export function AdminDashboard() {
         </div>
 
         {/* Gráfico 3: Funil de Conversão (4 Etapas) */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <TrendingUp size={16} className="text-[#f1c40f]" />
@@ -320,11 +320,11 @@ export function AdminDashboard() {
               <div key={idx} className="space-y-1">
                 <div className="flex justify-between text-xs font-mono">
                   <span className="text-gray-300 font-bold">{etapa.etapa}</span>
-                  <span className="text-[#00ff88]">{etapa.valor.toLocaleString()} ({etapa.porcentagem})</span>
+                  <span className="text-[var(--ok)]">{etapa.valor.toLocaleString()} ({etapa.porcentagem})</span>
                 </div>
                 <div className="w-full h-3 bg-black/50 rounded-full overflow-hidden border border-white/5">
                   <div 
-                    className="h-full bg-gradient-to-r from-[#00d4ff] to-[#00ff88] rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-[var(--fg-1)] to-[var(--ok)] rounded-full transition-all duration-500"
                     style={{ width: etapa.porcentagem }}
                   ></div>
                 </div>
@@ -334,7 +334,7 @@ export function AdminDashboard() {
         </div>
 
         {/* Gráfico 4: Donut por Modalidade */}
-        <div className="bg-[#0b0c14] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div className="bg-[#0b0c14] border border-white/10 rounded-md p-5 space-y-4">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <PieIcon size={16} className="text-[#9b59b6]" />
@@ -356,7 +356,7 @@ export function AdminDashboard() {
                   paddingAngle={4}
                 >
                   {charts.donut.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill || '#00ff88'} />
+                    <Cell key={`cell-${index}`} fill={entry.fill || 'var(--ok)'} />
                   ))}
                 </Pie>
                 <Tooltip contentStyle={{ backgroundColor: '#0c0e17', borderColor: '#333', borderRadius: '10px', fontSize: '11px', fontFamily: 'monospace' }} />
@@ -372,7 +372,7 @@ export function AdminDashboard() {
       <AdminShowroomCurator onShowroomChanged={() => loadMetrics(isDemoPreview)} />
 
       {/* FERRAMENTAS EXECUTIVAS (TABS) */}
-      <div className="bg-[#0c0e17] border border-white/10 rounded-3xl p-6 space-y-6">
+      <div className="bg-[#0c0e17] border border-white/10 rounded-lg p-6 space-y-6">
         
         {/* Tab Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
@@ -380,7 +380,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('users')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'users' ? 'bg-[#00ff88] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'users' ? 'bg-[var(--ok)] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
               }`}
             >
               👥 Usuários & VIP 1-Clique
@@ -388,7 +388,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('campaigns')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'campaigns' ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'campaigns' ? 'bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
               }`}
             >
               🚀 Lançamento & Cupons VIP
@@ -404,7 +404,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('webhooks')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                activeTab === 'webhooks' ? 'bg-[#00d4ff] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
+                activeTab === 'webhooks' ? 'bg-[var(--fg-1)] text-black shadow-md' : 'text-gray-400 hover:text-white bg-white/5'
               }`}
             >
               ⚡ Monitor de Webhooks
@@ -449,7 +449,7 @@ export function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase font-mono text-gray-500">
+                  <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
                     <th className="p-3">Cliente / Contato</th>
                     <th className="p-3">Item / Modalidade</th>
                     <th className="p-3">Valor</th>
@@ -474,7 +474,7 @@ export function AdminDashboard() {
                         <td className="p-3 text-gray-300">
                           {cart.tipo === 'single_project_unlock' ? 'Passe Projeto Avulso' : cart.tipo}
                         </td>
-                        <td className="p-3 font-bold text-[#00ff88]">
+                        <td className="p-3 font-bold text-[var(--ok)]">
                           R$ {Number(cart.valor).toFixed(2).replace('.', ',')}
                         </td>
                         <td className="p-3 text-gray-400">
@@ -510,7 +510,7 @@ export function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase font-mono text-gray-500">
+                  <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
                     <th className="p-3">Origem</th>
                     <th className="p-3">Evento</th>
                     <th className="p-3">Payment ID</th>
@@ -529,11 +529,11 @@ export function AdminDashboard() {
                   ) : (
                     tools.recent_webhooks?.map((wh: any, i: number) => (
                       <tr key={i} className="hover:bg-white/[0.02]">
-                        <td className="p-3 text-white uppercase">{wh.source}</td>
-                        <td className="p-3 text-[#00d4ff]">{wh.event_type}</td>
+                        <td className="p-3 text-white ">{wh.source}</td>
+                        <td className="p-3 text-[var(--fg-1)]">{wh.event_type}</td>
                         <td className="p-3 text-gray-400">{wh.payment_id || 'N/A'}</td>
                         <td className="p-3">
-                          <span className="px-2 py-0.5 rounded bg-[#00ff88]/15 text-[#00ff88] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-[var(--ok)]/15 text-[var(--ok)] font-bold">
                             200 OK
                           </span>
                         </td>
@@ -559,7 +559,7 @@ export function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase font-mono text-gray-500">
+                  <tr className="border-b border-white/10 text-xs  font-mono text-gray-500">
                     <th className="p-3">Evento</th>
                     <th className="p-3">User ID</th>
                     <th className="p-3">IP / Origem</th>

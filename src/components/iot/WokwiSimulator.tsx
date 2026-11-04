@@ -106,7 +106,7 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Placa Master */}
               <div className="border border-[var(--line-1)] bg-[var(--bg-1)] p-4 rounded-lg">
-                <div className="text-[var(--fg-4)] text-[10px] uppercase tracking-wider font-sans mb-1">Microcontrolador Master</div>
+                <div className="text-[var(--fg-4)] text-xs  tracking-wider font-sans mb-1">Microcontrolador Master</div>
                 <div className="text-[var(--fg-1)] text-sm font-semibold mb-2 font-mono">{diagram.parts[0]?.type}</div>
                 <div className="text-[var(--fg-3)] text-xs font-sans">
                   Porta lógica principal para execução do firmware C/C++.
@@ -115,7 +115,7 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
 
               {/* Contagem de Periféricos */}
               <div className="border border-[var(--line-1)] bg-[var(--bg-1)] p-4 rounded-lg">
-                <div className="text-[var(--fg-4)] text-[10px] uppercase tracking-wider font-sans mb-1">Periféricos Simulados</div>
+                <div className="text-[var(--fg-4)] text-xs  tracking-wider font-sans mb-1">Periféricos Simulados</div>
                 <div className="text-[var(--fg-1)] text-sm font-semibold mb-2 font-mono">{diagram.parts.length - 1} Módulos/Sensores</div>
                 <div className="text-[var(--fg-3)] text-xs font-sans">
                   Mapeados automaticamente a partir do Bill of Materials.
@@ -124,7 +124,7 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
 
               {/* Conexões VCC/GND/GPIO */}
               <div className="border border-[var(--line-1)] bg-[var(--bg-1)] p-4 rounded-lg">
-                <div className="text-[var(--fg-4)] text-[10px] uppercase tracking-wider font-sans mb-1">Total de Barramentos</div>
+                <div className="text-[var(--fg-4)] text-xs  tracking-wider font-sans mb-1">Total de Barramentos</div>
                 <div className="text-[var(--fg-1)] text-sm font-semibold mb-2 font-mono">{diagram.connections.length} Linhas de Sinal</div>
                 <div className="text-[var(--fg-3)] text-xs font-sans">
                   Trilhas virtuais para barramentos I2C, SPI, PWM e digitais.
@@ -164,7 +164,7 @@ export function WokwiSimulator({ projeto }: WokwiSimulatorProps) {
                         <span className="text-[var(--fg-4)] text-[11px]">─── ligar em ───&gt;</span>
                         <span className="text-[var(--fg-2)] font-mono">{to}</span>
                       </div>
-                      <span className="text-[10px] text-[var(--fg-4)] uppercase">{color} wire</span>
+                      <span className="text-xs text-[var(--fg-4)] ">{color} wire</span>
                     </div>
                   ))
                 ) : (

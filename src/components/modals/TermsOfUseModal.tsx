@@ -32,12 +32,12 @@ export function TermsOfUseModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] liquid-glass-elevated border border-white/10 rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[90vh] liquid-glass-elevated border border-white/10 rounded-lg flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header */}
         <div className="p-6 border-b border-white/10 bg-white/[0.02] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white shadow-sm">
+            <div className="w-12 h-12 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-white shadow-sm">
               <Scale size={22} />
             </div>
             <div>
@@ -45,7 +45,7 @@ export function TermsOfUseModal({
                 <h2 className="text-base sm:text-lg font-bold text-white font-display tracking-tight">
                   Termos de Uso & Proteção de Propriedade Intelectual
                 </h2>
-                <span className="hidden sm:inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 border border-white/15">
+                <span className="hidden sm:inline-block text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 border border-white/15">
                   INPI REGISTRADO
                 </span>
               </div>
@@ -68,9 +68,9 @@ export function TermsOfUseModal({
         <div className="flex border-b border-white/10 bg-[#08090e] px-6 gap-2 shrink-0">
           <button
             onClick={() => setActiveTab('termos')}
-            className={`py-3 px-4 text-xs font-bold font-mono uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+            className={`py-3 px-4 text-xs font-bold font-mono  tracking-wider border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'termos'
-                ? 'border-[#00ff88] text-[#00ff88] bg-[#00ff88]/5'
+                ? 'border-[var(--ok)] text-[var(--ok)] bg-[var(--ok)]/5'
                 : 'border-transparent text-gray-400 hover:text-gray-200'
             }`}
           >
@@ -78,7 +78,7 @@ export function TermsOfUseModal({
           </button>
           <button
             onClick={() => setActiveTab('penalidades')}
-            className={`py-3 px-4 text-xs font-bold font-mono uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+            className={`py-3 px-4 text-xs font-bold font-mono  tracking-wider border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'penalidades'
                 ? 'border-red-500 text-red-400 bg-red-500/5'
                 : 'border-transparent text-gray-400 hover:text-gray-200'
@@ -88,9 +88,9 @@ export function TermsOfUseModal({
           </button>
           <button
             onClick={() => setActiveTab('inpi')}
-            className={`py-3 px-4 text-xs font-bold font-mono uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+            className={`py-3 px-4 text-xs font-bold font-mono  tracking-wider border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'inpi'
-                ? 'border-[#00d4ff] text-[#00d4ff] bg-[#00d4ff]/5'
+                ? 'border-[var(--fg-1)] text-[var(--fg-1)] bg-[var(--fg-1)]/5'
                 : 'border-transparent text-gray-400 hover:text-gray-200'
             }`}
           >
@@ -103,17 +103,17 @@ export function TermsOfUseModal({
           
           {activeTab === 'termos' && (
             <div className="space-y-6">
-              <div className="p-4 rounded-2xl bg-[#00ff88]/5 border border-[#00ff88]/20 flex items-start gap-3">
-                <ShieldCheck size={20} className="text-[#00ff88] shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-[var(--ok)]/5 border border-[var(--ok)]/20 flex items-start gap-3">
+                <ShieldCheck size={20} className="text-[var(--ok)] shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <strong className="text-white block mb-1">Aviso Formal de Titularidade e Proteção Integral:</strong>
-                  A plataforma <span className="text-[#00ff88] font-bold">Parvus InTelligence</span>, seus motores de compilação, algoritmos de orquestração de Inteligência Artificial, barramento de telemetria, sintetizadores de firmware C++ e esquemáticos SVG constituem propriedade intelectual exclusiva de seu fundador, devidamente protegidos nos termos da <strong>Lei nº 9.609/1998 (Lei do Software)</strong>, <strong>Lei nº 9.279/1996 (Lei da Propriedade Industrial)</strong> e <strong>Convenção de Berna</strong> (com abrangência em mais de 180 países).
+                  A plataforma <span className="text-[var(--ok)] font-bold">Parvus InTelligence</span>, seus motores de compilação, algoritmos de orquestração de Inteligência Artificial, barramento de telemetria, sintetizadores de firmware C++ e esquemáticos SVG constituem propriedade intelectual exclusiva de seu fundador, devidamente protegidos nos termos da <strong>Lei nº 9.609/1998 (Lei do Software)</strong>, <strong>Lei nº 9.279/1996 (Lei da Propriedade Industrial)</strong> e <strong>Convenção de Berna</strong> (com abrangência em mais de 180 países).
                 </div>
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white uppercase tracking-tight font-display mb-2 flex items-center gap-2">
-                  <Lock size={16} className="text-[#00ff88]" /> 1. CLÁUSULA ANTI-VIBECODER & VEDAÇÃO DE ENGENHARIA REVERSA
+                <h3 className="text-base font-bold text-white  tracking-tight font-display mb-2 flex items-center gap-2">
+                  <Lock size={16} className="text-[var(--ok)]" /> 1. CLÁUSULA ANTI-VIBECODER & VEDAÇÃO DE ENGENHARIA REVERSA
                 </h3>
                 <p className="mb-2">
                   É terminantemente vedado a qualquer usuário, desenvolvedor, concorrente ou terceiro, sob qualquer pretexto:
@@ -128,8 +128,8 @@ export function TermsOfUseModal({
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white uppercase tracking-tight font-display mb-2 flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[#00ff88]" /> 2. PROPRIEDADE DO CÓDIGO GERADO PELO CLIENTE
+                <h3 className="text-base font-bold text-white  tracking-tight font-display mb-2 flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-[var(--ok)]" /> 2. PROPRIEDADE DO CÓDIGO GERADO PELO CLIENTE
                 </h3>
                 <p>
                   Os projetos (sistemas web, Single Page Applications, microsserviços Node.js e firmware C++) gerados pela plataforma <strong>pertencem integralmente ao usuário contratante</strong>, mediante quitação do plano ou projeto avulso. O usuário detém liberdade irrestrita para comercializar, hospedar e customizar seus projetos gerados. No entanto, o <em>motor gerador</em>, a <em>arquitetura do compilador</em> e os <em>modelos de nó</em> permanecem de titularidade vitalícia da Parvus InTelligence.
@@ -137,8 +137,8 @@ export function TermsOfUseModal({
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white uppercase tracking-tight font-display mb-2 flex items-center gap-2">
-                  <Cpu size={16} className="text-[#00ff88]" /> 3. AUDITORIA ELETRÔNICA DE CONSENTIMENTO
+                <h3 className="text-base font-bold text-white  tracking-tight font-display mb-2 flex items-center gap-2">
+                  <Cpu size={16} className="text-[var(--ok)]" /> 3. AUDITORIA ELETRÔNICA DE CONSENTIMENTO
                 </h3>
                 <p>
                   Ao cadastrar uma conta ou autenticar-se, o usuário anui expressamente que seu <strong>endereço IP</strong>, <strong>User-Agent</strong>, <strong>data/hora com carimbo de tempo</strong> e <strong>identificador de conta</strong> serão gravados de forma indelével na trilha de auditoria eletrônica da Parvus InTelligence, servindo como documento com presunção legal de veracidade em caso de litígio judicial (Art. 422 do Código Civil e Art. 10 da Medida Provisória nº 2.200-2/2001).
@@ -149,7 +149,7 @@ export function TermsOfUseModal({
 
           {activeTab === 'penalidades' && (
             <div className="space-y-6">
-              <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-start gap-3">
+              <div className="p-4 rounded-md bg-red-500/10 border border-red-500/30 flex items-start gap-3">
                 <AlertTriangle size={22} className="text-red-400 shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <strong className="text-red-400 block mb-1">Penalidades Contratuais, Cíveis e Criminais com Execução Imediata:</strong>
@@ -157,8 +157,8 @@ export function TermsOfUseModal({
                 </div>
               </div>
 
-              <div className="bg-[#10121a] p-5 rounded-2xl border border-white/10 space-y-3 font-mono text-xs">
-                <div className="text-red-400 font-bold uppercase tracking-wider flex items-center gap-2">
+              <div className="bg-[#10121a] p-5 rounded-md border border-white/10 space-y-3 font-mono text-xs">
+                <div className="text-red-400 font-bold  tracking-wider flex items-center gap-2">
                   <Scale size={16} /> Art. 12 da Lei nº 9.609/1998 (Violação de Direito Autoral de Software)
                 </div>
                 <p className="text-gray-300">
@@ -167,8 +167,8 @@ export function TermsOfUseModal({
                 </p>
               </div>
 
-              <div className="bg-[#10121a] p-5 rounded-2xl border border-white/10 space-y-3 font-mono text-xs">
-                <div className="text-red-400 font-bold uppercase tracking-wider flex items-center gap-2">
+              <div className="bg-[#10121a] p-5 rounded-md border border-white/10 space-y-3 font-mono text-xs">
+                <div className="text-red-400 font-bold  tracking-wider flex items-center gap-2">
                   <Scale size={16} /> Art. 195 da Lei nº 9.279/1996 (Crime de Concorrência Desleal)
                 </div>
                 <p className="text-gray-300">
@@ -176,7 +176,7 @@ export function TermsOfUseModal({
                 </p>
               </div>
 
-              <div className="bg-[#10121a] p-5 rounded-2xl border border-red-500/30 space-y-2">
+              <div className="bg-[#10121a] p-5 rounded-md border border-red-500/30 space-y-2">
                 <h4 className="font-bold text-white text-sm">Cláusula Penal Compensatória:</h4>
                 <p className="text-gray-300 text-xs">
                   Fica estipulada multa compensatória imediata no valor de <strong>R$ 100.000,00 (cem mil reais)</strong> por ocorrência de violação dos direitos autorais ou cláusula anti-engenharia reversa, sem prejuízo da apuração de perdas e danos adicionais, lucros cessantes e honorários advocatícios sucumbenciais.
@@ -187,43 +187,43 @@ export function TermsOfUseModal({
 
           {activeTab === 'inpi' && (
             <div className="space-y-6">
-              <div className="p-4 rounded-2xl bg-[#00d4ff]/10 border border-[#00d4ff]/30 flex items-start gap-3">
-                <Lock size={20} className="text-[#00d4ff] shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/30 flex items-start gap-3">
+                <Lock size={20} className="text-[var(--fg-1)] shrink-0 mt-0.5" />
                 <div className="text-xs">
-                  <strong className="text-[#00d4ff] block mb-1">Registro Criptográfico Oficial no INPI (Lei nº 9.609/1998):</strong>
+                  <strong className="text-[var(--fg-1)] block mb-1">Registro Criptográfico Oficial no INPI (Lei nº 9.609/1998):</strong>
                   O código-fonte integral da Parvus InTelligence foi compilado em pacote inviolável e submetido ao INPI com hash de dispersão unidirecional SHA-512, garantindo fé pública, presunção de anterioridade e validade internacional de 50 anos em mais de 180 países.
                 </div>
               </div>
 
-              <div className="bg-[#090b10] border border-white/10 rounded-2xl p-5 space-y-3">
+              <div className="bg-[#090b10] border border-white/10 rounded-md p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-gray-400 uppercase tracking-wider">
+                  <span className="text-[11px] font-mono text-gray-400  tracking-wider">
                     Chave Criptográfica SHA-512 de Autoria Oficial:
                   </span>
                   <button
                     onClick={handleCopyHash}
-                    className="flex items-center gap-1.5 text-xs text-[#00ff88] hover:text-white bg-[#00ff88]/10 hover:bg-[#00ff88]/20 px-3 py-1 rounded-lg transition-all"
+                    className="flex items-center gap-1.5 text-xs text-[var(--ok)] hover:text-white bg-[var(--ok)]/10 hover:bg-[var(--ok)]/20 px-3 py-1 rounded-lg transition-all"
                   >
                     {copiedHash ? <Check size={13} /> : <Copy size={13} />}
                     {copiedHash ? 'Copiado!' : 'Copiar Hash'}
                   </button>
                 </div>
 
-                <div className="p-3 bg-black/60 rounded-xl border border-white/5 font-mono text-[11px] text-[#00ff88] break-all select-all">
+                <div className="p-3 bg-black/60 rounded-xl border border-white/5 font-mono text-[11px] text-[var(--ok)] break-all select-all">
                   {inpiHash}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-center text-xs font-mono">
                   <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-gray-400 block text-[10px]">Validade</span>
+                    <span className="text-gray-400 block text-xs">Validade</span>
                     <strong className="text-white">50 Anos</strong>
                   </div>
                   <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-gray-400 block text-[10px]">Abrangência</span>
+                    <span className="text-gray-400 block text-xs">Abrangência</span>
                     <strong className="text-white">181 Países (Berna)</strong>
                   </div>
                   <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-gray-400 block text-[10px]">Algoritmo</span>
+                    <span className="text-gray-400 block text-xs">Algoritmo</span>
                     <strong className="text-white">SHA-512</strong>
                   </div>
                 </div>
@@ -246,7 +246,7 @@ export function TermsOfUseModal({
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
             <button
               onClick={onClose}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-all uppercase tracking-wider"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-all  tracking-wider"
             >
               Fechar
             </button>
@@ -256,7 +256,7 @@ export function TermsOfUseModal({
                   onAccept();
                   onClose();
                 }}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white text-black text-xs font-semibold uppercase tracking-wider hover:bg-zinc-200 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white text-black text-xs font-semibold  tracking-wider hover:bg-zinc-200 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 <CheckCircle2 size={16} />
                 Li e Concordo com os Termos

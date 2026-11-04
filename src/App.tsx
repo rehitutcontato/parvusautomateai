@@ -2442,7 +2442,7 @@ TECNOLOGIAS USADAS: ${template.tecnologias?.join(', ')}
 ⚡ PADRÃO VISUAL & DESIGN SYSTEM (NÍVEL AAA - HOMOLOGAÇÃO CORPORATIVA B2B):
 1. TEMA DARK CYBERPUNK LUXUOSO:
    - Fundo principal ultra profundo: bg-[#08090d] ou bg-[#0a0c13] com gradiente radial sutil.
-   - Cards e painéis com Glassmorphism refinado: "backdrop-blur-xl bg-white/[0.03] border border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.6)] rounded-2xl".
+   - Cards e painéis com Glassmorphism refinado: "backdrop-blur-xl bg-white/[0.03] border border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.6)] rounded-md".
    - Cores de destaque vibrantes com gradientes: Esmeralda (#10b981), Ciano Neon (#06b6d4), Âmbar (#f59e0b) ou Violeta Elétrico (#8b5cf6).
    - Badges e Pills elegantes: "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider".
    - Tipografia: Importe Google Fonts ("Plus Jakarta Sans" ou "Inter" e "JetBrains Mono" para métricas/código) via <link>.
@@ -2960,7 +2960,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-[#00ff88]">
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-[var(--ok)]">
          <Loader2 size={32} className="animate-spin" />
       </div>
     );
@@ -3180,7 +3180,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     </div>
                     <div>
                       <div className="text-white text-sm font-black font-display">PARVUS 4.0</div>
-                      <div className="text-[9px] text-zinc-400 font-mono">AUTONOMOUS STUDIO</div>
+                      <div className="text-xs text-zinc-400 font-mono">AUTONOMOUS STUDIO</div>
                     </div>
                   </div>
                   <button
@@ -3193,7 +3193,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                 {isFreePlan ? (
                   <div className="space-y-2">
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00ff88] flex items-center gap-1.5">
+                    <div className="text-xs font-mono font-bold  tracking-wider text-[var(--ok)] flex items-center gap-1.5">
                       <Sparkles size={13} />
                       Navegação da Conta Gratuita
                     </div>
@@ -3202,14 +3202,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <button
                         onClick={() => { setCurrentView('showroom'); setMobileMenuOpen(false); }}
                         className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors cursor-pointer ${
-                          currentView === 'showroom' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                          currentView === 'showroom' ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <Sparkles size={16} className="text-[#00ff88]" />
+                          <Sparkles size={16} className="text-[var(--ok)]" />
                           <span className="text-xs">Showroom de Exemplos</span>
                         </div>
-                        <span className="text-[9px] bg-[#00ff88]/20 text-[#00ff88] px-1.5 py-0.2 rounded font-bold">VITRINE</span>
+                        <span className="text-xs bg-[var(--ok)]/20 text-[var(--ok)] px-1.5 py-0.2 rounded font-bold">VITRINE</span>
                       </button>
 
                       {/* 2. GERADOR DE SOFTWARE */}
@@ -3220,13 +3220,13 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <Code2 size={16} className="text-[#00ff88]" />
+                          <Code2 size={16} className="text-[var(--ok)]" />
                           <span className="text-xs">Gerador de Software</span>
                         </div>
                         {generationLimit.usedThisMonth === 0 ? (
-                          <span className="text-[9px] bg-[#00ff88] text-black px-1.5 py-0.2 rounded font-bold">1 COTA GRÁTIS</span>
+                          <span className="text-xs bg-[var(--ok)] text-black px-1.5 py-0.2 rounded font-bold">1 COTA GRÁTIS</span>
                         ) : (
-                          <span className="text-[9px] bg-white/10 text-zinc-400 border border-white/20 px-1.5 py-0.2 rounded font-mono">0 COTAS</span>
+                          <span className="text-xs bg-white/10 text-zinc-400 border border-white/20 px-1.5 py-0.2 rounded font-mono">0 COTAS</span>
                         )}
                       </button>
 
@@ -3262,7 +3262,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                           <Cpu size={16} className="text-zinc-500" />
                           <span className="text-xs">Hardware & IoT</span>
                         </div>
-                        <span className="text-[8px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.2 rounded font-mono flex items-center gap-0.5">
+                        <span className="text-xs bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.2 rounded font-mono flex items-center gap-0.5">
                           <Lock size={8} /> PLANO
                         </span>
                       </button>
@@ -3285,7 +3285,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   <>
                 {/* Tópico: Sistemas & Web */}
                 <div className="space-y-2">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00ff88] flex items-center gap-1.5">
+                  <div className="text-xs font-mono font-bold  tracking-wider text-[var(--ok)] flex items-center gap-1.5">
                     <Code2 size={13} />
                     Sistemas & Automação Web
                   </div>
@@ -3293,47 +3293,47 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <button
                       onClick={() => { setCurrentView('app'); setMobileMenuOpen(false); }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                        currentView === 'app' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        currentView === 'app' ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Code2 size={16} className="text-[#00ff88]" />
+                        <Code2 size={16} className="text-[var(--ok)]" />
                         <span className="text-xs">Gerador de Sistemas</span>
                       </div>
-                      {currentView === 'app' && <span className="text-[9px] bg-[#00ff88] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                      {currentView === 'app' && <span className="text-xs bg-[var(--ok)] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
                     </button>
 
                     <button
                       onClick={() => { setCurrentView('marketplace'); setMobileMenuOpen(false); }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                        currentView === 'marketplace' ? 'bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        currentView === 'marketplace' ? 'bg-[var(--fg-1)]/15 text-[var(--fg-1)] border border-[var(--fg-1)]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Globe size={16} className="text-[#00d4ff]" />
+                        <Globe size={16} className="text-[var(--fg-1)]" />
                         <span className="text-xs">Marketplace de Soluções</span>
                       </div>
-                      {currentView === 'marketplace' && <span className="text-[9px] bg-[#00d4ff] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                      {currentView === 'marketplace' && <span className="text-xs bg-[var(--fg-1)] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
                     </button>
 
                     <button
                       onClick={() => { setCurrentView('purchases'); setMobileMenuOpen(false); }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                        currentView === 'purchases' ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        currentView === 'purchases' ? 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)] font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Box size={16} className="text-purple-400" />
+                        <Box size={16} className="text-[var(--fg-2)]" />
                         <span className="text-xs">Minhas Compras</span>
                       </div>
-                      {currentView === 'purchases' && <span className="text-[9px] bg-purple-400 text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                      {currentView === 'purchases' && <span className="text-xs bg-[var(--bg-2)] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
                     </button>
                   </div>
                 </div>
 
                 {/* Tópico: Ecossistema IoT */}
                 <div className="space-y-2">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#ff6600] flex items-center gap-1.5">
+                  <div className="text-xs font-mono font-bold  tracking-wider text-[#ff6600] flex items-center gap-1.5">
                     <Cpu size={13} />
                     Ecossistema IoT (Hardware & Nuvem)
                   </div>
@@ -3348,33 +3348,33 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <Cpu size={16} className="text-[#ff6600]" />
                         <span className="text-xs">1. Gerador IoT (Hardware)</span>
                       </div>
-                      <span className="text-[8px] bg-[#ff6600]/20 text-[#ff6600] px-1.5 py-0.2 rounded font-bold">WOKWI</span>
+                      <span className="text-xs bg-[#ff6600]/20 text-[#ff6600] px-1.5 py-0.2 rounded font-bold">WOKWI</span>
                     </button>
 
                     <button
                       onClick={() => { setCurrentView('iot-software'); setMobileMenuOpen(false); }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                        currentView === 'iot-software' ? 'bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        currentView === 'iot-software' ? 'bg-[var(--fg-1)]/15 text-[var(--fg-1)] border border-[var(--fg-1)]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Cpu size={16} className="text-[#00d4ff]" />
+                        <Cpu size={16} className="text-[var(--fg-1)]" />
                         <span className="text-xs">2. Gêmeo Digital (Digital Twin)</span>
                       </div>
-                      <span className="text-[8px] bg-[#00ff88]/20 text-[#00ff88] px-1.5 py-0.2 rounded font-bold">SIMULADOR</span>
+                      <span className="text-xs bg-[var(--ok)]/20 text-[var(--ok)] px-1.5 py-0.2 rounded font-bold">SIMULADOR</span>
                     </button>
 
                     <button
                       onClick={() => { setCurrentView('iot-monitor'); setMobileMenuOpen(false); }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                        currentView === 'iot-monitor' ? 'bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
+                        currentView === 'iot-monitor' ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-bold' : 'bg-white/[0.03] text-gray-300 border border-white/5'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Network size={16} className="text-[#00ff88]" />
+                        <Network size={16} className="text-[var(--ok)]" />
                         <span className="text-xs">3. IoT Monitor (Telemetria)</span>
                       </div>
-                      <span className="text-[8px] bg-[#00ff88]/20 text-[#00ff88] px-1.5 py-0.2 rounded font-bold">LIVE</span>
+                      <span className="text-xs bg-[var(--ok)]/20 text-[var(--ok)] px-1.5 py-0.2 rounded font-bold">LIVE</span>
                     </button>
                   </div>
                 </div>
@@ -3383,7 +3383,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                 {/* Modo de Trabalho */}
                 <div className="space-y-2">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                  <div className="text-xs font-mono font-bold  tracking-wider text-gray-400">
                     Modo de Trabalho
                   </div>
                   <div className="grid grid-cols-2 gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
@@ -3393,7 +3393,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         workspaceMode === 'express' ? 'bg-white/15 text-white' : 'text-gray-400'
                       }`}
                     >
-                      <Zap size={14} className="text-[#00ff88]" /> Express
+                      <Zap size={14} className="text-[var(--ok)]" /> Express
                     </button>
                     <button
                       onClick={() => {
@@ -3405,10 +3405,10 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         setMobileMenuOpen(false);
                       }}
                       className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                        workspaceMode === 'studio' ? 'bg-[#00ff88]/20 text-[#00ff88]' : 'text-gray-400'
+                        workspaceMode === 'studio' ? 'bg-[var(--ok)]/20 text-[var(--ok)]' : 'text-gray-400'
                       }`}
                     >
-                      <Layers size={14} className="text-[#00d4ff]" /> Studio
+                      <Layers size={14} className="text-[var(--fg-1)]" /> Studio
                     </button>
                   </div>
                 </div>
@@ -3417,20 +3417,20 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <div className="space-y-1.5 pt-2 border-t border-white/10">
                   <button
                     onClick={() => { setShowUpgradeModal(true); setMobileMenuOpen(false); }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold text-xs flex items-center justify-center gap-2 uppercase tracking-wider"
+                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black font-extrabold text-xs flex items-center justify-center gap-2  tracking-wider"
                   >
                     <Sparkles size={14} fill="black" /> Ver Planos & Upgrades
                   </button>
 
                   <button
                     onClick={() => { setShowCinematicMotion(true); setMobileMenuOpen(false); }}
-                    className="w-full p-2.5 rounded-xl bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] text-xs flex items-center justify-between font-bold"
+                    className="w-full p-2.5 rounded-xl bg-[var(--fg-1)]/10 border border-[var(--fg-1)]/30 text-[var(--fg-1)] text-xs flex items-center justify-between font-bold"
                   >
                     <div className="flex items-center gap-2.5">
-                      <Video size={15} className="text-[#00ff88]" />
+                      <Video size={15} className="text-[var(--ok)]" />
                       <span>Assistir Teaser Oficial 4K</span>
                     </div>
-                    <span className="text-[9px] bg-[#00d4ff] text-black px-1.5 py-0.5 rounded font-black font-mono">VÍDEO</span>
+                    <span className="text-xs bg-[var(--fg-1)] text-black px-1.5 py-0.5 rounded font-black font-mono">VÍDEO</span>
                   </button>
 
                   <button
@@ -3450,7 +3450,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   {isAdmin && (
                     <button
                       onClick={() => { setCurrentView('admin'); setMobileMenuOpen(false); }}
-                      className="w-full p-2.5 rounded-xl bg-[#00ff88]/10 text-[#00ff88] text-xs flex items-center gap-2.5 text-left font-bold"
+                      className="w-full p-2.5 rounded-xl bg-[var(--ok)]/10 text-[var(--ok)] text-xs flex items-center gap-2.5 text-left font-bold"
                     >
                       <Shield size={15} /> Painel Administrativo
                     </button>
@@ -3471,7 +3471,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   supabase && (
                     <button
                       onClick={() => { setShowLoginModal(true); setMobileMenuOpen(false); }}
-                      className="w-full py-2.5 rounded-xl bg-[#00ff88]/20 border border-[#00ff88]/40 text-[#00ff88] text-xs font-bold uppercase tracking-wider"
+                      className="w-full py-2.5 rounded-xl bg-[var(--ok)]/20 border border-[var(--ok)]/40 text-[var(--ok)] text-xs font-bold  tracking-wider"
                     >
                       Entrar / Cadastrar
                     </button>
@@ -3514,7 +3514,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {entryFlow !== 'selection' && (
           <button 
             onClick={resetAll} 
-            className="w-full py-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-main)] font-bold text-xs uppercase tracking-wider hover:bg-white/10 dark:hover:bg-white/10 hover:bg-black/5 hover:border-[var(--pv-border-prominent)] transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            className="w-full py-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-main)] font-bold text-xs  tracking-wider hover:bg-white/10 dark:hover:bg-white/10 hover:bg-black/5 hover:border-[var(--pv-border-prominent)] transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
             <span className="text-base leading-none text-[var(--pv-text-muted)]">+</span> NOVA AUTOMAÇÃO
           </button>
@@ -3524,8 +3524,8 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
           <div className="space-y-5">
             {isFreePlan && generationLimit.usedThisMonth >= 1 ? (
               <div className="space-y-4">
-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-xs leading-relaxed text-amber-200">
-                  <div className="flex items-center gap-2 font-mono font-bold text-amber-400 mb-1.5 uppercase">
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-md p-4 text-xs leading-relaxed text-amber-200">
+                  <div className="flex items-center gap-2 font-mono font-bold text-amber-400 mb-1.5 ">
                     <Lock size={14} /> Cota Única Gratuita Utilizada (1/1)
                   </div>
                   <p className="text-zinc-300 font-light leading-relaxed">
@@ -3535,7 +3535,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                 <button
                   onClick={() => setShowUpgradeModal(true)}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold text-xs tracking-wider uppercase shadow-[0_0_20px_rgba(0,255,136,0.3)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer font-mono"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black font-extrabold text-xs tracking-wider   hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer font-mono"
                 >
                   <Sparkles size={14} fill="black" />
                   <span>Liberar Novas Gerações</span>
@@ -3553,7 +3553,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                 <button
                   onClick={() => setCurrentView('showroom')}
-                  className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#00ff88] border border-[#00ff88]/30 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer font-mono"
+                  className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--ok)] border border-[var(--ok)]/30 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer font-mono"
                 >
                   <Eye size={13} />
                   <span>Explorar Showroom de Exemplos</span>
@@ -3568,27 +3568,27 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 )}
 
                 <div className="space-y-2.5">
-                  <label className="text-[11px] text-[var(--pv-text-muted)] font-semibold uppercase tracking-wider flex items-center gap-2 ml-1">
+                  <label className="text-[11px] text-[var(--pv-text-muted)] font-semibold  tracking-wider flex items-center gap-2 ml-1">
                     <div className="w-1.5 h-1.5 bg-[var(--pv-text-main)] rounded-full"></div>
                     Descreva sua Necessidade
                   </label>
                   <div className="relative group">
-                    <div className="absolute -inset-0.5 bg-gradient-to-r from-white/10 to-white/5 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-white/10 to-white/5 rounded-md blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
                     <textarea 
                       className="w-full relative h-[180px] bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] text-[var(--pv-input-text)] placeholder:text-[var(--pv-text-subtle)] rounded-xl p-4 text-sm outline-none resize-none focus:border-[var(--pv-border-prominent)] focus:ring-1 focus:ring-[var(--pv-accent)] transition-all font-sans leading-relaxed custom-scrollbar"
                       placeholder="Escreva como você falaria. Exemplo: 'Preciso de um sistema que leia os emails dos clientes, cadastre num banco e me avise no WhatsApp...'"
                       value={problemDescription}
                       onChange={e => setProblemDescription(e.target.value)}
                     />
-                    <div className="absolute bottom-3 right-4 text-[10px] text-[var(--pv-text-subtle)] font-mono select-none">{problemDescription.length} chars</div>
+                    <div className="absolute bottom-3 right-4 text-xs text-[var(--pv-text-subtle)] font-mono select-none">{problemDescription.length} chars</div>
                   </div>
                 </div>
                 
                 {temAcesso(generationLimit.plan, 'agency_mode') && (
                   <div className="flex items-center justify-between p-3 rounded-xl border border-[var(--pv-border-subtle)] bg-white/[0.03] dark:bg-white/[0.03] bg-black/[0.02] mb-4">
                     <div className="flex flex-col">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--pv-text-main)]">Modo Agência</span>
-                      <span className="text-[10px] text-[var(--pv-text-muted)]">Gera código white-label sem marca Parvus</span>
+                      <span className="text-xs font-bold  tracking-wider text-[var(--pv-text-main)]">Modo Agência</span>
+                      <span className="text-xs text-[var(--pv-text-muted)]">Gera código white-label sem marca Parvus</span>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input type="checkbox" className="sr-only peer" checked={agencyMode} onChange={() => setAgencyMode(!agencyMode)} />
@@ -3600,14 +3600,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <button 
                   onClick={() => handleAnalyze()}
                   disabled={!problemDescription.trim()}
-                  className="w-full py-3.5 rounded-xl bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] font-extrabold text-xs tracking-wider uppercase shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                  className="w-full py-3.5 rounded-xl bg-[var(--pv-text-main)] text-[var(--pv-bg-app)] font-extrabold text-xs tracking-wider   hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                 >
                   <span>Analisar Escopo</span>
                   <Zap size={14} fill="currentColor" />
                 </button>
                 
                 <div className="pt-5 border-t border-[var(--pv-border-subtle)] space-y-3">
-                   <h3 className="text-[10px] font-bold uppercase tracking-wider text-[var(--pv-text-muted)] ml-1">Capacidades da IA</h3>
+                   <h3 className="text-xs font-bold  tracking-wider text-[var(--pv-text-muted)] ml-1">Capacidades da IA</h3>
                    <div className="grid grid-cols-2 gap-2 text-xs text-[var(--pv-text-muted)]">
                      <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-[var(--pv-border-subtle)] font-sans"><div className="w-1.5 h-1.5 rounded-full bg-[var(--pv-text-main)]"></div> Web Frontend</div>
                      <div className="flex items-center gap-2 liquid-glass-subtle p-2.5 rounded-xl border border-[var(--pv-border-subtle)] font-sans"><div className="w-1.5 h-1.5 rounded-full bg-[var(--pv-text-muted)]"></div> Backend APIs</div>
@@ -3624,15 +3624,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
           <div className="flex-1 flex flex-col items-center justify-center h-full text-center space-y-6">
             <div className="relative">
               <div className="w-20 h-20 border-4 border-white/5 rounded-full"></div>
-              <div className="w-20 h-20 border-t-4 border-[#00ff88] rounded-full absolute top-0 left-0 animate-spin"></div>
+              <div className="w-20 h-20 border-t-4 border-[var(--ok)] rounded-full absolute top-0 left-0 animate-spin"></div>
               <div className="absolute inset-0 flex items-center justify-center">
-                 <div className="w-10 h-10 bg-[#00ff88]/10 rounded-full flex items-center justify-center border border-[#00ff88]/30">
-                   <Cpu size={20} className="text-[#00ff88]" />
+                 <div className="w-10 h-10 bg-[var(--ok)]/10 rounded-full flex items-center justify-center border border-[var(--ok)]/30">
+                   <Cpu size={20} className="text-[var(--ok)]" />
                  </div>
               </div>
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-black text-[#00ff88] uppercase tracking-widest leading-none">
+              <p className="text-sm font-black text-[var(--ok)]  tracking-normal leading-none">
                 Processando Escopo
               </p>
               <p className="text-xs text-[#888888] font-light">Classificando arquitetura ideal...</p>
@@ -3642,7 +3642,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
         {phase === 'questions' && classification && (
           <div className="flex-1 flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="text-[10px] text-[#888888] font-bold uppercase tracking-widest flex items-center gap-2 ml-1">
+            <div className="text-xs text-[#888888] font-bold  tracking-normal flex items-center gap-2 ml-1">
               <div className="w-1 h-3 bg-[#ff6600] rounded-full"></div> Especificações Adicionais
             </div>
             <div className="bg-[#111111] border border-[#ff6600]/20 rounded-xl p-5 space-y-6 overflow-y-auto shadow-inner">
@@ -3685,19 +3685,19 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   setAnswers(defaultAnswers);
                   handleGenerate(classification, defaultAnswers);
                 }}
-                className="flex-1 py-3.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-1.5"
+                className="flex-1 py-3.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold text-xs tracking-wider  transition-all flex items-center justify-center gap-1.5"
                 title="Preencher com os padrões recomendados pela arquitetura e gerar imediatamente"
               >
                 <Zap size={13} className="text-[#ff6600]" /> PULAR E USAR PADRÕES
               </button>
               <button 
                 onClick={() => handleGenerate(classification, answers)}
-                className="flex-1 py-3.5 rounded-xl bg-[#ff6600] text-black font-black text-xs tracking-widest uppercase shadow-[0_0_20px_rgba(255,102,0,0.3)] hover:shadow-[0_0_30px_rgba(255,102,0,0.5)] hover:bg-[#ff7700] transition-all flex justify-center items-center gap-2"
+                className="flex-1 py-3.5 rounded-xl bg-[#ff6600] text-black font-black text-xs tracking-normal   hover: hover:bg-[#ff7700] transition-all flex justify-center items-center gap-2"
               >
                 GERAR SISTEMA <Play fill="currentColor" size={14} />
               </button>
             </div>
-            <div className="text-[9px] text-[#666666] mt-2 text-center leading-relaxed px-4">
+            <div className="text-xs text-[#666666] mt-2 text-center leading-relaxed px-4">
               Ao gerar, você recebe licença vitalícia de uso. O código fornecido é arquitetado de ponta a ponta.
             </div>
           </div>
@@ -3705,11 +3705,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
         {phase === 'inviavel' && classification && (
           <div className="flex-1 flex flex-col gap-4 border border-red-500/30 rounded-xl p-6 bg-red-500/5 mt-4">
-            <h3 className="text-red-500 font-bold uppercase tracking-widest flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500"></div> SOLUÇÃO INVIÁVEL</h3>
+            <h3 className="text-red-500 font-bold  tracking-normal flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500"></div> SOLUÇÃO INVIÁVEL</h3>
             <p className="text-sm text-[#f0f0f0] mt-2 block leading-relaxed font-light">{classification.motivo_inviabilidade || 'Não é possível construir essa solução via Parvus InTelligence.'}</p>
             <button 
               onClick={resetAll}
-              className="mt-6 w-full py-3 rounded-lg bg-[#1a1a1a] border border-white/10 hover:border-red-500/50 hover:bg-red-500/10 text-white font-bold text-xs uppercase tracking-widest transition-colors"
+              className="mt-6 w-full py-3 rounded-lg bg-[#1a1a1a] border border-white/10 hover:border-red-500/50 hover:bg-red-500/10 text-white font-bold text-xs  tracking-normal transition-colors"
             >
               Tentar Repensar Problema
             </button>
@@ -3719,37 +3719,37 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {(classification && phase !== 'input' && phase !== 'questions' && phase !== 'inviavel') && (
           <div className="flex-1 flex flex-col gap-4 mt-2 animate-in fade-in slide-in-from-left-4">
             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-              <div className="text-[10px] text-[#888888] font-bold uppercase tracking-widest flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#00ff88] animate-pulse"></div> Arquitetura Definida
+              <div className="text-xs text-[#888888] font-bold  tracking-normal flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-[var(--ok)] animate-pulse"></div> Arquitetura Definida
               </div>
               {phase === 'done' && (
-                <button onClick={resetAll} className="text-[10px] font-bold text-white hover:text-[#00ff88] bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg uppercase tracking-widest transition-colors flex items-center gap-1">
+                <button onClick={resetAll} className="text-xs font-bold text-white hover:text-[var(--ok)] bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg  tracking-normal transition-colors flex items-center gap-1">
                   <RefreshCw size={10} /> REINICIAR
                 </button>
               )}
             </div>
             
-            <div className="bg-[#111111]/80 border border-[#00ff88]/20 rounded-xl p-5 shadow-[0_0_30px_rgba(0,255,136,0.05)] relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-[#00ff88]/10 blur-[30px] pointer-events-none"></div>
+            <div className="bg-[#111111]/80 border border-[var(--ok)]/20 rounded-xl p-5  relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--ok)]/10 blur-[30px] pointer-events-none"></div>
               <div className="flex justify-between items-start mb-6">
                 <div>
-                  <div className="text-[10px] text-[#888888] font-bold uppercase tracking-widest mb-1">Módulo Core</div>
+                  <div className="text-xs text-[#888888] font-bold  tracking-normal mb-1">Módulo Core</div>
                   <div className="text-white text-lg font-black tracking-tight">{classification.tipo}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] text-[#888888] font-bold uppercase tracking-widest mb-1">Escalabilidade</div>
+                  <div className="text-xs text-[#888888] font-bold  tracking-normal mb-1">Escalabilidade</div>
                   <div className="text-[#0066ff] font-bold px-2 py-0.5 bg-[#0066ff]/10 rounded border border-[#0066ff]/20 text-xs inline-block">{classification.complexidade}</div>
                 </div>
               </div>
               <div className="space-y-4">
-                <div className="flex justify-between text-[10px]">
+                <div className="flex justify-between text-xs">
                   <span className="text-[#888888] truncate pr-2 max-w-[80%]">{classification.tecnologias?.join(', ')}</span>
-                  <span className="text-[#00ff88]">100%</span>
+                  <span className="text-[var(--ok)]">100%</span>
                 </div>
                 <div className="h-1.5 w-full bg-[#0a0a0a] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#00ff88] w-full"></div>
+                  <div className="h-full bg-[var(--ok)] w-full"></div>
                 </div>
-                <div className="flex justify-between text-[10px]">
+                <div className="flex justify-between text-xs">
                   <span className="text-[#888888]">Tempo Estimado</span>
                   <span className="text-[#0066ff]">~{classification.estimativa_minutos}m</span>
                 </div>
@@ -3757,7 +3757,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   <div className="h-full bg-[#0066ff] w-[40%]"></div>
                 </div>
               </div>
-              <div className="mt-4 pt-4 border-t border-white/5 text-[10px] text-[#888888] italic">
+              <div className="mt-4 pt-4 border-t border-white/5 text-xs text-[#888888] italic">
                 "{classification.resumo}"
               </div>
             </div>
@@ -3765,7 +3765,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         )}
 
         <div className="mt-auto pt-8">
-          <div className="text-[10px] text-[#888888] uppercase tracking-widest mb-2 border-t border-white/10 pt-6">Histórico Recente</div>
+          <div className="text-xs text-[#888888]  tracking-normal mb-2 border-t border-white/10 pt-6">Histórico Recente</div>
           <div className="space-y-2">
             {history.length === 0 ? (
               <div className="text-xs text-[#444444] italic">Nenhum projeto gerado ainda.</div>
@@ -3774,7 +3774,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <div 
                   key={item.id} 
                   onClick={() => loadHistoryProject(item)}
-                  className={`group flex items-center justify-between text-xs border-l-2 ${idx % 2 === 0 ? 'border-[#ff6600]' : 'border-[#00ff88]'} pl-2 py-1 cursor-pointer text-[#888888] hover:text-white transition-colors`}
+                  className={`group flex items-center justify-between text-xs border-l-2 ${idx % 2 === 0 ? 'border-[#ff6600]' : 'border-[var(--ok)]'} pl-2 py-1 cursor-pointer text-[#888888] hover:text-white transition-colors`}
                 >
                   <div className="truncate flex-1 pr-2">
                     {String(history.length - idx).padStart(2, '0')}. {item.titulo}
@@ -3815,7 +3815,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             {/* Official Logo */}
             <div className="relative mb-5 group">
               <div className="absolute inset-0 bg-white/15 dark:bg-white/10 rounded-full blur-xl animate-pulse" />
-              <div className="w-20 h-20 rounded-2xl liquid-glass border border-[var(--pv-border-subtle)] flex items-center justify-center shadow-2xl relative p-3">
+              <div className="w-20 h-20 rounded-md liquid-glass border border-[var(--pv-border-subtle)] flex items-center justify-center shadow-2xl relative p-3">
                 <ParvusLogo size={46} glow={true} />
               </div>
             </div>
@@ -3829,13 +3829,13 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             </p>
 
             {/* Quick Actions Glass Card (Image 3 inspired) */}
-            <div className="w-full max-w-md liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-2xl p-4 text-left shadow-2xl mb-7">
+            <div className="w-full max-w-md liquid-glass-elevated border border-[var(--pv-border-prominent)] rounded-md p-4 text-left shadow-2xl mb-7">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--pv-border-subtle)] mb-2.5">
                 <span className="text-xs font-mono text-[var(--pv-text-muted)] flex items-center gap-2">
                   <Terminal size={13} className="text-emerald-500" />
                   Sistema pronto. O que vamos construir hoje?
                 </span>
-                <span className="text-[9px] px-2 py-0.5 rounded-full bg-white/10 text-[var(--pv-text-main)] font-mono font-bold">4.0</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-[var(--pv-text-main)] font-mono font-bold">4.0</span>
               </div>
               <div className="space-y-1">
                 <button 
@@ -3864,7 +3864,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   className="w-full p-2.5 rounded-xl hover:bg-white/10 text-[var(--pv-text-main)] flex items-center justify-between transition-colors text-xs font-medium cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5"><Search size={14} className="text-[var(--pv-text-subtle)]" /> Abrir Paleta de Comandos</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-[var(--pv-text-muted)] font-mono">⌘K</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-xs text-[var(--pv-text-muted)] font-mono">⌘K</kbd>
                 </button>
               </div>
             </div>
@@ -3874,22 +3874,22 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
                 <Code2 size={16} className="text-[var(--pv-text-main)] mb-1.5" />
                 <div className="text-xs font-bold text-[var(--pv-text-main)]">Geração Fullstack</div>
-                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">SPA + Node.js + SQL</div>
+                <div className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">SPA + Node.js + SQL</div>
               </div>
               <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
                 <Cpu size={16} className="text-[var(--pv-text-muted)] mb-1.5" />
                 <div className="text-xs font-bold text-[var(--pv-text-main)]">Gêmeo Digital</div>
-                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">FSM & Simulação Física</div>
+                <div className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">FSM & Simulação Física</div>
               </div>
               <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
                 <Network size={16} className="text-[var(--pv-text-muted)] mb-1.5" />
                 <div className="text-xs font-bold text-[var(--pv-text-main)]">Hardware IoT</div>
-                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">ESP32 & Pinagem C++</div>
+                <div className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">ESP32 & Pinagem C++</div>
               </div>
               <div className="liquid-glass border border-[var(--pv-border-subtle)] p-3 rounded-xl hover:border-[var(--pv-border-prominent)] transition-all">
                 <Archive size={16} className="text-[var(--pv-text-muted)] mb-1.5" />
                 <div className="text-xs font-bold text-[var(--pv-text-main)]">Deploy 1-Click</div>
-                <div className="text-[10px] text-[var(--pv-text-muted)] font-sans mt-0.5">Exportação ZIP Completa</div>
+                <div className="text-xs text-[var(--pv-text-muted)] font-sans mt-0.5">Exportação ZIP Completa</div>
               </div>
             </div>
 
@@ -3913,9 +3913,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {classification && phase !== 'generating' && (
           <div className="h-12 shrink-0 border-b border-white/10 liquid-glass-subtle flex items-center px-4 sm:px-6 gap-6 shadow-sm overflow-x-auto no-scrollbar">
             <div className="flex items-center gap-2">
-              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider">Tipo:</span>
+              <span className="text-xs  text-zinc-400 font-bold tracking-wider">Tipo:</span>
               <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10">
-                <div className={`w-1.5 h-1.5 rounded-full ${classification.tipo === 'HARDWARE' ? 'bg-[#ff6600]' : classification.tipo === 'HIBRIDO' ? 'bg-[#00d4ff]' : 'bg-[#00ff88]'}`}></div>
+                <div className={`w-1.5 h-1.5 rounded-full ${classification.tipo === 'HARDWARE' ? 'bg-[#ff6600]' : classification.tipo === 'HIBRIDO' ? 'bg-[var(--fg-1)]' : 'bg-[var(--ok)]'}`}></div>
                 <span className="font-mono text-[11px] font-semibold text-white">{classification.tipo}</span>
               </div>
             </div>
@@ -3923,14 +3923,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             <div className="w-px h-4 bg-white/10"></div>
             
             <div className="flex items-center gap-2">
-              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider">Complexidade:</span>
+              <span className="text-xs  text-zinc-400 font-bold tracking-wider">Complexidade:</span>
               <div className="flex items-center gap-1.5 text-xs font-mono">
                 <span className="flex">
                   {Array(4).fill(0).map((_, i) => (
                     <span key={i} className={`mr-[2px] ${
-                      classification.complexidade === 'BASICO' && i === 0 ? 'text-[#00ff88]' :
-                      classification.complexidade === 'INTERMEDIARIO' && i <= 1 ? 'text-[#00ff88]' :
-                      classification.complexidade === 'AVANCADO' && i <= 2 ? 'text-[#00ff88]' :
+                      classification.complexidade === 'BASICO' && i === 0 ? 'text-[var(--ok)]' :
+                      classification.complexidade === 'INTERMEDIARIO' && i <= 1 ? 'text-[var(--ok)]' :
+                      classification.complexidade === 'AVANCADO' && i <= 2 ? 'text-[var(--ok)]' :
                       classification.complexidade === 'ENTERPRISE' ? 'text-[#ff6600]' : 'text-zinc-600 opacity-40'
                     }`}>█</span>
                   ))}
@@ -3942,7 +3942,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             <div className="w-px h-4 bg-white/10 hidden md:block"></div>
 
             <div className="flex-1 min-w-0 hidden md:flex items-center gap-2">
-              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider shrink-0">Stack:</span>
+              <span className="text-xs  text-zinc-400 font-bold tracking-wider shrink-0">Stack:</span>
               <div className="text-[11px] font-mono text-zinc-300 truncate" title={classification.tecnologias?.join(' · ')}>
                 {classification.tecnologias?.join(' · ')}
               </div>
@@ -3951,9 +3951,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             <div className="w-px h-4 bg-white/10"></div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[9px] uppercase text-zinc-400 font-bold tracking-wider">Tempo:</span>
+              <span className="text-xs  text-zinc-400 font-bold tracking-wider">Tempo:</span>
               <div className="text-[11px] font-mono text-zinc-200 flex items-center gap-1">
-                <Clock size={11} className="text-[#00ff88]" /> ~{classification.estimativa_minutos}m
+                <Clock size={11} className="text-[var(--ok)]" /> ~{classification.estimativa_minutos}m
               </div>
             </div>
           </div>
@@ -3973,7 +3973,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {phase === 'done' && (
           <div className={isFullscreen ? "fixed inset-0 z-[100] bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] flex flex-col overflow-hidden" : "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden"}>
             {isShowroomProject && (
-              <div className="bg-gradient-to-r from-amber-500/15 via-cyan-500/10 to-amber-500/15 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+              <div className="bg-gradient-to-r from-amber-500/15 via-[var(--bg-2)] to-amber-500/15 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
                 <div className="flex items-center gap-2 text-amber-300 font-mono">
                   <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                   <span className="font-bold">MODO DE INSPEÇÃO SHOWROOM:</span>
@@ -3983,7 +3983,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 </div>
                 <button
                   onClick={() => setShowUpgradeModal(true)}
-                  className="px-3 py-1 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] text-black font-extrabold rounded-lg text-[11px] font-mono hover:scale-105 transition-all shadow-[0_0_10px_rgba(0,255,136,0.3)] cursor-pointer"
+                  className="px-3 py-1 bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black font-extrabold rounded-lg text-[11px] font-mono hover:scale-105 transition-all  cursor-pointer"
                 >
                   DESBLOQUEAR EXPORTAÇÃO & PLANOS →
                 </button>
@@ -3993,43 +3993,43 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               <div className="hidden md:flex items-center gap-1 shrink-0 p-0.5 rounded-xl bg-white/[0.03] border border-white/10 overflow-x-auto no-scrollbar">
                 <button 
                   onClick={() => setActiveTab('preview')}
-                  className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 sm:px-4 py-1.5 text-xs sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'preview' 
-                      ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border border-[#00ff88]/40 shadow-[0_0_12px_rgba(0,255,136,0.15)]' 
+                      ? 'bg-gradient-to-r from-[var(--ok)]/20 to-[var(--fg-1)]/20 text-white border border-[var(--ok)]/40 ' 
                       : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
-                  <LayoutIcon size={13} className={activeTab === 'preview' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                  <LayoutIcon size={13} className={activeTab === 'preview' ? 'text-[var(--ok)]' : 'text-zinc-500'} />
                   <span>PREVIEW AO VIVO</span>
                 </button>
                 <button 
                   onClick={() => setActiveTab('code')}
-                  className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 sm:px-4 py-1.5 text-xs sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'code' 
-                      ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border border-[#00ff88]/40 shadow-[0_0_12px_rgba(0,255,136,0.15)]' 
+                      ? 'bg-gradient-to-r from-[var(--ok)]/20 to-[var(--fg-1)]/20 text-white border border-[var(--ok)]/40 ' 
                       : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
-                  <Code2 size={13} className={activeTab === 'code' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                  <Code2 size={13} className={activeTab === 'code' ? 'text-[var(--ok)]' : 'text-zinc-500'} />
                   <span>CÓDIGO FONTE</span>
                 </button>
                 <button 
                   onClick={() => setActiveTab('architecture')}
-                  className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 sm:px-4 py-1.5 text-xs sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'architecture' 
-                      ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border border-[#00ff88]/40 shadow-[0_0_12px_rgba(0,255,136,0.15)]' 
+                      ? 'bg-gradient-to-r from-[var(--ok)]/20 to-[var(--fg-1)]/20 text-white border border-[var(--ok)]/40 ' 
                       : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
-                  <Layers size={13} className={activeTab === 'architecture' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                  <Layers size={13} className={activeTab === 'architecture' ? 'text-[var(--ok)]' : 'text-zinc-500'} />
                   <span>ARQUITETURA</span>
                 </button>
                 {(classification?.tipo === 'HARDWARE' || classification?.tipo === 'HIBRIDO') && (
                   <button 
                     onClick={() => setActiveTab('hardware')}
-                    className={`px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 sm:px-4 py-1.5 text-xs sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'hardware' 
-                        ? 'bg-[#ff6600]/20 text-white border border-[#ff6600]/40 shadow-[0_0_12px_rgba(255,102,0,0.15)]' 
+                        ? 'bg-[#ff6600]/20 text-white border border-[#ff6600]/40 ' 
                         : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                     }`}
                   >
@@ -4043,7 +4043,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 {/* 1. EXECUTAR NO NAVEGADOR (Com destaque) */}
                 <button 
                   onClick={() => setShowSandboxRunner(true)}
-                  className="text-[9px] sm:text-[10px] bg-[#00d4ff]/15 border border-[#00d4ff]/60 px-2 sm:px-3 py-1.5 hover:bg-[#00d4ff]/30 hover:border-[#00d4ff] text-[#00d4ff] rounded-lg transition-all uppercase tracking-wider whitespace-nowrap font-black flex items-center gap-1 shadow-[0_0_12px_rgba(0,212,255,0.25)] cursor-pointer"
+                  className="text-xs sm:text-xs bg-[var(--fg-1)]/15 border border-[var(--fg-1)]/60 px-2 sm:px-3 py-1.5 hover:bg-[var(--fg-1)]/30 hover:border-[var(--fg-1)] text-[var(--fg-1)] rounded-lg transition-all  tracking-wider whitespace-nowrap font-black flex items-center gap-1  cursor-pointer"
                   title="Executar aplicação completa em IDE virtual interativa no navegador"
                 >
                   <Play size={12} fill="currentColor" /> 
@@ -4054,7 +4054,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 {/* 1.5. COMO RODAR LOCAL (1-CLIQUE) */}
                 <button 
                   onClick={() => setShowExecutionGuideModal(true)}
-                  className="text-[9px] sm:text-[10px] bg-amber-400/15 border border-amber-400/60 px-2 sm:px-3 py-1.5 hover:bg-amber-400/30 hover:border-amber-400 text-amber-300 rounded-lg transition-all uppercase tracking-wider whitespace-nowrap font-black flex items-center gap-1 shadow-[0_0_12px_rgba(251,191,36,0.2)] cursor-pointer"
+                  className="text-xs sm:text-xs bg-amber-400/15 border border-amber-400/60 px-2 sm:px-3 py-1.5 hover:bg-amber-400/30 hover:border-amber-400 text-amber-300 rounded-lg transition-all  tracking-wider whitespace-nowrap font-black flex items-center gap-1  cursor-pointer"
                   title="Guia de execução local em 1 clique e fixação na Área de Trabalho"
                 >
                   <Rocket size={12} /> 
@@ -4065,7 +4065,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 {/* 2. EXPORTAR TUDO (ZIP) */}
                 <button 
                   onClick={handleExportAllZip}
-                  className="text-[9px] sm:text-[10px] bg-[#00ff88]/15 border border-[#00ff88]/60 px-2 sm:px-3 py-1.5 hover:bg-[#00ff88]/30 hover:border-[#00ff88] text-[#00ff88] rounded-lg transition-all uppercase tracking-wider whitespace-nowrap font-black flex items-center gap-1 shadow-[0_0_12px_rgba(0,255,136,0.25)] cursor-pointer"
+                  className="text-xs sm:text-xs bg-[var(--ok)]/15 border border-[var(--ok)]/60 px-2 sm:px-3 py-1.5 hover:bg-[var(--ok)]/30 hover:border-[var(--ok)] text-[var(--ok)] rounded-lg transition-all  tracking-wider whitespace-nowrap font-black flex items-center gap-1  cursor-pointer"
                   title="Baixar pacote empresarial completo em arquivo ZIP (HTML, Node.js, SQL, Docker e Docs)"
                 >
                   <Archive size={12} /> 
@@ -4080,7 +4080,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       e.stopPropagation();
                       setShowToolsDropdown(prev => !prev);
                     }}
-                    className={`text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-1.5 rounded-lg border transition-all uppercase tracking-wider whitespace-nowrap font-bold flex items-center gap-1 cursor-pointer ${
+                    className={`text-xs sm:text-xs px-2 sm:px-2.5 py-1.5 rounded-lg border transition-all  tracking-wider whitespace-nowrap font-bold flex items-center gap-1 cursor-pointer ${
                       showToolsDropdown 
                         ? 'bg-white/20 border-white text-white' 
                         : 'bg-white/5 border-white/10 hover:bg-white/10 text-gray-300 hover:text-white'
@@ -4095,7 +4095,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   {/* Dropdown de Ferramentas */}
                   {showToolsDropdown && (
                     <div className="absolute right-0 top-full mt-2 w-64 bg-[#0c0e17] border border-white/15 rounded-xl shadow-2xl p-2 z-50 backdrop-blur-2xl animate-in fade-in zoom-in-95">
-                      <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-gray-500 border-b border-white/5 mb-1 font-mono">
+                      <div className="px-2 py-1 text-xs font-bold  tracking-wider text-gray-500 border-b border-white/5 mb-1 font-mono">
                         Ferramentas & Integrações
                       </div>
 
@@ -4106,7 +4106,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <Zap size={14} className="text-[#ff6600]" />
                         <div>
                           <div className="font-bold text-[11px]">Simular Webhook</div>
-                          <div className="text-[9px] text-gray-400 font-sans">Assinatura HMAC-SHA256</div>
+                          <div className="text-xs text-gray-400 font-sans">Assinatura HMAC-SHA256</div>
                         </div>
                       </button>
 
@@ -4117,7 +4117,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <Database size={14} className="text-[#0066ff]" />
                         <div>
                           <div className="font-bold text-[11px]">Esquema SQL (Supabase)</div>
-                          <div className="text-[9px] text-gray-400 font-sans">DDL, Índices e RLS</div>
+                          <div className="text-xs text-gray-400 font-sans">DDL, Índices e RLS</div>
                         </div>
                       </button>
 
@@ -4125,10 +4125,10 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         onClick={() => { setShowEnvConfigModal(true); setShowToolsDropdown(false); }}
                         className="w-full text-left p-2 rounded-lg flex items-center gap-2.5 hover:bg-white/5 text-gray-300 hover:text-white text-xs transition-colors cursor-pointer"
                       >
-                        <Sliders size={14} className="text-purple-400" />
+                        <Sliders size={14} className="text-[var(--fg-2)]" />
                         <div>
                           <div className="font-bold text-[11px]">Variáveis .ENV</div>
-                          <div className="text-[9px] text-gray-400 font-sans">Configuração de ambientes</div>
+                          <div className="text-xs text-gray-400 font-sans">Configuração de ambientes</div>
                         </div>
                       </button>
 
@@ -4139,7 +4139,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <Bookmark size={14} className="text-amber-400" />
                         <div>
                           <div className="font-bold text-[11px]">Salvar como Template</div>
-                          <div className="text-[9px] text-gray-400 font-sans">Guardar para reutilizar</div>
+                          <div className="text-xs text-gray-400 font-sans">Guardar para reutilizar</div>
                         </div>
                       </button>
 
@@ -4150,30 +4150,30 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <GitFork size={14} className="text-gray-300" />
                         <div>
                           <div className="font-bold text-[11px]">Clonar / Fork</div>
-                          <div className="text-[9px] text-gray-400 font-sans">Criar nova versão independente</div>
+                          <div className="text-xs text-gray-400 font-sans">Criar nova versão independente</div>
                         </div>
                       </button>
 
-                      <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-gray-500 border-b border-t border-white/5 my-1 font-mono">
+                      <div className="px-2 py-1 text-xs font-bold  tracking-wider text-gray-500 border-b border-t border-white/5 my-1 font-mono">
                         Downloads Avulsos & Deploy
                       </div>
 
                       <div className="grid grid-cols-3 gap-1 px-1">
                         <button
                           onClick={() => { downloadHtml(); setShowToolsDropdown(false); }}
-                          className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-center text-gray-300 hover:text-white cursor-pointer"
+                          className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-xs font-mono text-center text-gray-300 hover:text-white cursor-pointer"
                         >
                           HTML
                         </button>
                         <button
                           onClick={() => { downloadNode(); setShowToolsDropdown(false); }}
-                          className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-center text-gray-300 hover:text-white cursor-pointer"
+                          className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-xs font-mono text-center text-gray-300 hover:text-white cursor-pointer"
                         >
                           NODE
                         </button>
                         <button
                           onClick={() => { downloadDockerPkg(); setShowToolsDropdown(false); }}
-                          className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-center text-gray-300 hover:text-white cursor-pointer"
+                          className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-xs font-mono text-center text-gray-300 hover:text-white cursor-pointer"
                         >
                           DOCKER
                         </button>
@@ -4190,7 +4190,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                       <button
                         onClick={() => { handlePublishToMarketplace(); setShowToolsDropdown(false); }}
-                        className="w-full mt-1.5 p-2 rounded-lg bg-[#00ff88]/10 text-[#00ff88] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#00ff88]/20 cursor-pointer"
+                        className="w-full mt-1.5 p-2 rounded-lg bg-[var(--ok)]/10 text-[var(--ok)] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[var(--ok)]/20 cursor-pointer"
                       >
                         <Globe size={13} /> PUBLICAR NO MARKETPLACE
                       </button>
@@ -4214,9 +4214,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               {activeTab === 'preview' && (
                 <div className={`w-full h-full flex flex-col relative overflow-hidden ${isFullscreen ? '' : 'sm:bg-white/[0.02] sm:border border-white/10 sm:rounded-sm p-0'}`}>
                   {/* Banner de Orientação para Executar Localmente em 1 Clique */}
-                  <div className="bg-[#090b12] border-b border-[#00ff88]/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 z-20 shadow-md">
+                  <div className="bg-[#090b12] border-b border-[var(--ok)]/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 z-20 shadow-md">
                     <div className="flex items-center gap-2 text-gray-300">
-                      <span className="w-2 h-2 rounded-full bg-[#00ff88] animate-pulse shrink-0"></span>
+                      <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse shrink-0"></span>
                       <span className="text-white font-bold">Preview Ao Vivo:</span>
                       <span className="text-gray-400 hidden sm:inline">Pronto para rodar na sua máquina com persistência local de dados e launcher 1-clique!</span>
                     </div>
@@ -4231,7 +4231,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       </button>
                       <button
                         onClick={handleExportAllZip}
-                        className="px-2.5 py-1 rounded-lg bg-[#00ff88]/15 border border-[#00ff88]/50 hover:bg-[#00ff88]/30 text-[#00ff88] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--ok)]/15 border border-[var(--ok)]/50 hover:bg-[var(--ok)]/30 text-[var(--ok)] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                         title="Baixar pacote .ZIP completo com launchers e banco de dados"
                       >
                         <Download size={12} />
@@ -4247,7 +4247,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></div>
                         <div className="w-2.5 h-2.5 rounded-full bg-green-500/80"></div>
                       </div>
-                      <div className="text-[10px] text-white/50 ml-2 bg-black/20 px-2 py-0.5 rounded-sm">https://localhost:3000/preview</div>
+                      <div className="text-xs text-white/50 ml-2 bg-black/20 px-2 py-0.5 rounded-sm">https://localhost:3000/preview</div>
                     </div>
                   )}
                   <iframe 
@@ -4278,14 +4278,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                           onClick={() => setCodeActiveFile(file.id as any)}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-mono transition-colors ${
                             codeActiveFile === file.id
-                              ? 'bg-white/15 text-white font-bold border-b border-[#00ff88]'
+                              ? 'bg-white/15 text-white font-bold border-b border-[var(--ok)]'
                               : 'text-gray-400 hover:text-white hover:bg-white/5'
                           }`}
                         >
-                          <FileCode size={12} className={codeActiveFile === file.id ? 'text-[#00ff88]' : 'text-gray-500'} />
+                          <FileCode size={12} className={codeActiveFile === file.id ? 'text-[var(--ok)]' : 'text-gray-500'} />
                           {file.label}
-                          <span className={`text-[8px] px-1 py-0.2 rounded font-sans uppercase ${
-                            codeActiveFile === file.id ? 'bg-[#00ff88]/20 text-[#00ff88]' : 'bg-white/5 text-gray-500'
+                          <span className={`text-xs px-1 py-0.2 rounded font-sans  ${
+                            codeActiveFile === file.id ? 'bg-[var(--ok)]/20 text-[var(--ok)]' : 'bg-white/5 text-gray-500'
                           }`}>
                             {file.badge}
                           </span>
@@ -4314,10 +4314,10 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             showToast('Erro ao copiar arquivo.', 'error');
                           }
                         }}
-                        className="px-2.5 py-1 text-[10px] bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white rounded flex items-center gap-1 transition-colors uppercase font-mono cursor-pointer"
+                        className="px-2.5 py-1 text-xs bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white rounded flex items-center gap-1 transition-colors  font-mono cursor-pointer"
                         title="Copiar conteúdo deste arquivo"
                       >
-                        {copiedFile ? <Check size={11} className="text-[#00ff88]" /> : <Copy size={11} />}
+                        {copiedFile ? <Check size={11} className="text-[var(--ok)]" /> : <Copy size={11} />}
                         {copiedFile ? 'COPIADO' : 'COPIAR'}
                       </button>
                       <button
@@ -4336,7 +4336,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                           downloadBlob(blob, codeActiveFile);
                           showToast(`Arquivo ${codeActiveFile} baixado!`, 'success');
                         }}
-                        className="px-2.5 py-1 text-[10px] bg-[#00ff88]/15 border border-[#00ff88]/40 hover:bg-[#00ff88]/30 text-[#00ff88] rounded flex items-center gap-1 transition-colors uppercase font-mono font-bold cursor-pointer"
+                        className="px-2.5 py-1 text-xs bg-[var(--ok)]/15 border border-[var(--ok)]/40 hover:bg-[var(--ok)]/30 text-[var(--ok)] rounded flex items-center gap-1 transition-colors  font-mono font-bold cursor-pointer"
                         title="Baixar este arquivo individualmente"
                       >
                         <Download size={11} /> BAIXAR
@@ -4350,15 +4350,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     {/* Paywall Overlay Banner when project is locked */}
                     {!isProjectUnlocked && (
                       <div className="sticky bottom-0 left-0 right-0 mt-6 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/95 to-transparent pt-8 pb-2 z-10">
-                        <div className="bg-[#12141e]/95 border border-[#00ff88]/40 rounded-2xl p-5 shadow-[0_0_50px_rgba(0,255,136,0.15)] flex flex-col md:flex-row items-center justify-between gap-4">
+                        <div className="bg-[#12141e]/95 border border-[var(--ok)]/40 rounded-md p-5  flex flex-col md:flex-row items-center justify-between gap-4">
                           <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-[#00ff88]/15 border border-[#00ff88]/30 flex items-center justify-center shrink-0 text-[#00ff88]">
+                            <div className="w-12 h-12 rounded-md bg-[var(--ok)]/15 border border-[var(--ok)]/30 flex items-center justify-center shrink-0 text-[var(--ok)]">
                               <Shield size={24} />
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
                                 <h4 className="text-white font-bold text-sm">Código-Fonte Protegido — Prévia de 15 Linhas</h4>
-                                <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase font-bold">
+                                <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-mono px-2 py-0.5 rounded-full  font-bold">
                                   Paywall Ativo
                                 </span>
                               </div>
@@ -4375,15 +4375,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                                 projectId: currentProjectId || undefined,
                                 projectTitle: classification?.resumo || 'Projeto Parvus'
                               })}
-                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#00ff88] text-black font-black text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,255,136,0.4)] flex items-center justify-center gap-2 cursor-pointer"
+                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[var(--ok)] text-black font-black text-xs  tracking-wider hover:brightness-110 transition-all  flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <Zap size={14} fill="black" /> Desbloquear Projeto R$ 97
                             </button>
                             <button
                               onClick={() => setShowUpgradeModal(true)}
-                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs  tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <Sparkles size={13} className="text-[#00ff88]" /> Ver Planos Pro
+                              <Sparkles size={13} className="text-[var(--ok)]" /> Ver Planos Pro
                             </button>
                           </div>
                         </div>
@@ -4397,9 +4397,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   {/* Mode Bar */}
                   <div className="p-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#0c0e17] shrink-0">
                     <div className="flex items-center gap-2">
-                      <Network size={16} className="text-[#00ff88]" />
-                      <span className="text-xs font-bold text-white uppercase tracking-wider">Topologia de Arquitetura</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#00ff88]/15 text-[#00ff88] border border-[#00ff88]/30 font-bold font-mono">
+                      <Network size={16} className="text-[var(--ok)]" />
+                      <span className="text-xs font-bold text-white  tracking-wider">Topologia de Arquitetura</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30 font-bold font-mono">
                         {architectureViewMode === 'nodes' ? 'REACT FLOW 2D' : architectureViewMode === 'canvas' ? 'CANVAS STUDIO' : 'ASCII DOCS'}
                       </span>
                     </div>
@@ -4407,13 +4407,13 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex items-center p-0.5 rounded-lg bg-white/[0.05] border border-white/10">
                         <button 
                           onClick={() => setArchitectureViewMode('nodes')}
-                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'nodes' ? 'bg-[#00ff88] text-black shadow-[0_0_12px_rgba(0,255,136,0.3)]' : 'text-gray-400 hover:text-white'}`}
+                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'nodes' ? 'bg-[var(--ok)] text-black ' : 'text-gray-400 hover:text-white'}`}
                         >
                           Canvas de Nós
                         </button>
                         <button 
                           onClick={() => setArchitectureViewMode('canvas')}
-                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'canvas' ? 'bg-[#00d4ff] text-black shadow-[0_0_12px_rgba(0,212,255,0.3)]' : 'text-gray-400 hover:text-white'}`}
+                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'canvas' ? 'bg-[var(--fg-1)] text-black ' : 'text-gray-400 hover:text-white'}`}
                         >
                           Studio AST
                         </button>
@@ -4457,7 +4457,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             onClick={() => setStudioAstSubTab('visual')}
                             className={`px-3 py-1 text-xs rounded font-bold transition-all ${
                               studioAstSubTab === 'visual'
-                                ? 'bg-[#00d4ff] text-black shadow-[0_0_10px_rgba(0,212,255,0.3)]'
+                                ? 'bg-[var(--fg-1)] text-black '
                                 : 'text-gray-400 hover:text-white'
                             }`}
                           >
@@ -4488,7 +4488,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                               }}
                               className="px-2.5 py-1 text-xs rounded bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 transition-all"
                             >
-                              {copiedAstJson ? <Check size={12} className="text-[#00ff88]" /> : <Copy size={12} />}
+                              {copiedAstJson ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
                               <span>{copiedAstJson ? 'Copiado!' : 'Copiar AST'}</span>
                             </button>
                           </div>
@@ -4510,7 +4510,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         </div>
                       ) : (
                         <div className="flex-1 p-4 bg-[#050608] overflow-auto">
-                          <pre className="p-4 rounded bg-black/70 border border-white/10 text-[#00d4ff] font-mono text-xs leading-relaxed overflow-x-auto">
+                          <pre className="p-4 rounded bg-black/70 border border-white/10 text-[var(--fg-1)] font-mono text-xs leading-relaxed overflow-x-auto">
                             {JSON.stringify(
                               generatedNode.flow_ast || synthesizeProjectTopology(problemDescription || 'Automação Parvus', classification?.tipo || 'SOFTWARE', generatedNode?.server_js),
                               null,
@@ -4521,11 +4521,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       )}
                     </div>
                   ) : (
-                    <div className="flex-1 w-full bg-[#111111] text-[#00ff88] font-mono text-xs p-8 overflow-auto leading-relaxed">
+                    <div className="flex-1 w-full bg-[#111111] text-[var(--ok)] font-mono text-xs p-8 overflow-auto leading-relaxed">
                       {(classification?.tipo === 'ENTERPRISE' || classification?.complexidade === 'ENTERPRISE') && (
                         <div className="mb-8 border border-[#ff6600]/40 bg-[#ff6600]/10 p-5 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                           <div>
-                            <div className="text-[10px] font-bold uppercase tracking-widest text-[#ff6600] flex items-center gap-2 mb-1">
+                            <div className="text-xs font-bold  tracking-normal text-[#ff6600] flex items-center gap-2 mb-1">
                               <Factory size={14} /> CERTIFICAÇÃO INDUSTRIAL & ARQUITETURA MISSÃO CRÍTICA
                             </div>
                             <p className="text-white/80 text-xs font-sans leading-relaxed">
@@ -4534,26 +4534,26 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                           </div>
                           <button 
                             onClick={() => showToast('Solicitação de homologação enterprise enviada! Nossa equipe entrará em contato.', 'success')}
-                            className="px-4 py-2 bg-[#ff6600] text-black font-bold uppercase text-[10px] tracking-wider rounded hover:bg-[#ff7700] transition-colors shrink-0 shadow-[0_0_15px_rgba(255,102,0,0.3)]"
+                            className="px-4 py-2 bg-[#ff6600] text-black font-bold  text-xs tracking-wider rounded hover:bg-[#ff7700] transition-colors shrink-0 "
                           >
                             Homologação On-Premise
                           </button>
                         </div>
                       )}
                       <div className="mb-8 border-b border-white/10 pb-4">
-                        <h2 className="text-white text-sm mb-2 font-bold tracking-widest uppercase">Arquitetura de Sistemas</h2>
+                        <h2 className="text-white text-sm mb-2 font-bold tracking-normal ">Arquitetura de Sistemas</h2>
                         <pre className="whitespace-pre-wrap">{generatedNode.flow_ast ? generateAsciiFromGraph(generatedNode.flow_ast.nodes, generatedNode.flow_ast.edges) : generatedNode.arquitetura_ascii}</pre>
                       </div>
                       <div className="mb-8 border-b border-white/10 pb-4">
-                        <h2 className="text-white text-sm mb-2 font-bold tracking-widest uppercase">Instalação e Deploy (README)</h2>
+                        <h2 className="text-white text-sm mb-2 font-bold tracking-normal ">Instalação e Deploy (README)</h2>
                         <pre className="whitespace-pre-wrap text-[#f0f0f0]">{generatedNode.readme_md}</pre>
                       </div>
                       <div className="mb-8 border-b border-white/10 pb-4 text-[#888888]">
-                        <h2 className="text-white text-sm mb-2 font-bold tracking-widest uppercase">Dependências (package.json)</h2>
+                        <h2 className="text-white text-sm mb-2 font-bold tracking-normal ">Dependências (package.json)</h2>
                         <pre className="whitespace-pre-wrap text-[11px]">{generatedNode.package_json}</pre>
                       </div>
                       <div className="text-[#888888]">
-                        <h2 className="text-white text-sm mb-2 font-bold tracking-widest uppercase">Backend Fonte (server.js)</h2>
+                        <h2 className="text-white text-sm mb-2 font-bold tracking-normal ">Backend Fonte (server.js)</h2>
                         <pre className="whitespace-pre-wrap text-[11px]">{generatedNode.server_js}</pre>
                       </div>
                     </div>
@@ -4565,11 +4565,11 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   <div className="mb-8 border-b border-white/10 pb-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                       <div>
-                        <h2 className="text-white text-sm font-bold tracking-widest uppercase flex items-center gap-2">
+                        <h2 className="text-white text-sm font-bold tracking-normal  flex items-center gap-2">
                           Código da Placa (C++/ESP32/Arduino)
-                          <span className="text-[#ff6600] text-[10px] px-2 py-0.5 rounded bg-[#ff6600]/10 border border-[#ff6600]/30 font-bold">FIRMWARE IOT</span>
+                          <span className="text-[#ff6600] text-xs px-2 py-0.5 rounded bg-[#ff6600]/10 border border-[#ff6600]/30 font-bold">FIRMWARE IOT</span>
                         </h2>
-                        <p className="text-[10px] text-gray-400 font-sans mt-0.5">Firmware não-bloqueante pronto para compilar no Arduino IDE ou PlatformIO.</p>
+                        <p className="text-xs text-gray-400 font-sans mt-0.5">Firmware não-bloqueante pronto para compilar no Arduino IDE ou PlatformIO.</p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <button
@@ -4578,7 +4578,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             await navigator.clipboard.writeText(generatedNode.codigo_placa);
                             showToast('Código C++ do firmware copiado!', 'success');
                           }}
-                          className="px-3 py-1.5 text-[10px] bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded flex items-center gap-1.5 transition-colors uppercase font-mono font-bold"
+                          className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded flex items-center gap-1.5 transition-colors  font-mono font-bold"
                           title="Copiar código C++"
                         >
                           <Copy size={11} /> COPIAR C++
@@ -4590,7 +4590,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             downloadBlob(blob, 'main.cpp');
                             showToast('main.cpp baixado com sucesso!', 'success');
                           }}
-                          className="px-3 py-1.5 text-[10px] bg-[#ff6600]/15 border border-[#ff6600]/40 hover:bg-[#ff6600]/30 text-[#ff6600] rounded flex items-center gap-1.5 transition-colors uppercase font-mono font-bold"
+                          className="px-3 py-1.5 text-xs bg-[#ff6600]/15 border border-[#ff6600]/40 hover:bg-[#ff6600]/30 text-[#ff6600] rounded flex items-center gap-1.5 transition-colors  font-mono font-bold"
                           title="Baixar arquivo main.cpp"
                         >
                           <Download size={11} /> BAIXAR MAIN.CPP
@@ -4608,7 +4608,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             setCurrentView('iot');
                             showToast('Projeto enviado para o IoT Studio & Simuladores!', 'success');
                           }}
-                          className="px-3.5 py-1.5 text-[10px] bg-[#00d4ff] hover:bg-[#33ddff] text-black rounded flex items-center gap-1.5 transition-all uppercase font-mono font-extrabold shadow-[0_0_15px_rgba(0,212,255,0.3)]"
+                          className="px-3.5 py-1.5 text-xs bg-[var(--fg-1)] hover:bg-[#33ddff] text-black rounded flex items-center gap-1.5 transition-all  font-mono font-extrabold "
                           title="Carregar este hardware no IoT Studio completo com simuladores Wokwi, pinout e diagramas"
                         >
                           <Zap size={12} fill="black" /> ABRIR NO IOT STUDIO & SIMULADORES
@@ -4623,36 +4623,36 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex flex-col gap-4 border border-white/10 p-4 bg-black/20">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[#ff6600] font-bold">Lista de Peças</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_pecas!, 'Lista de Pecas')} className="text-[10px] bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_pecas!, 'Lista de Pecas')} className="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
                         </div>
-                        <pre className="whitespace-pre-wrap text-[9px] text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_pecas.substring(0, 500)}...</pre>
+                        <pre className="whitespace-pre-wrap text-xs text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_pecas.substring(0, 500)}...</pre>
                       </div>
                     )}
                     {generatedNode.pdf_montagem && (
                       <div className="flex flex-col gap-4 border border-white/10 p-4 bg-black/20">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[#ff6600] font-bold">Manual de Montagem</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_montagem!, 'Manual de Montagem')} className="text-[10px] bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_montagem!, 'Manual de Montagem')} className="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
                         </div>
-                        <pre className="whitespace-pre-wrap text-[9px] text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_montagem.substring(0, 500)}...</pre>
+                        <pre className="whitespace-pre-wrap text-xs text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_montagem.substring(0, 500)}...</pre>
                       </div>
                     )}
                     {generatedNode.pdf_documentacao && (
                       <div className="flex flex-col gap-4 border border-white/10 p-4 bg-black/20">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[#ff6600] font-bold">Documentação Técnica</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_documentacao!, 'Documentacao Tecnica')} className="text-[10px] bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_documentacao!, 'Documentacao Tecnica')} className="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
                         </div>
-                        <pre className="whitespace-pre-wrap text-[9px] text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_documentacao.substring(0, 500)}...</pre>
+                        <pre className="whitespace-pre-wrap text-xs text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_documentacao.substring(0, 500)}...</pre>
                       </div>
                     )}
                     {generatedNode.pdf_setup && (
                       <div className="flex flex-col gap-4 border border-white/10 p-4 bg-black/20">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[#ff6600] font-bold">Guia de Setup</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_setup!, 'Guia de Setup')} className="text-[10px] bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_setup!, 'Guia de Setup')} className="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
                         </div>
-                        <pre className="whitespace-pre-wrap text-[9px] text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_setup.substring(0, 500)}...</pre>
+                        <pre className="whitespace-pre-wrap text-xs text-[#888888] overflow-hidden max-h-40">{generatedNode.pdf_setup.substring(0, 500)}...</pre>
                       </div>
                     )}
                   </div>
@@ -4678,15 +4678,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     return (
     <div className="flex-1 p-0 sm:p-8 overflow-y-auto bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
       <div className="max-w-6xl mx-auto">
-        {!selectedListing && <h2 className="text-2xl pt-8 sm:pt-0 px-4 sm:px-0 font-bold mb-8 text-white uppercase tracking-widest">MARKETPLACE DE AUTOMAÇÕES</h2>}
+        {!selectedListing && <h2 className="text-2xl pt-8 sm:pt-0 px-4 sm:px-0 font-bold mb-8 text-white  tracking-normal">MARKETPLACE DE AUTOMAÇÕES</h2>}
         {selectedListing ? (
           <div className="bg-[#111111] sm:border border-white/10 sm:rounded-sm">
             {/* Cabecalho Detalhes */}
             <div className="border-b border-white/10 p-4 flex items-center justify-between">
-              <button onClick={() => setSelectedListing(null)} className="text-[#888888] hover:text-white uppercase text-xs font-bold tracking-widest transition-colors">◀ VOLTAR</button>
+              <button onClick={() => setSelectedListing(null)} className="text-[#888888] hover:text-white  text-xs font-bold tracking-normal transition-colors">◀ VOLTAR</button>
               <div className="flex gap-4">
-                <button className="text-[#888888] hover:text-[#ff6600] text-xs uppercase tracking-widest transition-colors flex items-center gap-1"><span>❤️</span> Favoritar</button>
-                <button className="text-[#888888] hover:text-[#00ff88] text-xs uppercase tracking-widest transition-colors flex items-center gap-1"><span>📤</span> Compartilhar</button>
+                <button className="text-[#888888] hover:text-[#ff6600] text-xs  tracking-normal transition-colors flex items-center gap-1"><span>❤️</span> Favoritar</button>
+                <button className="text-[#888888] hover:text-[var(--ok)] text-xs  tracking-normal transition-colors flex items-center gap-1"><span>📤</span> Compartilhar</button>
               </div>
             </div>
 
@@ -4696,17 +4696,17 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               <div className="p-6 sm:p-8 space-y-8">
                 
                 {/* Video / Preview Cover */}
-                <div className="aspect-video bg-black/50 border border-white/10 flex flex-col items-center justify-center cursor-pointer group hover:border-[#00ff88]/50 transition-colors relative overflow-hidden">
-                   <div className="w-16 h-16 rounded-full bg-white/5 group-hover:bg-[#00ff88]/10 flex items-center justify-center transition-colors">
-                     <Play className="w-6 h-6 text-white/50 group-hover:text-[#00ff88] transition-colors ml-1" />
+                <div className="aspect-video bg-black/50 border border-white/10 flex flex-col items-center justify-center cursor-pointer group hover:border-[var(--ok)]/50 transition-colors relative overflow-hidden">
+                   <div className="w-16 h-16 rounded-full bg-white/5 group-hover:bg-[var(--ok)]/10 flex items-center justify-center transition-colors">
+                     <Play className="w-6 h-6 text-white/50 group-hover:text-[var(--ok)] transition-colors ml-1" />
                    </div>
                    <div className="absolute bottom-4 left-4 text-xs font-mono text-[#888888]">Duração: 2:35</div>
-                   <div className="absolute bottom-4 right-4 text-xs font-bold uppercase tracking-widest border border-white/10 px-2 py-1 text-white/50 group-hover:text-white transition-colors bg-black">Preview</div>
+                   <div className="absolute bottom-4 right-4 text-xs font-bold  tracking-normal border border-white/10 px-2 py-1 text-white/50 group-hover:text-white transition-colors bg-black">Preview</div>
                 </div>
 
                 {/* Detalhes Técnicos Box */}
                 <div className="border border-white/10">
-                  <div className="bg-white/5 py-2 px-4 border-b border-white/10 text-xs font-bold uppercase tracking-widest text-[#888888]">DETALHES DO PRODUTO</div>
+                  <div className="bg-white/5 py-2 px-4 border-b border-white/10 text-xs font-bold  tracking-normal text-[#888888]">DETALHES DO PRODUTO</div>
                   <div className="p-4 grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <div className="text-[#888888] text-xs mb-1">TIPO</div>
@@ -4725,7 +4725,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <div className="col-span-2">
                        <div className="text-[#888888] text-xs mb-1">INTEGRAÇÕES</div>
                        <div className="flex flex-wrap gap-2 mt-1">
-                         {extraDetails?.integracoes ? extraDetails.integracoes.map((i:string) => <span key={i} className="text-[#00ff88] text-xs flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> {i}</span>) : <span className="text-[#00ff88] text-xs flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> Padrão</span>}
+                         {extraDetails?.integracoes ? extraDetails.integracoes.map((i:string) => <span key={i} className="text-[var(--ok)] text-xs flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> {i}</span>) : <span className="text-[var(--ok)] text-xs flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> Padrão</span>}
                        </div>
                     </div>
                   </div>
@@ -4755,7 +4755,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <p className="text-[#888888] mb-4 text-sm">{selectedListing.descricao}</p>
                 
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="text-[#00ff88]">★★★★★</div>
+                  <div className="text-[var(--ok)]">★★★★★</div>
                   <div className="font-bold text-sm">4.8/5.0</div>
                   <div className="text-[#888888] text-xs">(127 avaliações)</div>
                 </div>
@@ -4765,46 +4765,46 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                 <div className="mb-8 p-4 bg-white/5 border border-white/10 rounded-sm">
                   <div className="text-xs text-[#888888] mb-1">Criador</div>
-                  <div className="font-bold flex items-center gap-2">João Silva <span className="text-[#ff6600] text-[10px] bg-[#ff6600]/10 px-1 py-0.5 border border-[#ff6600]/30 rounded-sm">⭐ Top Seller</span></div>
+                  <div className="font-bold flex items-center gap-2">João Silva <span className="text-[#ff6600] text-xs bg-[#ff6600]/10 px-1 py-0.5 border border-[#ff6600]/30 rounded-sm">⭐ Top Seller</span></div>
                 </div>
 
-                <div className="border border-[#00ff88]/30 bg-[#00ff88]/5 p-6 mb-8 mt-auto rounded-sm">
-                   <div className="text-4xl font-bold text-[#00ff88] mb-6">R$ {selectedListing.preco.toFixed(2).replace('.', ',')}</div>
+                <div className="border border-[var(--ok)]/30 bg-[var(--ok)]/5 p-6 mb-8 mt-auto rounded-sm">
+                   <div className="text-4xl font-bold text-[var(--ok)] mb-6">R$ {selectedListing.preco.toFixed(2).replace('.', ',')}</div>
                    
                    <button 
                      onClick={() => handleBuy(selectedListing)}
-                     className="w-full bg-[#00ff88] text-black py-4 font-bold uppercase tracking-widest hover:brightness-110 transition-all flex justify-center items-center gap-2 mb-4"
+                     className="w-full bg-[var(--ok)] text-black py-4 font-bold  tracking-normal hover:brightness-110 transition-all flex justify-center items-center gap-2 mb-4"
                    >
                      COMPRAR COM PIX
                    </button>
                    
                    <div className="flex items-center gap-2 text-xs justify-center text-[#888888]">
-                     <CheckCircle2 className="w-4 h-4 text-[#00ff88]"/>
+                     <CheckCircle2 className="w-4 h-4 text-[var(--ok)]"/>
                      Garantia de 7 dias ou dinheiro de volta
                    </div>
                 </div>
                 
                 <div>
-                  <h4 className="text-[#888888] text-xs uppercase mb-3 tracking-widest font-bold">O QUE VOCÊ RECEBE:</h4>
+                  <h4 className="text-[#888888] text-xs  mb-3 tracking-normal font-bold">O QUE VOCÊ RECEBE:</h4>
                   <ul className="text-sm space-y-2">
                     {extraDetails?.o_que_recebe ? extraDetails.o_que_recebe.map((item:string, idx:number) => (
                       <li key={idx} className="flex items-start gap-2 text-white/90">
-                        <CheckCircle2 className="w-4 h-4 text-[#00ff88] mt-0.5 shrink-0"/> {item}
+                        <CheckCircle2 className="w-4 h-4 text-[var(--ok)] mt-0.5 shrink-0"/> {item}
                       </li>
                     )) : (
                       <>
-                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[#00ff88] mt-0.5 shrink-0"/> Código HTML/Node.js pronto</li>
-                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[#00ff88] mt-0.5 shrink-0"/> Scripts de instalação automatizados</li>
-                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[#00ff88] mt-0.5 shrink-0"/> Documentação completa</li>
-                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[#00ff88] mt-0.5 shrink-0"/> Suporte por email (14 dias)</li>
-                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[#00ff88] mt-0.5 shrink-0"/> Atualizações incluídas (1 ano)</li>
+                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[var(--ok)] mt-0.5 shrink-0"/> Código HTML/Node.js pronto</li>
+                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[var(--ok)] mt-0.5 shrink-0"/> Scripts de instalação automatizados</li>
+                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[var(--ok)] mt-0.5 shrink-0"/> Documentação completa</li>
+                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[var(--ok)] mt-0.5 shrink-0"/> Suporte por email (14 dias)</li>
+                        <li className="flex items-start gap-2 text-white/90"><CheckCircle2 className="w-4 h-4 text-[var(--ok)] mt-0.5 shrink-0"/> Atualizações incluídas (1 ano)</li>
                       </>
                     )}
                   </ul>
                   
                   <div className="grid grid-cols-2 gap-4 mt-8">
                      <div>
-                       <h4 className="text-[#888888] text-xs uppercase mb-3 tracking-widest font-bold">REQUISITOS:</h4>
+                       <h4 className="text-[#888888] text-xs  mb-3 tracking-normal font-bold">REQUISITOS:</h4>
                        <ul className="text-xs space-y-1 text-white/70">
                          {extraDetails?.requisitos ? extraDetails.requisitos.map((r:string, idx:number)=><li key={idx}>• {r}</li>) : (
                            <>
@@ -4815,7 +4815,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                        </ul>
                      </div>
                      <div>
-                       <h4 className="text-[#888888] text-xs uppercase mb-3 tracking-widest font-bold">TEMPO DE SETUP:</h4>
+                       <h4 className="text-[#888888] text-xs  mb-3 tracking-normal font-bold">TEMPO DE SETUP:</h4>
                        <ul className="text-xs space-y-2 text-white/70">
                          <li>⏱️ {extraDetails?.tempo_setup || '~20 minutos'}</li>
                          <li>⚡ ~2 minutos (upgrades)</li>
@@ -4829,7 +4829,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
             {/* Descrição Longa */}
             <div className="border-t border-white/10">
-               <div className="bg-white/5 py-3 px-6 border-b border-white/10 text-sm font-bold uppercase tracking-widest">DESCRIÇÃO COMPLETA</div>
+               <div className="bg-white/5 py-3 px-6 border-b border-white/10 text-sm font-bold  tracking-normal">DESCRIÇÃO COMPLETA</div>
                <div className="p-6 sm:p-10 font-mono text-sm leading-relaxed text-[#d0d0d0] max-w-4xl markdown-body whitespace-pre-wrap">
                  {extraDetails?.descricao_longa || extraDetails?.descricao || selectedListing.descricao}
                </div>
@@ -4837,12 +4837,12 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
             {/* Avaliações */}
             <div className="border-t border-white/10 pb-8">
-               <div className="bg-white/5 py-3 px-6 border-b border-white/10 text-sm font-bold uppercase tracking-widest">AVALIAÇÕES DOS CLIENTES (127)</div>
+               <div className="bg-white/5 py-3 px-6 border-b border-white/10 text-sm font-bold  tracking-normal">AVALIAÇÕES DOS CLIENTES (127)</div>
                <div className="p-6 sm:p-10 max-w-4xl space-y-8">
                   <div className="border-b border-white/5 pb-6">
                     <div className="flex justify-between items-start mb-2">
                        <div className="font-bold flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs">M</span> Maria Silva</div>
-                       <div className="text-[#00ff88] text-xs">★★★★★ 5/5</div>
+                       <div className="text-[var(--ok)] text-xs">★★★★★ 5/5</div>
                     </div>
                     <p className="text-white mb-2">"Funcionou de primeira! Setup levou 15 minutos. Excelente."</p>
                     <p className="text-xs text-[#888888] mb-3">Pontos positivos: Código limpo, Documentação clara, Suporte rápido</p>
@@ -4852,14 +4852,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   <div className="border-b border-white/5 pb-6">
                     <div className="flex justify-between items-start mb-2">
                        <div className="font-bold flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs">C</span> Carlos Ferreira</div>
-                       <div className="text-[#00ff88] text-xs">★★★★☆ 4/5</div>
+                       <div className="text-[var(--ok)] text-xs">★★★★☆ 4/5</div>
                     </div>
                     <p className="text-white mb-2">"Bom produto. Precisei de ajustes no formulário, mas o suporte ajudou."</p>
                     <p className="text-xs text-[#888888] mb-3">Pontos negativos: Docs poderiam ter mais exemplos</p>
                     <div className="text-xs text-white/40 flex items-center gap-1">👍 47 pessoas acharam útil</div>
                   </div>
 
-                  <button className="text-[#00ff88] text-sm hover:underline uppercase tracking-widest font-bold">Carregar mais avaliações ▼</button>
+                  <button className="text-[var(--ok)] text-sm hover:underline  tracking-normal font-bold">Carregar mais avaliações ▼</button>
                </div>
             </div>
 
@@ -4870,15 +4870,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               <div className="col-span-full text-center text-[#888888] py-12">Nenhuma automação publicada ainda.</div>
             ) : (
               listings.map(l => (
-                <div key={l.id} className="bg-[#111111] border border-white/10 p-6 flex flex-col hover:border-[#00ff88]/50 transition-colors">
+                <div key={l.id} className="bg-[#111111] border border-white/10 p-6 flex flex-col hover:border-[var(--ok)]/50 transition-colors">
                   <div className="text-4xl mb-4">{l.icone || '⚙️'}</div>
                   <h3 className="font-bold text-white mb-2 line-clamp-1">{l.nome}</h3>
                   <p className="text-xs text-[#888888] mb-6 flex-1 line-clamp-3">{l.descricao}</p>
                   <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/10">
-                    <span className="text-[#00ff88] font-bold text-lg">R$ {l.preco.toFixed(2).replace('.', ',')}</span>
+                    <span className="text-[var(--ok)] font-bold text-lg">R$ {l.preco.toFixed(2).replace('.', ',')}</span>
                     <button 
                       onClick={() => setSelectedListing(l)}
-                      className="text-xs text-white uppercase tracking-widest bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2"
+                      className="text-xs text-white  tracking-normal bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2"
                     >
                       Detalhes
                     </button>
@@ -4897,7 +4897,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
   const renderPurchases = () => (
     <div className="flex-1 p-8 overflow-y-auto bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] transition-colors duration-300">
       <div className="max-w-4xl mx-auto">
-        <h2 className="text-2xl font-bold mb-8 text-white uppercase tracking-widest">MINHAS COMPRAS</h2>
+        <h2 className="text-2xl font-bold mb-8 text-white  tracking-normal">MINHAS COMPRAS</h2>
         <div className="space-y-4">
           {purchases.length === 0 ? (
             <div className="text-center text-[#888888] py-12">Nenhuma compra encontrada.</div>
@@ -4909,7 +4909,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             const listing = p.marketplace_listings || {};
             
             return (
-              <div key={p.id} className={`bg-[#111111] border p-6 ${isPaid ? 'border-[#00ff88]/30' : isPending ? 'border-[#ff6600]/30' : 'border-red-500/30'}`}>
+              <div key={p.id} className={`bg-[#111111] border p-6 ${isPaid ? 'border-[var(--ok)]/30' : isPending ? 'border-[#ff6600]/30' : 'border-red-500/30'}`}>
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="font-bold text-white text-lg flex items-center gap-2">
@@ -4917,23 +4917,23 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     </h3>
                     <p className="text-xs text-[#888888]">Comprado em: {new Date(p.created_at).toLocaleDateString('pt-BR')}</p>
                   </div>
-                  <div className={`text-xs font-bold uppercase py-1 px-3 bg-black/50 ${isPaid ? 'text-[#00ff88]' : isPending ? 'text-[#ff6600]' : 'text-red-500'}`}>
+                  <div className={`text-xs font-bold  py-1 px-3 bg-black/50 ${isPaid ? 'text-[var(--ok)]' : isPending ? 'text-[#ff6600]' : 'text-red-500'}`}>
                     {isPaid ? 'PAGO' : isPending ? 'AGUARDANDO PAGAMENTO' : 'EXPIRADO'}
                   </div>
                 </div>
 
                 {isPending && (
                   <div className="mt-6 border border-white/5 bg-black/20 p-6 space-y-4">
-                    <h4 className="text-white text-sm font-bold uppercase border-b border-white/10 pb-2">Passos para finalização</h4>
+                    <h4 className="text-white text-sm font-bold  border-b border-white/10 pb-2">Passos para finalização</h4>
                     <p className="text-[#888888] text-xs">Transfira o valor de <strong className="text-white text-sm">R$ {Number(p.preco_pago).toFixed(2).replace('.', ',')}</strong> usando o PIX abaixo. Use seu app do banco e confira os dados. O beneficiário será Pablo Nunes Pereira.</p>
                     
-                    <div className="flex items-center gap-4 bg-[#1a1a1a] border border-[#00ff88]/20 p-3">
-                      <span className="text-[#00ff88] text-sm tracking-widest font-bold">CHAVE PIX (CELULAR):</span>
+                    <div className="flex items-center gap-4 bg-[#1a1a1a] border border-[var(--ok)]/20 p-3">
+                      <span className="text-[var(--ok)] text-sm tracking-normal font-bold">CHAVE PIX (CELULAR):</span>
                       <span className="text-white font-mono">19994656845</span>
                     </div>
 
                     <div className="flex items-center gap-4 bg-[#1a1a1a] border border-[#ff6600]/20 p-3 mt-2">
-                      <span className="text-[#ff6600] text-sm tracking-widest font-bold">REFERÊNCIA DA COMPRA:</span>
+                      <span className="text-[#ff6600] text-sm tracking-normal font-bold">REFERÊNCIA DA COMPRA:</span>
                       <span className="text-white font-mono">{p.chave_pix_ref}</span>
                     </div>
 
@@ -4947,23 +4947,23 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     >
                       📲 ENVIAR COMPROVANTE VIA WHATSAPP
                     </button>
-                    <p className="text-red-400 text-[10px] mt-2 tracking-widest">EXPIRA EM 24 HORAS</p>
+                    <p className="text-red-400 text-xs mt-2 tracking-normal">EXPIRA EM 24 HORAS</p>
                   </div>
                 )}
 
                 {isPaid && (
                   <div className="mt-4 flex gap-4">
-                     <button onClick={() => downloadPurchasedProject(listing.project_id, listing.nome)} className="bg-[#00ff88]/10 text-[#00ff88] border border-[#00ff88]/30 px-4 py-2 hover:bg-[#00ff88]/20 transition-colors uppercase text-xs font-bold whitespace-nowrap">
+                     <button onClick={() => downloadPurchasedProject(listing.project_id, listing.nome)} className="bg-[var(--ok)]/10 text-[var(--ok)] border border-[var(--ok)]/30 px-4 py-2 hover:bg-[var(--ok)]/20 transition-colors  text-xs font-bold whitespace-nowrap">
                       ↓ BAIXAR CÓDIGO FONTE (ZIP)
                     </button>
-                    <button onClick={() => downloadPurchasedManual(listing.project_id, listing.nome)} className="bg-[#00ff88]/10 text-[#00ff88] border border-[#00ff88]/30 px-4 py-2 hover:bg-[#00ff88]/20 transition-colors uppercase text-xs font-bold whitespace-nowrap">
+                    <button onClick={() => downloadPurchasedManual(listing.project_id, listing.nome)} className="bg-[var(--ok)]/10 text-[var(--ok)] border border-[var(--ok)]/30 px-4 py-2 hover:bg-[var(--ok)]/20 transition-colors  text-xs font-bold whitespace-nowrap">
                       ↓ BAIXAR MANUAL (TXT)
                     </button>
                   </div>
                 )}
                 
                 {isExpired && (
-                  <button onClick={() => {setCurrentView('marketplace'); setSelectedListing(listing);}} className="mt-4 border border-white/20 text-white hover:bg-white/5 px-4 py-2 uppercase text-xs">
+                  <button onClick={() => {setCurrentView('marketplace'); setSelectedListing(listing);}} className="mt-4 border border-white/20 text-white hover:bg-white/5 px-4 py-2  text-xs">
                     TENTAR COMPRAR NOVAMENTE
                   </button>
                 )}
@@ -5151,7 +5151,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-2 sm:p-4">
         <div className="bg-[#111111] border border-white/10 w-full max-w-6xl h-[94dvh] sm:h-[90vh] flex flex-col relative overflow-hidden">
           <div className="flex justify-between items-center p-3 sm:p-4 border-b border-white/10">
-            <h3 className="text-base sm:text-xl font-bold uppercase tracking-widest text-[#00ff88] truncate mr-2">PRÉVIA DA AUTOMAÇÃO: {previewProject.titulo}</h3>
+            <h3 className="text-base sm:text-xl font-bold  tracking-normal text-[var(--ok)] truncate mr-2">PRÉVIA DA AUTOMAÇÃO: {previewProject.titulo}</h3>
             <button onClick={() => setPreviewProject(null)} className="text-[#888888] hover:text-white transition-colors">
               <X className="w-6 h-6" />
             </button>
@@ -5180,8 +5180,8 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 border-t border-white/10 pt-8">
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
-                <h3 className="text-xl text-[#00ff88] uppercase tracking-widest font-bold">COMPRAS AGUARDANDO ({adminData.pendingPurchases.length})</h3>
-                <button onClick={fetchAdminData} className="flex items-center gap-2 border border-white/20 px-3 py-1 hover:bg-white/5 transition-colors text-xs uppercase tracking-widest text-[#888888] hover:text-white">
+                <h3 className="text-xl text-[var(--ok)]  tracking-normal font-bold">COMPRAS AGUARDANDO ({adminData.pendingPurchases.length})</h3>
+                <button onClick={fetchAdminData} className="flex items-center gap-2 border border-white/20 px-3 py-1 hover:bg-white/5 transition-colors text-xs  tracking-normal text-[#888888] hover:text-white">
                   <RefreshCw className="w-3 h-3"/> Atualizar
                 </button>
               </div>
@@ -5195,12 +5195,12 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                         <div className="text-sm font-mono text-[#ff6600] mt-1">Ref: {p.chave_pix_ref}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[#00ff88] font-bold text-xl">R$ {Number(p.preco_pago).toFixed(2).replace('.', ',')}</div>
+                        <div className="text-[var(--ok)] font-bold text-xl">R$ {Number(p.preco_pago).toFixed(2).replace('.', ',')}</div>
                       </div>
                     </div>
                     <div className="flex gap-2 justify-end border-t border-white/5 pt-4">
-                      <button className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 text-xs uppercase tracking-widest font-bold transition-colors">👁 COMPROVANTE</button>
-                      <button onClick={() => confirmPayment(p.id)} className="bg-[#00ff88] text-black hover:brightness-110 px-4 py-2 text-xs font-bold uppercase tracking-widest transition-all">✓ CONFIRMAR</button>
+                      <button className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 text-xs  tracking-normal font-bold transition-colors">👁 COMPROVANTE</button>
+                      <button onClick={() => confirmPayment(p.id)} className="bg-[var(--ok)] text-black hover:brightness-110 px-4 py-2 text-xs font-bold  tracking-normal transition-all">✓ CONFIRMAR</button>
                     </div>
                   </div>
                 ))}
@@ -5209,7 +5209,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
             </div>
 
             <div>
-              <h3 className="text-xl text-[#ff6600] mb-4 uppercase tracking-widest font-bold">AUTOMAÇÕES PENDENTES ({adminData.pendingListings.length})</h3>
+              <h3 className="text-xl text-[#ff6600] mb-4  tracking-normal font-bold">AUTOMAÇÕES PENDENTES ({adminData.pendingListings.length})</h3>
               <div className="grid gap-4">
                 {adminData.pendingListings.map((l: any) => (
                   <div key={l.id} className="bg-[#111111] p-4 border border-white/10 flex flex-col gap-4">
@@ -5219,7 +5219,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                         <div className="text-xs text-[#888888] max-w-[200px] truncate" title={l.creator_id}>Criador: {l.creator_id}</div>
                         {l.tecnologias && l.tecnologias.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-2">
-                             {l.tecnologias.map((t:any) => <span key={t} className="text-[10px] bg-white/5 text-[#888888] px-2 py-0.5 rounded-sm">{t}</span>)}
+                             {l.tecnologias.map((t:any) => <span key={t} className="text-xs bg-white/5 text-[#888888] px-2 py-0.5 rounded-sm">{t}</span>)}
                           </div>
                         )}
                       </div>
@@ -5228,9 +5228,9 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                       </div>
                     </div>
                     <div className="flex gap-2 justify-end border-t border-white/5 pt-4">
-                      <button onClick={() => previewListing(l.id)} className="border border-[#00ff88] text-[#00ff88] px-3 py-1.5 text-xs hover:bg-[#00ff88]/10 font-bold tracking-widest transition-colors">👁 PREVIEW</button>
-                      <button onClick={() => processListing(l, 'approve')} className="bg-[#00ff88] text-black px-3 py-1.5 text-xs font-bold tracking-widest hover:brightness-110 transition-all">✓ APROVAR</button>
-                      <button onClick={() => processListing(l, 'reject')} className="bg-red-500 text-white px-3 py-1.5 text-xs font-bold tracking-widest hover:brightness-110 transition-all">✗ REJEITAR</button>
+                      <button onClick={() => previewListing(l.id)} className="border border-[var(--ok)] text-[var(--ok)] px-3 py-1.5 text-xs hover:bg-[var(--ok)]/10 font-bold tracking-normal transition-colors">👁 PREVIEW</button>
+                      <button onClick={() => processListing(l, 'approve')} className="bg-[var(--ok)] text-black px-3 py-1.5 text-xs font-bold tracking-normal hover:brightness-110 transition-all">✓ APROVAR</button>
+                      <button onClick={() => processListing(l, 'reject')} className="bg-red-500 text-white px-3 py-1.5 text-xs font-bold tracking-normal hover:brightness-110 transition-all">✗ REJEITAR</button>
                     </div>
                   </div>
                 ))}
@@ -5390,22 +5390,22 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                     {/* 1. Tela de Arquitetura e Nós */}
                     <button 
                       onClick={() => handleSelectMobileContext('architecture')}
-                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-xs font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
                         mobileWorkspaceContext === 'architecture'
-                          ? 'bg-[#00d4ff]/15 text-[#00d4ff] border-[#00d4ff]/40 shadow-[0_0_10px_rgba(0,212,255,0.2)]'
+                          ? 'bg-[var(--fg-1)]/15 text-[var(--fg-1)] border-[var(--fg-1)]/40 '
                           : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                       }`}
                     >
-                      <Layers size={14} className={mobileWorkspaceContext === 'architecture' ? 'text-[#00d4ff]' : 'text-zinc-500'} />
+                      <Layers size={14} className={mobileWorkspaceContext === 'architecture' ? 'text-[var(--fg-1)]' : 'text-zinc-500'} />
                       <span className="truncate">Arquitetura</span>
                     </button>
 
                     {/* 2. Editor de Especificações & Config */}
                     <button 
                       onClick={() => handleSelectMobileContext('specifications')}
-                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-xs font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
                         mobileWorkspaceContext === 'specifications'
-                          ? 'bg-white/15 text-white border-white/30 shadow-[0_0_10px_rgba(255,255,255,0.1)]'
+                          ? 'bg-white/15 text-white border-white/30 '
                           : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                       }`}
                     >
@@ -5416,26 +5416,26 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                     {/* 3. Editor de Código Fonte */}
                     <button 
                       onClick={() => handleSelectMobileContext('code')}
-                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-xs font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
                         mobileWorkspaceContext === 'code'
-                          ? 'bg-[#00ff88]/15 text-[#00ff88] border-[#00ff88]/40 shadow-[0_0_10px_rgba(0,255,136,0.2)]'
+                          ? 'bg-[var(--ok)]/15 text-[var(--ok)] border-[var(--ok)]/40 '
                           : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                       }`}
                     >
-                      <Code2 size={14} className={mobileWorkspaceContext === 'code' ? 'text-[#00ff88]' : 'text-zinc-500'} />
+                      <Code2 size={14} className={mobileWorkspaceContext === 'code' ? 'text-[var(--ok)]' : 'text-zinc-500'} />
                       <span className="truncate">Código</span>
                     </button>
 
                     {/* 4. Área de Execução & Preview */}
                     <button 
                       onClick={() => handleSelectMobileContext('execution')}
-                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                      className={`flex-1 min-w-[70px] py-1.5 px-2 text-xs font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
                         mobileWorkspaceContext === 'execution'
-                          ? 'bg-gradient-to-r from-[#00ff88]/20 to-[#00d4ff]/20 text-white border-[#00ff88]/50 shadow-[0_0_12px_rgba(0,255,136,0.25)]'
+                          ? 'bg-gradient-to-r from-[var(--ok)]/20 to-[var(--fg-1)]/20 text-white border-[var(--ok)]/50 '
                           : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                       }`}
                     >
-                      <Play size={14} className={mobileWorkspaceContext === 'execution' ? 'text-[#00ff88]' : 'text-zinc-500'} fill={mobileWorkspaceContext === 'execution' ? '#00ff88' : 'none'} />
+                      <Play size={14} className={mobileWorkspaceContext === 'execution' ? 'text-[var(--ok)]' : 'text-zinc-500'} fill={mobileWorkspaceContext === 'execution' ? 'var(--ok)' : 'none'} />
                       <span className="truncate">Execução</span>
                     </button>
 
@@ -5443,9 +5443,9 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                     {(classification?.tipo === 'HARDWARE' || classification?.tipo === 'HIBRIDO') && (
                       <button 
                         onClick={() => handleSelectMobileContext('hardware')}
-                        className={`flex-1 min-w-[70px] py-1.5 px-2 text-[10px] font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
+                        className={`flex-1 min-w-[70px] py-1.5 px-2 text-xs font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
                           mobileWorkspaceContext === 'hardware'
-                            ? 'bg-[#ff6600]/20 text-[#ff6600] border-[#ff6600]/40 shadow-[0_0_10px_rgba(255,102,0,0.2)]'
+                            ? 'bg-[#ff6600]/20 text-[#ff6600] border-[#ff6600]/40 '
                             : 'bg-white/[0.03] text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
                         }`}
                       >
@@ -5492,8 +5492,8 @@ Sem markdown no retorno. Apenas o JSON válido.`;
           >
             <React.Suspense fallback={
               <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] min-h-[400px]">
-                <RefreshCw className="w-8 h-8 text-[#00ff88] animate-spin mb-3" />
-                <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Carregando Command Center...</span>
+                <RefreshCw className="w-8 h-8 text-[var(--ok)] animate-spin mb-3" />
+                <span className="text-xs  tracking-normal text-zinc-400 font-mono">Carregando Command Center...</span>
               </div>
             }>
               {renderAdmin()}
@@ -5554,16 +5554,16 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       {confirmModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#111111] border border-white/10 max-w-md w-full p-6 shadow-2xl">
-            <h3 className="text-xl font-bold text-white mb-4 uppercase tracking-tighter">{confirmModal.title}</h3>
+            <h3 className="text-xl font-bold text-white mb-4  tracking-tighter">{confirmModal.title}</h3>
             <p className="text-[#888888] text-sm mb-8 whitespace-pre-wrap">{confirmModal.message}</p>
             <div className="flex justify-end gap-4">
-              <button onClick={() => setConfirmModal(null)} className="px-4 py-2 hover:bg-white/5 text-[#888888] uppercase text-xs tracking-widest transition-colors font-bold">CANCELAR</button>
+              <button onClick={() => setConfirmModal(null)} className="px-4 py-2 hover:bg-white/5 text-[#888888]  text-xs tracking-normal transition-colors font-bold">CANCELAR</button>
               <button 
                 onClick={() => {
                   setConfirmModal(null);
                   confirmModal.onConfirm();
                 }} 
-                className="px-4 py-2 bg-[#00ff88] text-black uppercase text-xs tracking-widest font-bold hover:brightness-110"
+                className="px-4 py-2 bg-[var(--ok)] text-black  text-xs tracking-normal font-bold hover:brightness-110"
               >
                 CONFIRMAR
               </button>
@@ -5575,14 +5575,14 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       {/* CHECKOUT MODAL */}
       {checkoutListing && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#111111] border border-[#00ff88]/30 max-w-xl w-full text-white shadow-[0_0_50px_rgba(0,255,136,0.05)] overflow-hidden flex flex-col max-h-[90vh]">
-             <div className="border-b border-white/10 p-4 font-bold tracking-widest text-[#888888] text-xs flex items-center">
-                <span className="w-2 h-2 rounded-full bg-[#00ff88] mr-2 animate-pulse"></span>
+          <div className="bg-[#111111] border border-[var(--ok)]/30 max-w-xl w-full text-white  overflow-hidden flex flex-col max-h-[90vh]">
+             <div className="border-b border-white/10 p-4 font-bold tracking-normal text-[#888888] text-xs flex items-center">
+                <span className="w-2 h-2 rounded-full bg-[var(--ok)] mr-2 animate-pulse"></span>
                 FINALIZANDO COMPRA
              </div>
              
              <div className="p-6 sm:p-8 overflow-y-auto">
-                <div className="text-xs text-[#888888] mb-1 uppercase tracking-widest font-bold">RESUMO DO PRODUTO</div>
+                <div className="text-xs text-[#888888] mb-1  tracking-normal font-bold">RESUMO DO PRODUTO</div>
                 <div className="border border-white/10 p-6 mb-6">
                    <h3 className="text-xl font-bold text-white mb-2">{checkoutListing.icone} {checkoutListing.nome}</h3>
                    <p className="text-[#888888] text-sm mb-4">Automação 100% pronta para usar</p>
@@ -5594,33 +5594,33 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                    </ul>
 
                    <div className="flex items-center gap-2 mb-6">
-                     <div className="text-[#00ff88]">★★★★★</div>
+                     <div className="text-[var(--ok)]">★★★★★</div>
                      <div className="text-xs">4.8/5.0 <span className="text-[#888888]">(127 avaliações)</span></div>
                    </div>
 
                    <div className="flex justify-between items-center border-t border-white/10 pt-4">
                      <div>
                        <div className="text-xs text-[#888888] line-through">De: R$ {(checkoutListing.preco * 1.5).toFixed(2).replace('.', ',')}</div>
-                       <div className="text-xs text-[#00ff88]">Sem desconto aplicável</div>
+                       <div className="text-xs text-[var(--ok)]">Sem desconto aplicável</div>
                      </div>
-                     <div className="text-3xl font-bold text-[#00ff88]">R$ {checkoutListing.preco.toFixed(2).replace('.', ',')}</div>
+                     <div className="text-3xl font-bold text-[var(--ok)]">R$ {checkoutListing.preco.toFixed(2).replace('.', ',')}</div>
                    </div>
                 </div>
 
-                <div className="text-xs text-[#888888] mb-1 uppercase tracking-widest font-bold">VOCÊ RECEBERÁ</div>
+                <div className="text-xs text-[#888888] mb-1  tracking-normal font-bold">VOCÊ RECEBERÁ</div>
                 <ul className="text-sm space-y-2 mb-8 bg-white/5 p-4 border border-white/5">
-                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[#00ff88]" /> Código fonte completo (HTML/Node.js)</li>
-                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[#00ff88]" /> Documentação + README.md</li>
-                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[#00ff88]" /> Deploy automático em 5 min (Vercel)</li>
-                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[#00ff88]" /> Suporte por email (14 dias)</li>
-                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[#00ff88]" /> Atualizações incluídas (1 ano)</li>
-                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[#00ff88]" /> Garantia de 7 dias (money-back)</li>
+                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[var(--ok)]" /> Código fonte completo (HTML/Node.js)</li>
+                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[var(--ok)]" /> Documentação + README.md</li>
+                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[var(--ok)]" /> Deploy automático em 5 min (Vercel)</li>
+                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[var(--ok)]" /> Suporte por email (14 dias)</li>
+                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[var(--ok)]" /> Atualizações incluídas (1 ano)</li>
+                   <li className="flex items-center gap-2 text-white"><CheckCircle2 className="w-4 h-4 text-[var(--ok)]" /> Garantia de 7 dias (money-back)</li>
                 </ul>
              </div>
 
              <div className="border-t border-white/10 p-4 bg-black/40 flex justify-between gap-4 mt-auto">
-               <button onClick={() => setCheckoutListing(null)} className="px-6 py-3 border border-white/10 hover:bg-white/5 uppercase text-xs tracking-widest font-bold text-white transition-colors">◀ VOLTAR</button>
-               <button onClick={() => processCheckout(checkoutListing)} className="flex-1 bg-[#00ff88] text-black px-6 py-3 uppercase text-xs tracking-widest font-bold hover:brightness-110 transition-colors flex justify-center items-center gap-2">CONTINUAR ▶</button>
+               <button onClick={() => setCheckoutListing(null)} className="px-6 py-3 border border-white/10 hover:bg-white/5  text-xs tracking-normal font-bold text-white transition-colors">◀ VOLTAR</button>
+               <button onClick={() => processCheckout(checkoutListing)} className="flex-1 bg-[var(--ok)] text-black px-6 py-3  text-xs tracking-normal font-bold hover:brightness-110 transition-colors flex justify-center items-center gap-2">CONTINUAR ▶</button>
              </div>
           </div>
         </div>
@@ -5687,7 +5687,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
       {/* LOGIN / SIGNUP MODAL */}
       {showLoginModal && !session && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md bg-[#0f1118] border border-white/15 rounded-3xl p-6 shadow-2xl">
+          <div className="relative w-full max-w-md bg-[#0f1118] border border-white/15 rounded-lg p-6 shadow-2xl">
             <button 
               onClick={() => setShowLoginModal(false)} 
               className="absolute top-5 right-5 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 p-1.5 rounded-full transition-colors z-50"
