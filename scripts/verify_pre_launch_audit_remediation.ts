@@ -377,6 +377,10 @@ async function runPreLaunchRemediationTests() {
       assert.ok(sql.includes('exportacoes_usadas'), 'Deve proteger exportacoes_usadas');
       assert.ok(sql.includes('plano_expira_em'), 'Deve proteger plano_expira_em');
       assert.ok(sql.includes('rehitutcontato@gmail.com'), 'Deve permitir Master Admin rehitutcontato@gmail.com');
+      assert.ok(sql.includes('NEW.email := OLD.email;'), 'Deve impedir spoofing de email no perfil');
+      assert.ok(sql.includes('NEW.empresa_assentos := OLD.empresa_assentos;'), 'Deve proteger empresa_assentos');
+      assert.ok(sql.includes('NEW.is_whitelabel := OLD.is_whitelabel;'), 'Deve proteger is_whitelabel');
+      assert.ok(sql.includes('DROP TRIGGER IF EXISTS trg_enforce_profile_security'), 'Deve remover trigger legado duplicado');
 
       // CRITICAL 2: BOLA / IDOR Defense
       assert.ok(
@@ -385,6 +389,8 @@ async function runPreLaunchRemediationTests() {
       );
       assert.ok(sql.includes('auth.uid() = p_user_id'), 'Deve verificar posse auth.uid() = p_user_id');
       assert.ok(sql.includes('service_role'), 'Deve permitir service_role');
+      assert.ok(sql.includes('creditos_hardware_limite = 1'), 'Deve redefinir cotas de hardware ao expirar plano');
+      assert.ok(sql.includes('creditos_software_limite = 1'), 'Deve redefinir cotas de software ao expirar plano');
     });
 
     // -------------------------------------------------------------------------

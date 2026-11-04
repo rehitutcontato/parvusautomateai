@@ -34,7 +34,7 @@ END $$;
 
 -- 3. TRIGGER DE PROTEÇÃO DE ENTITLEMENTS E COTAS GRANULARES (CRITICAL 1)
 -- Bloqueia adulteração do plano pelo cliente (studio, corporate, pro, enterprise, etc.)
--- e congela todas as colunas de créditos granulares e expiração de plano.
+-- e congela todas as colunas de créditos granulares, expiração de plano e identidade.
 CREATE OR REPLACE FUNCTION public.protect_profile_entitlements()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -42,19 +42,32 @@ SECURITY DEFINER
 AS $$
 DECLARE
   v_db_role text := COALESCE(current_setting('role', true), '');
-  v_jwt_role text := COALESCE(
-    nullif(current_setting('request.jwt.claim.role', true), ''),
-    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
-    ''
-  );
-  v_jwt_email text := LOWER(TRIM(COALESCE(
-    nullif(current_setting('request.jwt.claim.email', true), ''),
-    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email'),
-    ''
-  )));
-  v_is_service_role boolean := (v_db_role = 'service_role' OR v_jwt_role = 'service_role');
-  v_is_master_admin boolean := (v_jwt_email = 'rehitutcontato@gmail.com');
+  v_jwt_role text := COALESCE(nullif(current_setting('request.jwt.claim.role', true), ''), '');
+  v_jwt_email text := LOWER(TRIM(COALESCE(nullif(current_setting('request.jwt.claim.email', true), ''), '')));
+  v_jwt_claims_text text := nullif(current_setting('request.jwt.claims', true), '');
+  v_is_service_role boolean;
+  v_is_master_admin boolean;
 BEGIN
+  -- Extração segura de claims JSONB com tolerância a cabeçalhos malformados
+  IF v_jwt_role = '' AND v_jwt_claims_text IS NOT NULL THEN
+    BEGIN
+      v_jwt_role := COALESCE((v_jwt_claims_text::jsonb ->> 'role'), '');
+    EXCEPTION WHEN OTHERS THEN
+      v_jwt_role := '';
+    END;
+  END IF;
+
+  IF v_jwt_email = '' AND v_jwt_claims_text IS NOT NULL THEN
+    BEGIN
+      v_jwt_email := LOWER(TRIM(COALESCE((v_jwt_claims_text::jsonb ->> 'email'), '')));
+    EXCEPTION WHEN OTHERS THEN
+      v_jwt_email := '';
+    END;
+  END IF;
+
+  v_is_service_role := (v_db_role = 'service_role' OR v_jwt_role = 'service_role');
+  v_is_master_admin := (v_jwt_email = 'rehitutcontato@gmail.com');
+
   -- Permite livremente chamadas do backend via service_role e operações do Master Admin
   IF v_is_service_role OR v_is_master_admin THEN
     RETURN NEW;
@@ -73,8 +86,15 @@ BEGIN
     NEW.creditos_hardware_usados := 0;
     NEW.creditos_software_usados := 0;
     NEW.exportacoes_usadas := 0;
+    NEW.empresa_assentos := 1;
+    NEW.is_whitelabel := false;
     NEW.plano_expira_em := NULL;
     NEW.mes_referencia := to_char(now(), 'YYYY-MM');
+
+    -- Bloqueia inserção forjada com email de master admin por cliente comum
+    IF LOWER(TRIM(COALESCE(NEW.email, ''))) = 'rehitutcontato@gmail.com' THEN
+      NEW.email := 'unverified_' || gen_random_uuid()::text;
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -88,6 +108,11 @@ BEGIN
       NEW.role := OLD.role;
     END IF;
 
+    -- Impede alteração de email pelo cliente para evitar spoofing de master admin
+    IF NEW.email IS DISTINCT FROM OLD.email THEN
+      NEW.email := OLD.email;
+    END IF;
+
     -- Impede qualquer alteração de plano pelo cliente (incluindo studio, corporate, pro, enterprise)
     IF NEW.plano IS DISTINCT FROM OLD.plano THEN
       NEW.plano := OLD.plano;
@@ -98,13 +123,11 @@ BEGIN
       NEW.plano_expira_em := OLD.plano_expira_em;
     END IF;
 
-    -- Impede inflar limite de gerações
-    IF COALESCE(NEW.geracoes_limite, 0) > COALESCE(OLD.geracoes_limite, 1) THEN
+    -- Congela limite de gerações e cotas usadas no mês
+    IF NEW.geracoes_limite IS DISTINCT FROM OLD.geracoes_limite THEN
       NEW.geracoes_limite := OLD.geracoes_limite;
     END IF;
-
-    -- Impede zerar uso de cotas no mês pelo cliente
-    IF COALESCE(NEW.geracoes_usadas_mes, 0) < COALESCE(OLD.geracoes_usadas_mes, 0) THEN
+    IF NEW.geracoes_usadas_mes IS DISTINCT FROM OLD.geracoes_usadas_mes THEN
       NEW.geracoes_usadas_mes := OLD.geracoes_usadas_mes;
     END IF;
 
@@ -127,6 +150,14 @@ BEGIN
     IF NEW.exportacoes_usadas IS DISTINCT FROM OLD.exportacoes_usadas THEN
       NEW.exportacoes_usadas := OLD.exportacoes_usadas;
     END IF;
+
+    -- Congela recursos corporativos contra auto-atribuição
+    IF NEW.empresa_assentos IS DISTINCT FROM OLD.empresa_assentos THEN
+      NEW.empresa_assentos := OLD.empresa_assentos;
+    END IF;
+    IF NEW.is_whitelabel IS DISTINCT FROM OLD.is_whitelabel THEN
+      NEW.is_whitelabel := OLD.is_whitelabel;
+    END IF;
   END IF;
 
   RETURN NEW;
@@ -136,17 +167,15 @@ $$;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'profiles') THEN
+    -- Garante trigger canônico
     DROP TRIGGER IF EXISTS trg_protect_profile_entitlements ON public.profiles;
     CREATE TRIGGER trg_protect_profile_entitlements
     BEFORE INSERT OR UPDATE ON public.profiles
     FOR EACH ROW
     EXECUTE FUNCTION public.protect_profile_entitlements();
 
+    -- Remove trigger legado para evitar dupla execução redundante
     DROP TRIGGER IF EXISTS trg_enforce_profile_security ON public.profiles;
-    CREATE TRIGGER trg_enforce_profile_security
-    BEFORE INSERT OR UPDATE ON public.profiles
-    FOR EACH ROW
-    EXECUTE FUNCTION public.protect_profile_entitlements();
   END IF;
 END $$;
 
@@ -164,27 +193,13 @@ SECURITY DEFINER
 AS $$
 DECLARE
   v_db_role text := COALESCE(current_setting('role', true), '');
-  v_jwt_role text := COALESCE(
-    nullif(current_setting('request.jwt.claim.role', true), ''),
-    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
-    ''
-  );
-  v_jwt_email text := LOWER(TRIM(COALESCE(
-    nullif(current_setting('request.jwt.claim.email', true), ''),
-    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email'),
-    ''
-  )));
-  v_auth_sub text := COALESCE(
-    nullif(current_setting('request.jwt.claim.sub', true), ''),
-    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'),
-    ''
-  );
-  v_is_service_role boolean := (v_db_role = 'service_role' OR v_jwt_role = 'service_role');
-  v_is_master_admin boolean := (v_jwt_email = 'rehitutcontato@gmail.com');
-  v_is_owner boolean := (
-    (auth.uid() IS NOT NULL AND auth.uid() = p_user_id)
-    OR (v_auth_sub <> '' AND v_auth_sub = p_user_id::text)
-  );
+  v_jwt_role text := COALESCE(nullif(current_setting('request.jwt.claim.role', true), ''), '');
+  v_jwt_email text := LOWER(TRIM(COALESCE(nullif(current_setting('request.jwt.claim.email', true), ''), '')));
+  v_auth_sub text := COALESCE(nullif(current_setting('request.jwt.claim.sub', true), ''), '');
+  v_jwt_claims_text text := nullif(current_setting('request.jwt.claims', true), '');
+  v_is_service_role boolean;
+  v_is_master_admin boolean;
+  v_is_owner boolean;
   v_profile RECORD;
   v_now timestamptz := now();
   v_current_month text := to_char(v_now, 'YYYY-MM');
@@ -193,6 +208,38 @@ DECLARE
   v_plan text;
   v_is_recurring boolean;
 BEGIN
+  -- Extração segura de claims JSONB com tolerância a cabeçalhos malformados
+  IF v_jwt_role = '' AND v_jwt_claims_text IS NOT NULL THEN
+    BEGIN
+      v_jwt_role := COALESCE((v_jwt_claims_text::jsonb ->> 'role'), '');
+    EXCEPTION WHEN OTHERS THEN
+      v_jwt_role := '';
+    END;
+  END IF;
+
+  IF v_jwt_email = '' AND v_jwt_claims_text IS NOT NULL THEN
+    BEGIN
+      v_jwt_email := LOWER(TRIM(COALESCE((v_jwt_claims_text::jsonb ->> 'email'), '')));
+    EXCEPTION WHEN OTHERS THEN
+      v_jwt_email := '';
+    END;
+  END IF;
+
+  IF v_auth_sub = '' AND v_jwt_claims_text IS NOT NULL THEN
+    BEGIN
+      v_auth_sub := COALESCE((v_jwt_claims_text::jsonb ->> 'sub'), '');
+    EXCEPTION WHEN OTHERS THEN
+      v_auth_sub := '';
+    END;
+  END IF;
+
+  v_is_service_role := (v_db_role = 'service_role' OR v_jwt_role = 'service_role');
+  v_is_master_admin := (v_jwt_email = 'rehitutcontato@gmail.com');
+  v_is_owner := (
+    (auth.uid() IS NOT NULL AND auth.uid() = p_user_id)
+    OR (v_auth_sub <> '' AND v_auth_sub = p_user_id::text)
+  );
+
   -- Verificação de autorização e posse (BOLA / IDOR Defense)
   -- Exige: auth.uid() = p_user_id OR role = 'service_role' OR jwt->email = 'rehitutcontato@gmail.com'
   IF NOT (v_is_owner OR v_is_service_role OR v_is_master_admin) THEN
@@ -208,8 +255,8 @@ BEGIN
     RETURN jsonb_build_object('allowed', false, 'status', 403, 'error', 'Perfil não encontrado');
   END IF;
 
-  -- Master Admin exclusivo possui acesso ilimitado sem trava
-  IF LOWER(TRIM(COALESCE(v_profile.email, ''))) = 'rehitutcontato@gmail.com' THEN
+  -- Master Admin exclusivo possui acesso ilimitado sem trava (validado pelo JWT ou service_role)
+  IF (v_is_master_admin OR (v_is_service_role AND LOWER(TRIM(COALESCE(v_profile.email, ''))) = 'rehitutcontato@gmail.com')) THEN
     IF p_consume THEN
       UPDATE public.profiles
       SET geracoes_usadas_mes = COALESCE(geracoes_usadas_mes, 0) + 1,
@@ -230,14 +277,20 @@ BEGIN
     v_plan := 'free';
   END IF;
 
-  -- Verifica se o plano expirou (C4)
+  -- Verifica se o plano expirou (C4) e redefine cotas para o padrão free
   IF v_profile.plano_expira_em IS NOT NULL AND v_now > v_profile.plano_expira_em THEN
     v_plan := 'free';
     UPDATE public.profiles
     SET plano = 'free',
         plano_expira_em = NULL,
+        creditos_hardware_limite = 1,
+        creditos_software_limite = 1,
+        exportacoes_limite = 0,
         updated_at = now()
     WHERE id = p_user_id;
+    v_profile.creditos_hardware_limite := 1;
+    v_profile.creditos_software_limite := 1;
+    v_profile.exportacoes_limite := 0;
   END IF;
 
   v_is_recurring := v_plan IN ('studio', 'corporate', 'enterprise', 'pro', 'agency');
