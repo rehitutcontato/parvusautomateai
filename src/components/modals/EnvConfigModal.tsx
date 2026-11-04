@@ -89,13 +89,13 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
         {/* Header */}
         <div className="px-6 py-4 border-b border-[var(--line-1)] flex items-center justify-between bg-[var(--bg-2)]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#ff6600]/10 border border-[#ff6600]/30 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[var(--warn-bg)] border border-[var(--warn-line)] flex items-center justify-center">
               <Sliders className="text-[var(--warn)]" size={18} />
             </div>
             <div>
               <h2 className="text-base font-bold text-[var(--fg-1)] flex items-center gap-2">
                 Configurador de Variáveis (.env)
-                <span className="text-xs px-2 py-0.5 rounded bg-[#ff6600]/15 text-[var(--warn)] font-mono font-bold">
+                <span className="text-xs px-2 py-0.5 rounded bg-[var(--warn-bg)] border border-[var(--warn-line)] text-[var(--warn)] font-mono font-bold">
                   PRODUCTION READY
                 </span>
               </h2>
@@ -136,7 +136,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                 type="text"
                 value={port}
                 onChange={e => setPort(e.target.value)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -147,7 +147,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
               <select
                 value={nodeEnv}
                 onChange={e => setNodeEnv(e.target.value as any)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[var(--warn)]"
               >
                 <option value="production">production</option>
                 <option value="development">development</option>
@@ -162,7 +162,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                 type="text"
                 value={databaseUrl}
                 onChange={e => setDatabaseUrl(e.target.value)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -174,7 +174,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                 type="text"
                 value={supabaseUrl}
                 onChange={e => setSupabaseUrl(e.target.value)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -186,7 +186,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                 type="text"
                 value={supabaseAnonKey}
                 onChange={e => setSupabaseAnonKey(e.target.value)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -198,7 +198,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                 type="text"
                 value={jwtSecret}
                 onChange={e => setJwtSecret(e.target.value)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--ok)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--ok)] outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -210,7 +210,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                 type="text"
                 value={webhookSecret}
                 onChange={e => setWebhookSecret(e.target.value)}
-                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--ok)] outline-none focus:border-[#ff6600]"
+                className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--ok)] outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -223,7 +223,7 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
                   type="text"
                   value={mqttBroker}
                   onChange={e => setMqttBroker(e.target.value)}
-                  className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[#ff6600]"
+                  className="w-full bg-[var(--bg-2)] border border-[var(--line-2)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--fg-1)] outline-none focus:border-[var(--warn)]"
                 />
               </div>
             )}
@@ -261,14 +261,14 @@ ${isIot ? `\n# BROKER MQTT IOT TELEMETRIA\nMQTT_BROKER_URL="${mqttBroker}"\nMQTT
           <div className="flex gap-3">
             <button
               onClick={handleCopy}
-              className="px-4 py-2 rounded-xl bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--fg-1)] font-bold text-xs  tracking-wider hover:bg-white/20 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--fg-1)] font-bold text-xs  tracking-wider hover:bg-[var(--line-2)] transition-all flex items-center gap-1.5"
             >
               {copied ? <Check size={13} className="text-[var(--ok)]" /> : <Copy size={13} />}
               {copied ? 'Copiado!' : 'Copiar .env'}
             </button>
             <button
               onClick={handleDownload}
-              className="px-5 py-2.5 rounded-xl bg-[#ff6600] text-black font-extrabold text-xs  tracking-wider flex items-center gap-2 hover:scale-[1.02]  transition-all"
+              className="px-5 py-2.5 rounded-xl bg-[var(--warn)] text-black font-extrabold text-xs  tracking-wider flex items-center gap-2 hover:opacity-90 hover:scale-[1.02] transition-all"
             >
               <Download size={14} />
               Baixar Arquivo .env

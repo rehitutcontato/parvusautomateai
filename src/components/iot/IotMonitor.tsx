@@ -1578,13 +1578,13 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             </div>
 
             {/* Card Corporate Squad (R$ 2.890/mês) */}
-            <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-white hover: transition-all relative group">
-              <div className="absolute -top-3 right-4 bg-white text-black font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
+            <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-[var(--line-3)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
                 Mais Escolhido • 5 Assentos
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-white rounded-full flex-shrink-0"></span>
+                  <span className="w-3 h-3 bg-[var(--fg-1)] rounded-full flex-shrink-0"></span>
                   <h3 className="text-[var(--fg-1)] font-bold text-lg">CORPORATE SQUAD</h3>
                 </div>
                 <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para fábricas de software, integradores B2B e equipes.</p>
@@ -1624,9 +1624,9 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <button
                   type="button"
                   onClick={() => onOpenCheckout ? onOpenCheckout('plan_agency', 'Corporate Squad Mensal') : null}
-                  className="w-full text-center bg-white hover:bg-zinc-200 text-black font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full text-center bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Zap size={14} fill="black" />
+                  <Zap size={14} fill="currentColor" />
                   <span>Assinar Corporate Squad (R$ 2.890)</span>
                 </button>
               </div>
@@ -1644,7 +1644,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   <div className="bg-[var(--bg-2)] border border-[var(--fg-1)]/30 rounded-xl p-3 mb-4">
                     <p className="text-[11px] text-[var(--fg-2)] font-sans">Conectado como:</p>
                     <p className="text-xs font-bold text-[var(--fg-1)] font-mono truncate">{authenticatedEmail}</p>
-                    <span className="inline-block mt-1 text-xs text-[var(--warn)] bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20 font-sans">
+                    <span className="inline-block mt-1 text-xs text-[var(--warn)] bg-[var(--warn-bg)] px-2 py-0.5 rounded border border-[var(--warn-line)] font-sans">
                       Plano atual: {userPlan.toUpperCase()}
                     </span>
                     <p className="text-[11px] text-[var(--fg-2)] mt-2 font-sans leading-relaxed">
@@ -1854,8 +1854,8 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     key={q.id}
                     className={`px-2 py-0.5 rounded border flex items-center gap-1 ${
                       isAnswered
-                        ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-emerald-300 font-bold'
-                        : 'bg-[var(--warn-bg)] border-[var(--warn-line)] text-amber-300'
+                        ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] font-bold'
+                        : 'bg-[var(--warn-bg)] border-[var(--warn-line)] text-[var(--warn)]'
                     }`}
                   >
                     {isAnswered ? '✓' : '?'} {q.titulo_curto || q.dimensao}
@@ -2120,7 +2120,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 onClick={() => setIotConstructionMode('simple')}
                 className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center cursor-pointer ${
                   iotConstructionMode === 'simple'
-                    ? 'bg-white text-black shadow-sm'
+                    ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] shadow-sm'
                     : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
                 }`}
               >
@@ -2184,11 +2184,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 onClick={() => setArchitectMode('autonomous')}
                 className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   architectMode === 'autonomous'
-                    ? 'bg-white text-black font-semibold shadow-sm'
+                    ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold shadow-sm'
                     : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                 }`}
               >
-                <Sparkles size={13} className={architectMode === 'autonomous' ? 'text-black' : 'text-[var(--fg-1)]'} />
+                <Sparkles size={13} className={architectMode === 'autonomous' ? 'text-[var(--inverse-fg)]' : 'text-[var(--fg-1)]'} />
                 <span>✦ Modo Autônomo</span>
               </button>
 
@@ -2197,11 +2197,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 onClick={() => setArchitectMode('direct')}
                 className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   architectMode === 'direct'
-                    ? 'bg-white text-black font-semibold shadow-sm'
+                    ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold shadow-sm'
                     : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                 }`}
               >
-                <Sliders size={13} className={architectMode === 'direct' ? 'text-black' : 'text-[var(--fg-2)]'} />
+                <Sliders size={13} className={architectMode === 'direct' ? 'text-[var(--inverse-fg)]' : 'text-[var(--fg-2)]'} />
                 <span>⚙ Seleção Direta</span>
               </button>
             </div>
@@ -2275,7 +2275,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   {iotFormErrors.hardware && <span className="text-[var(--err)] text-xs lowercase italic">{iotFormErrors.hardware}</span>}
                 </label>
                 <textarea
-                  className={`w-full bg-[var(--bg-2)] border ${iotFormErrors.hardware ? 'border-red-500' : 'border-[var(--line-1)] focus:border-[var(--line-2)]'} rounded-xl p-3 text-sm text-[var(--fg-1)] focus:ring-1 focus:ring-[var(--fg-1)]/30 transition-all outline-none resize-none h-[80px] font-light`}
+                  className={`w-full bg-[var(--bg-2)] border ${iotFormErrors.hardware ? 'border-[var(--err)]' : 'border-[var(--line-1)] focus:border-[var(--line-2)]'} rounded-xl p-3 text-sm text-[var(--fg-1)] focus:ring-1 focus:ring-[var(--fg-1)]/30 transition-all outline-none resize-none h-[80px] font-light`}
                   placeholder="Selecione ou recomende a placa principal e periféricos. Ex: ESP32-WROOM-32 com sensor DHT22 e display OLED I2C..."
                   value={iotBriefing.hardware}
                   onChange={e => {
@@ -2291,7 +2291,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   {iotFormErrors.objetivo && <span className="text-[var(--err)] text-xs lowercase italic">{iotFormErrors.objetivo}</span>}
                 </label>
                 <textarea
-                  className={`w-full bg-[var(--bg-2)] border ${iotFormErrors.objetivo ? 'border-red-500' : 'border-[var(--line-1)] focus:border-[var(--line-2)]'} rounded-xl p-3 text-sm text-[var(--fg-1)] focus:ring-1 focus:ring-[var(--fg-1)]/30 transition-all outline-none resize-none h-[120px] font-light`}
+                  className={`w-full bg-[var(--bg-2)] border ${iotFormErrors.objetivo ? 'border-[var(--err)]' : 'border-[var(--line-1)] focus:border-[var(--line-2)]'} rounded-xl p-3 text-sm text-[var(--fg-1)] focus:ring-1 focus:ring-[var(--fg-1)]/30 transition-all outline-none resize-none h-[120px] font-light`}
                   placeholder="Descreva o fluxo do firmware. Ex: Ler temperatura a cada 10s. Se passar de 30°C, acionar relé no GPIO 5..."
                   value={iotBriefing.objetivo}
                   onChange={e => {
@@ -2413,7 +2413,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
           {/* Status da Cota de Projeto IoT */}
           <div className="mb-4 p-3 rounded-xl border border-[var(--line-1)] bg-[var(--bg-2)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse"></span>
               <div>
                 <span className="text-xs font-semibold text-[var(--fg-1)] block">Cotas de Projeto IoT</span>
                 <span className="text-xs text-[var(--fg-2)]">
@@ -2432,7 +2432,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <button
                   type="button"
                   onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
-                  className="px-3 py-1.5 bg-white hover:bg-zinc-200 text-black font-bold text-xs  tracking-wider rounded-lg transition-all cursor-pointer shadow-sm hover:scale-105"
+                  className="px-3 py-1.5 bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-bold text-xs  tracking-wider rounded-lg transition-all cursor-pointer shadow-sm hover:scale-105"
                 >
                   Comprar Cota (R$ 97)
                 </button>
@@ -2447,8 +2447,8 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
           {errorMsg && <div className="text-[var(--err)] text-xs mb-4 p-3 rounded-xl bg-[var(--err-bg)] border border-[var(--err-line)]">{errorMsg}</div>}
 
           {clarificationHistory.length > 0 && (
-            <div className="mb-3 p-2.5 rounded-xl bg-[var(--ok-bg)] border border-emerald-500/25 flex items-center justify-between gap-2 text-[11px]">
-              <span className="text-emerald-300 font-medium flex items-center gap-1.5">
+            <div className="mb-3 p-2.5 rounded-xl bg-[var(--ok-bg)] border border-[var(--ok-line)] flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-[var(--ok)] font-medium flex items-center gap-1.5">
                 <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
                 {clarificationHistory.length} especificação(ões) técnica(s) validada(s)
               </span>
@@ -3052,7 +3052,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                                 <th className="p-3">Remediação Aplicada</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#1a1a1a]">
+                            <tbody className="divide-y divide-[var(--line-1)]">
                               {projeto.auditoria.findings.map((f: any, idx: number) => (
                                 <tr key={idx} className="hover:bg-[var(--bg-2)]">
                                   <td className="p-3 text-[var(--fg-1)] font-mono font-bold">{f.id}</td>
@@ -3127,7 +3127,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                                 <th className="p-3">Verificado no Firmware C++</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#1a1a1a]">
+                            <tbody className="divide-y divide-[var(--line-1)]">
                               {projeto.auditoria.pinos_mapeados_auditados.map((p: any, idx: number) => (
                                 <tr key={idx} className="hover:bg-[var(--bg-2)]">
                                   <td className="p-3 text-[var(--fg-1)] font-medium">{p.componente}</td>
@@ -3310,7 +3310,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                      {projeto.alertas_tecnicos && projeto.alertas_tecnicos.length > 0 && (
                        <div>
                          <h2 className="text-[var(--fg-1)] font-bold text-xs  tracking-normal mb-4 flex items-center gap-2">
-                           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                           <span className="w-2 h-2 rounded-full bg-[var(--err)] animate-pulse"></span>
                            &gt;_ Alertas e Riscos Técnicos Identificados
                          </h2>
                          <div className="space-y-3">
@@ -3394,7 +3394,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                      <Terminal size={18} className="text-[var(--fg-1)]" />
                      <span className="text-[var(--fg-1)] font-bold text-xs  tracking-normal">IoT Console Emulator</span>
                   </div>
-                  <button onClick={() => setIsSimulating(false)} className="text-[var(--fg-2)] hover:text-[var(--fg-1)] px-3 border border-transparent hover:border-[var(--line-2)] rounded bg-[#222]">Fechar</button>
+                  <button onClick={() => setIsSimulating(false)} className="text-[var(--fg-2)] hover:text-[var(--fg-1)] px-3 border border-transparent hover:border-[var(--line-2)] rounded bg-[var(--bg-3)]">Fechar</button>
                </div>
                <div className="bg-[var(--warn-bg)] border-b border-[var(--warn-line)] p-2 text-center text-[var(--warn)] text-xs font-bold  tracking-normal flex items-center justify-center gap-2">
                  <Info size={14} /> SIMULAÇÃO VIA IA — NÃO É UM EMULADOR DE HARDWARE — VALIDE NO HARDWARE FÍSICO
@@ -3436,7 +3436,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                       setShowSidebar(false); 
                       if (norm) onGenerationComplete?.(norm);
                     }} className="flex-1 border border-[var(--fg-1)]/30 text-[var(--fg-1)] hover:bg-[var(--fg-1)]/10 py-2 rounded text-xs transition-colors  font-bold tracking-wider">Carregar</button>
-                    <button onClick={() => deleteProjeto(p.id)} className="px-3 border border-[#ff4444]/30 text-[var(--err)] hover:bg-[#ff4444]/10 rounded transition-colors"><Trash2 size={14}/></button>
+                    <button onClick={() => deleteProjeto(p.id)} className="px-3 border border-[var(--err-line)] text-[var(--err)] hover:bg-[var(--err-bg)] rounded transition-colors"><Trash2 size={14}/></button>
                  </div>
                </div>
              ))}
@@ -3446,9 +3446,9 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
       
       <style dangerouslySetInnerHTML={{ __html: `
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #050505; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #222; border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #333; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: var(--bg-1); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--line-3); }
         .no-scrollbar::-webkit-scrollbar { display: none; }
       `}} />
 

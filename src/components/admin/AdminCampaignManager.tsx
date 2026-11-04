@@ -235,7 +235,7 @@ export function AdminCampaignManager() {
         <div className={`p-4 rounded-xl flex items-center justify-between text-xs font-mono font-bold shadow-lg animate-in fade-in duration-200 ${
           notification.type === 'success' 
             ? 'bg-[var(--ok)]/20 border border-[var(--ok)]/50 text-[var(--ok)]' 
-            : 'bg-[var(--err-bg)] border border-red-500/50 text-[var(--err)]'
+            : 'bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)]'
         }`}>
           <div className="flex items-center gap-2">
             {notification.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -265,9 +265,9 @@ export function AdminCampaignManager() {
             <span className={`px-3 py-1.5 rounded-full text-xs font-mono font-bold flex items-center gap-1.5 border ${
               isCampaignLive()
                 ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] animate-pulse'
-                : 'bg-gray-800 border-gray-700 text-[var(--fg-2)]'
+                : 'bg-[var(--bg-3)] border-[var(--line-1)] text-[var(--fg-2)]'
             }`}>
-              <span className={`w-2 h-2 rounded-full ${isCampaignLive() ? 'bg-emerald-400' : 'bg-gray-500'}`} />
+              <span className={`w-2 h-2 rounded-full ${isCampaignLive() ? 'bg-[var(--ok)]' : 'bg-[var(--fg-4)]'}`} />
               {isCampaignLive() ? 'CAMPANHA ATIVA NO AR' : 'CAMPANHA PAUSADA'}
             </span>
           </div>
@@ -283,7 +283,7 @@ export function AdminCampaignManager() {
                 type="text"
                 value={campaign.nome}
                 onChange={e => setCampaign({ ...campaign, nome: e.target.value })}
-                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--fg-1)] focus:outline-none focus:border-emerald-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)]"
                 placeholder="Ex: Lançamento Oficial LinkedIn Q1"
               />
             </div>
@@ -296,7 +296,7 @@ export function AdminCampaignManager() {
                 type="date"
                 value={campaign.start_date}
                 onChange={e => setCampaign({ ...campaign, start_date: e.target.value })}
-                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--fg-1)] focus:outline-none focus:border-emerald-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
 
@@ -308,7 +308,7 @@ export function AdminCampaignManager() {
                 type="date"
                 value={campaign.end_date}
                 onChange={e => setCampaign({ ...campaign, end_date: e.target.value })}
-                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--fg-1)] focus:outline-none focus:border-emerald-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
           </div>
@@ -325,7 +325,7 @@ export function AdminCampaignManager() {
                   min="0"
                   value={campaign.free_generations_hardware}
                   onChange={e => setCampaign({ ...campaign, free_generations_hardware: Number(e.target.value) })}
-                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-emerald-400 font-mono"
+                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)] font-mono"
                 />
               </div>
 
@@ -336,7 +336,7 @@ export function AdminCampaignManager() {
                   min="0"
                   value={campaign.free_generations_software}
                   onChange={e => setCampaign({ ...campaign, free_generations_software: Number(e.target.value) })}
-                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-emerald-400 font-mono"
+                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)] font-mono"
                 />
               </div>
 
@@ -347,7 +347,7 @@ export function AdminCampaignManager() {
                   min="0"
                   value={campaign.free_exports}
                   onChange={e => setCampaign({ ...campaign, free_exports: Number(e.target.value) })}
-                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-emerald-400 font-mono"
+                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-2 text-sm text-[var(--fg-1)] focus:outline-none focus:border-[var(--ok)] font-mono"
                 />
               </div>
             </div>
@@ -359,7 +359,7 @@ export function AdminCampaignManager() {
                 type="checkbox"
                 checked={campaign.is_active}
                 onChange={e => setCampaign({ ...campaign, is_active: e.target.checked })}
-                className="w-4 h-4 accent-emerald-400 rounded cursor-pointer"
+                className="w-4 h-4 accent-[var(--ok)] rounded cursor-pointer"
               />
               <span className="text-sm font-semibold text-[var(--fg-1)]">
                 Ativar concessão automática de cotas na criação de conta
@@ -369,7 +369,7 @@ export function AdminCampaignManager() {
             <button
               type="submit"
               disabled={savingCampaign}
-              className="w-full sm:w-auto px-6 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-xs  tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-2.5 bg-[var(--ok)] text-black font-bold text-xs  tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center justify-center gap-2 hover:opacity-90"
             >
               {savingCampaign ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
               <span>{savingCampaign ? 'Salvando...' : 'Salvar Campanha de Lançamento'}</span>

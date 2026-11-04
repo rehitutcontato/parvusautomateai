@@ -47,7 +47,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'AUTH',
     icon: Shield,
     colorClass: 'text-[var(--info)]',
-    bgClass: 'bg-[#38bdf8]/10 border-[#38bdf8]/30',
+    bgClass: 'bg-[var(--info-bg)] border-[var(--info-line)]',
     defaultData: {
       label: 'Auth JWT Controller',
       description: 'Emissão de tokens JWT e verificação criptográfica de sessão.',
@@ -81,7 +81,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'SQLITE',
     icon: Database,
     colorClass: 'text-[var(--fg-1)]',
-    bgClass: 'bg-[#a855f7]/10 border-[var(--line-2)]',
+    bgClass: 'bg-[var(--bg-3)] border-[var(--line-2)]',
     defaultData: {
       label: 'SQLite Local Store',
       description: 'Armazenamento persistente local com consultas SQL transacionais.',
@@ -150,7 +150,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'CACHE',
     icon: Layers,
     colorClass: 'text-[var(--warn)]',
-    bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
+    bgClass: 'bg-[var(--warn-bg)] border-[var(--warn-line)]',
     defaultData: {
       label: 'Cache Redis & Memory',
       description: 'Reduz latência guardando respostas frequentes com invalidação automática.',
@@ -181,8 +181,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Fila de processamento assíncrono para tarefas pesadas sem bloquear o loop de eventos.',
     badge: 'WORKER',
     icon: Server,
-    colorClass: 'text-[#ec4899]',
-    bgClass: 'bg-[#ec4899]/10 border-[#ec4899]/30',
+    colorClass: 'text-[var(--fg-1)]',
+    bgClass: 'bg-[var(--bg-3)] border-[var(--line-2)]',
     defaultData: {
       label: 'Background Worker Queue',
       description: 'Gerencia e consome tarefas assíncronas com rastreamento de status.',
@@ -278,7 +278,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'SQL',
     icon: Database,
     colorClass: 'text-[var(--fg-1)]',
-    bgClass: 'bg-[#a855f7]/10 border-[var(--line-2)]',
+    bgClass: 'bg-[var(--bg-3)] border-[var(--line-2)]',
     defaultData: {
       label: 'Supabase Repository',
       description: 'Gravação segura com isolamento de tenant.',
@@ -299,7 +299,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'GEMINI',
     icon: Sparkles,
     colorClass: 'text-[var(--warn)]',
-    bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
+    bgClass: 'bg-[var(--warn-bg)] border-[var(--warn-line)]',
     defaultData: {
       label: 'Cognitive Engine Gemini',
       description: 'Análise semântica e tomada de decisão autônoma.',
@@ -318,7 +318,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'NIM',
     icon: Sparkles,
     colorClass: 'text-[var(--warn)]',
-    bgClass: 'bg-[#f59e0b]/10 border-[#f59e0b]/30',
+    bgClass: 'bg-[var(--warn-bg)] border-[var(--warn-line)]',
     defaultData: {
       label: 'NVIDIA Nemotron AI',
       description: 'Raciocínio complexo para regras industriais.',
@@ -338,8 +338,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
     description: 'Nó microcontrolado para telemetria e relés físicos.',
     badge: 'ESP32',
     icon: HardDrive,
-    colorClass: 'text-[var(--err)]',
-    bgClass: 'bg-[#ef4444]/10 border-[#ef4444]/30',
+    colorClass: 'text-[var(--warn)]',
+    bgClass: 'bg-[var(--warn-bg)] border-[var(--warn-line)]',
     defaultData: {
       label: 'ESP32 Industrial Node',
       description: 'Controlador de atuadores e leitura de sensores.',
@@ -363,7 +363,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
     badge: 'DASHBOARD',
     icon: LayoutIcon,
     colorClass: 'text-[var(--fg-1)]',
-    bgClass: 'bg-[#ec4899]/10 border-[#ec4899]/30',
+    bgClass: 'bg-[var(--bg-3)] border-[var(--line-2)]',
     defaultData: {
       label: 'Painel de Telemetria',
       description: 'Interface de monitoramento em tempo real.',
@@ -470,7 +470,7 @@ export const NodePalette: React.FC<NodePaletteProps> = ({ onAddNode }) => {
                     </span>
                     <button
                       onClick={() => onAddNode(item.type, undefined, item.defaultData)}
-                      className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-[var(--bg-2)] hover:bg-[var(--ok)]/20 hover:text-[var(--ok)] text-xs text-white/70 font-semibold transition-colors"
+                      className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-[var(--bg-2)] hover:bg-[var(--ok)]/20 hover:text-[var(--ok)] text-xs text-[var(--fg-2)] font-semibold transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Adicionar</span>

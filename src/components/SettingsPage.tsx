@@ -238,8 +238,8 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   if (loading) {
     return (
-      <div className="flex-1 w-full h-full flex flex-col items-center justify-center p-8 text-gray-400 gap-3">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400" />
+      <div className="flex-1 w-full h-full flex flex-col items-center justify-center p-8 text-[var(--fg-2)] gap-3">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--ok)]" />
         <p className="text-xs font-mono">Carregando painel de controle...</p>
       </div>
     );
@@ -252,12 +252,12 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   const getPlanBadgeStyles = (planName: string) => {
     const p = (planName || 'free').toLowerCase();
-    if (p === 'admin') return { bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400', label: '🛡️ Administrador' };
+    if (p === 'admin') return { bg: 'bg-[var(--err-bg)] border-[var(--err-line)] text-[var(--err)]', label: '🛡️ Administrador' };
     if (p === 'enterprise') return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '⚡ Enterprise' };
-    if (p === 'agency') return { bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400', label: '⭐ Agência' };
-    if (p === 'pro') return { bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', label: '🚀 Pro Maker' };
+    if (p === 'agency') return { bg: 'bg-[var(--warn-bg)] border-[var(--warn-line)] text-[var(--warn)]', label: '⭐ Agência' };
+    if (p === 'pro') return { bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]', label: '🚀 Pro Maker' };
     if (p === 'single_project') return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '🎫 Cota Avulsa' };
-    return { bg: 'bg-gray-500/10 border-gray-500/30 text-gray-400', label: 'Plano Gratuito' };
+    return { bg: 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-2)]', label: 'Plano Gratuito' };
   };
 
   const planBadge = getPlanBadgeStyles(plan);
@@ -269,7 +269,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--pv-border-subtle)]">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-md liquid-glass flex items-center justify-center text-emerald-400">
+            <div className="w-11 h-11 rounded-md liquid-glass flex items-center justify-center text-[var(--ok)]">
               <Settings size={22} />
             </div>
             <div>
@@ -407,18 +407,18 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             {/* Plan stats card */}
             <div className="liquid-glass rounded-lg p-6 shadow-xl relative overflow-hidden group">
               <div className="flex items-center gap-2 text-[var(--pv-text-main)] font-bold text-sm  mb-4 tracking-wider font-mono">
-                <Crown size={16} className="text-emerald-400" />
+                <Crown size={16} className="text-[var(--ok)]" />
                 Status de Uso do Plano
               </div>
 
               <div className="mb-4">
                 <div className="flex justify-between text-xs text-[var(--pv-text-muted)] mb-2 font-mono">
                   <span>Gerações no Mês</span>
-                  <span className="font-bold text-emerald-500">{numUsed} / {isUnlimited ? '∞' : numLimit}</span>
+                  <span className="font-bold text-[var(--ok)]">{numUsed} / {isUnlimited ? '∞' : numLimit}</span>
                 </div>
                 <div className="w-full h-2.5 bg-[var(--pv-input-bg)] rounded-full overflow-hidden border border-[var(--pv-border-subtle)] p-0.5">
                   <div 
-                    className="h-full bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-[var(--ok)] to-[var(--bg-1)] rounded-full transition-all duration-500"
                     style={{ width: `${isUnlimited ? 0 : usagePercentage}%` }}
                   />
                 </div>
@@ -434,7 +434,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 </div>
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-[var(--pv-text-muted)]">Suporte Dedicado:</span>
-                  <span className="text-emerald-500 font-bold">
+                  <span className="text-[var(--ok)] font-bold">
                     {['enterprise', 'admin', 'agency'].includes(plan?.toLowerCase()) ? 'Habilitado (WhatsApp)' : 'Comunidade'}
                   </span>
                 </div>
@@ -477,7 +477,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             {/* Card: Edit Profile */}
             <div className="liquid-glass rounded-lg p-6 sm:p-7 shadow-xl">
               <div className="flex items-center gap-2 mb-6">
-                <User size={18} className="text-emerald-400" />
+                <User size={18} className="text-[var(--ok)]" />
                 <h2 className="text-base font-bold text-[var(--pv-text-main)]  tracking-wider font-display">Informações de Perfil</h2>
               </div>
 
@@ -487,7 +487,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   {/* Full name */}
                   <div className="space-y-2">
                     <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
-                      <User size={13} className="text-emerald-500" /> Nome Completo
+                      <User size={13} className="text-[var(--ok)]" /> Nome Completo
                     </label>
                     <input 
                       type="text" 
@@ -495,28 +495,28 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       value={profile?.nome || ''} 
                       onChange={e => setProfile({...profile, nome: e.target.value})}
                       placeholder="Seu nome"
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--ok)] transition-all font-sans"
                     />
                   </div>
 
                   {/* Company */}
                   <div className="space-y-2">
                     <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
-                      <Building2 size={13} className="text-emerald-500" /> Empresa
+                      <Building2 size={13} className="text-[var(--ok)]" /> Empresa
                     </label>
                     <input 
                       type="text" 
                       value={profile?.empresa || ''} 
                       onChange={e => setProfile({...profile, empresa: e.target.value})}
                       placeholder="Sua empresa"
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--ok)] transition-all font-sans"
                     />
                   </div>
 
                   {/* WhatsApp */}
                   <div className="space-y-2">
                     <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
-                      <Phone size={13} className="text-emerald-500" /> WhatsApp
+                      <Phone size={13} className="text-[var(--ok)]" /> WhatsApp
                     </label>
                     <input 
                       type="text" 
@@ -524,14 +524,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       placeholder="(DD) 99999-9999"
                       value={profile?.whatsapp_contato || ''} 
                       onChange={e => setProfile({...profile, whatsapp_contato: e.target.value})}
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--ok)] transition-all font-sans"
                     />
                   </div>
 
                   {/* Email Address */}
                   <div className="space-y-2">
                     <label className="text-xs font-mono font-bold text-[var(--pv-text-muted)]  tracking-wider flex items-center gap-1.5">
-                      <Mail size={13} className="text-emerald-500" /> Endereço de E-mail
+                      <Mail size={13} className="text-[var(--ok)]" /> Endereço de E-mail
                     </label>
                     <input 
                       type="email" 
@@ -539,15 +539,15 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       value={newEmail} 
                       onChange={e => setNewEmail(e.target.value)}
                       placeholder="novo@email.com"
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-emerald-500 transition-all font-sans"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] text-sm focus:outline-none focus:border-[var(--ok)] transition-all font-sans"
                     />
                   </div>
 
                   {/* Custom API Key */}
                   <div className="space-y-2 sm:col-span-2 pt-4 border-t border-[var(--pv-border-subtle)]">
-                    <label className="text-xs font-mono font-bold text-emerald-500  tracking-wider flex items-center justify-between">
+                    <label className="text-xs font-mono font-bold text-[var(--ok)]  tracking-wider flex items-center justify-between">
                       <span className="flex items-center gap-1.5"><KeyRound size={13} /> NVIDIA API Key Própria (NIM)</span>
-                      <span className="text-xs bg-emerald-500/10 text-emerald-500 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold ">Opcional</span>
+                      <span className="text-xs bg-[var(--ok-bg)] text-[var(--ok)] px-2.5 py-0.5 rounded-full border border-[var(--ok-line)] font-bold ">Opcional</span>
                     </label>
                     <p className="text-[11px] text-[var(--pv-text-muted)] leading-normal mb-2 font-sans">
                       Oferecemos limites generosos por padrão. No entanto, você pode inserir sua chave própria da NVIDIA (nvapi-) para rodar requisições ilimitadas sem consumir cotas da sua conta.
@@ -557,20 +557,20 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                       placeholder="nvapi-... (Sua chave pessoal NVIDIA NIM)"
                       value={profile?.gemini_key_propria || ''} 
                       onChange={e => setProfile({...profile, gemini_key_propria: e.target.value})}
-                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] font-mono text-sm focus:outline-none focus:border-emerald-500 transition-all"
+                      className="w-full bg-[var(--pv-input-bg)] border border-[var(--pv-input-border)] rounded-xl px-4 py-3 text-[var(--pv-input-text)] font-mono text-sm focus:outline-none focus:border-[var(--ok)] transition-all"
                     />
                   </div>
                 </div>
 
                 {error && (
-                  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3.5 rounded-md text-xs">
+                  <div className="flex items-start gap-2 bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] p-3.5 rounded-md text-xs">
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 {success && (
-                  <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 p-3.5 rounded-md text-xs font-medium">
+                  <div className="flex items-center gap-2 bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] p-3.5 rounded-md text-xs font-medium">
                     <CheckCircle2 size={16} className="shrink-0" />
                     <span>{success}</span>
                   </div>
@@ -630,7 +630,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 </div>
 
                 {securityError && (
-                  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3.5 rounded-md text-xs">
+                  <div className="flex items-start gap-2 bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] p-3.5 rounded-md text-xs">
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{securityError}</span>
                   </div>
@@ -656,14 +656,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             </div>
 
             {/* Card: System Out */}
-            <div className="flex items-center justify-between p-6 liquid-glass border-rose-500/20 rounded-lg">
+            <div className="flex items-center justify-between p-6 liquid-glass border-[var(--err-line)] rounded-lg">
               <div>
                 <h3 className="text-sm font-bold text-[var(--pv-text-main)]  tracking-wider mb-1 font-display">Encerrar Sessão</h3>
                 <p className="text-xs text-[var(--pv-text-muted)] font-sans">Desconectar sua conta com segurança deste dispositivo.</p>
               </div>
               <button 
                 onClick={onLogout}
-                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold  tracking-wider bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-xs font-mono font-bold  tracking-wider bg-[var(--err-bg)] hover:bg-[var(--err)]/20 text-[var(--err)] border border-[var(--err-line)] transition-all cursor-pointer"
               >
                 Sair da Conta
               </button>

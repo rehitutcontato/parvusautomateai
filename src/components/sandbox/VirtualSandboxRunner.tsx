@@ -429,7 +429,7 @@ export function VirtualSandboxRunner({
             onClick={() => { setViewMode('terminal'); setActiveRightTab('terminal'); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'terminal' 
-                ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40 shadow-sm' 
+                ? 'bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)] shadow-sm' 
                 : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
             }`}
             title="Console do servidor e logs em tempo real"

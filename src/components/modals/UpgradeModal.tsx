@@ -248,7 +248,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               onClick={() => setActiveTab('plans')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                 activeTab === 'plans'
-                  ? 'bg-[var(--ok-bg)] text-emerald-300 border border-[var(--ok-line)] shadow-sm'
+                  ? 'bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--ok-line)] shadow-sm'
                   : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
               }`}
             >
@@ -272,7 +272,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               onClick={() => setActiveTab('faq')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                 activeTab === 'faq'
-                  ? 'bg-[var(--warn-bg)] text-amber-300 border border-[var(--warn-line)] shadow-sm'
+                  ? 'bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)] shadow-sm'
                   : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
               }`}
             >
@@ -318,7 +318,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               onClick={() => setActiveTab('plans')}
               className={`flex-1 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all ${
                 activeTab === 'plans'
-                  ? 'bg-[var(--ok-bg)] text-emerald-300 border border-[var(--ok-line)] shadow-sm'
+                  ? 'bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--ok-line)] shadow-sm'
                   : 'text-[var(--fg-2)]'
               }`}
             >
@@ -342,7 +342,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
               onClick={() => setActiveTab('faq')}
               className={`flex-1 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all ${
                 activeTab === 'faq'
-                  ? 'bg-[var(--warn-bg)] text-amber-300 border border-[var(--warn-line)] shadow-sm'
+                  ? 'bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)] shadow-sm'
                   : 'text-[var(--fg-2)]'
               }`}
             >
@@ -535,7 +535,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   type="button"
                   onClick={() => setBillingFilter('subscription')}
                   className={`px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
-                    billingFilter === 'subscription' ? 'bg-[var(--ok-bg)] text-emerald-300 shadow-sm border border-[var(--ok-line)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
+                    billingFilter === 'subscription' ? 'bg-[var(--ok-bg)] text-[var(--ok)] shadow-sm border border-[var(--ok-line)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
                   }`}
                 >
                   Assinatura Mensal (Sem Fidelidade)
@@ -604,11 +604,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                         <div className="flex items-center justify-between gap-2 mb-3">
                           <span className={`text-xs font-mono font-extrabold  tracking-wider px-2.5 py-0.5 rounded-full border ${
                             isPro
-                              ? 'bg-[var(--ok-bg)] text-emerald-300 border-[var(--ok-line)] shadow-sm'
+                              ? 'bg-[var(--ok-bg)] text-[var(--ok)] border-[var(--ok-line)] shadow-sm'
                               : isSingle
                                 ? 'bg-[var(--bg-2)] text-[var(--fg-1)] border-[var(--line-2)]'
                                 : isAgency
-                                  ? 'bg-[var(--warn-bg)] text-amber-300 border-[var(--warn-line)]'
+                                  ? 'bg-[var(--warn-bg)] text-[var(--warn)] border-[var(--warn-line)]'
                                   : 'bg-[var(--bg-3)] text-[var(--fg-2)] border-[var(--line-2)]'
                           }`}>
                             {plan.badge || plan.subtitle}
@@ -750,10 +750,10 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className={`text-xs font-mono font-extrabold  tracking-wider px-2.5 py-0.5 rounded-full border ${
                         selectedPlanId === 'pro'
-                          ? 'bg-[var(--ok-bg)] text-emerald-300 border-[var(--ok-line)]'
+                          ? 'bg-[var(--ok-bg)] text-[var(--ok)] border-[var(--ok-line)]'
                           : selectedPlanId === 'single_project'
                             ? 'bg-[var(--bg-2)] text-[var(--fg-1)] border-[var(--line-2)]'
-                            : 'bg-[var(--warn-bg)] text-amber-300 border-[var(--warn-line)]'
+                            : 'bg-[var(--warn-bg)] text-[var(--warn)] border-[var(--warn-line)]'
                       }`}>
                         {selectedPlan.badge || selectedPlan.subtitle}
                       </span>
@@ -1057,8 +1057,8 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                             </td>
                             <td className="py-3 px-4">{renderCell(row.free)}</td>
                             <td className="py-3 px-4 text-[var(--fg-1)] font-semibold">{renderCell(row.single_project)}</td>
-                            <td className="py-3 px-4 text-emerald-300 font-semibold">{renderCell((row as any).studio ?? (row as any).pro)}</td>
-                            <td className="py-3 px-4 text-amber-300 font-semibold">{renderCell((row as any).corporate ?? (row as any).agency)}</td>
+                            <td className="py-3 px-4 text-[var(--ok)] font-semibold">{renderCell((row as any).studio ?? (row as any).pro)}</td>
+                            <td className="py-3 px-4 text-[var(--warn)] font-semibold">{renderCell((row as any).corporate ?? (row as any).agency)}</td>
                             <td className="py-3 px-4 text-[var(--fg-2)]">{renderCell(row.enterprise)}</td>
                           </tr>
                         );

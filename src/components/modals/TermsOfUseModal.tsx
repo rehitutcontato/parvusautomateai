@@ -202,7 +202,7 @@ export function TermsOfUseModal({
                   </span>
                   <button
                     onClick={handleCopyHash}
-                    className="flex items-center gap-1.5 text-xs text-[var(--ok)] hover:text-white bg-[var(--ok)]/10 hover:bg-[var(--ok)]/20 px-3 py-1 rounded-lg transition-all"
+                    className="flex items-center gap-1.5 text-xs text-[var(--ok)] hover:text-[var(--fg-1)] bg-[var(--ok-bg)] hover:bg-[var(--ok-line)] border border-[var(--ok-line)] px-3 py-1 rounded-lg transition-all"
                   >
                     {copiedHash ? <Check size={13} /> : <Copy size={13} />}
                     {copiedHash ? 'Copiado!' : 'Copiar Hash'}

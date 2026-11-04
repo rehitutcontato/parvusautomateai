@@ -86,10 +86,10 @@ export function applyTheme(mode: ThemeMode, _hue = 0) {
   }
 
   try {
-    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', effectiveMode === 'mineral-light' ? '#fafafa' : '#000000');
-    }
+    const themeColorMetas = document.querySelectorAll('meta[name="theme-color"]');
+    themeColorMetas.forEach(meta => {
+      meta.setAttribute('content', effectiveMode === 'mineral-light' ? '#fafafa' : '#000000');
+    });
     localStorage.setItem('parvus_theme_mode', effectiveMode);
     localStorage.setItem('parvus_seed_hue', '0');
     window.dispatchEvent(new CustomEvent('parvus_theme_changed', { detail: { mode: effectiveMode, hue: 0 } }));

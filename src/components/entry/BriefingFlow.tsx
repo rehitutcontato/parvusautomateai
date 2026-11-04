@@ -75,7 +75,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
+              <div className="w-12 h-12 rounded-xl bg-[var(--warn-bg)] flex items-center justify-center border border-[var(--warn-line)]">
                 <LayoutGrid size={24} className="text-[var(--warn)]" />
               </div>
               <div>
@@ -98,14 +98,14 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 key={opt} 
                 className={`flex items-center gap-4 p-5 rounded-xl border-2 cursor-pointer transition-all ${
                   answers.tipo_problema === opt 
-                    ? 'border-[#ff6600] bg-[#ff6600]/5 shadow-[0_4px_20px_rgba(255,102,0,0.1)]' 
+                    ? 'border-[var(--fg-1)] bg-[var(--bg-3)] shadow-sm' 
                     : 'border-[var(--line-1)] bg-[var(--bg-2)] hover:border-[var(--line-2)] hover:bg-[var(--bg-3)]'
                 }`}
               >
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
-                  answers.tipo_problema === opt ? 'border-[#ff6600]' : 'border-[var(--line-2)]'
+                  answers.tipo_problema === opt ? 'border-[var(--fg-1)]' : 'border-[var(--line-2)]'
                 }`}>
-                  {answers.tipo_problema === opt && <motion.div layoutId="radioObj" className="w-2.5 h-2.5 rounded-full bg-[#ff6600]"></motion.div>}
+                  {answers.tipo_problema === opt && <motion.div layoutId="radioObj" className="w-2.5 h-2.5 rounded-full bg-[var(--fg-1)]"></motion.div>}
                 </div>
                 <input 
                   type="radio" 
@@ -135,7 +135,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
+              <div className="w-12 h-12 rounded-xl bg-[var(--warn-bg)] flex items-center justify-center border border-[var(--warn-line)]">
                 <Database size={24} className="text-[var(--warn)]" />
               </div>
               <div>
@@ -153,14 +153,14 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 key={opt} 
                 className={`flex items-start gap-4 p-5 rounded-xl border-2 cursor-pointer transition-all ${
                   answers.entrada.includes(opt) 
-                    ? 'border-[#ff6600] bg-[#ff6600]/5 shadow-[0_4px_20px_rgba(255,102,0,0.1)]' 
+                    ? 'border-[var(--fg-1)] bg-[var(--bg-3)] shadow-sm' 
                     : 'border-[var(--line-1)] bg-[var(--bg-2)] hover:border-[var(--line-2)] hover:bg-[var(--bg-3)]'
                 }`}
               >
                 <div className={`w-5 h-5 rounded-[4px] border-2 mt-0.5 flex items-center justify-center transition-colors shrink-0 ${
-                  answers.entrada.includes(opt) ? 'border-[#ff6600] bg-[#ff6600]' : 'border-[var(--line-2)]'
+                  answers.entrada.includes(opt) ? 'border-[var(--fg-1)] bg-[var(--fg-1)]' : 'border-[var(--line-2)]'
                 }`}>
-                   {answers.entrada.includes(opt) && <Check size={14} className="text-black stroke-[3]" />}
+                   {answers.entrada.includes(opt) && <Check size={14} className="text-[var(--inverse-fg)] stroke-[3]" />}
                 </div>
                 <input 
                   type="checkbox" 
@@ -189,7 +189,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
+              <div className="w-12 h-12 rounded-xl bg-[var(--warn-bg)] flex items-center justify-center border border-[var(--warn-line)]">
                 <Cpu size={24} className="text-[var(--warn)]" />
               </div>
               <div>
@@ -207,14 +207,14 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 key={opt} 
                 className={`flex items-start gap-4 p-5 rounded-xl border-2 cursor-pointer transition-all ${
                   answers.processamento.includes(opt) 
-                    ? 'border-[#ff6600] bg-[#ff6600]/5 shadow-[0_4px_20px_rgba(255,102,0,0.1)]' 
+                    ? 'border-[var(--fg-1)] bg-[var(--bg-3)] shadow-sm' 
                     : 'border-[var(--line-1)] bg-[var(--bg-2)] hover:border-[var(--line-2)] hover:bg-[var(--bg-3)]'
                 }`}
               >
                 <div className={`w-5 h-5 rounded-[4px] border-2 mt-0.5 flex items-center justify-center transition-colors shrink-0 ${
-                  answers.processamento.includes(opt) ? 'border-[#ff6600] bg-[#ff6600]' : 'border-[var(--line-2)]'
+                  answers.processamento.includes(opt) ? 'border-[var(--fg-1)] bg-[var(--fg-1)]' : 'border-[var(--line-2)]'
                 }`}>
-                   {answers.processamento.includes(opt) && <Check size={14} className="text-black stroke-[3]" />}
+                   {answers.processamento.includes(opt) && <Check size={14} className="text-[var(--inverse-fg)] stroke-[3]" />}
                 </div>
                 <input 
                   type="checkbox" 
@@ -243,7 +243,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
+              <div className="w-12 h-12 rounded-xl bg-[var(--warn-bg)] flex items-center justify-center border border-[var(--warn-line)]">
                 <Globe size={24} className="text-[var(--warn)]" />
               </div>
               <div>
@@ -262,14 +262,14 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 key={opt} 
                 className={`flex items-start gap-4 p-5 rounded-xl border-2 cursor-pointer transition-all ${
                   answers.saida.includes(opt) 
-                    ? 'border-[#ff6600] bg-[#ff6600]/5 shadow-[0_4px_20px_rgba(255,102,0,0.1)]' 
+                    ? 'border-[var(--fg-1)] bg-[var(--bg-3)] shadow-sm' 
                     : 'border-[var(--line-1)] bg-[var(--bg-2)] hover:border-[var(--line-2)] hover:bg-[var(--bg-3)]'
                 }`}
               >
                 <div className={`w-5 h-5 rounded-[4px] border-2 mt-0.5 flex items-center justify-center transition-colors shrink-0 ${
-                  answers.saida.includes(opt) ? 'border-[#ff6600] bg-[#ff6600]' : 'border-[var(--line-2)]'
+                  answers.saida.includes(opt) ? 'border-[var(--fg-1)] bg-[var(--fg-1)]' : 'border-[var(--line-2)]'
                 }`}>
-                   {answers.saida.includes(opt) && <Check size={14} className="text-black stroke-[3]" />}
+                   {answers.saida.includes(opt) && <Check size={14} className="text-[var(--inverse-fg)] stroke-[3]" />}
                 </div>
                 <input 
                   type="checkbox" 
@@ -298,7 +298,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             className="space-y-6"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-xl bg-[#ff6600]/10 flex items-center justify-center border border-[#ff6600]/30 ">
+              <div className="w-12 h-12 rounded-xl bg-[var(--warn-bg)] flex items-center justify-center border border-[var(--warn-line)]">
                 <LayoutGrid size={24} className="text-[var(--warn)]" />
               </div>
               <div>
@@ -312,7 +312,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 <label className="text-xs font-bold  tracking-normal text-[var(--fg-2)] ml-1">Setor/Indústria</label>
                 <input 
                   type="text" 
-                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none transition-all"
+                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[var(--line-3)] focus:ring-1 focus:ring-[var(--fg-1)]/20 outline-none transition-all"
                   placeholder="Ex: E-commerce, Saúde, Logística..."
                   value={answers.setor}
                   onChange={e => setAnswers({ ...answers, setor: e.target.value })}
@@ -323,7 +323,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 <div className="space-y-3">
                   <label className="text-xs font-bold  tracking-normal text-[var(--fg-2)] ml-1">Volume (por dia)</label>
                   <select 
-                    className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none transition-all"
+                    className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[var(--line-3)] focus:ring-1 focus:ring-[var(--fg-1)]/20 outline-none transition-all"
                     value={answers.volume}
                     onChange={e => setAnswers({ ...answers, volume: e.target.value })}
                   >
@@ -338,7 +338,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
                 <div className="space-y-3">
                   <label className="text-xs font-bold  tracking-normal text-[var(--fg-2)] ml-1">Frequência</label>
                   <select 
-                    className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none transition-all"
+                    className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[var(--line-3)] focus:ring-1 focus:ring-[var(--fg-1)]/20 outline-none transition-all"
                     value={answers.frequencia}
                     onChange={e => setAnswers({ ...answers, frequencia: e.target.value })}
                   >
@@ -354,7 +354,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               <div className="space-y-3">
                 <label className="text-xs font-bold  tracking-normal text-[var(--fg-2)] ml-1">Descrição livre (opcional)</label>
                 <textarea 
-                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] outline-none min-h-[120px] resize-y transition-all"
+                  className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] focus:border-[var(--line-3)] focus:ring-1 focus:ring-[var(--fg-1)]/20 outline-none min-h-[120px] resize-y transition-all"
                   placeholder="Detalhes adicionais ou requisitos únicos..."
                   value={answers.descricao}
                   onChange={e => setAnswers({ ...answers, descricao: e.target.value })}
@@ -395,7 +395,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
             {[1,2,3,4,5].map(i => (
               <div key={i} className="h-1.5 flex-1 rounded-full overflow-hidden bg-[var(--bg-3)]">
                 <motion.div 
-                  className="h-full bg-white"
+                  className="h-full bg-[var(--fg-1)]"
                   initial={{ width: 0 }}
                   animate={{ width: step >= i ? '100%' : '0%' }}
                   transition={{ duration: 0.3 }}
@@ -425,7 +425,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               <button 
                 onClick={() => { setDirection(1); handleNext(); }} 
                 disabled={!isStepValid()}
-                className="px-8 py-2.5 rounded-xl bg-white text-black font-semibold text-xs  tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
+                className="px-8 py-2.5 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold text-xs  tracking-wider hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
               >
                 Próxima Etapa &rarr;
               </button>
@@ -433,7 +433,7 @@ export function BriefingFlow({ onBack, onSubmit }: BriefingFlowProps) {
               <button 
                 onClick={() => onSubmit(answers)} 
                 disabled={!isStepValid()}
-                className="px-8 py-3 rounded-xl bg-white text-black font-semibold flex items-center gap-2 text-xs  tracking-wider hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
+                className="px-8 py-3 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold flex items-center gap-2 text-xs  tracking-wider hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
               >
                 <Play size={14} fill="currentColor" /> Gerar Solução
               </button>

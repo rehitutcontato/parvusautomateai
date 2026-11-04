@@ -103,21 +103,21 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
 
               <div className="space-y-2.5 mb-8">
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-2)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> Ideias diretas em linguagem natural
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--ok)]"></div> Ideias diretas em linguagem natural
                 </div>
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-2)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> Arquiteturas customizadas e escaláveis
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--ok)]"></div> Arquiteturas customizadas e escaláveis
                 </div>
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-2)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> Prototipagem ultra veloz
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--ok)]"></div> Prototipagem ultra veloz
                 </div>
               </div>
               
               <button 
                 onClick={() => onSelect('ai')}
-                className="w-full py-3.5 rounded-xl bg-white text-black font-semibold text-xs tracking-wider  shadow-[0_4px_20px_rgba(255,255,255,0.12)] hover:bg-zinc-200 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                className="w-full py-3.5 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold text-xs tracking-wider shadow-sm hover:opacity-90 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
-                Começar com IA <Zap size={14} className="text-black" />
+                Começar com IA <Zap size={14} className="text-[var(--inverse-fg)]" />
               </button>
             </div>
           </motion.div>
@@ -173,13 +173,13 @@ export function EntrySelection({ onSelect }: EntrySelectionProps) {
 
               <div className="space-y-2.5 mb-8">
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-2)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div> Ideal para escopos complexos
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--fg-1)]"></div> Ideal para escopos complexos
                 </div>
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-2)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div> Extração de requisitos refinados
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--fg-1)]"></div> Extração de requisitos refinados
                 </div>
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-2)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div> Especificação sem ambiguidades
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--fg-1)]"></div> Especificação sem ambiguidades
                 </div>
               </div>
               

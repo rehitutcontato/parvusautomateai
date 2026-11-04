@@ -35,7 +35,7 @@ export const Button: React.FC<ButtonProps> = ({
   }[size];
 
   const variantClasses = {
-    primary: 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:bg-white',
+    primary: 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:opacity-90',
     secondary: 'bg-[var(--bg-1)] border border-[var(--line-2)] hover:bg-[var(--bg-2)] hover:border-[var(--line-3)] text-[var(--fg-1)]',
     ghost: 'text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]',
     danger: 'text-[var(--err)] border border-[var(--err-line)] hover:bg-[var(--err-bg)]',

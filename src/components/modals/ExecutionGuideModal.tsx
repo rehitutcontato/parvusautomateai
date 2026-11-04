@@ -180,7 +180,7 @@ export const ExecutionGuideModal: React.FC<ExecutionGuideModalProps> = ({
                 {/* Passo 3 */}
                 <div className="bg-[var(--info-bg)] border border-[var(--info-line)] rounded-xl p-4 flex flex-col justify-between ">
                   <div>
-                    <div className="w-7 h-7 rounded-lg bg-[#0066ff] text-[var(--fg-1)] font-black text-xs flex items-center justify-center mb-3">
+                    <div className="w-7 h-7 rounded-lg bg-[var(--info)] text-white font-black text-xs flex items-center justify-center mb-3">
                       3
                     </div>
                     <div className="text-[var(--fg-1)] font-bold text-sm mb-1">

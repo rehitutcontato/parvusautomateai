@@ -238,7 +238,7 @@ export function AdminShowroomCurator({ onShowroomChanged }: AdminShowroomCurator
                             {project.preview_metadata?.platform && (
                               <>
                                 <span>•</span>
-                                <span className="text-amber-300">{project.preview_metadata.platform}</span>
+                                <span className="text-[var(--warn)]">{project.preview_metadata.platform}</span>
                               </>
                             )}
                           </div>

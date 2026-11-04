@@ -80,7 +80,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 <span className={progress === 100 ? "text-[var(--ok)]" : ""}>{answeredCount} de {totalQuestions} respondidas</span>
               </div>
               <div className="h-2 w-full bg-[var(--bg-2)] rounded-full overflow-hidden">
-                <div className={`h-full transition-all duration-500 ease-out ${progress === 100 ? 'bg-[var(--ok)]' : 'bg-[#0066ff]'}`} style={{ width: `${progress}%` }}></div>
+                <div className={`h-full transition-all duration-500 ease-out ${progress === 100 ? 'bg-[var(--ok)]' : 'bg-[var(--info)]'}`} style={{ width: `${progress}%` }}></div>
               </div>
             </div>
 
@@ -98,7 +98,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                   </label>
                   {q.tipo === 'select' ? (
                     <select
-                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] outline-none focus:border-[#0066ff] focus:ring-1 focus:ring-[#0066ff] transition-all"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] outline-none focus:border-[var(--info)] focus:ring-1 focus:ring-[var(--info)] transition-all"
                       value={answers[q.campo_template] || ''}
                       onChange={(e) => handleAnswerChange(q.campo_template, e.target.value)}
                     >
@@ -109,7 +109,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                     </select>
                   ) : q.tipo === 'textarea' ? (
                     <textarea
-                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] outline-none focus:border-[#0066ff] focus:ring-1 focus:ring-[#0066ff] transition-all min-h-[120px] resize-y"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] outline-none focus:border-[var(--info)] focus:ring-1 focus:ring-[var(--info)] transition-all min-h-[120px] resize-y"
                       placeholder={q.placeholder}
                       value={answers[q.campo_template] || ''}
                       onChange={(e) => handleAnswerChange(q.campo_template, e.target.value)}
@@ -117,7 +117,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                   ) : (
                     <input
                       type={q.tipo === 'number' ? 'number' : 'text'}
-                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] outline-none focus:border-[#0066ff] focus:ring-1 focus:ring-[#0066ff] transition-all"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-xl p-4 text-sm text-[var(--fg-1)] outline-none focus:border-[var(--info)] focus:ring-1 focus:ring-[var(--info)] transition-all"
                       placeholder={q.placeholder}
                       value={answers[q.campo_template] || ''}
                       onChange={(e) => handleAnswerChange(q.campo_template, e.target.value)}
@@ -139,7 +139,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 <button
                   onClick={handleGenerate}
                   disabled={answeredCount < totalQuestions}
-                  className="px-8 py-4 bg-[#0066ff] rounded-xl text-[var(--fg-1)] font-black text-sm tracking-normal   hover: disabled:hover:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ml-auto"
+                  className="px-8 py-4 bg-[var(--inverse-bg)] rounded-xl text-[var(--inverse-fg)] font-black text-sm tracking-normal hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ml-auto transition-all"
                 >
                   <Play size={16} fill="currentColor" />
                   Gerar Automação
@@ -149,9 +149,9 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
           </div>
           
           <div className="w-full lg:w-[380px] shrink-0 lg:pt-20">
-             <div className="rounded-md border border-[var(--info-line)] bg-gradient-to-b from-[#0066ff]/10 to-transparent p-6 md:p-8 sticky top-8">
+             <div className="rounded-md border border-[var(--info-line)] bg-gradient-to-b from-[var(--info-bg)] to-transparent p-6 md:p-8 sticky top-8">
                 <h3 className="text-xs font-bold  tracking-normal text-[var(--info)] mb-6 flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-[#0066ff] animate-pulse"></div>
+                  <div className="w-2 h-2 rounded-full bg-[var(--info)] animate-pulse"></div>
                   Metadados do Template
                 </h3>
                 

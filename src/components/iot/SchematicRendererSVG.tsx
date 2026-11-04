@@ -15,10 +15,10 @@ const SIGNAL_COLORS: Record<string, { bg: string; text: string; border: string }
   POWER: { bg: 'bg-[var(--err-bg)]', text: 'text-[var(--err)]', border: 'border-[var(--err-line)]' },
   GROUND: { bg: 'bg-[var(--bg-2)]', text: 'text-[var(--fg-1)]', border: 'border-[var(--line-2)]' },
   I2C: { bg: 'bg-[var(--ok-bg)]', text: 'text-[var(--ok)]', border: 'border-[var(--ok-line)]' },
-  SPI: { bg: 'bg-indigo-500/10', text: 'text-indigo-400', border: 'border-indigo-500/30' },
+  SPI: { bg: 'bg-[var(--info-bg)]', text: 'text-[var(--info)]', border: 'border-[var(--info-line)]' },
   DIGITAL: { bg: 'bg-[var(--warn-bg)]', text: 'text-[var(--warn)]', border: 'border-[var(--warn-line)]' },
   ANALOG: { bg: 'bg-[var(--bg-2)]', text: 'text-[var(--fg-1)]', border: 'border-[var(--line-2)]' },
-  PWM: { bg: 'bg-fuchsia-500/10', text: 'text-fuchsia-400', border: 'border-fuchsia-500/30' }
+  PWM: { bg: 'bg-[var(--line-2)]', text: 'text-[var(--fg-1)]', border: 'border-[var(--line-3)]' }
 };
 
 export function SchematicRendererSVG({ project, className = '' }: SchematicRendererSVGProps) {
@@ -172,7 +172,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
 
           <button
             onClick={handleDownloadCsv}
-            className="px-3 py-1.5 bg-[var(--ok-bg)] hover:bg-emerald-500/25 text-emerald-300 border border-[var(--ok-line)] rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 "
+            className="px-3 py-1.5 bg-[var(--ok-bg)] hover:opacity-90 text-[var(--ok)] border border-[var(--ok-line)] rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 "
           >
             <Download size={14} />
             Baixar CSV Pinout
@@ -219,7 +219,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
                 placeholder="Filtrar pino ou módulo..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-[var(--code-bg)] border border-[var(--line-1)] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[var(--fg-1)] placeholder-gray-500 focus:outline-none focus:border-[var(--line-3)] font-mono"
+                className="w-full bg-[var(--code-bg)] border border-[var(--line-1)] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[var(--fg-1)] placeholder-[var(--fg-3)] focus:outline-none focus:border-[var(--line-3)] font-mono"
               />
             </div>
 
@@ -231,7 +231,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
                   onClick={() => setSelectedSignal(sig)}
                   className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
                     selectedSignal === sig
-                      ? 'bg-[var(--bg-3)] text-black '
+                      ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)]'
                       : 'bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-3)]'
                   }`}
                 >
@@ -255,7 +255,7 @@ export function SchematicRendererSVG({ project, className = '' }: SchematicRende
                 <th className="px-4 py-3">Observações Técnicas</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 bg-[var(--code-bg)]/60">
+            <tbody className="divide-y divide-[var(--line-1)] bg-[var(--code-bg)]/60">
               {filteredPinout.length > 0 ? (
                 filteredPinout.map((row, idx) => {
                   const colorBadge = SIGNAL_COLORS[row.signal_type] || { bg: 'bg-[var(--bg-2)]', text: 'text-[var(--fg-2)]', border: 'border-[var(--line-1)]' };

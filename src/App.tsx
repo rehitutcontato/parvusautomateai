@@ -3341,14 +3341,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <button
                       onClick={() => { setCurrentView('iot-generator'); setMobileMenuOpen(false); }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                        currentView === 'iot-generator' || currentView === 'iot' ? 'bg-[#ff6600]/15 text-[var(--warn)] border border-[#ff6600]/30 font-bold' : 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)]'
+                        currentView === 'iot-generator' || currentView === 'iot' ? 'bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)] font-bold' : 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
                         <Cpu size={16} className="text-[var(--warn)]" />
                         <span className="text-xs">1. Gerador IoT (Hardware)</span>
                       </div>
-                      <span className="text-xs bg-[#ff6600]/20 text-[var(--warn)] px-1.5 py-0.2 rounded font-bold">WOKWI</span>
+                      <span className="text-xs bg-[var(--warn-bg)] border border-[var(--warn-line)] text-[var(--warn)] px-1.5 py-0.2 rounded font-bold">WOKWI</span>
                     </button>
 
                     <button
@@ -3514,7 +3514,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {entryFlow !== 'selection' && (
           <button 
             onClick={resetAll} 
-            className="w-full py-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-main)] font-bold text-xs  tracking-wider hover:bg-[var(--bg-3)] dark:hover:bg-[var(--bg-3)] hover:bg-black/5 hover:border-[var(--pv-border-prominent)] transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            className="w-full py-2.5 rounded-xl liquid-glass border border-[var(--pv-border-subtle)] text-[var(--pv-text-main)] font-bold text-xs  tracking-wider hover:bg-[var(--bg-3)] hover:border-[var(--pv-border-prominent)] transition-all mb-1 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
             <span className="text-base leading-none text-[var(--pv-text-muted)]">+</span> NOVA AUTOMAÇÃO
           </button>
@@ -3524,7 +3524,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
           <div className="space-y-5">
             {isFreePlan && generationLimit.usedThisMonth >= 1 ? (
               <div className="space-y-4">
-                <div className="bg-[var(--warn-bg)] border border-[var(--warn-line)] rounded-md p-4 text-xs leading-relaxed text-amber-200">
+                <div className="bg-[var(--warn-bg)] border border-[var(--warn-line)] rounded-md p-4 text-xs leading-relaxed text-[var(--warn)]">
                   <div className="flex items-center gap-2 font-mono font-bold text-[var(--warn)] mb-1.5 ">
                     <Lock size={14} /> Cota Única Gratuita Utilizada (1/1)
                   </div>
@@ -3562,7 +3562,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             ) : (
               <>
                 {!generationLimit.loading && (generationLimit.plan === 'free' || !session) && (
-                  <div className="bg-[var(--warn-bg)] border border-amber-500/25 rounded-xl p-3 text-xs leading-relaxed text-amber-200">
+                  <div className="bg-[var(--warn-bg)] border border-[var(--warn-line)] rounded-xl p-3 text-xs leading-relaxed text-[var(--warn)]">
                     ⚠️ <strong>Degustação Gratuita:</strong> Você possui <strong>1 cota exclusiva de software</strong> liberada. Digite seu prompt abaixo e gere sua solução!
                   </div>
                 )}
@@ -3585,7 +3585,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 </div>
                 
                 {temAcesso(generationLimit.plan, 'agency_mode') && (
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-[var(--pv-border-subtle)] bg-[var(--bg-2)] dark:bg-[var(--bg-2)] bg-black/[0.02] mb-4">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-[var(--pv-border-subtle)] bg-[var(--bg-2)] mb-4">
                     <div className="flex flex-col">
                       <span className="text-xs font-bold  tracking-wider text-[var(--pv-text-main)]">Modo Agência</span>
                       <span className="text-xs text-[var(--pv-text-muted)]">Gera código white-label sem marca Parvus</span>
@@ -3643,16 +3643,16 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {phase === 'questions' && classification && (
           <div className="flex-1 flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-xs text-[var(--fg-2)] font-bold  tracking-normal flex items-center gap-2 ml-1">
-              <div className="w-1 h-3 bg-[#ff6600] rounded-full"></div> Especificações Adicionais
+              <div className="w-1 h-3 bg-[var(--warn)] rounded-full"></div> Especificações Adicionais
             </div>
-            <div className="bg-[var(--bg-2)] border border-[#ff6600]/20 rounded-xl p-5 space-y-6 overflow-y-auto shadow-inner">
+            <div className="bg-[var(--bg-2)] border border-[var(--warn-line)] rounded-xl p-5 space-y-6 overflow-y-auto shadow-inner">
               {classification.perguntas_necessarias.map((q) => (
                 <div key={q.id} className="space-y-3">
                   <label className="text-xs text-[var(--fg-1)] font-medium block leading-relaxed">{q.texto}</label>
                   {q.tipo === 'opcoes' && q.opcoes ? (
                     <div className="relative">
                       <select 
-                        className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg p-3 text-sm outline-none focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] text-[var(--fg-1)] appearance-none"
+                        className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg p-3 text-sm outline-none focus:border-[var(--warn)] focus:ring-1 focus:ring-[var(--warn)] text-[var(--fg-1)] appearance-none"
                         value={answers[q.id] || ''}
                         onChange={e => setAnswers({...answers, [q.id]: e.target.value})}
                       >
@@ -3664,7 +3664,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   ) : (
                     <input 
                       type="text"
-                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg p-3 text-sm outline-none focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600] text-[var(--fg-1)]"
+                      className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg p-3 text-sm outline-none focus:border-[var(--warn)] focus:ring-1 focus:ring-[var(--warn)] text-[var(--fg-1)]"
                       placeholder="Sua resposta..."
                       value={answers[q.id] || ''}
                       onChange={e => setAnswers({...answers, [q.id]: e.target.value})}
@@ -3692,7 +3692,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               </button>
               <button 
                 onClick={() => handleGenerate(classification, answers)}
-                className="flex-1 py-3.5 rounded-xl bg-[#ff6600] text-black font-black text-xs tracking-normal   hover: hover:bg-[#ff7700] transition-all flex justify-center items-center gap-2"
+                className="flex-1 py-3.5 rounded-xl bg-[var(--warn)] text-black font-black text-xs tracking-normal hover:opacity-90 transition-all flex justify-center items-center gap-2"
               >
                 GERAR SISTEMA <Play fill="currentColor" size={14} />
               </button>
@@ -3704,12 +3704,12 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         )}
 
         {phase === 'inviavel' && classification && (
-          <div className="flex-1 flex flex-col gap-4 border border-[var(--err-line)] rounded-xl p-6 bg-red-500/5 mt-4">
-            <h3 className="text-[var(--err)] font-bold  tracking-normal flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500"></div> SOLUÇÃO INVIÁVEL</h3>
+          <div className="flex-1 flex flex-col gap-4 border border-[var(--err-line)] rounded-xl p-6 bg-[var(--err-bg)] mt-4">
+            <h3 className="text-[var(--err)] font-bold  tracking-normal flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-[var(--err)]"></div> SOLUÇÃO INVIÁVEL</h3>
             <p className="text-sm text-[var(--fg-1)] mt-2 block leading-relaxed font-light">{classification.motivo_inviabilidade || 'Não é possível construir essa solução via Parvus InTelligence.'}</p>
             <button 
               onClick={resetAll}
-              className="mt-6 w-full py-3 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] hover:border-red-500/50 hover:bg-[var(--err-bg)] text-[var(--fg-1)] font-bold text-xs  tracking-normal transition-colors"
+              className="mt-6 w-full py-3 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] hover:border-[var(--err-line)] hover:bg-[var(--err-bg)] text-[var(--fg-1)] font-bold text-xs  tracking-normal transition-colors"
             >
               Tentar Repensar Problema
             </button>
@@ -3723,7 +3723,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <div className="w-1.5 h-1.5 rounded-full bg-[var(--ok)] animate-pulse"></div> Arquitetura Definida
               </div>
               {phase === 'done' && (
-                <button onClick={resetAll} className="text-xs font-bold text-[var(--fg-1)] hover:text-[var(--ok)] bg-[var(--bg-3)] hover:bg-white/20 px-3 py-1.5 rounded-lg  tracking-normal transition-colors flex items-center gap-1">
+                <button onClick={resetAll} className="text-xs font-bold text-[var(--fg-1)] hover:text-[var(--ok)] bg-[var(--bg-3)] hover:bg-[var(--line-2)] px-3 py-1.5 rounded-lg  tracking-normal transition-colors flex items-center gap-1">
                   <RefreshCw size={10} /> REINICIAR
                 </button>
               )}
@@ -3754,7 +3754,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   <span className="text-[var(--info)]">~{classification.estimativa_minutos}m</span>
                 </div>
                 <div className="h-1.5 w-full bg-[var(--bg-1)] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#0066ff] w-[40%]"></div>
+                  <div className="h-full bg-[var(--info)] w-[40%]"></div>
                 </div>
               </div>
               <div className="mt-4 pt-4 border-t border-[var(--line-1)] text-xs text-[var(--fg-2)] italic">
@@ -3774,7 +3774,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <div 
                   key={item.id} 
                   onClick={() => loadHistoryProject(item)}
-                  className={`group flex items-center justify-between text-xs border-l-2 ${idx % 2 === 0 ? 'border-[#ff6600]' : 'border-[var(--ok)]'} pl-2 py-1 cursor-pointer text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-colors`}
+                  className={`group flex items-center justify-between text-xs border-l-2 ${idx % 2 === 0 ? 'border-[var(--warn)]' : 'border-[var(--ok)]'} pl-2 py-1 cursor-pointer text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-colors`}
                 >
                   <div className="truncate flex-1 pr-2">
                     {String(history.length - idx).padStart(2, '0')}. {item.titulo}
@@ -3808,7 +3808,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
           <div className="text-center max-w-2xl relative z-10 flex flex-col items-center my-auto py-8">
             {/* Tag Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[var(--pv-border-subtle)] text-[11px] font-mono text-[var(--pv-text-muted)] mb-6 shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)] animate-pulse" />
               PARVUS INTELLIGENCE 4.0
             </div>
 
@@ -3915,7 +3915,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             <div className="flex items-center gap-2">
               <span className="text-xs  text-[var(--fg-2)] font-bold tracking-wider">Tipo:</span>
               <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--line-1)]">
-                <div className={`w-1.5 h-1.5 rounded-full ${classification.tipo === 'HARDWARE' ? 'bg-[#ff6600]' : classification.tipo === 'HIBRIDO' ? 'bg-[var(--fg-1)]' : 'bg-[var(--ok)]'}`}></div>
+                <div className={`w-1.5 h-1.5 rounded-full ${classification.tipo === 'HARDWARE' ? 'bg-[var(--warn)]' : classification.tipo === 'HIBRIDO' ? 'bg-[var(--fg-1)]' : 'bg-[var(--ok)]'}`}></div>
                 <span className="font-mono text-[11px] font-semibold text-[var(--fg-1)]">{classification.tipo}</span>
               </div>
             </div>
@@ -3973,9 +3973,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         {phase === 'done' && (
           <div className={isFullscreen ? "fixed inset-0 z-[100] bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] flex flex-col overflow-hidden" : "flex-1 flex flex-col bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-hidden"}>
             {isShowroomProject && (
-              <div className="bg-gradient-to-r from-amber-500/15 via-[var(--bg-2)] to-amber-500/15 border-b border-[var(--warn-line)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
-                <div className="flex items-center gap-2 text-amber-300 font-mono">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <div className="bg-[var(--warn-bg)] border-b border-[var(--warn-line)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+                <div className="flex items-center gap-2 text-[var(--warn)] font-mono">
+                  <span className="w-2 h-2 rounded-full bg-[var(--warn)] animate-pulse" />
                   <span className="font-bold">MODO DE INSPEÇÃO SHOWROOM:</span>
                   <span className="text-[var(--fg-2)] font-sans hidden sm:inline">
                     Topologia em nós, código integral, simulação física e telemetria liberados para estudo. Exportação e modificações desabilitadas.
@@ -4029,7 +4029,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     onClick={() => setActiveTab('hardware')}
                     className={`px-3 sm:px-4 py-1.5 text-xs sm:text-xs font-bold transition-all whitespace-nowrap rounded-lg flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'hardware' 
-                        ? 'bg-[#ff6600]/20 text-[var(--fg-1)] border border-[#ff6600]/40 ' 
+                        ? 'bg-[var(--warn-bg)] text-[var(--fg-1)] border border-[var(--warn-line)] ' 
                         : 'text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)] border border-transparent'
                     }`}
                   >
@@ -4054,7 +4054,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 {/* 1.5. COMO RODAR LOCAL (1-CLIQUE) */}
                 <button 
                   onClick={() => setShowExecutionGuideModal(true)}
-                  className="text-xs sm:text-xs bg-amber-400/15 border border-amber-400/60 px-2 sm:px-3 py-1.5 hover:bg-amber-400/30 hover:border-amber-400 text-amber-300 rounded-lg transition-all  tracking-wider whitespace-nowrap font-black flex items-center gap-1  cursor-pointer"
+                  className="text-xs sm:text-xs bg-[var(--warn-bg)] border border-[var(--warn-line)] px-2 sm:px-3 py-1.5 hover:opacity-90 text-[var(--warn)] rounded-lg transition-all  tracking-wider whitespace-nowrap font-black flex items-center gap-1  cursor-pointer"
                   title="Guia de execução local em 1 clique e fixação na Área de Trabalho"
                 >
                   <Rocket size={12} /> 
@@ -4182,7 +4182,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       {(classification?.tipo === 'HARDWARE' || classification?.tipo === 'HIBRIDO') && (
                         <button
                           onClick={() => { downloadTodosIoT(); setShowToolsDropdown(false); }}
-                          className="w-full mt-1.5 p-2 rounded-lg bg-[#ff6600]/10 text-[var(--warn)] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#ff6600]/20 cursor-pointer"
+                          className="w-full mt-1.5 p-2 rounded-lg bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)] text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
                         >
                           <Cpu size={13} /> BAIXAR PACOTE IOT (ZIP)
                         </button>
@@ -4223,7 +4223,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setShowExecutionGuideModal(true)}
-                        className="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/50 hover:bg-amber-400/30 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--warn-bg)] border border-[var(--warn-line)] hover:opacity-90 text-[var(--warn)] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                         title="Ver como rodar na sua máquina com 1 clique e criar atalho na Área de Trabalho"
                       >
                         <Rocket size={12} />
@@ -4243,9 +4243,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   {!isFullscreen && (
                     <div className="hidden sm:flex h-7 bg-[var(--bg-2)] border-b border-[var(--line-1)] items-center px-4 gap-2 shrink-0 z-10">
                       <div className="flex gap-1.5">
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-500/80"></div>
-                        <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></div>
-                        <div className="w-2.5 h-2.5 rounded-full bg-green-500/80"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-[var(--err)]"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-[var(--warn)]"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-[var(--ok)]"></div>
                       </div>
                       <div className="text-xs text-[var(--fg-1)]/50 ml-2 bg-[var(--bg-2)] px-2 py-0.5 rounded-sm">https://localhost:3000/preview</div>
                     </div>
@@ -4349,7 +4349,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                     {/* Paywall Overlay Banner when project is locked */}
                     {!isProjectUnlocked && (
-                      <div className="sticky bottom-0 left-0 right-0 mt-6 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/95 to-transparent pt-8 pb-2 z-10">
+                      <div className="sticky bottom-0 left-0 right-0 mt-6 bg-gradient-to-t from-[var(--bg-1)] via-[var(--bg-1)]/95 to-transparent pt-8 pb-2 z-10">
                         <div className="bg-[var(--bg-2)]/95 border border-[var(--ok)]/40 rounded-md p-5  flex flex-col md:flex-row items-center justify-between gap-4">
                           <div className="flex items-center gap-4">
                             <div className="w-12 h-12 rounded-md bg-[var(--ok)]/15 border border-[var(--ok)]/30 flex items-center justify-center shrink-0 text-[var(--ok)]">
@@ -4358,7 +4358,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             <div>
                               <div className="flex items-center gap-2">
                                 <h4 className="text-[var(--fg-1)] font-bold text-sm">Código-Fonte Protegido — Prévia de 15 Linhas</h4>
-                                <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-mono px-2 py-0.5 rounded-full  font-bold">
+                                <span className="bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)] text-xs font-mono px-2 py-0.5 rounded-full  font-bold">
                                   Paywall Ativo
                                 </span>
                               </div>
@@ -4381,7 +4381,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             </button>
                             <button
                               onClick={() => setShowUpgradeModal(true)}
-                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[var(--bg-3)] hover:bg-white/20 text-[var(--fg-1)] font-bold text-xs  tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[var(--bg-3)] hover:bg-[var(--line-2)] text-[var(--fg-1)] font-bold text-xs  tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <Sparkles size={13} className="text-[var(--ok)]" /> Ver Planos Pro
                             </button>
@@ -4407,7 +4407,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex items-center p-0.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
                         <button 
                           onClick={() => setArchitectureViewMode('nodes')}
-                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'nodes' ? 'bg-[var(--ok)] text-black ' : 'text-[var(--fg-2)] hover:text-white'}`}
+                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'nodes' ? 'bg-[var(--ok)] text-black ' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'}`}
                         >
                           Canvas de Nós
                         </button>
@@ -4419,7 +4419,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         </button>
                         <button 
                           onClick={() => setArchitectureViewMode('ascii')}
-                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'ascii' ? 'bg-white/20 text-[var(--fg-1)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'}`}
+                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'ascii' ? 'bg-[var(--line-2)] text-[var(--fg-1)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'}`}
                         >
                           Esquema ASCII
                         </button>
@@ -4486,7 +4486,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                                 setCopiedAstJson(true);
                                 setTimeout(() => setCopiedAstJson(false), 2000);
                               }}
-                              className="px-2.5 py-1 text-xs rounded bg-[var(--bg-3)] hover:bg-white/20 text-[var(--fg-1)] flex items-center gap-1.5 transition-all"
+                              className="px-2.5 py-1 text-xs rounded bg-[var(--bg-3)] hover:bg-[var(--line-2)] text-[var(--fg-1)] flex items-center gap-1.5 transition-all"
                             >
                               {copiedAstJson ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
                               <span>{copiedAstJson ? 'Copiado!' : 'Copiar AST'}</span>
@@ -4523,7 +4523,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                   ) : (
                     <div className="flex-1 w-full bg-[var(--bg-2)] text-[var(--ok)] font-mono text-xs p-8 overflow-auto leading-relaxed">
                       {(classification?.tipo === 'ENTERPRISE' || classification?.complexidade === 'ENTERPRISE') && (
-                        <div className="mb-8 border border-[#ff6600]/40 bg-[#ff6600]/10 p-5 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div className="mb-8 border border-[var(--warn-line)] bg-[var(--warn-bg)] p-5 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                           <div>
                             <div className="text-xs font-bold  tracking-normal text-[var(--warn)] flex items-center gap-2 mb-1">
                               <Factory size={14} /> CERTIFICAÇÃO INDUSTRIAL & ARQUITETURA MISSÃO CRÍTICA
@@ -4534,7 +4534,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                           </div>
                           <button 
                             onClick={() => showToast('Solicitação de homologação enterprise enviada! Nossa equipe entrará em contato.', 'success')}
-                            className="px-4 py-2 bg-[#ff6600] text-black font-bold  text-xs tracking-wider rounded hover:bg-[#ff7700] transition-colors shrink-0 "
+                            className="px-4 py-2 bg-[var(--warn)] text-black font-bold text-xs tracking-wider rounded hover:opacity-90 transition-colors shrink-0 "
                           >
                             Homologação On-Premise
                           </button>
@@ -4567,7 +4567,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div>
                         <h2 className="text-[var(--fg-1)] text-sm font-bold tracking-normal  flex items-center gap-2">
                           Código da Placa (C++/ESP32/Arduino)
-                          <span className="text-[var(--warn)] text-xs px-2 py-0.5 rounded bg-[#ff6600]/10 border border-[#ff6600]/30 font-bold">FIRMWARE IOT</span>
+                          <span className="text-[var(--warn)] text-xs px-2 py-0.5 rounded bg-[var(--warn-bg)] border border-[var(--warn-line)] font-bold">FIRMWARE IOT</span>
                         </h2>
                         <p className="text-xs text-[var(--fg-2)] font-sans mt-0.5">Firmware não-bloqueante pronto para compilar no Arduino IDE ou PlatformIO.</p>
                       </div>
@@ -4590,7 +4590,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             downloadBlob(blob, 'main.cpp');
                             showToast('main.cpp baixado com sucesso!', 'success');
                           }}
-                          className="px-3 py-1.5 text-xs bg-[#ff6600]/15 border border-[#ff6600]/40 hover:bg-[#ff6600]/30 text-[var(--warn)] rounded flex items-center gap-1.5 transition-colors  font-mono font-bold"
+                          className="px-3 py-1.5 text-xs bg-[var(--warn-bg)] border border-[var(--warn-line)] hover:opacity-90 text-[var(--warn)] rounded flex items-center gap-1.5 transition-colors  font-mono font-bold"
                           title="Baixar arquivo main.cpp"
                         >
                           <Download size={11} /> BAIXAR MAIN.CPP
@@ -4623,7 +4623,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex flex-col gap-4 border border-[var(--line-1)] p-4 bg-[var(--bg-2)]">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[var(--warn)] font-bold">Lista de Peças</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_pecas!, 'Lista de Pecas')} className="text-xs bg-[var(--bg-3)] hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_pecas!, 'Lista de Pecas')} className="text-xs bg-[var(--bg-3)] hover:bg-[var(--line-2)] px-2 py-1 transition-colors">PDF</button>
                         </div>
                         <pre className="whitespace-pre-wrap text-xs text-[var(--fg-2)] overflow-hidden max-h-40">{generatedNode.pdf_pecas.substring(0, 500)}...</pre>
                       </div>
@@ -4632,7 +4632,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex flex-col gap-4 border border-[var(--line-1)] p-4 bg-[var(--bg-2)]">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[var(--warn)] font-bold">Manual de Montagem</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_montagem!, 'Manual de Montagem')} className="text-xs bg-[var(--bg-3)] hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_montagem!, 'Manual de Montagem')} className="text-xs bg-[var(--bg-3)] hover:bg-[var(--line-2)] px-2 py-1 transition-colors">PDF</button>
                         </div>
                         <pre className="whitespace-pre-wrap text-xs text-[var(--fg-2)] overflow-hidden max-h-40">{generatedNode.pdf_montagem.substring(0, 500)}...</pre>
                       </div>
@@ -4641,7 +4641,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex flex-col gap-4 border border-[var(--line-1)] p-4 bg-[var(--bg-2)]">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[var(--warn)] font-bold">Documentação Técnica</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_documentacao!, 'Documentacao Tecnica')} className="text-xs bg-[var(--bg-3)] hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_documentacao!, 'Documentacao Tecnica')} className="text-xs bg-[var(--bg-3)] hover:bg-[var(--line-2)] px-2 py-1 transition-colors">PDF</button>
                         </div>
                         <pre className="whitespace-pre-wrap text-xs text-[var(--fg-2)] overflow-hidden max-h-40">{generatedNode.pdf_documentacao.substring(0, 500)}...</pre>
                       </div>
@@ -4650,7 +4650,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <div className="flex flex-col gap-4 border border-[var(--line-1)] p-4 bg-[var(--bg-2)]">
                         <div className="flex justify-between items-center">
                           <h3 className="text-[var(--warn)] font-bold">Guia de Setup</h3>
-                          <button onClick={() => gerarPDF(generatedNode.pdf_setup!, 'Guia de Setup')} className="text-xs bg-[var(--bg-3)] hover:bg-white/20 px-2 py-1 transition-colors">PDF</button>
+                          <button onClick={() => gerarPDF(generatedNode.pdf_setup!, 'Guia de Setup')} className="text-xs bg-[var(--bg-3)] hover:bg-[var(--line-2)] px-2 py-1 transition-colors">PDF</button>
                         </div>
                         <pre className="whitespace-pre-wrap text-xs text-[var(--fg-2)] overflow-hidden max-h-40">{generatedNode.pdf_setup.substring(0, 500)}...</pre>
                       </div>
@@ -4765,7 +4765,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
                 <div className="mb-8 p-4 bg-[var(--bg-2)] border border-[var(--line-1)] rounded-sm">
                   <div className="text-xs text-[var(--fg-2)] mb-1">Criador</div>
-                  <div className="font-bold flex items-center gap-2">João Silva <span className="text-[var(--warn)] text-xs bg-[#ff6600]/10 px-1 py-0.5 border border-[#ff6600]/30 rounded-sm">⭐ Top Seller</span></div>
+                  <div className="font-bold flex items-center gap-2">João Silva <span className="text-[var(--warn)] text-xs bg-[var(--warn-bg)] px-1 py-0.5 border border-[var(--warn-line)] rounded-sm">⭐ Top Seller</span></div>
                 </div>
 
                 <div className="border border-[var(--ok)]/30 bg-[var(--ok)]/5 p-6 mb-8 mt-auto rounded-sm">
@@ -4830,7 +4830,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             {/* Descrição Longa */}
             <div className="border-t border-[var(--line-1)]">
                <div className="bg-[var(--bg-2)] py-3 px-6 border-b border-[var(--line-1)] text-sm font-bold  tracking-normal">DESCRIÇÃO COMPLETA</div>
-               <div className="p-6 sm:p-10 font-mono text-sm leading-relaxed text-[#d0d0d0] max-w-4xl markdown-body whitespace-pre-wrap">
+               <div className="p-6 sm:p-10 font-mono text-sm leading-relaxed text-[var(--fg-2)] max-w-4xl markdown-body whitespace-pre-wrap">
                  {extraDetails?.descricao_longa || extraDetails?.descricao || selectedListing.descricao}
                </div>
             </div>
@@ -4909,7 +4909,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
             const listing = p.marketplace_listings || {};
             
             return (
-              <div key={p.id} className={`bg-[var(--bg-2)] border p-6 ${isPaid ? 'border-[var(--ok)]/30' : isPending ? 'border-[#ff6600]/30' : 'border-[var(--err-line)]'}`}>
+              <div key={p.id} className={`bg-[var(--bg-2)] border p-6 ${isPaid ? 'border-[var(--ok)]/30' : isPending ? 'border-[var(--warn-line)]' : 'border-[var(--err-line)]'}`}>
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="font-bold text-[var(--fg-1)] text-lg flex items-center gap-2">
@@ -4932,7 +4932,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <span className="text-[var(--fg-1)] font-mono">19994656845</span>
                     </div>
 
-                    <div className="flex items-center gap-4 bg-[var(--bg-2)] border border-[#ff6600]/20 p-3 mt-2">
+                    <div className="flex items-center gap-4 bg-[var(--bg-2)] border border-[var(--warn-line)] p-3 mt-2">
                       <span className="text-[var(--warn)] text-sm tracking-normal font-bold">REFERÊNCIA DA COMPRA:</span>
                       <span className="text-[var(--fg-1)] font-mono">{p.chave_pix_ref}</span>
                     </div>
@@ -5187,7 +5187,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
               </div>
               <div className="grid gap-4">
                 {adminData.pendingPurchases.map((p: any) => (
-                  <div key={p.id} className="bg-[var(--bg-2)] p-4 border border-[#ff6600]/30 flex flex-col gap-4">
+                  <div key={p.id} className="bg-[var(--bg-2)] p-4 border border-[var(--warn-line)] flex flex-col gap-4">
                     <div className="flex justify-between items-start">
                       <div>
                         <div className="text-[var(--fg-1)] font-bold text-lg">{p.marketplace_listings?.nome || 'N/A'}</div>
@@ -5199,7 +5199,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                       </div>
                     </div>
                     <div className="flex gap-2 justify-end border-t border-[var(--line-1)] pt-4">
-                      <button className="bg-[var(--bg-3)] hover:bg-white/20 text-[var(--fg-1)] px-4 py-2 text-xs  tracking-normal font-bold transition-colors">👁 COMPROVANTE</button>
+                      <button className="bg-[var(--bg-3)] hover:bg-[var(--line-2)] text-[var(--fg-1)] px-4 py-2 text-xs  tracking-normal font-bold transition-colors">👁 COMPROVANTE</button>
                       <button onClick={() => confirmPayment(p.id)} className="bg-[var(--ok)] text-black hover:brightness-110 px-4 py-2 text-xs font-bold  tracking-normal transition-all">✓ CONFIRMAR</button>
                     </div>
                   </div>
@@ -5230,7 +5230,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                     <div className="flex gap-2 justify-end border-t border-[var(--line-1)] pt-4">
                       <button onClick={() => previewListing(l.id)} className="border border-[var(--ok)] text-[var(--ok)] px-3 py-1.5 text-xs hover:bg-[var(--ok)]/10 font-bold tracking-normal transition-colors">👁 PREVIEW</button>
                       <button onClick={() => processListing(l, 'approve')} className="bg-[var(--ok)] text-black px-3 py-1.5 text-xs font-bold tracking-normal hover:brightness-110 transition-all">✓ APROVAR</button>
-                      <button onClick={() => processListing(l, 'reject')} className="bg-red-500 text-white px-3 py-1.5 text-xs font-bold tracking-normal hover:brightness-110 transition-all">✗ REJEITAR</button>
+                      <button onClick={() => processListing(l, 'reject')} className="bg-[var(--err)] text-white px-3 py-1.5 text-xs font-bold tracking-normal hover:brightness-110 transition-all">✗ REJEITAR</button>
                     </div>
                   </div>
                 ))}
@@ -5445,7 +5445,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                         onClick={() => handleSelectMobileContext('hardware')}
                         className={`flex-1 min-w-[70px] py-1.5 px-2 text-xs font-bold rounded-lg transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
                           mobileWorkspaceContext === 'hardware'
-                            ? 'bg-[#ff6600]/20 text-[var(--warn)] border-[#ff6600]/40 '
+                            ? 'bg-[var(--warn-bg)] text-[var(--warn)] border-[var(--warn-line)] '
                             : 'bg-[var(--bg-2)] text-[var(--fg-2)] border-transparent hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                         }`}
                       >

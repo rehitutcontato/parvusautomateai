@@ -307,7 +307,7 @@ export function WebhookSimulatorModal({
                   onClick={() => handleSelectPreset(p.id)}
                   className={`text-left p-2.5 rounded-xl border text-xs transition-all ${
                     selectedPreset === p.id
-                      ? 'border-[var(--ok)] bg-[var(--ok)]/10 text-white font-semibold '
+                      ? 'border-[var(--ok)] bg-[var(--ok-bg)] text-[var(--ok)] font-semibold '
                       : 'border-[var(--line-1)] bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:border-[var(--line-2)]'
                   }`}
                 >

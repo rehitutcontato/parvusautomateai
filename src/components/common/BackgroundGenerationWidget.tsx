@@ -106,10 +106,10 @@ export function BackgroundGenerationWidget({
 
               <button
                 onClick={onReturnToBuild}
-                className={`px-3 py-1.5 rounded-lg text-black font-extrabold text-xs  tracking-wider flex items-center gap-1 hover:scale-105 transition-all shadow-md ${
+                className={`px-3 py-1.5 rounded-lg text-black font-extrabold text-xs  tracking-wider flex items-center gap-1 hover:opacity-90 transition-all shadow-md ${
                   generationType === 'iot'
-                    ? 'bg-[var(--fg-1)] hover:bg-[#38bdf8]'
-                    : 'bg-[var(--ok)] hover:bg-[#34d399]'
+                    ? 'bg-[var(--fg-1)]'
+                    : 'bg-[var(--ok)]'
                 }`}
               >
                 Ver Geração <ArrowUpRight size={12} />

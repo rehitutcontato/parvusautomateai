@@ -274,7 +274,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
         </div>
 
         {/* Quick Stats Pill */}
-        <div className="flex items-center gap-3 bg-[var(--bg-2)] dark:bg-[var(--bg-2)] bg-black/[0.03] border border-[var(--pv-border-subtle)] px-3 py-1.5 rounded-xl font-mono text-xs">
+        <div className="flex items-center gap-3 bg-[var(--bg-2)] border border-[var(--pv-border-subtle)] px-3 py-1.5 rounded-xl font-mono text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse"></div>
             <span className="text-[var(--pv-text-muted)] text-[11px]">Broker Mosquitto:</span>

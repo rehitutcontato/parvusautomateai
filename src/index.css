@@ -144,8 +144,16 @@ body.theme-mineral {
   --pv-input-text: var(--fg-1);
   --pv-accent: var(--fg-1);
   --pv-accent-subtle: rgba(10,10,10,.08);
+  --pv-accent-glow: transparent;
+  --pv-secondary: var(--fg-1);
   --pv-card-bg: var(--bg-1);
   --pv-card-border: var(--line-1);
+  --iot-accent: var(--fg-1);
+  --iot-accent-2: var(--ok);
+  --iot-alert: var(--err);
+  --iot-warning: var(--warn);
+  --iot-glow: transparent;
+  --iot-border: var(--line-1);
 
   background-color: #fafafa !important;
   color: #0a0a0a !important;

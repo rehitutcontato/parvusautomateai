@@ -171,7 +171,7 @@ export function CommandPalette({ isOpen, onClose, commands }: CommandPaletteProp
                       </kbd>
                     )}
                     {isSelected && (
-                      <kbd className="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 text-xs font-mono">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--ok-line)] text-xs font-mono">
                         ↵
                       </kbd>
                     )}

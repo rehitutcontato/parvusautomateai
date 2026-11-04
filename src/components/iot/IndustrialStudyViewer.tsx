@@ -194,7 +194,7 @@ export function IndustrialStudyViewer({ study }: IndustrialStudyViewerProps) {
               ))}
             </div>
 
-            <div className="p-3 rounded-xl bg-emerald-950/20 border border-[var(--ok-line)] text-xs text-emerald-300">
+            <div className="p-3 rounded-xl bg-[var(--ok-bg)] border border-[var(--ok-line)] text-xs text-[var(--ok)]">
               <strong className="block text-xs  font-bold text-[var(--ok)] mb-0.5">Imunidade a Ruído &amp; Cabeamento:</strong>
               {estagio_sensores.imunidade_ruido_cabeamento}
             </div>
@@ -205,7 +205,7 @@ export function IndustrialStudyViewer({ study }: IndustrialStudyViewerProps) {
         <div className="p-5 rounded-md bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5 mb-4 border-b border-[var(--line-1)] pb-3">
-              <div className="w-8 h-8 rounded-lg bg-[var(--warn-bg)] border border-amber-500/25 flex items-center justify-center text-[var(--warn)]">
+              <div className="w-8 h-8 rounded-lg bg-[var(--warn-bg)] border border-[var(--warn-line)] flex items-center justify-center text-[var(--warn)]">
                 <ShieldCheck size={16} />
               </div>
               <div>
@@ -219,7 +219,7 @@ export function IndustrialStudyViewer({ study }: IndustrialStudyViewerProps) {
             <div className="p-3.5 rounded-xl bg-[var(--bg-2)] border border-[var(--line-1)] mb-4">
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold text-[var(--fg-1)]">Tipo de Acionamento</span>
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--warn-bg)] text-amber-300 border border-[var(--warn-line)]">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-line)]">
                   {estagio_potencia.tipo_acionamento}
                 </span>
               </div>
@@ -359,7 +359,7 @@ export function IndustrialStudyViewer({ study }: IndustrialStudyViewerProps) {
                 <span>Risco de Estouro de Memória:</span>
                 <strong className="font-mono text-[var(--ok)]">{perfil_memoria_firmware.avaliacao_risco_estouro}</strong>
               </div>
-              <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-[var(--ok-line)] text-emerald-300">
+              <div className="p-2.5 rounded-lg bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)]">
                 <strong className="block text-xs  font-bold text-[var(--ok)] mb-0.5">Medidas Anti-Fragmentação:</strong>
                 <ul className="list-disc list-inside space-y-0.5">
                   {perfil_memoria_firmware.medidas_anti_fragmentacao.map((m, i) => (

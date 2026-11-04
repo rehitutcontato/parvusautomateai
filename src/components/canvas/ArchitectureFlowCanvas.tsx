@@ -38,16 +38,16 @@ function DynamicTopologyNode({ data }: NodeProps) {
   const exposedEndpoints = data.exposedEndpoints || data.config?.exposedEndpoints || [];
 
   const themeConfig: Record<string, { border: string; badge: string; tag: string; icon: React.ComponentType<{ size?: number }> }> = {
-    frontend_ui: { border: 'border-pink-500/70', badge: 'bg-pink-500/20 text-pink-400', tag: 'UI / FRONTEND', icon: Globe },
+    frontend_ui: { border: 'border-[var(--line-2)]', badge: 'bg-[var(--bg-3)] text-[var(--fg-1)]', tag: 'UI / FRONTEND', icon: Globe },
     backend_route: { border: 'border-[var(--fg-1)]/70', badge: 'bg-[var(--fg-1)]/20 text-[var(--fg-1)]', tag: 'API ROUTE', icon: Server },
-    auth_jwt: { border: 'border-[#38bdf8]/70', badge: 'bg-[#38bdf8]/20 text-[var(--info)]', tag: 'AUTH JWT', icon: Shield },
-    trigger: { border: 'border-[var(--ok)]/70', badge: 'bg-[var(--ok)]/20 text-[var(--ok)]', tag: 'TRIGGER / EXTRACTION', icon: Zap },
-    webhook_notify: { border: 'border-[var(--ok)]/70', badge: 'bg-[var(--ok)]/20 text-[var(--ok)]', tag: 'WEBHOOK NOTIFY', icon: Zap },
+    auth_jwt: { border: 'border-[var(--info-line)]', badge: 'bg-[var(--info-bg)] text-[var(--info)]', tag: 'AUTH JWT', icon: Shield },
+    trigger: { border: 'border-[var(--ok-line)]', badge: 'bg-[var(--ok-bg)] text-[var(--ok)]', tag: 'TRIGGER / EXTRACTION', icon: Zap },
+    webhook_notify: { border: 'border-[var(--ok-line)]', badge: 'bg-[var(--ok-bg)] text-[var(--ok)]', tag: 'WEBHOOK NOTIFY', icon: Zap },
     database: { border: 'border-[var(--line-1)]', badge: 'bg-[var(--bg-2)] text-[var(--fg-2)]', tag: 'PERSISTENCE', icon: Database },
-    service_ai: { border: 'border-amber-500/70', badge: 'bg-[var(--warn-bg)] text-amber-300', tag: 'DIAGNOSTICS & IA', icon: Sparkles },
-    worker_queue: { border: 'border-pink-500/70', badge: 'bg-pink-500/20 text-pink-300', tag: 'WORKER QUEUE', icon: Server },
-    cache_redis: { border: 'border-amber-500/70', badge: 'bg-[var(--warn-bg)] text-amber-300', tag: 'CACHE MEMORY', icon: Layers },
-    iot_device: { border: 'border-[#ff6600]/70', badge: 'bg-[#ff6600]/20 text-[var(--warn)]', tag: 'HARDWARE IOT', icon: Cpu }
+    service_ai: { border: 'border-[var(--warn-line)]', badge: 'bg-[var(--warn-bg)] text-[var(--warn)]', tag: 'DIAGNOSTICS & IA', icon: Sparkles },
+    worker_queue: { border: 'border-[var(--line-2)]', badge: 'bg-[var(--bg-3)] text-[var(--fg-1)]', tag: 'WORKER QUEUE', icon: Server },
+    cache_redis: { border: 'border-[var(--warn-line)]', badge: 'bg-[var(--warn-bg)] text-[var(--warn)]', tag: 'CACHE MEMORY', icon: Layers },
+    iot_device: { border: 'border-[var(--warn-line)]', badge: 'bg-[var(--warn-bg)] text-[var(--warn)]', tag: 'HARDWARE IOT', icon: Cpu }
   };
 
   const theme = themeConfig[category] || { 
@@ -424,12 +424,12 @@ export function ArchitectureFlowCanvas({
           <MiniMap 
             nodeColor={(n) => {
               const cat = n.data?.category || n.type;
-              if (cat === 'frontend_ui') return '#ec4899';
-              if (cat === 'backend_route' || cat === 'auth_jwt') return 'var(--fg-1)';
+              if (cat === 'frontend_ui') return 'var(--fg-2)';
+              if (cat === 'backend_route' || cat === 'auth_jwt') return 'var(--info)';
               if (cat === 'trigger' || cat === 'webhook_notify') return 'var(--ok)';
-              if (cat === 'database') return '#a855f7';
-              if (cat === 'service_ai' || cat === 'cache_redis') return '#f59e0b';
-              if (cat === 'iot_device') return '#ff6600';
+              if (cat === 'database') return 'var(--fg-3)';
+              if (cat === 'service_ai' || cat === 'cache_redis') return 'var(--warn)';
+              if (cat === 'iot_device') return 'var(--warn)';
               return 'var(--fg-1)';
             }}
             className="!bg-[var(--bg-1)] !border-[var(--line-1)] rounded-xl overflow-hidden" 
@@ -452,7 +452,7 @@ export function ArchitectureFlowCanvas({
             <div className="relative">
               <button
                 onClick={() => setShowAddBlockDropdown(prev => !prev)}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-3)] hover:bg-white/15 text-[var(--fg-1)] font-bold text-xs  tracking-wider transition-all cursor-pointer border border-[var(--line-1)] shadow-lg"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-3)] hover:bg-[var(--line-2)] text-[var(--fg-1)] font-bold text-xs  tracking-wider transition-all cursor-pointer border border-[var(--line-1)] shadow-lg"
               >
                 <Plus size={14} className="text-[var(--ok)]" />
                 <span className="hidden sm:inline">+ Bloco Funcional</span>
@@ -466,7 +466,7 @@ export function ArchitectureFlowCanvas({
                     onClick={() => handleAddFunctionalBlock('auth_jwt')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[var(--bg-2)] transition-colors flex items-center space-x-2.5 text-xs text-[var(--fg-1)] cursor-pointer"
                   >
-                    <div className="p-1 rounded bg-[#38bdf8]/20 text-[var(--info)]">
+                    <div className="p-1 rounded bg-[var(--info-bg)] text-[var(--info)]">
                       <Shield size={14} />
                     </div>
                     <div>
@@ -506,7 +506,7 @@ export function ArchitectureFlowCanvas({
                       <Layers size={14} />
                     </div>
                     <div>
-                      <span className="font-bold block text-amber-300">Cache Redis / Memória</span>
+                      <span className="font-bold block text-[var(--warn)]">Cache Redis / Memória</span>
                       <span className="text-xs text-[var(--fg-1)]/50 block">Cache de alta velocidade com TTL</span>
                     </div>
                   </button>
@@ -514,11 +514,11 @@ export function ArchitectureFlowCanvas({
                     onClick={() => handleAddFunctionalBlock('worker_queue')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[var(--bg-2)] transition-colors flex items-center space-x-2.5 text-xs text-[var(--fg-1)] cursor-pointer"
                   >
-                    <div className="p-1 rounded bg-pink-500/20 text-pink-400">
+                    <div className="p-1 rounded bg-[var(--info-bg)] text-[var(--info)]">
                       <Server size={14} />
                     </div>
                     <div>
-                      <span className="font-bold block text-pink-300">Background Worker</span>
+                      <span className="font-bold block text-[var(--info)]">Background Worker</span>
                       <span className="text-xs text-[var(--fg-1)]/50 block">Fila de processamento assíncrono</span>
                     </div>
                   </button>

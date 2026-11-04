@@ -248,7 +248,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 onUpdateData(id, { sourceFile: e.target.value });
                 onUpdateConfig(id, { sourceFile: e.target.value });
               }}
-              className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-1.5 text-xs text-[var(--fg-1)] font-mono focus:outline-none focus:border-[#38bdf8]/60"
+              className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-1.5 text-xs text-[var(--fg-1)] font-mono focus:outline-none focus:border-[var(--info)]"
             />
             <datalist id="source-file-options">
               <option value="server.js" />
@@ -269,7 +269,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               value={config.moduleName || ''}
               placeholder="ex: MediaProxyService"
               onChange={e => onUpdateConfig(id, { moduleName: e.target.value })}
-              className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-1.5 text-xs text-[var(--fg-1)] font-mono focus:outline-none focus:border-[#38bdf8]/60"
+              className="w-full bg-[var(--bg-2)] border border-[var(--line-1)] rounded-lg px-3 py-1.5 text-xs text-[var(--fg-1)] font-mono focus:outline-none focus:border-[var(--info)]"
             />
           </div>
         </section>

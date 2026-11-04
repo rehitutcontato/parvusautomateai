@@ -111,8 +111,8 @@ export function renderCyberSchematicSvg(project: any): string {
 
       return `
         <g>
-          <text x="${bX + 12}" y="${py + 4}" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', monospace">${conn.mcu_pin} ${conn.component_pin}</text>
-          <circle cx="${px}" cy="${py}" r="4" fill="${conn.wire_color_hex || 'var(--fg-1)'}" stroke="#06080e" stroke-width="1.5" />
+          <text x="${bX + 12}" y="${py + 4}" fill="var(--fg-2)" font-size="9" font-family="'JetBrains Mono', monospace">${conn.mcu_pin} ${conn.component_pin}</text>
+          <circle cx="${px}" cy="${py}" r="4" fill="${conn.wire_color_hex || 'var(--fg-1)'}" stroke="var(--bg-1)" stroke-width="1.5" />
         </g>
       `;
     }).join('\n');
@@ -145,8 +145,8 @@ export function renderCyberSchematicSvg(project: any): string {
 
       return `
         <g>
-          <circle cx="${px}" cy="${py}" r="4" fill="${conn.wire_color_hex || '#ffaa00'}" stroke="#06080e" stroke-width="1.5" />
-          <text x="${px + 12}" y="${py + 4}" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', monospace">${conn.mcu_pin} ${conn.component_pin}</text>
+          <circle cx="${px}" cy="${py}" r="4" fill="${conn.wire_color_hex || 'var(--warn)'}" stroke="var(--bg-1)" stroke-width="1.5" />
+          <text x="${px + 12}" y="${py + 4}" fill="var(--fg-2)" font-size="9" font-family="'JetBrains Mono', monospace">${conn.mcu_pin} ${conn.component_pin}</text>
         </g>
       `;
     }).join('\n');
@@ -213,9 +213,9 @@ export function renderCyberSchematicSvg(project: any): string {
     const py = mcuY + 50 + (i * ((mcuH - 70) / (mcuLeftPins.length - 1)));
     return `
       <g>
-        <line x1="${mcuX - 8}" y1="${py}" x2="${mcuX}" y2="${py}" stroke="#64748b" stroke-width="1.5" />
-        <circle cx="${mcuX}" cy="${py}" r="3" fill="#38bdf8" />
-        <text x="${mcuX + 12}" y="${py + 3.5}" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', monospace">${pin}</text>
+        <line x1="${mcuX - 8}" y1="${py}" x2="${mcuX}" y2="${py}" stroke="var(--line-2)" stroke-width="1.5" />
+        <circle cx="${mcuX}" cy="${py}" r="3" fill="var(--info)" />
+        <text x="${mcuX + 12}" y="${py + 3.5}" fill="var(--fg-2)" font-size="9" font-family="'JetBrains Mono', monospace">${pin}</text>
       </g>
     `;
   }).join('\n');
@@ -224,9 +224,9 @@ export function renderCyberSchematicSvg(project: any): string {
     const py = mcuY + 50 + (i * ((mcuH - 70) / (mcuRightPins.length - 1)));
     return `
       <g>
-        <line x1="${mcuX + mcuW}" y1="${py}" x2="${mcuX + mcuW + 8}" y2="${py}" stroke="#64748b" stroke-width="1.5" />
-        <circle cx="${mcuX + mcuW}" cy="${py}" r="3" fill="#38bdf8" />
-        <text x="${mcuX + mcuW - 12}" y="${py + 3.5}" text-anchor="end" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', monospace">${pin}</text>
+        <line x1="${mcuX + mcuW}" y1="${py}" x2="${mcuX + mcuW + 8}" y2="${py}" stroke="var(--line-2)" stroke-width="1.5" />
+        <circle cx="${mcuX + mcuW}" cy="${py}" r="3" fill="var(--info)" />
+        <text x="${mcuX + mcuW - 12}" y="${py + 3.5}" text-anchor="end" fill="var(--fg-2)" font-size="9" font-family="'JetBrains Mono', monospace">${pin}</text>
       </g>
     `;
   }).join('\n');
@@ -274,15 +274,15 @@ export function renderCyberSchematicSvg(project: any): string {
   <!-- Legenda de Cores de Fiação -->
   <g transform="translate(${width - 460}, 48)">
     <rect x="0" y="0" width="420" height="42" rx="6" fill="var(--bg-2)" stroke="var(--line-1)" stroke-width="1" />
-    <circle cx="20" cy="21" r="5" fill="#ef4444" />
+    <circle cx="20" cy="21" r="5" fill="var(--err)" />
     <text x="32" y="25" fill="var(--fg-1)" font-size="9">3.3V/5V</text>
-    <circle cx="85" cy="21" r="5" fill="#38bdf8" />
+    <circle cx="85" cy="21" r="5" fill="var(--info)" />
     <text x="97" y="25" fill="var(--fg-1)" font-size="9">GND</text>
     <circle cx="140" cy="21" r="5" fill="var(--ok)" />
     <text x="152" y="25" fill="var(--fg-1)" font-size="9">I2C/SPI</text>
-    <circle cx="215" cy="21" r="5" fill="#ffaa00" />
+    <circle cx="215" cy="21" r="5" fill="var(--warn)" />
     <text x="227" y="25" fill="var(--fg-1)" font-size="9">ADC</text>
-    <circle cx="270" cy="21" r="5" fill="#ec4899" />
+    <circle cx="270" cy="21" r="5" fill="var(--line-3)" />
     <text x="282" y="25" fill="var(--fg-1)" font-size="9">PWM/DIG</text>
     <text x="350" y="25" fill="var(--ok)" font-size="9" font-weight="bold">ORTHO 90°</text>
   </g>
@@ -315,13 +315,13 @@ export function renderCyberSchematicSvg(project: any): string {
 
   <!-- Rodapé Técnico do Blueprint -->
   <g transform="translate(40, ${height - 52})">
-    <text x="0" y="14" fill="#64748b" font-size="10">PARVUS INTELLIGENCE // DETERMINISTIC ELECTRICAL CAD ENGINE // ZERO LOCK-IN</text>
-    <text x="0" y="28" fill="#475569" font-size="9">CONEXÕES FIO A FIO GERADAS CONTRATUALMENTE A PARTIR DO ARRAY PINOUT_MAPPING</text>
+    <text x="0" y="14" fill="var(--fg-3)" font-size="10">PARVUS INTELLIGENCE // DETERMINISTIC ELECTRICAL CAD ENGINE // ZERO LOCK-IN</text>
+    <text x="0" y="28" fill="var(--fg-4)" font-size="9">CONEXÕES FIO A FIO GERADAS CONTRATUALMENTE A PARTIR DO ARRAY PINOUT_MAPPING</text>
   </g>
 
   <g transform="translate(${width - 240}, ${height - 52})">
     <text x="180" y="14" text-anchor="end" fill="var(--ok)" font-size="10" font-weight="bold">REV: V3.0-DETERMINISTIC</text>
-    <text x="180" y="28" text-anchor="end" fill="#64748b" font-size="9">STATUS: VERIFICADO PARA BANCADA</text>
+    <text x="180" y="28" text-anchor="end" fill="var(--fg-3)" font-size="9">STATUS: VERIFICADO PARA BANCADA</text>
   </g>
 </svg>
 `;

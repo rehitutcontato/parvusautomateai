@@ -52,7 +52,7 @@ export function ErrorRecoveryModal({
           </button>
         </div>
 
-        <div className="bg-amber-950/20 border border-[var(--warn-line)] rounded-xl p-4 mb-5 text-xs text-amber-200/90 leading-relaxed font-mono">
+        <div className="bg-[var(--warn-bg)] border border-[var(--warn-line)] rounded-xl p-4 mb-5 text-xs text-[var(--warn)] leading-relaxed font-mono">
           <div className="flex items-center gap-2 font-bold text-[var(--warn)] mb-1">
             <AlertTriangle size={14} /> Detalhe da Ocorrência:
           </div>

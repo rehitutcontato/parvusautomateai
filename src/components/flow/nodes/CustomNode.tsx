@@ -59,27 +59,27 @@ const categoryThemes: Record<NodeType, {
     tag: 'ROUTE'
   },
   auth_jwt: {
-    borderColor: 'border-[#38bdf8]/50',
+    borderColor: 'border-[var(--info-line)]',
     glowColor: '',
-    badgeBg: 'bg-[#38bdf8]/15',
+    badgeBg: 'bg-[var(--info-bg)]',
     badgeText: 'text-[var(--info)]',
     accentText: 'text-[var(--info)]',
     icon: Shield,
     tag: 'AUTH JWT'
   },
   cache_redis: {
-    borderColor: 'border-[#f59e0b]/50',
+    borderColor: 'border-[var(--warn-line)]',
     glowColor: '',
-    badgeBg: 'bg-[#f59e0b]/15',
+    badgeBg: 'bg-[var(--warn-bg)]',
     badgeText: 'text-[var(--warn)]',
     accentText: 'text-[var(--warn)]',
     icon: Layers,
     tag: 'CACHE'
   },
   worker_queue: {
-    borderColor: 'border-[#ec4899]/50',
+    borderColor: 'border-[var(--line-2)]',
     glowColor: '',
-    badgeBg: 'bg-[#ec4899]/15',
+    badgeBg: 'bg-[var(--bg-3)]',
     badgeText: 'text-[var(--fg-1)]',
     accentText: 'text-[var(--fg-1)]',
     icon: Server,
@@ -95,27 +95,27 @@ const categoryThemes: Record<NodeType, {
     tag: 'DATABASE'
   },
   service_ai: {
-    borderColor: 'border-[#f59e0b]/50',
+    borderColor: 'border-[var(--warn-line)]',
     glowColor: '',
-    badgeBg: 'bg-[#f59e0b]/15',
+    badgeBg: 'bg-[var(--warn-bg)]',
     badgeText: 'text-[var(--warn)]',
     accentText: 'text-[var(--warn)]',
     icon: Sparkles,
     tag: 'AI MODEL'
   },
   iot_device: {
-    borderColor: 'border-[#ef4444]/50',
+    borderColor: 'border-[var(--warn-line)]',
     glowColor: '',
-    badgeBg: 'bg-[#ef4444]/15',
-    badgeText: 'text-[var(--err)]',
-    accentText: 'text-[var(--err)]',
+    badgeBg: 'bg-[var(--warn-bg)]',
+    badgeText: 'text-[var(--warn)]',
+    accentText: 'text-[var(--warn)]',
     icon: HardDrive,
     tag: 'HARDWARE'
   },
   frontend_ui: {
-    borderColor: 'border-[#ec4899]/50',
+    borderColor: 'border-[var(--line-2)]',
     glowColor: '',
-    badgeBg: 'bg-[#ec4899]/15',
+    badgeBg: 'bg-[var(--bg-3)]',
     badgeText: 'text-[var(--fg-1)]',
     accentText: 'text-[var(--fg-1)]',
     icon: LayoutIcon,

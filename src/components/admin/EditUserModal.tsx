@@ -205,7 +205,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
                 value={creditosHw}
                 onChange={(e) => setCreditosHw(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-amber-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-[var(--warn)]"
               />
             </div>
 
@@ -227,7 +227,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
                 value={exportacoes}
                 onChange={(e) => setExportacoes(Number(e.target.value))}
                 min="0"
-                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-emerald-400"
+                className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-2.5 py-2 text-[var(--fg-1)] font-mono text-sm focus:outline-none focus:border-[var(--ok)]"
               />
             </div>
           </div>
@@ -256,7 +256,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
           </div>
 
           {error && (
-             <div className="bg-[var(--err-bg)] border border-red-500/50 text-[var(--err)] p-3 rounded-lg text-xs flex gap-2 items-start">
+             <div className="bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] p-3 rounded-lg text-xs flex gap-2 items-start">
                <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                <span>{error}</span>
              </div>
