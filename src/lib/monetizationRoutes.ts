@@ -3270,7 +3270,19 @@ monetizationRouter.delete("/api/admin/coupons/:id", requireAdminAuth, async (req
 // ----------------------------------------------------------------------------
 // 8.6 RESGATE DE CUPOM PELO CLIENTE (LOGADO) COM MOTOR ANTI-FRAUDE IP/EMAIL
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/coupons/redeem", async (req, res) => {
+// Rate Limiter anti-força-bruta para resgate de vouchers e cupons
+const couponRedeemLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 6,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Muitas tentativas consecutivas de resgate de cupom. Aguarde 5 minutos antes de tentar novamente."
+  }
+});
+
+monetizationRouter.post("/api/coupons/redeem", couponRedeemLimiter, async (req, res) => {
   try {
     const identity = await resolveRequestIdentity(req);
     if (!identity.isAuthenticated || !identity.userId) {

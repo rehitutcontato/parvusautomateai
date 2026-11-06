@@ -54,6 +54,7 @@ import {
 const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || '600000', 10);
 
 const app = express();
+app.disable('x-powered-by');
 // Configuração essencial para ambientes como Render / Cloudflare lerem IP e manterem conexão estável
 app.set('trust proxy', 1);
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
@@ -91,7 +92,7 @@ app.use(cors({
         return callback(null, true);
       }
     }
-    return callback(new Error(`Bloqueado por política CORS: origem '${origin}' não autorizada.`));
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -1804,6 +1805,30 @@ app.post("/api/tools/simulate-webhook", async (req, res) => {
     console.error(`[REQ ${reqId}] Erro ao simular webhook:`, maskSensitiveLog(error.message));
     res.status(500).json({ success: false, error: maskSensitiveLog(error.message || String(error)) });
   }
+});
+
+// Middleware Global de Tratamento de Erros e Proteção contra Vazamento de Stack Traces
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+  const isCors = err?.message?.toLowerCase().includes('cors');
+  const isSyntax = err instanceof SyntaxError && 'body' in err;
+  const status = isCors ? 403 : isSyntax ? 400 : (err.status || err.statusCode || 500);
+
+  if (process.env.NODE_ENV !== 'test') {
+    console.error('[EXPRESS ERROR]', maskSensitiveLog(err?.message || err));
+  }
+
+  res.status(status).json({
+    success: false,
+    code: isCors ? 'CORS_FORBIDDEN' : isSyntax ? 'MALFORMED_JSON_PAYLOAD' : 'INTERNAL_SERVER_ERROR',
+    error: isCors
+      ? 'Acesso bloqueado por política CORS.'
+      : isSyntax
+      ? 'Payload JSON malformado.'
+      : (process.env.NODE_ENV === 'production' ? 'Ocorreu um erro interno no servidor.' : maskSensitiveLog(err.message || 'Erro interno'))
+  });
 });
 
 // Vite middleware for development

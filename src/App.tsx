@@ -4299,7 +4299,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     srcDoc={generatedHtml || "<html><body style='background:#f0f0f0;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'><h1 style='color:#ccc'>Projeto Vazio</h1></body></html>"}
                     className="w-full flex-1 border-none outline-none bg-white"
                     title="Live Preview"
-                    sandbox="allow-scripts allow-forms allow-same-origin"
+                    sandbox="allow-scripts allow-forms allow-modals"
                   />
                 </div>
               )}
@@ -5204,7 +5204,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
              <iframe 
                srcDoc={previewProject.html_gerado || '<html><body>Nenhum HTML gerado.</body></html>'}
                className="w-full h-full border-none"
-               sandbox="allow-scripts allow-same-origin allow-forms"
+               sandbox="allow-scripts allow-forms allow-modals"
              />
           </div>
         </div>
