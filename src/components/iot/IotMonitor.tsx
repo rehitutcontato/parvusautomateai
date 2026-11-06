@@ -685,9 +685,9 @@ export function IotMonitor({
     }
 
     if (currentPlano !== 'admin' && currentCotas <= 0) {
-      setErrorMsg("Suas cotas deste mês acabaram. Adquira 1 cota avulsa (R$ 97) ou assine um plano mensal (Pro/Agency/Enterprise) para continuar gerando.");
+      setErrorMsg("Suas gerações deste ciclo acabaram. Assine o Plano Starter Mensal (R$ 97/mês - 4 gerações + Export .ZIP) ou faça upgrade para o Pro Builder (R$ 297/mês - 20 gerações) para continuar.");
       if (onOpenCheckout) {
-        onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso');
+        onOpenCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)');
       }
       return;
     }
@@ -1468,30 +1468,30 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8 text-left font-mono">
-            {/* Card 1: Cota Projeto / IoT Avulso (R$ 97) */}
+            {/* Card 1: Plano Starter Mensal (R$ 97/mês) */}
             <div className="border border-[var(--fg-1)]/40 bg-[var(--bg-2)] rounded-md p-5 flex flex-col justify-between hover:border-[var(--fg-1)] hover: transition-all relative group">
               <div className="absolute -top-3 right-4 bg-[var(--fg-1)] text-black font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
-                Sem Mensalidade
+                Ciclo 30 Dias • Libera .ZIP
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="w-3 h-3 bg-[var(--fg-1)] rounded-full flex-shrink-0 animate-pulse"></span>
-                  <h3 className="text-[var(--fg-1)] font-bold text-lg">COTA AVULSA</h3>
+                  <h3 className="text-[var(--fg-1)] font-bold text-lg">STARTER MENSAL</h3>
                 </div>
-                <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Ideal para prototipar 1 projeto ou hardware sob demanda.</p>
+                <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Ideal para estudantes (TCC), makers e validação de protótipos.</p>
                 
                 <div className="border-y border-[var(--line-1)] py-3 mb-4">
                   <span className="text-[var(--fg-3)] text-xs block ">Investimento:</span>
                   <div className="text-2xl font-black text-[var(--fg-1)] font-display">
-                    R$ 97<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/único</span>
+                    R$ 97<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
                   </div>
-                  <span className="text-xs text-[var(--fg-2)] font-sans">Cobrança única via PIX ou Cartão</span>
+                  <span className="text-xs text-[var(--fg-2)] font-sans">Assinatura mensal via PIX ou Cartão</span>
                 </div>
 
                 <ul className="text-xs text-[var(--fg-2)] space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>1 Geração Completa de Hardware</span>
+                    <span>4 Gerações Mensais (HW & SW)</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
@@ -1507,37 +1507,37 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Exportação ZIP com WebSerial USB</span>
+                    <span>Exportação .ZIP com WebSerial USB</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso') : null}
+                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)') : null}
                   className="w-full text-center bg-[var(--fg-1)] hover:bg-[var(--fg-1)]/90 text-black font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Download size={14} />
-                  <span>Liberar 1 Cota (R$ 97)</span>
+                  <span>Assinar Starter (R$ 97/mês)</span>
                 </button>
               </div>
             </div>
-            {/* Card Studio Integrador (R$ 1.290/mês) */}
+            {/* Card 2: Pro Builder (R$ 297/mês) */}
             <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-[var(--line-2)] hover: transition-all relative group">
               <div className="absolute -top-3 right-4 bg-[var(--bg-3)] text-black font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
-                1 Assento
+                Mais Escolhido • 20/mês
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="w-3 h-3 bg-[var(--bg-3)] rounded-full flex-shrink-0 animate-pulse"></span>
-                  <h3 className="text-[var(--fg-1)] font-bold text-lg">STUDIO INTEGRADOR</h3>
+                  <h3 className="text-[var(--fg-1)] font-bold text-lg">PRO BUILDER</h3>
                 </div>
-                <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para integradores, projetistas e estúdios IoT.</p>
+                <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para desenvolvedores embarcados, makers ativos e integradores.</p>
                 
                 <div className="border-y border-[var(--line-1)] py-3 mb-4">
                   <span className="text-[var(--fg-3)] text-xs block ">Investimento:</span>
                   <div className="text-2xl font-black text-[var(--fg-1)] font-display">
-                    R$ 1.290<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
+                    R$ 297<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
                   </div>
                   <span className="text-xs text-[var(--fg-2)] font-sans">Cobrança mensal no cartão ou PIX</span>
                 </div>
@@ -1561,38 +1561,38 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Até 25 gerações e revisões/mês</span>
+                    <span>20 gerações e exportações/mês</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro', 'Studio Integrador Mensal') : null}
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_maker', 'Plano Pro Builder (20 Gerações/mês)') : null}
                   className="w-full text-center bg-[var(--bg-3)] hover:bg-[var(--bg-3)] text-black font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Zap size={14} fill="black" />
-                  <span>Assinar Studio Integrador (R$ 1.290)</span>
+                  <span>Assinar Pro Builder (R$ 297)</span>
                 </button>
               </div>
             </div>
 
-            {/* Card Corporate Squad (R$ 2.890/mês) */}
+            {/* Card 3: Studio Lab (R$ 549/mês) */}
             <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-[var(--line-3)] transition-all relative group">
               <div className="absolute -top-3 right-4 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
-                Mais Escolhido • 5 Assentos
+                White-Label • 3 Assentos
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="w-3 h-3 bg-[var(--fg-1)] rounded-full flex-shrink-0"></span>
-                  <h3 className="text-[var(--fg-1)] font-bold text-lg">CORPORATE SQUAD</h3>
+                  <h3 className="text-[var(--fg-1)] font-bold text-lg">STUDIO LAB</h3>
                 </div>
-                <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para fábricas de software, integradores B2B e equipes.</p>
+                <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para consultorias IoT, laboratórios e software houses.</p>
                 
                 <div className="border-y border-[var(--line-1)] py-3 mb-4">
                   <span className="text-[var(--fg-3)] text-xs block ">Investimento:</span>
                   <div className="text-2xl font-black text-[var(--fg-1)] font-display">
-                    R$ 2.890<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
+                    R$ 549<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
                   </div>
                   <span className="text-xs text-[var(--fg-2)] font-sans">Cobrança mensal com NF-e</span>
                 </div>
@@ -1600,7 +1600,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <ul className="text-xs text-[var(--fg-2)] space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Tudo incluso no Studio Integrador</span>
+                    <span>Tudo incluso no Pro Builder</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
@@ -1612,22 +1612,22 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Até 80 gerações e revisões/mês</span>
+                    <span>40 gerações e revisões/mês</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>5 assentos de engenharia & SLA prioritário</span>
+                    <span>3 assentos de engenharia & SLA prioritário</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_agency', 'Corporate Squad Mensal') : null}
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro', 'Plano Studio Lab (40 Gerações/mês + White-Label)') : null}
                   className="w-full text-center bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Zap size={14} fill="currentColor" />
-                  <span>Assinar Corporate Squad (R$ 2.890)</span>
+                  <span>Assinar Studio Lab (R$ 549)</span>
                 </button>
               </div>
             </div>
@@ -1648,7 +1648,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                       Plano atual: {userPlan.toUpperCase()}
                     </span>
                     <p className="text-[11px] text-[var(--fg-2)] mt-2 font-sans leading-relaxed">
-                      Assine o Pro Maker ou Agency para liberar o módulo IoT imediatamente.
+                      Assine o Starter, Pro Builder ou Studio Lab para liberar o módulo IoT imediatamente.
                     </p>
                   </div>
                 ) : (
@@ -1972,14 +1972,14 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                  ? '∞ Cotas'
                  : `${availableCotas} ${availableCotas === 1 ? 'cota' : 'cotas'}`}
              </Badge>
-             {(userPlan === 'single_project' || userPlan === 'free') && onOpenCheckout && (
+             {(userPlan === 'free') && onOpenCheckout && (
                <Button
                  variant="ghost"
                  size="sm"
-                 onClick={() => onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso')}
-                 title="Comprar mais 1 cota de projeto IoT"
+                 onClick={() => onOpenCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)')}
+                 title="Assinar Plano Starter Mensal (4 gerações/mês)"
                >
-                 Comprar cota
+                 Assinar Starter
                </Button>
              )}
            </div>
@@ -2419,11 +2419,11 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <span className="text-xs text-[var(--fg-2)]">
                   {userPlan === 'admin'
                     ? 'Gerações ilimitadas ativas (Admin Master)'
-                    : ['pro', 'agency', 'enterprise'].includes(userPlan)
+                    : ['starter', 'single_project', 'cota_avulsa', 'maker', 'pro', 'studio', 'agency', 'corporate', 'enterprise'].includes(userPlan)
                     ? `${availableCotas} cota(s) mensal(is) disponível(is)`
                     : availableCotas > 0
                     ? `${availableCotas} cota(s) restante(s)`
-                    : 'Nenhuma cota restante. Adquira 1 cota por R$ 97.'}
+                    : 'Nenhuma cota restante. Ative o Plano Starter Mensal (R$ 97/mês).'}
                 </span>
               </div>
             </div>
@@ -2431,10 +2431,10 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               availableCotas <= 0 ? (
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', '1 Cota de Projeto IoT Avulso (Válida no Mês)') : null}
+                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)') : null}
                   className="px-3 py-1.5 bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-bold text-xs  tracking-wider rounded-lg transition-all cursor-pointer shadow-sm hover:scale-105"
                 >
-                  Comprar Cota (R$ 97)
+                  Assinar Starter (R$ 97/mês)
                 </button>
               ) : (
                 <span className="text-xs font-bold text-[var(--fg-1)] bg-[var(--bg-3)] px-2.5 py-1 rounded-md border border-[var(--line-2)]">

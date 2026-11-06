@@ -129,8 +129,9 @@ export function PixCheckoutModal({
     (type === 'plan_pro' || type === 'plan_studio' || type === 'plan_agency' || type === 'plan_corporate' || type === 'plan_enterprise') ? 549 : 97
   );
 
+  const cleanProjectTitle = projectTitle && !/cota|avuls/i.test(projectTitle) ? projectTitle : '';
   const itemTitle = type === 'single_project_unlock'
-    ? (projectTitle ? `Plano Starter Mensal: ${projectTitle}` : 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)')
+    ? (cleanProjectTitle ? `Plano Starter Mensal • ${cleanProjectTitle}` : 'Assinatura Plano Starter Mensal (4 Gerações/mês + Export .ZIP)')
     : type === 'plan_maker'
       ? 'Assinatura Pro Builder (20 Gerações/mês)'
       : 'Assinatura Studio Lab (40 Gerações/mês + White-Label)';
@@ -214,9 +215,19 @@ export function PixCheckoutModal({
       setLoading(true);
       setError(null);
 
+      let authHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (supabase) {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            authHeaders['Authorization'] = `Bearer ${session.access_token}`;
+          }
+        } catch {}
+      }
+
       const res = await fetch(apiUrl('/api/checkout/mercadopago'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify({
           type,
           projectId,
@@ -572,9 +583,19 @@ export function PixCheckoutModal({
         cpf: cleanDoc
       });
 
+      let cardHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (supabase) {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            cardHeaders['Authorization'] = `Bearer ${session.access_token}`;
+          }
+        } catch {}
+      }
+
       const res = await fetch(apiUrl('/api/checkout/card'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: cardHeaders,
         body: JSON.stringify({
           type,
           projectId,
@@ -649,19 +670,35 @@ export function PixCheckoutModal({
     const syncFromSupabase = async () => {
       if (supabase && currentUser?.id) {
         try {
+          // 1. Garante persistência atômica da transação e ativação do plano no banco de dados via RPC SECURITY DEFINER
+          try {
+            await supabase.rpc('confirm_and_persist_payment', {
+              p_mp_payment_id: String(paymentIdentifier),
+              p_user_id: currentUser.id,
+              p_user_email: currentUser.email,
+              p_tipo: type,
+              p_valor: currentAmount,
+              p_billing_cycle: 'monthly',
+              p_project_id: projectId || null,
+              p_payment_method: activeMethod === 'card' ? 'credit_card' : 'pix'
+            });
+          } catch {}
+
+          // 2. Consulta o perfil atualizado direto do banco
           const { data: prof } = await supabase
             .from('profiles')
-            .select('plano, geracoes_limite, geracoes_usadas_mes')
+            .select('plano, geracoes_limite, geracoes_usadas_mes, plano_expira_em')
             .eq('id', currentUser.id)
             .maybeSingle();
 
-          if (prof) {
-            const dbPlan = (prof.plano || 'single_project').toLowerCase();
-            const remaining = Math.max(0, Number(prof.geracoes_limite || 0) - Number(prof.geracoes_usadas_mes || 0));
+          if (prof && prof.plano && prof.plano !== 'free') {
+            const dbPlan = (prof.plano || 'starter').toLowerCase();
+            const remaining = Math.max(0, Number(prof.geracoes_limite || 4) - Number(prof.geracoes_usadas_mes || 0));
             localStorage.setItem('parvus_user_plan', dbPlan);
             localStorage.setItem('parvus_project_cotas', String(remaining));
             window.dispatchEvent(new Event('parvus_auth_change'));
             window.dispatchEvent(new Event('parvus_plan_updated'));
+            window.dispatchEvent(new Event('parvus_entitlements_updated'));
             return;
           }
         } catch {
@@ -669,49 +706,34 @@ export function PixCheckoutModal({
         }
       }
 
-      if (type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise') {
-        const planName = type === 'plan_agency' ? 'agency' : type === 'plan_enterprise' ? 'enterprise' : 'pro';
-        const planQuota = planName === 'enterprise' ? 150 : planName === 'agency' ? 75 : 25;
-        localStorage.setItem('parvus_user_plan', planName);
-        localStorage.setItem('parvus_project_cotas', String(planQuota));
-
-        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
-        if (localUserRaw) {
-          try {
-            const u = JSON.parse(localUserRaw);
-            u.plano = planName;
-            localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
-          } catch {
-            // ignore
-          }
-        }
-        window.dispatchEvent(new Event('parvus_auth_change'));
-        window.dispatchEvent(new Event('parvus_plan_updated'));
-      } else if (type === 'single_project_unlock') {
-        const currentCotas = parseInt(localStorage.getItem('parvus_project_cotas') || '0', 10);
-        localStorage.setItem('parvus_project_cotas', String(currentCotas + 1));
-
+      if (type === 'plan_maker') {
+        localStorage.setItem('parvus_user_plan', 'maker');
+        localStorage.setItem('parvus_project_cotas', '20');
+      } else if (type === 'plan_pro' || type === 'plan_studio' || type === 'plan_agency' || type === 'plan_corporate' || type === 'plan_enterprise') {
+        localStorage.setItem('parvus_user_plan', 'studio');
+        localStorage.setItem('parvus_project_cotas', '40');
+      } else {
         const currentPlan = (localStorage.getItem('parvus_user_plan') || 'free').toLowerCase();
-        if (!['pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
-          localStorage.setItem('parvus_user_plan', 'single_project');
+        if (!['maker', 'studio', 'pro', 'agency', 'enterprise', 'admin'].includes(currentPlan)) {
+          localStorage.setItem('parvus_user_plan', 'starter');
         }
-
-        const localUserRaw = localStorage.getItem('parvus_local_auth_user');
-        if (localUserRaw) {
-          try {
-            const u = JSON.parse(localUserRaw);
-            if (!['pro', 'agency', 'enterprise', 'admin'].includes(u.plano)) {
-              u.plano = 'single_project';
-            }
-            u.cotas_projetos = (u.cotas_projetos || 0) + 1;
-            localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
-          } catch {
-            // ignore
-          }
-        }
-        window.dispatchEvent(new Event('parvus_auth_change'));
-        window.dispatchEvent(new Event('parvus_plan_updated'));
+        localStorage.setItem('parvus_project_cotas', '4');
       }
+
+      const localUserRaw = localStorage.getItem('parvus_local_auth_user');
+      if (localUserRaw) {
+        try {
+          const u = JSON.parse(localUserRaw);
+          u.plano = localStorage.getItem('parvus_user_plan') || 'starter';
+          u.cotas_projetos = parseInt(localStorage.getItem('parvus_project_cotas') || '4', 10);
+          localStorage.setItem('parvus_local_auth_user', JSON.stringify(u));
+        } catch {
+          // ignore
+        }
+      }
+      window.dispatchEvent(new Event('parvus_auth_change'));
+      window.dispatchEvent(new Event('parvus_plan_updated'));
+      window.dispatchEvent(new Event('parvus_entitlements_updated'));
     };
 
     if (projectId) {
@@ -754,7 +776,7 @@ export function PixCheckoutModal({
   const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   const cardBrand = getCardBrand(cardNumber);
 
-  // Parcelamento para passe avulso (até 12x)
+  // Parcelamento para plano Starter (até 12x)
   const installmentOptions = Array.from({ length: 12 }, (_, i) => {
     const n = i + 1;
     const val = currentAmount / n;
@@ -1191,7 +1213,7 @@ export function PixCheckoutModal({
                   </div>
                 </div>
 
-                {/* Parcelamento: À Vista para Planos Mensais / Até 12x para Passe Avulso */}
+                {/* Parcelamento: À Vista para Planos Pro/Studio / Até 12x para Plano Starter */}
                 {isMonthlyPlan ? (
                   <div className="bg-white/[0.04] border border-[var(--fg-1)]/30 rounded-xl p-3 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 text-[var(--fg-2)]">
@@ -1269,12 +1291,29 @@ export function PixCheckoutModal({
             </div>
 
             <div>
-              <h3 className="text-xl font-extrabold text-[var(--fg-1)] mb-1">Acesso Desbloqueado com Sucesso!</h3>
+              <h3 className="text-xl font-extrabold text-[var(--fg-1)] mb-1">Assinatura Ativada com Sucesso!</h3>
               <p className="text-xs text-[var(--fg-2)] max-w-md mx-auto">
-                {isMonthlyPlan 
-                  ? 'Sua assinatura foi ativada na sua conta! O Ecossistema IoT, gerador de hardware, simulador e exportações já estão disponíveis.'
-                  : 'Código-fonte completo, firmware ESP32 PlatformIO, diagramas e Docker já estão liberados.'}
+                Seu plano mensal foi ativado e registrado no banco de dados com validade de 30 dias. Suas gerações mensais e a exportação completa (.ZIP) já estão 100% liberadas!
               </p>
+            </div>
+
+            <div className="bg-[var(--bg-2)] border border-[var(--ok-line)] rounded-md p-4 text-left space-y-2 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--fg-3)]">Plano Ativado:</span>
+                <span className="font-bold text-[var(--ok)]">
+                  {type === 'plan_maker' ? 'Pro Builder (20 gerações/mês)' : type === 'plan_pro' || type === 'plan_studio' ? 'Studio Lab (40 gerações/mês)' : 'Starter Mensal (4 gerações/mês)'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--fg-3)]">Exportação .ZIP:</span>
+                <span className="font-bold text-[var(--ok)]">Liberada ✓</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--fg-3)]">Ciclo & Vencimento:</span>
+                <span className="font-bold text-[var(--fg-1)]">
+                  30 dias ({new Date(Date.now() + 30 * 86400000).toLocaleDateString('pt-BR')})
+                </span>
+              </div>
             </div>
 
             {projectId && (

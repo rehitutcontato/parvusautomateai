@@ -340,7 +340,7 @@ export function AdminDashboard() {
               <PieIcon size={16} className="text-[var(--fg-1)]" />
               Composição de Faturamento por Modalidade
             </h3>
-            <p className="text-[11px] text-[var(--fg-2)]">Distribuição entre Passe Avulso e Planos Recorrentes</p>
+            <p className="text-[11px] text-[var(--fg-2)]">Distribuição entre Starter, Pro Builder e Studio Lab</p>
           </div>
           <div className="w-full h-64 flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
@@ -472,7 +472,7 @@ export function AdminDashboard() {
                           <div className="text-[11px] text-[var(--fg-2)]">{cart.user_phone}</div>
                         </td>
                         <td className="p-3 text-[var(--fg-2)]">
-                          {cart.tipo === 'single_project_unlock' ? 'Passe Projeto Avulso' : cart.tipo}
+                          {cart.tipo === 'single_project_unlock' ? 'Plano Starter Mensal (R$ 97)' : cart.tipo}
                         </td>
                         <td className="p-3 font-bold text-[var(--ok)]">
                           R$ {Number(cart.valor).toFixed(2).replace('.', ',')}

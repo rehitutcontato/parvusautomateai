@@ -189,8 +189,10 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
               className="w-full bg-[var(--bg-1)] border border-[var(--line-1)] rounded-lg px-3 py-2.5 text-[var(--fg-1)] text-sm focus:outline-none focus:border-[var(--ok)]"
             >
               <option value="free">Plano Free (1 geração teste)</option>
-              <option value="single_project">Cota Avulsa (6 gens: 3 HW + 3 SW, 1 export)</option>
-              <option value="studio">Studio Integrador (25 gens, 1 assento)</option>
+              <option value="starter">Starter Mensal (4 gens, export .ZIP)</option>
+              <option value="single_project">Starter Mensal [Legado] (4 gens, export .ZIP)</option>
+              <option value="maker">Pro Builder (20 gens, 1 assento)</option>
+              <option value="studio">Studio Lab (40 gens, White-Label, 3 assentos)</option>
               <option value="corporate">Corporate Squad (80 gens, White-Label, 5 assentos)</option>
               <option value="enterprise">Industrial Enterprise (250 gens, assentos ilimitados)</option>
               <option value="admin">Master Admin (∞)</option>

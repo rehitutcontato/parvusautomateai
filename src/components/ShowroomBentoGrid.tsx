@@ -265,7 +265,7 @@ export function ShowroomBentoGrid({
               Construa seus próprios sistemas ciberfísicos
             </h3>
             <p className="text-xs text-[var(--fg-3)] max-w-2xl leading-relaxed font-sans">
-              Compre sua cota avulsa ou assine um plano completo para sintetizar firmwares ESP32, 
+              Assine o plano Starter, Pro Builder ou Studio Lab para sintetizar firmwares ESP32, 
               esquemas e painéis hoje mesmo, com exportação de código completa e zero lock-in.
             </p>
           </div>

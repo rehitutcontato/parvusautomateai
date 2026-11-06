@@ -50,7 +50,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
       if (res.ok && data.success) {
         setCouponFeedback({ type: 'success', message: data.message || 'Cupom VIP ativado com sucesso!' });
         setCouponInput('');
-        const newPlan = (data.profile?.plano || 'cota_avulsa').toLowerCase();
+        const newPlan = (data.profile?.plano || 'starter').toLowerCase();
         setCurrentUserPlan(newPlan);
         try {
           localStorage.setItem('parvus_user_plan', newPlan);
@@ -187,7 +187,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
     },
     {
       q: 'O código-fonte gerado pertence a quem?',
-      a: 'Pertence 100% a você ou sua empresa! Uma vez adquirido o projeto avulso ou assinado o plano, você pode hospedar, modificar, comercializar para seus clientes finais e publicar sem pagar nenhum royalty para a Parvus.',
+      a: 'Pertence 100% a você ou sua empresa! Uma vez assinado um dos nossos planos mensais (Starter, Pro Builder ou Studio Lab), você pode hospedar, modificar, comercializar para seus clientes finais e publicar sem pagar nenhum royalty para a Parvus.',
       color: 'cyan'
     },
     {
@@ -522,16 +522,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                     billingFilter === 'subscription' ? 'bg-[var(--ok-bg)] text-[var(--ok)] shadow-sm border border-[var(--ok-line)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
                   }`}
                 >
-                  Assinatura Mensal (Sem Fidelidade)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBillingFilter('single')}
-                  className={`px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
-                    billingFilter === 'single' ? 'bg-[var(--bg-2)] text-[var(--fg-1)] shadow-sm border border-[var(--line-2)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
-                  }`}
-                >
-                  Passe Avulso (Pagamento Único)
+                  Assinaturas Mensais (Starter, Pro Builder & Studio Lab)
                 </button>
               </div>
             )}
@@ -552,11 +543,15 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                   if (!plan) return null;
 
                   const isSelected = selectedPlanId === key;
-                  const isCurrent = currentUserPlan === key;
-                  const isPro = key === 'maker' || key === 'pro';
                   const isSingle = key === 'single_project';
+                  const isPro = key === 'maker' || key === 'pro';
                   const isAgency = key === 'studio' || key === 'agency' || key === 'corporate';
                   const isFree = key === 'free';
+                  const isCurrent =
+                    currentUserPlan === key ||
+                    (isSingle && ['starter', 'single_project', 'cota_avulsa'].includes(currentUserPlan)) ||
+                    (isPro && ['maker', 'pro'].includes(currentUserPlan)) ||
+                    (isAgency && ['studio', 'agency', 'corporate'].includes(currentUserPlan));
 
                   // Estilos visuais de destaque (Pro Maker em destaque esmeralda elevado)
                   const borderClass = isPro
@@ -632,11 +627,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                               {plan.price === 0 ? '0' : plan.price}
                             </span>
                             <span className="text-xs text-[var(--fg-2)] font-sans font-medium">
-                              {plan.price === 0 ? '/grátis' : plan.type === 'single' ? '/cota avulsa' : '/mês'}
+                              {plan.price === 0 ? '/grátis' : '/mês'}
                             </span>
                           </div>
                           <span className="text-[11px] font-mono text-[var(--fg-2)] block mt-1">
-                            {plan.type === 'single' ? '⚡ Pagamento único • Sem fidelidade' : '🔄 Renovação mensal • Cancele quando quiser'}
+                            🔄 Renovação mensal • Cancele quando quiser
                           </span>
                         </div>
 
@@ -653,6 +648,15 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                               className="w-full text-center bg-[var(--bg-3)] hover:bg-white/15 text-[var(--fg-1)] font-bold py-3 rounded-xl text-xs  tracking-wider transition-all cursor-pointer border border-[var(--line-2)]"
                             >
                               {isCurrent ? 'Plano Atual' : 'Continuar no Free'}
+                            </button>
+                          ) : isCurrent ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full text-center py-3.5 rounded-xl text-xs tracking-wider font-black flex items-center justify-center gap-2 bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--ok-line)] cursor-not-allowed opacity-90"
+                            >
+                              <CheckCircle2 size={14} />
+                              <span>✓ Plano Atual Ativo</span>
                             </button>
                           ) : (
                             <button
@@ -762,11 +766,11 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                           {selectedPlan.price}
                         </span>
                         <span className="text-xs text-[var(--fg-2)]">
-                          {selectedPlan.price === 0 ? '/grátis' : selectedPlan.type === 'single' ? '/avulso' : '/mês'}
+                          {selectedPlan.price === 0 ? '/grátis' : '/mês'}
                         </span>
                       </div>
                       <span className="text-xs font-mono text-[var(--fg-2)] block mt-1">
-                        {selectedPlan.type === 'single' ? 'Pagamento único sem mensalidade' : 'Sem fidelidade • Cancele quando quiser'}
+                        Sem fidelidade • Cancele quando quiser
                       </span>
                     </div>
 
@@ -777,7 +781,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                         className="w-full py-3.5 px-4 rounded-xl font-black text-xs  tracking-wider text-black bg-gradient-to-r from-emerald-400 to-[var(--bg-1)] transition-all flex items-center justify-center gap-2 shadow-lg mb-4"
                       >
                         <Zap size={15} fill="currentColor" />
-                        <span>{selectedPlan.type === 'single' ? 'Comprar Cota Avulsa (R$ 97)' : `Assinar Plano (${selectedPlan.price}/mês)`}</span>
+                        <span>{`Assinar ${selectedPlan.name} (R$ ${selectedPlan.price}/mês)`}</span>
                       </button>
                     )}
 
@@ -871,7 +875,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                       </span>
                     </div>
                     <h4 className="text-2xl font-black text-[var(--fg-1)]">
-                      {selectedPlan.name} — R$ {selectedPlan.price} {selectedPlan.price === 0 ? '' : selectedPlan.type === 'single' ? '/cota' : '/mês'}
+                      {selectedPlan.name} — R$ {selectedPlan.price} {selectedPlan.price === 0 ? '' : '/mês'}
                     </h4>
                     <p className="text-xs sm:text-sm text-[var(--fg-2)] mt-1 max-w-xl">
                       {selectedPlan.idealFor}

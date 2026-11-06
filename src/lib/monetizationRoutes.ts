@@ -231,7 +231,7 @@ export async function applyPaymentApproval(
       existingMemProf.geracoes_limite = 4;
       existingMemProf.geracoes_usadas_mes = 0;
       if (!['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)) {
-        existingMemProf.plano = 'single_project';
+        existingMemProf.plano = 'starter';
       }
     }
     existingMemProf.updated_at = new Date().toISOString();
@@ -241,15 +241,65 @@ export async function applyPaymentApproval(
   const sb = await getSupabaseAdmin();
   if (sb) {
     try {
-      // Transição atômica de status em transactions: só credita se status transicionou para approved nesta chamada (C3)
-      const { data: updatedTxnRows } = await sb
-        .from('transactions')
-        .update({ status: 'approved', updated_at: new Date().toISOString() })
-        .eq('mp_payment_id', String(paymentId))
-        .neq('status', 'approved')
-        .select('id');
+      // 1. Executa a RPC atômica SECURITY DEFINER para garantir gravação em transactions + profiles
+      //    mesmo quando o backend opera com anon key ou quando a transação ainda não existia no banco.
+      const rpcAmount = txn?.valor || getOfferPrice(tipo || 'single_project_unlock', rawCycle === 'annual' ? 'annual' : 'monthly').amount;
+      let rpcCredited = false;
+      try {
+        const { data: rpcData, error: rpcErr } = await sb.rpc('confirm_and_persist_payment', {
+          p_mp_payment_id: String(paymentId),
+          p_user_id: userId && !String(userId).startsWith('anon_') ? userId : null,
+          p_user_email: userEmail || null,
+          p_tipo: tipo || 'single_project_unlock',
+          p_valor: rpcAmount,
+          p_billing_cycle: rawCycle,
+          p_project_id: projectId || null,
+          p_payment_method: (txn?.metadata as any)?.payment_method || 'pix'
+        });
+        if (!rpcErr && rpcData && (rpcData as any).success) {
+          rpcCredited = true;
+        }
+      } catch {
+        // Continua para o fallback direto abaixo caso a migration RPC ainda não tenha sido aplicada
+      }
 
-      const wasAlreadyApprovedInDb = !updatedTxnRows || updatedTxnRows.length === 0;
+      // 2. Fallback direto resiliente em transactions e profiles
+      const { data: existingTxn } = await sb
+        .from('transactions')
+        .select('id, status, metadata')
+        .eq('mp_payment_id', String(paymentId))
+        .maybeSingle();
+
+      const wasAlreadyApprovedInDb = Boolean(
+        existingTxn &&
+        existingTxn.status === 'approved' &&
+        (existingTxn.metadata as any)?.profile_credited === true
+      );
+
+      if (!existingTxn) {
+        await sb.from('transactions').insert({
+          user_id: userId && !String(userId).startsWith('anon_') ? userId : null,
+          project_id: projectId || null,
+          mp_payment_id: String(paymentId),
+          tipo: tipo || 'single_project_unlock',
+          status: 'approved',
+          valor: rpcAmount,
+          user_email: userEmail || null,
+          approved_at: new Date().toISOString(),
+          metadata: { billing_cycle: rawCycle, profile_credited: true },
+          updated_at: new Date().toISOString()
+        });
+      } else if (existingTxn.status !== 'approved') {
+        await sb
+          .from('transactions')
+          .update({
+            status: 'approved',
+            approved_at: new Date().toISOString(),
+            metadata: { ...(existingTxn.metadata || {}), profile_credited: true },
+            updated_at: new Date().toISOString()
+          })
+          .eq('mp_payment_id', String(paymentId));
+      }
 
       if (projectId) {
         await sb
@@ -258,7 +308,7 @@ export async function applyPaymentApproval(
           .eq('id', projectId);
       }
 
-      if (!wasAlreadyApprovedInDb) {
+      if (!wasAlreadyApprovedInDb && !rpcCredited) {
         const mesAtual = new Date().toISOString().slice(0, 7);
 
         // Localiza o perfil do comprador uma única vez (prioriza userId, fallback para userEmail)
@@ -339,7 +389,7 @@ export async function applyPaymentApproval(
             const currentPlan = (targetProfile.plano || 'free').toLowerCase();
             const nextPlan = ['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)
               ? targetProfile.plano
-              : 'single_project';
+              : 'starter';
 
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: nextPlan,
@@ -599,9 +649,9 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
     const hardwareRemaining = Math.max(0, hardwareLimit - hardwareUsed);
     const softwareRemaining = Math.max(0, softwareLimit - softwareUsed);
     const exportCreditsRemaining = Math.max(0, exportCreditsLimit - exportCreditsUsed);
-    const isPlanEntitled = ["maker", "studio", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
+    const isPlanEntitled = ["starter", "single_project", "cota_avulsa", "maker", "studio", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
     const canExport = isPlanEntitled || exportCreditsRemaining > 0;
-    const isWhiteLabel = Boolean(profile?.is_whitelabel || ["corporate", "enterprise", "agency", "squad"].includes(safePlan));
+    const isWhiteLabel = Boolean(profile?.is_whitelabel || ["studio", "corporate", "enterprise", "agency", "squad"].includes(safePlan));
 
     return res.json({
       success: true,
@@ -797,40 +847,66 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
 
     inMemoryTransactions.set(paymentId, transaction);
 
-    // Persistência resiliente no Supabase (não bloqueia a entrega do QR Code ao cliente se o banco estiver em transição de schema)
+    // Persistência resiliente no Supabase (via RPC SECURITY DEFINER + fallback direto)
     const sb = persistDb;
     if (sb) {
       try {
-        const { error: insErr } = await sb.from('transactions').insert({
-          user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
-          project_id: projectId || null,
-          mp_payment_id: paymentId,
-          tipo: type,
-          status: 'pending',
-          valor: amount,
-          valor_original: amount,
-          payment_method: 'pix',
-          qr_code: qrCode,
-          qr_code_base64: qrCodeBase64,
-          user_name: safeUserName,
-          user_email: effectiveUserEmail,
-          user_phone: transaction.user_phone || null,
-          expires_at: new Date(Date.now() + 30 * 60000).toISOString(),
-          metadata: { is_mock: isMock, plan_id: planId, user_name: safeUserName, user_email: effectiveUserEmail }
-        });
-        if (insErr) {
-          console.warn(`[CHECKOUT ${reqId}] Falha ao registrar com colunas completas: ${insErr.message}. Tentando payload legado compatível...`);
-          const { error: fallbackErr } = await sb.from('transactions').insert({
+        let recordedViaRpc = false;
+        try {
+          const { data: rpcRec, error: rpcRecErr } = await sb.rpc('record_checkout_transaction', {
+            p_mp_payment_id: paymentId,
+            p_user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            p_user_email: effectiveUserEmail,
+            p_user_name: safeUserName,
+            p_user_phone: transaction.user_phone || null,
+            p_project_id: projectId || null,
+            p_tipo: type,
+            p_status: 'pending',
+            p_valor: amount,
+            p_payment_method: 'pix',
+            p_installments: 1,
+            p_ciclo: normalizedCycle,
+            p_qr_code: qrCode,
+            p_qr_code_base64: qrCodeBase64,
+            p_metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycle, user_name: safeUserName, user_email: effectiveUserEmail }
+          });
+          if (!rpcRecErr && rpcRec && (rpcRec as any).success) {
+            recordedViaRpc = true;
+          }
+        } catch {}
+
+        if (!recordedViaRpc) {
+          const { error: insErr } = await sb.from('transactions').insert({
             user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            project_id: projectId || null,
             mp_payment_id: paymentId,
             tipo: type,
             status: 'pending',
             valor: amount,
+            valor_original: amount,
+            payment_method: 'pix',
             qr_code: qrCode,
+            qr_code_base64: qrCodeBase64,
+            user_name: safeUserName,
+            user_email: effectiveUserEmail,
+            user_phone: transaction.user_phone || null,
+            expires_at: new Date(Date.now() + 30 * 60000).toISOString(),
             metadata: { is_mock: isMock, plan_id: planId, user_name: safeUserName, user_email: effectiveUserEmail }
           });
-          if (fallbackErr) {
-            console.warn(`[CHECKOUT ${reqId}] Aviso ao registrar transação (anon key sem permissão de insert direto em transactions): ${fallbackErr.message}`);
+          if (insErr) {
+            console.warn(`[CHECKOUT ${reqId}] Falha ao registrar com colunas completas: ${insErr.message}. Tentando payload legado compatível...`);
+            const { error: fallbackErr } = await sb.from('transactions').insert({
+              user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+              mp_payment_id: paymentId,
+              tipo: type,
+              status: 'pending',
+              valor: amount,
+              qr_code: qrCode,
+              metadata: { is_mock: isMock, plan_id: planId, user_name: safeUserName, user_email: effectiveUserEmail }
+            });
+            if (fallbackErr) {
+              console.warn(`[CHECKOUT ${reqId}] Aviso ao registrar transação (anon key sem permissão de insert direto em transactions): ${fallbackErr.message}`);
+            }
           }
         }
       } catch (dbErr: any) {
@@ -1031,27 +1107,53 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
 
     inMemoryTransactions.set(paymentId, transaction);
 
-    // Persistência no Supabase com fail-closed (C3)
+    // Persistência no Supabase via RPC SECURITY DEFINER + fallback direto (C3)
     const sb = persistDbCard;
     if (sb) {
       try {
-        const { error: insErr } = await sb.from('transactions').insert({
-          user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
-          project_id: projectId || null,
-          mp_payment_id: paymentId,
-          tipo: type,
-          status: status === 'approved' ? 'approved' : 'pending',
-          valor: amount,
-          valor_original: amount,
-          payment_method: 'credit_card',
-          installments: parseInt(String(installments), 10) || 1,
-          user_name: safeUserName,
-          user_email: effectiveUserEmail,
-          approved_at: status === 'approved' ? new Date().toISOString() : null,
-          metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
-        });
-        if (insErr) {
-          console.warn(`[CHECKOUT CARD ${reqId}] Falha ao registrar transação de cartão: ${insErr.message}. Mantendo fluxo para o cliente...`);
+        let recordedViaRpc = false;
+        try {
+          const { data: rpcRec, error: rpcRecErr } = await sb.rpc('record_checkout_transaction', {
+            p_mp_payment_id: paymentId,
+            p_user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            p_user_email: effectiveUserEmail,
+            p_user_name: safeUserName,
+            p_user_phone: null,
+            p_project_id: projectId || null,
+            p_tipo: type,
+            p_status: status === 'approved' ? 'approved' : 'pending',
+            p_valor: amount,
+            p_payment_method: 'credit_card',
+            p_installments: parseInt(String(installments), 10) || 1,
+            p_ciclo: normalizedCycleCard,
+            p_qr_code: '',
+            p_qr_code_base64: '',
+            p_metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
+          });
+          if (!rpcRecErr && rpcRec && (rpcRec as any).success) {
+            recordedViaRpc = true;
+          }
+        } catch {}
+
+        if (!recordedViaRpc) {
+          const { error: insErr } = await sb.from('transactions').insert({
+            user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            project_id: projectId || null,
+            mp_payment_id: paymentId,
+            tipo: type,
+            status: status === 'approved' ? 'approved' : 'pending',
+            valor: amount,
+            valor_original: amount,
+            payment_method: 'credit_card',
+            installments: parseInt(String(installments), 10) || 1,
+            user_name: safeUserName,
+            user_email: effectiveUserEmail,
+            approved_at: status === 'approved' ? new Date().toISOString() : null,
+            metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
+          });
+          if (insErr) {
+            console.warn(`[CHECKOUT CARD ${reqId}] Falha ao registrar transação de cartão: ${insErr.message}. Mantendo fluxo para o cliente...`);
+          }
         }
       } catch (dbErr: any) {
         console.error(`[CHECKOUT CARD ${reqId}] Falha de conexão:`, dbErr);
@@ -1484,8 +1586,8 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
                 .single();
               if (profile) {
                 userPlan = (profile.plano || '').toLowerCase();
-                isWhiteLabel = Boolean(isAdmin || profile.is_whitelabel || ['corporate', 'enterprise', 'agency', 'squad'].includes(userPlan));
-                if (['studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(userPlan)) {
+                isWhiteLabel = Boolean(isAdmin || profile.is_whitelabel || ['studio', 'corporate', 'enterprise', 'agency', 'squad'].includes(userPlan));
+                if (['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(userPlan)) {
                   isPaid = true;
                 }
                 const expLim = typeof profile.exportacoes_limite === 'number' ? profile.exportacoes_limite : 0;
@@ -1535,7 +1637,7 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
       const prof = inMemoryProfiles.get(testUserId)!;
       const profEmail = (prof.email || '').trim().toLowerCase();
       const isAdmin = profEmail === MASTER_ADMIN_EMAIL;
-      const isPaid = isAdmin || ['pro', 'agency', 'enterprise', 'single_project'].includes((prof.plano || '').toLowerCase());
+      const isPaid = isAdmin || ['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'pro', 'agency', 'enterprise'].includes((prof.plano || '').toLowerCase());
       return {
         userId: prof.id || testUserId,
         email: profEmail,
@@ -1557,7 +1659,7 @@ export async function verifyUserAuthorization(userId?: string, userEmail?: strin
   if (!userId) return { isPaid: false, isAdmin: false };
   if (userId && inMemoryProfiles.has(userId)) {
     const prof = inMemoryProfiles.get(userId)!;
-    const isPaid = ['pro', 'agency', 'enterprise', 'single_project'].includes((prof.plano || '').toLowerCase());
+    const isPaid = ['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'pro', 'agency', 'enterprise'].includes((prof.plano || '').toLowerCase());
     return { isPaid, isAdmin: false };
   }
   return { isPaid: false, isAdmin: false };
@@ -2022,8 +2124,8 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
         success: false,
         code: isShowroom ? 'SHOWROOM_EXPORT_LOCKED' : 'EXPORT_LOCKED_FREE_PLAN',
         error: isShowroom
-          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e baixar o código-fonte, adquira um Passe de Projeto Avulso (R$ 97,00) ou assine um Plano Corporativo."
-          : "Acesso bloqueado: O Plano Free permite apenas a geração e validação conceitual na plataforma. Para exportar o pacote ZIP completo com código-fonte, adquira um Passe de Projeto Avulso (R$ 97,00) ou assine um Plano Corporativo."
+          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e baixar o código-fonte (.ZIP), assine o Plano Starter (R$ 97/mês), Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês)."
+          : "Acesso bloqueado: O Plano Free permite apenas a geração e validação conceitual na plataforma. Para exportar o pacote ZIP completo com código-fonte, assine o Plano Starter (R$ 97/mês), Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês)."
       });
     }
 
@@ -3287,10 +3389,10 @@ monetizationRouter.post("/api/coupons/redeem", async (req, res) => {
       const expToAdd = Number(b.export_credits || 0);
       const totalToAdd = hwToAdd + swToAdd;
 
-      // Promove o usuário de 'free' para 'cota_avulsa' para que o gatekeeper de paywall libere a geração
+      // Promove o usuário de 'free' para 'starter' para que o gatekeeper de paywall libere a geração
       const currentPlan = (targetProfile?.plano || 'free').toLowerCase();
       if (currentPlan === 'free' || !currentPlan) {
-        profileUpdates.plano = 'cota_avulsa';
+        profileUpdates.plano = 'starter';
       }
 
       profileUpdates.creditos_hardware_limite = (targetProfile?.creditos_hardware_limite || 0) + hwToAdd;

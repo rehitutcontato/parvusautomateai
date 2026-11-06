@@ -447,7 +447,7 @@ export default function App() {
   const isProjectUnlocked = useMemo(() => {
     if (isAdmin) return true;
     const plan = (generationLimit.plan || '').toLowerCase();
-    if (['studio', 'corporate', 'enterprise', 'admin', 'pro', 'agency', 'squad'].includes(plan)) return true;
+    if (['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'corporate', 'enterprise', 'admin', 'pro', 'agency', 'squad'].includes(plan)) return true;
     if (generationLimit.canExport) return true;
     if (isCurrentProjectUnlocked) return true;
     if (currentProjectId && unlockedProjectIds.has(currentProjectId)) return true;
@@ -759,7 +759,7 @@ export default function App() {
       return currentCodeFileContent;
     }
     const truncated = lines.slice(0, 15).join('\n');
-    return `${truncated}\n\n// --------------------------------------------------------------------\n// 🔒 [CÓDIGO TRUNCADO - PARVUS INTELLIGENCE PAYWALL]\n// Visualização limitada a 15 linhas no plano gratuito.\n// Total de linhas deste arquivo: ${lines.length} linhas.\n// Adquira o Passe de Desbloqueio Avulso (R$ 97,00) via PIX ou assine o Pro Maker para acesso total.\n// --------------------------------------------------------------------`;
+    return `${truncated}\n\n// --------------------------------------------------------------------\n// 🔒 [CÓDIGO TRUNCADO - PARVUS INTELLIGENCE PAYWALL]\n// Visualização limitada a 15 linhas no plano gratuito.\n// Total de linhas deste arquivo: ${lines.length} linhas.\n// Assine o Plano Starter Mensal (R$ 97/mês), Pro Builder ou Studio Lab para acesso total.\n// --------------------------------------------------------------------`;
   }, [isProjectUnlocked, isShowroomProject, currentCodeFileContent]);
   
   // Generation state
@@ -1173,7 +1173,7 @@ export default function App() {
     }
 
     if (isFreePlan && generationLimit.remainingGenerations <= 0 && generationLimit.usedThisMonth >= generationLimit.limit) {
-      showToast("Sua cota gratuita de teste já foi utilizada. Adquira um Passe de Projeto Avulso (R$ 97,00) ou resgate um Cupom VIP para continuar gerando!", "error");
+      showToast("Sua cota gratuita de teste já foi utilizada. Assine o Plano Starter Mensal (R$ 97/mês) ou resgate um Cupom VIP para continuar gerando!", "error");
       setShowUpgradeModal(true);
       return;
     }
@@ -1861,7 +1861,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         }
         if (res.status === 403) {
           setShowUpgradeModal(true);
-          throw new Error(errJson.error || 'Acesso bloqueado: este projeto requer passe avulso ou plano ativo.');
+          throw new Error(errJson.error || 'Acesso bloqueado: a exportação requer um plano mensal ativo (Starter, Pro Builder ou Studio Lab).');
         }
         throw new Error(errJson.error || 'Falha na exportação do projeto.');
       }
@@ -1928,7 +1928,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       return downloadPurchasedProject(currentProjectId, classification?.resumo || 'parvus-app');
     }
     if (!isProjectUnlocked) {
-      showToast('O download do backend requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
+      showToast('O download do backend requer o Plano Starter Mensal (R$ 97/mês) ou Pro Builder.', 'info');
       setPixCheckoutConfig({
         isOpen: true,
         type: 'single_project_unlock',
@@ -1975,7 +1975,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       return downloadPurchasedProject(currentProjectId, classification?.resumo || 'parvus-app');
     }
     if (!isProjectUnlocked) {
-      showToast('O pacote Docker corporativo requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
+      showToast('O pacote Docker corporativo requer o Plano Starter Mensal (R$ 97/mês) ou Pro Builder.', 'info');
       setPixCheckoutConfig({
         isOpen: true,
         type: 'single_project_unlock',
@@ -2029,7 +2029,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
   const handleExportAllZip = async () => {
     if (!isProjectUnlocked) {
-      showToast('O download do pacote empresarial completo requer o Passe de Desbloqueio Avulso (R$ 97) ou Plano Pro Maker.', 'info');
+      showToast('O download do pacote empresarial completo requer o Plano Starter Mensal (R$ 97/mês) ou Pro Builder.', 'info');
       setPixCheckoutConfig({
         isOpen: true,
         type: 'single_project_unlock',
@@ -3050,7 +3050,15 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               <span className="truncate max-w-[140px]">
                 {session?.user?.email?.split('@')[0] || 'workspace'}
               </span>
-              <Badge tone="neutral">{generationLimit.plan || 'Hobby'}</Badge>
+              <Badge tone="neutral">
+                {(() => {
+                  const p = (generationLimit.plan || 'free').toLowerCase();
+                  if (p === 'starter' || p === 'single_project' || p === 'cota_avulsa') return 'starter';
+                  if (p === 'maker') return 'pro builder';
+                  if (p === 'studio' || p === 'pro' || p === 'agency' || p === 'corporate' || p === 'enterprise') return 'studio lab';
+                  return p;
+                })()}
+              </Badge>
               <ChevronsUpDown size={14} className="text-[var(--fg-3)]" />
             </button>
 
@@ -3162,7 +3170,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
               >
                 <Crown size={13} className="text-[var(--fg-1)]" />
                 <span className="text-[11px] font-mono">
-                  {generationLimit.plan === 'enterprise' ? 'Enterprise' : generationLimit.hardwareRemaining + ' cotas'}
+                  {generationLimit.plan === 'enterprise' ? 'Enterprise' : (generationLimit.remainingGenerations ?? generationLimit.hardwareRemaining) + ' cotas'}
                 </span>
               </button>
             )}
@@ -3552,7 +3560,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                     <Lock size={14} /> Cota Única Gratuita Utilizada (1/1)
                   </div>
                   <p className="text-[var(--fg-2)] font-light leading-relaxed">
-                    Você utilizou sua cota de teste exclusiva para software. O projeto gerado permanece salvo e disponível para consulta. Para gerar novos sistemas ou desbloquear o laboratório de hardware IoT, adquira uma cota avulsa ou assine um plano.
+                    Você utilizou sua cota de teste gratuita. O projeto gerado permanece salvo e disponível para consulta. Para gerar novos sistemas, exportar o código (.ZIP) ou desbloquear o laboratório de hardware IoT, assine o Plano Starter Mensal (R$ 97/mês) ou Pro Builder.
                   </p>
                 </div>
 

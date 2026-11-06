@@ -102,9 +102,25 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     });
   };
 
+  const [billingFeedback, setBillingFeedback] = useState<string>('');
+  const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
+
   useEffect(() => {
     fetchProfile();
     applyTheme(themeMode, seedHue);
+
+    const handleSync = () => {
+      fetchProfile();
+      if (refreshLimit) refreshLimit();
+    };
+    window.addEventListener('parvus_plan_updated', handleSync);
+    window.addEventListener('parvus_entitlements_updated', handleSync);
+    window.addEventListener('parvus_auth_change', handleSync);
+    return () => {
+      window.removeEventListener('parvus_plan_updated', handleSync);
+      window.removeEventListener('parvus_entitlements_updated', handleSync);
+      window.removeEventListener('parvus_auth_change', handleSync);
+    };
   }, []);
 
   const handleThemeModeChange = (mode: ThemeMode) => {
@@ -133,6 +149,18 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
           gemini_key_propria: data.gemini_key_propria || sessionStorage.getItem('parvus_session_api_key') || ''
         });
       }
+
+      try {
+        const { data: txns } = await supabase
+          .from('transactions')
+          .select('id, mp_payment_id, tipo, status, valor, payment_method, approved_at, created_at')
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false })
+          .limit(5);
+        if (txns) {
+          setRecentTransactions(txns);
+        }
+      } catch {}
     } catch (err) {
       console.error(err);
     } finally {
@@ -273,7 +301,13 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     return { bg: 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-2)]', label: 'Plano Free (1 Teste)', displayName: 'Free Trial (Sem Export)', priceLabel: 'Grátis' };
   };
 
-  const planBadge = getPlanBadgeStyles(plan);
+  const normalizedPlan = (plan || profile?.plano || 'free').toLowerCase();
+  const isStarterActive = !isSubscriptionExpired && ['starter', 'single_project', 'cota_avulsa'].includes(normalizedPlan);
+  const isProActive = !isSubscriptionExpired && normalizedPlan === 'maker';
+  const isStudioActive = !isSubscriptionExpired && ['studio', 'pro', 'corporate', 'agency', 'enterprise'].includes(normalizedPlan);
+  const remainingCredits = Math.max(0, numLimit - numUsed);
+
+  const planBadge = getPlanBadgeStyles(normalizedPlan);
 
   return (
     <div className="flex-1 w-full h-full min-h-0 overflow-y-auto no-scrollbar">
@@ -512,33 +546,114 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 {/* Botões de Contratação / Renovação dos 3 Planos */}
                 <div className="pt-3 border-t border-[var(--pv-border-subtle)] space-y-2">
                   <span className="text-[11px] text-[var(--fg-3)] block">
-                    {computedDaysUntilInvoice > 0 ? 'Renovar ou fazer upgrade:' : 'Ativar plano mensal (libera .ZIP):'}
+                    {computedDaysUntilInvoice > 0 ? 'Planos mensais (upgrade ou renovação):' : 'Ativar plano mensal (libera .ZIP):'}
                   </span>
+
+                  {billingFeedback && (
+                    <div className="p-2.5 rounded-lg bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] text-[11px] font-sans flex items-center gap-2 animate-in fade-in duration-200">
+                      <CheckCircle2 size={14} className="shrink-0" />
+                      <span>{billingFeedback}</span>
+                    </div>
+                  )}
+
+                  {/* Botão Starter R$ 97 */}
                   <button
                     type="button"
+                    disabled={(isStarterActive && remainingCredits > 0) || isProActive || isStudioActive}
                     onClick={() => handleCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações + Export .ZIP)')}
-                    className="w-full py-2 px-3 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--fg-1)] text-xs font-bold flex items-center justify-between transition-all cursor-pointer"
+                    className={`w-full py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-all ${
+                      isStarterActive && remainingCredits > 0
+                        ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] cursor-default'
+                        : (isProActive || isStudioActive)
+                          ? 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-3)] opacity-60 cursor-not-allowed'
+                          : 'bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border-[var(--line-2)] text-[var(--fg-1)] cursor-pointer'
+                    }`}
                   >
-                    <span>Starter (4 gerações/mês)</span>
-                    <span className="text-[var(--ok)]">R$ 97</span>
+                    <span>
+                      {isStarterActive && remainingCredits > 0
+                        ? '✓ Starter Ativo neste Ciclo'
+                        : isStarterActive && remainingCredits === 0
+                          ? 'Renovar Ciclo Starter (+4 gerações)'
+                          : 'Starter (4 gerações/mês)'}
+                    </span>
+                    <span className={isStarterActive ? 'text-[var(--ok)]' : 'text-[var(--ok)]'}>
+                      {isStarterActive && remainingCredits > 0 ? `${remainingCredits}/4 cotas` : 'R$ 97/mês'}
+                    </span>
                   </button>
+
+                  {/* Botão Pro Builder R$ 297 */}
                   <button
                     type="button"
+                    disabled={(isProActive && remainingCredits > 0) || isStudioActive}
                     onClick={() => handleCheckout('plan_maker', 'Plano Pro Builder (20 Gerações/mês)')}
-                    className="w-full py-2 px-3 rounded-lg bg-[var(--ok-bg)] hover:opacity-90 border border-[var(--ok-line)] text-[var(--ok)] text-xs font-bold flex items-center justify-between transition-all cursor-pointer"
+                    className={`w-full py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-all ${
+                      isProActive && remainingCredits > 0
+                        ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] cursor-default'
+                        : isStudioActive
+                          ? 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-3)] opacity-60 cursor-not-allowed'
+                          : 'bg-[var(--ok-bg)] hover:opacity-90 border-[var(--ok-line)] text-[var(--ok)] cursor-pointer'
+                    }`}
                   >
-                    <span>Pro Builder (20 gerações/mês)</span>
-                    <span>R$ 297</span>
+                    <span>
+                      {isProActive && remainingCredits > 0
+                        ? '✓ Pro Builder Ativo neste Ciclo'
+                        : isProActive && remainingCredits === 0
+                          ? 'Renovar Pro Builder (+20 gerações)'
+                          : isStarterActive
+                            ? 'Upgrade: Pro Builder (20/mês)'
+                            : 'Pro Builder (20 gerações/mês)'}
+                    </span>
+                    <span>
+                      {isProActive && remainingCredits > 0 ? `${remainingCredits}/20 cotas` : 'R$ 297/mês'}
+                    </span>
                   </button>
+
+                  {/* Botão Studio Lab R$ 549 */}
                   <button
                     type="button"
+                    disabled={isStudioActive && remainingCredits > 0}
                     onClick={() => handleCheckout('plan_pro', 'Plano Studio Lab (40 Gerações/mês + White-Label)')}
-                    className="w-full py-2 px-3 rounded-lg bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--fg-1)] text-xs font-bold flex items-center justify-between transition-all cursor-pointer"
+                    className={`w-full py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-all ${
+                      isStudioActive && remainingCredits > 0
+                        ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] cursor-default'
+                        : 'bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border-[var(--line-2)] text-[var(--fg-1)] cursor-pointer'
+                    }`}
                   >
-                    <span>Studio Lab (40 gerações/mês)</span>
-                    <span className="text-[var(--fg-1)]">R$ 549</span>
+                    <span>
+                      {isStudioActive && remainingCredits > 0
+                        ? '✓ Studio Lab Ativo neste Ciclo'
+                        : isStudioActive && remainingCredits === 0
+                          ? 'Renovar Studio Lab (+40 gerações)'
+                          : (isStarterActive || isProActive)
+                            ? 'Upgrade: Studio Lab (40/mês)'
+                            : 'Studio Lab (40 gerações/mês)'}
+                    </span>
+                    <span className="text-[var(--fg-1)]">
+                      {isStudioActive && remainingCredits > 0 ? `${remainingCredits}/40 cotas` : 'R$ 549/mês'}
+                    </span>
                   </button>
                 </div>
+
+                {/* Histórico recente de pagamentos verificados no banco */}
+                {recentTransactions.length > 0 && (
+                  <div className="pt-3 border-t border-[var(--pv-border-subtle)] space-y-1.5">
+                    <span className="text-[11px] text-[var(--fg-3)] block">
+                      Últimos pagamentos registrados (DB):
+                    </span>
+                    {recentTransactions.slice(0, 3).map((tx) => (
+                      <div key={tx.id || tx.mp_payment_id} className="flex items-center justify-between text-[11px] py-1 px-2 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
+                        <span className="truncate max-w-[140px] text-[var(--fg-2)]">
+                          {tx.tipo === 'plan_maker' ? 'Pro Builder' : tx.tipo === 'plan_pro' || tx.tipo === 'plan_studio' ? 'Studio Lab' : 'Starter Mensal'} • R$ {Number(tx.valor || 97).toFixed(0)}
+                        </span>
+                        <span className={`font-bold px-1.5 py-0.2 rounded ${
+                          tx.status === 'approved' ? 'text-[var(--ok)] bg-[var(--ok-bg)]' : 'text-[var(--warn)]'
+                        }`}>
+                          {tx.status === 'approved' ? 'Aprovado ✓' : 'Pendente'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -769,6 +884,8 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             onSuccess={() => {
               fetchProfile();
               if (refreshLimit) refreshLimit();
+              setBillingFeedback('Pagamento confirmado e assinatura sincronizada no banco de dados com sucesso!');
+              setTimeout(() => setBillingFeedback(''), 10000);
             }}
           />
         )}

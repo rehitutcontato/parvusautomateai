@@ -213,7 +213,7 @@ export function trackInitiateCheckout(
   titleOrParams: string | { title: string; value?: number; type?: string; projectId?: string },
   legacyValue: number = 97.00
 ) {
-  let title = 'Passe de Projeto Avulso';
+  let title = 'Plano Starter Mensal';
   let value = legacyValue;
   let type: string | undefined;
   let projectId: string | undefined;
