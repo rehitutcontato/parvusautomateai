@@ -55,6 +55,7 @@ ALTER TABLE public.transactions
   ADD COLUMN IF NOT EXISTS installments int DEFAULT 1,
   ADD COLUMN IF NOT EXISTS user_name text,
   ADD COLUMN IF NOT EXISTS user_email text,
+  ADD COLUMN IF NOT EXISTS payer_email text,
   ADD COLUMN IF NOT EXISTS user_phone text,
   ADD COLUMN IF NOT EXISTS expires_at timestamptz,
   ADD COLUMN IF NOT EXISTS approved_at timestamptz,
