@@ -196,7 +196,7 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* File selector column */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-            <div className="border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] p-4">
+            <div className="border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] p-4 expo-glass">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-3">
                 <span className="text-xs font-mono font-medium text-[var(--fg-2)]">
                   Arquivos do pacote .ZIP
@@ -255,7 +255,7 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
           </div>
 
           {/* Code viewer column */}
-          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between">
+          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between expo-glass-elevated">
             <div className="px-4 py-2.5 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex items-center justify-between">
               <span className="font-mono text-xs text-[var(--fg-2)]">
                 {fileExamples[activeFile].name}
@@ -265,6 +265,7 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
                 size="sm"
                 onClick={handleCopy}
                 icon={copied ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
+                className="expo-glass-btn"
               >
                 {copied ? 'Copiado' : 'Copiar'}
               </Button>

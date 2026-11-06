@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { ArrowRight, CheckCircle2, Code2, Layers } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Code2, Layers, Box } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { StatusDot } from '../ui/StatusDot';
+import { Esp32ModelViewer } from './Esp32ModelViewer';
 
 interface Esp32ScrollStageProps {
   onUnlockHardware: () => void;
@@ -71,7 +72,7 @@ void loop() {
 export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHardware }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [activeTab, setActiveTab] = useState<'circuit' | 'code'>('circuit');
+  const [activeTab, setActiveTab] = useState<'3d' | 'circuit' | 'code'>('3d');
   const [isCircuitEnergized, setIsCircuitEnergized] = useState(false);
   const [displayedCode, setDisplayedCode] = useState('');
 
@@ -126,7 +127,18 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
           <div className="lg:col-span-7 border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between">
             {/* Header / Tabs */}
             <div className="px-4 py-2.5 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex items-center justify-between">
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setActiveTab('3d')}
+                  className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === '3d'
+                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-3)]'
+                      : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                  }`}
+                >
+                  <Box size={13} />
+                  ESP32 3D Interativo
+                </button>
                 <button
                   onClick={() => setActiveTab('circuit')}
                   className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
@@ -158,6 +170,13 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                 </span>
               </div>
             </div>
+
+            {/* 3D WebGL ESP32 Viewer */}
+            {activeTab === '3d' && (
+              <div className="relative w-full h-[360px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
+                <Esp32ModelViewer isEnergized={isCircuitEnergized} />
+              </div>
+            )}
 
             {/* Circuit Diagram SVG */}
             {activeTab === 'circuit' && (

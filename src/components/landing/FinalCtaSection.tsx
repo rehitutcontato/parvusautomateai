@@ -33,6 +33,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
             size="lg"
             onClick={onStart}
             icon={<ArrowRight size={14} />}
+            className="expo-glass-elevated"
           >
             Testar 1ª Geração Grátis
           </Button>
@@ -40,6 +41,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
             variant="secondary"
             size="lg"
             onClick={() => window.open('https://wa.me/5519994656845', '_blank')}
+            className="expo-glass-btn"
           >
             Falar no WhatsApp
           </Button>

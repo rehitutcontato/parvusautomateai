@@ -31,8 +31,8 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 h-14 bg-[var(--bg-0)]/80 backdrop-blur-md transition-colors duration-160 ${
-        scrolled ? 'border-b border-[var(--line-1)]' : 'border-b border-transparent'
+      className={`fixed top-0 left-0 right-0 z-50 h-14 expo-glass-nav transition-colors duration-160 ${
+        scrolled ? 'border-b border-[var(--line-1)] shadow-sm' : 'border-b border-transparent'
       }`}
     >
       <div className="max-w-[1080px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
@@ -64,16 +64,16 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
         <div className="hidden sm:flex items-center gap-2.5">
           <button
             onClick={handleToggleTheme}
-            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] transition-colors cursor-pointer"
+            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] expo-glass-btn transition-colors cursor-pointer"
             title={theme === 'mineral-light' ? 'Mudar para tema escuro' : 'Mudar para tema claro mineral'}
             aria-label="Alternar tema"
           >
             {theme === 'mineral-light' ? <Moon size={15} /> : <Sun size={15} />}
           </button>
-          <Button variant="ghost" size="sm" onClick={onEnter}>
+          <Button variant="ghost" size="sm" onClick={onEnter} className="expo-glass-btn border-transparent">
             Entrar
           </Button>
-          <Button variant="primary" size="sm" onClick={onEnter} icon={<ArrowRight size={13} />}>
+          <Button variant="primary" size="sm" onClick={onEnter} icon={<ArrowRight size={13} />} className="expo-glass-elevated">
             Começar
           </Button>
         </div>
@@ -82,14 +82,14 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
         <div className="flex sm:hidden items-center gap-1.5">
           <button
             onClick={handleToggleTheme}
-            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] border border-[var(--line-1)]"
+            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] expo-glass-btn"
             aria-label="Alternar tema"
           >
             {theme === 'mineral-light' ? <Moon size={16} /> : <Sun size={16} />}
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)]"
+            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] expo-glass-btn"
             aria-label="Abrir menu"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}

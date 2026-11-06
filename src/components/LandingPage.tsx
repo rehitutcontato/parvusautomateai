@@ -102,7 +102,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <div className="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center">
           
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-2)] mb-8 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] mb-8 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse" />
             <span>⚡ O Futuro do Hardware • A 1ª IA Geradora de Hardware &amp; IoT do Mundo</span>
           </div>
@@ -125,6 +125,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               size="lg"
               onClick={onEnter}
               icon={<Zap size={15} fill="currentColor" />}
+              className="expo-glass-elevated"
             >
               Testar 1ª Geração Grátis
             </Button>
@@ -133,6 +134,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               variant="secondary"
               size="lg"
               onClick={() => scrollToSection('demonstracao')}
+              className="expo-glass-btn"
             >
               Ver simulação ao vivo
             </Button>

@@ -72,7 +72,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
         </div>
 
         {/* Calculadora Interativa de Volume */}
-        <div className="mb-12 p-6 rounded-xl bg-[var(--bg-1)]/70 border border-[var(--line-1)]">
+        <div className="mb-12 p-6 rounded-xl expo-glass">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
             <div>
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)] flex items-center gap-1.5">
