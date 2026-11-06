@@ -36,7 +36,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const [resendCooldown, setResendCooldown] = useState(0);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<HCaptcha | null>(null);
-  const hcaptchaSiteKey = import.meta.env.VITE_HCAPTCHA_SITE_KEY || '';
+  const hcaptchaSiteKey = import.meta.env.VITE_HCAPTCHA_SITE_KEY || '8e0a9dee-45c4-4cae-aee4-4588acf694da';
 
   // Reseta o CAPTCHA ao alternar entre login, cadastro ou recuperação
   useEffect(() => {
@@ -694,7 +694,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
 
             {/* HCAPTCHA WIDGET */}
             {hcaptchaSiteKey && (
-              <div className="flex justify-center my-3 py-1 bg-[var(--bg-2)]/40 rounded-lg border border-[var(--line-1)]/60 overflow-hidden min-h-[78px] items-center">
+              <div className="flex justify-center my-3 py-1 bg-[var(--bg-2)]/40 rounded-lg border border-[var(--line-1)]/60 min-h-[78px] items-center">
                 <HCaptcha
                   ref={captchaRef}
                   sitekey={hcaptchaSiteKey}
@@ -741,7 +741,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
 
                 {/* HCAPTCHA WIDGET */}
                 {hcaptchaSiteKey && (
-                  <div className="flex justify-center my-3 py-1 bg-[var(--bg-2)]/40 rounded-lg border border-[var(--line-1)]/60 overflow-hidden min-h-[78px] items-center">
+                  <div className="flex justify-center my-3 py-1 bg-[var(--bg-2)]/40 rounded-lg border border-[var(--line-1)]/60 min-h-[78px] items-center">
                     <HCaptcha
                       ref={captchaRef}
                       sitekey={hcaptchaSiteKey}
