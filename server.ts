@@ -136,7 +136,20 @@ app.use(helmet({
         "'self'",
         "'unsafe-inline'",
         ...(process.env.NODE_ENV !== 'production' ? ["'unsafe-eval'"] : []),
-        "https://connect.facebook.net"
+        "https://connect.facebook.net",
+        "https://js.hcaptcha.com",
+        "https://*.hcaptcha.com"
+      ],
+      frameSrc: [
+        "'self'",
+        "https://hcaptcha.com",
+        "https://*.hcaptcha.com",
+        "https://newassets.hcaptcha.com"
+      ],
+      styleSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        "https://*.hcaptcha.com"
       ],
       frameAncestors: ["'self'"],
     }
@@ -208,7 +221,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https: wss: ws: http://localhost:*; img-src 'self' https: data: blob:; frame-ancestors 'self';"
+    "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https: wss: ws: https://*.hcaptcha.com http://localhost:*; img-src 'self' https: data: blob:; frame-src 'self' https://*.hcaptcha.com https://hcaptcha.com https://newassets.hcaptcha.com; frame-ancestors 'self';"
   );
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
