@@ -100,6 +100,19 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
     }
   };
 
+  const hashPasswordOffline = async (pwd: string): Promise<string> => {
+    try {
+      if (typeof window !== 'undefined' && window.crypto?.subtle) {
+        const msgBuffer = new TextEncoder().encode(`parvus_salt_v1_${pwd}`);
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch {
+      // ignore fallback
+    }
+    return `hash_${btoa(encodeURIComponent(pwd))}`;
+  };
+
   const handleLoginOrSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -114,10 +127,17 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
       return;
     }
 
-    if (!isLogin && !termsAccepted) {
-      setError('É obrigatório ler e concordar com os Termos de Uso, Propriedade Intelectual (INPI) e Vedação de Engenharia Reversa para criar sua conta.');
-      setLoading(false);
-      return;
+    if (!isLogin) {
+      if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+        setError('A senha deve possuir no mínimo 8 caracteres, contendo pelo menos uma letra e um número.');
+        setLoading(false);
+        return;
+      }
+      if (!termsAccepted) {
+        setError('É obrigatório ler e concordar com os Termos de Uso, Propriedade Intelectual (INPI) e Vedação de Engenharia Reversa para criar sua conta.');
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -132,9 +152,12 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           registeredUsers = [];
         }
 
+        const pwdHash = await hashPasswordOffline(password);
+
         if (isLogin) {
           const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === email.trim().toLowerCase());
-          if (existing && existing.password && existing.password !== password) {
+          const storedHash = existing?.passwordHash || existing?.password;
+          if (existing && storedHash && storedHash !== pwdHash && storedHash !== password) {
             throw new Error('Credenciais inválidas. Verifique seu e-mail e senha.');
           }
           const userObj = {
@@ -158,13 +181,13 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           });
           return;
         } else {
-          // Cadastro local
+          // Cadastro local (MÉDIO-01: armazena apenas hash SHA-256, nunca senha em texto puro)
           const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === email.trim().toLowerCase());
           const userObj = {
             id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
             email: email.trim(),
             name: name || email.split('@')[0],
-            password,
+            passwordHash: pwdHash,
             terms_accepted: true,
             terms_accepted_at: new Date().toISOString(),
             terms_version: 'v1.0-inpi-2026',
@@ -495,7 +518,8 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
 
         const userIndex = registeredUsers.findIndex((u: any) => u.email?.toLowerCase() === email.trim().toLowerCase());
         if (userIndex >= 0) {
-          registeredUsers[userIndex].password = password;
+          registeredUsers[userIndex].passwordHash = await hashPasswordOffline(password);
+          delete registeredUsers[userIndex].password;
           registeredUsers[userIndex].updated_at = new Date().toISOString();
           localStorage.setItem(registeredUsersKey, JSON.stringify(registeredUsers));
         }

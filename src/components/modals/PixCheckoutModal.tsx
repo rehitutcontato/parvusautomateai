@@ -257,8 +257,8 @@ export function PixCheckoutModal({
       setAuthError('Informe seu nome completo para emissão do comprovante.');
       return;
     }
-    if (authPassword.length < 6) {
-      setAuthError('A senha deve ter no mínimo 6 caracteres.');
+    if (authPassword.length < 8 || (authMode === 'register' && (!/[a-zA-Z]/.test(authPassword) || !/[0-9]/.test(authPassword)))) {
+      setAuthError('A senha deve ter no mínimo 8 caracteres, contendo pelo menos uma letra e um número.');
       return;
     }
 
@@ -267,7 +267,16 @@ export function PixCheckoutModal({
 
     try {
       if (!supabase) {
-        // Fallback local resiliente sem depender de conexão externa do Supabase
+        // Fallback local resiliente sem depender de conexão externa do Supabase (MÉDIO-01: Hash SHA-256)
+        let pwdHash = `hash_${btoa(encodeURIComponent(authPassword))}`;
+        try {
+          if (typeof window !== 'undefined' && window.crypto?.subtle) {
+            const msgBuf = new TextEncoder().encode(`parvus_salt_v1_${authPassword}`);
+            const digest = await window.crypto.subtle.digest('SHA-256', msgBuf);
+            pwdHash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch {}
+
         const registeredUsersKey = 'parvus_registered_users';
         let registeredUsers: any[] = [];
         try {
@@ -279,7 +288,8 @@ export function PixCheckoutModal({
 
         if (authMode === 'login') {
           const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === authEmail.toLowerCase());
-          if (existing && existing.password && existing.password !== authPassword) {
+          const storedHash = existing?.passwordHash || existing?.password;
+          if (existing && storedHash && storedHash !== pwdHash && storedHash !== authPassword) {
             throw new Error('Senha incorreta para este usuário.');
           }
           const userObj = {
@@ -304,13 +314,13 @@ export function PixCheckoutModal({
           initCheckout(userObj.id, userObj.email, userObj.name);
           return;
         } else {
-          // Registro de nova conta local
+          // Registro de nova conta local (sem senha em texto puro)
           const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === authEmail.toLowerCase());
           const userObj = {
             id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
             email: authEmail,
             name: authName,
-            password: authPassword,
+            passwordHash: pwdHash,
             created_at: new Date().toISOString()
           };
           if (!existing) {

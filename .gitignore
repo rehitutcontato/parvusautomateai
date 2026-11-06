@@ -9,3 +9,16 @@ coverage/
 parvusautomateai-main/
 *.zip
 parvus_intelligence_inpi_source.zip
+
+# Videos & Heavy Commercial Media
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+commercial/
+video-motion/videos/
+
+# Carousel Marketing Assets
+carrossel/
+carousel/

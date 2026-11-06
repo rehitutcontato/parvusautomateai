@@ -79,7 +79,7 @@ const PORT = process.env.PORT || 3000;
 
 // 1. Middlewares de Segurança e Parsing
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({ origin: '*' }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -173,7 +173,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'parvus_sec_' + Date.now().toString
 
 function hashPassword(pwd, salt) {
   const crypto = require('crypto');
-  return crypto.pbkdf2Sync(pwd, salt, 1000, 32, 'sha256').toString('hex');
+  return crypto.pbkdf2Sync(pwd, salt, 100000, 32, 'sha256').toString('hex');
 }
 
 function generateToken(user) {

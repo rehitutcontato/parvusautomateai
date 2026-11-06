@@ -150,9 +150,9 @@ async function runPreLaunchRemediationTests() {
       });
       assert.equal(res1.success, true);
       const prof1 = inMemoryProfiles.get(testUserId);
-      assert.equal(prof1?.creditos_hardware_limite, 5, '1 inicial + 4 da cota avulsa');
-      assert.equal(prof1?.creditos_software_limite, 5, '1 inicial + 4 da cota avulsa');
-      assert.equal(prof1?.exportacoes_limite, 1, '1 exportação liberada');
+      assert.equal(prof1?.creditos_hardware_limite, 4, '4 gerações do ciclo Starter/Avulso');
+      assert.equal(prof1?.creditos_software_limite, 4, '4 gerações do ciclo Starter/Avulso');
+      assert.equal(prof1?.exportacoes_limite, 4, '4 exportações liberadas');
 
       // 2ª aprovação imediata (simulando corrida webhook + polling)
       const res2 = await applyPaymentApproval('pay_c3_idempotent', {
@@ -161,9 +161,9 @@ async function runPreLaunchRemediationTests() {
       });
       assert.equal(res2.duplicate, true, 'Deve indicar processamento duplicado');
       const prof2 = inMemoryProfiles.get(testUserId);
-      assert.equal(prof2?.creditos_hardware_limite, 5, 'Não deve duplicar créditos');
-      assert.equal(prof2?.creditos_software_limite, 5, 'Não deve duplicar créditos');
-      assert.equal(prof2?.exportacoes_limite, 1, 'Não deve duplicar exportações');
+      assert.equal(prof2?.creditos_hardware_limite, 4, 'Não deve duplicar créditos');
+      assert.equal(prof2?.creditos_software_limite, 4, 'Não deve duplicar créditos');
+      assert.equal(prof2?.exportacoes_limite, 4, 'Não deve duplicar exportações');
     });
 
     // -------------------------------------------------------------------------
@@ -293,19 +293,19 @@ async function runPreLaunchRemediationTests() {
     });
 
     // -------------------------------------------------------------------------
-    // M5: Revogação e estorno completo (6 cotas e 1 exportação para cota avulsa)
+    // M5: Revogação e estorno completo (4 cotas e 4 exportações para cota avulsa / Starter)
     // -------------------------------------------------------------------------
-    await test('M5: Estorno de Cota Avulsa revoga exatamente 3 HW + 3 SW e 1 exportação', async () => {
+    await test('M5: Estorno de Cota Avulsa/Starter revoga exatamente 4 cotas unificadas e 4 exportações', async () => {
       const refundTargetUser = 'usr_m5_refund_test';
       inMemoryProfiles.set(refundTargetUser, {
         id: refundTargetUser,
         email: 'm5@test.parvus.local',
         nome: 'Usuario M5',
         plano: 'single_project',
-        geracoes_limite: 7,
-        creditos_hardware_limite: 4,
-        creditos_software_limite: 4,
-        exportacoes_limite: 1,
+        geracoes_limite: 5,
+        creditos_hardware_limite: 5,
+        creditos_software_limite: 5,
+        exportacoes_limite: 4,
         geracoes_usadas_mes: 0,
         is_admin: false,
         created_at: new Date().toISOString(),
@@ -318,10 +318,10 @@ async function runPreLaunchRemediationTests() {
       });
 
       const afterRevoke = inMemoryProfiles.get(refundTargetUser);
-      assert.equal(afterRevoke?.creditos_hardware_limite, 1, 'Deve decrementar 3 HW');
-      assert.equal(afterRevoke?.creditos_software_limite, 1, 'Deve decrementar 3 SW');
-      assert.equal(afterRevoke?.exportacoes_limite, 0, 'Deve decrementar 1 exportação');
-      assert.equal(afterRevoke?.geracoes_limite, 1, 'Limite geral decrementado em 6');
+      assert.equal(afterRevoke?.creditos_hardware_limite, 1, 'Deve decrementar 4 HW');
+      assert.equal(afterRevoke?.creditos_software_limite, 1, 'Deve decrementar 4 SW');
+      assert.equal(afterRevoke?.exportacoes_limite, 0, 'Deve decrementar 4 exportações');
+      assert.equal(afterRevoke?.geracoes_limite, 1, 'Limite geral decrementado em 4');
     });
 
     // -------------------------------------------------------------------------

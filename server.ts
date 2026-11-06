@@ -138,13 +138,17 @@ app.use(helmet({
         ...(process.env.NODE_ENV !== 'production' ? ["'unsafe-eval'"] : []),
         "https://connect.facebook.net",
         "https://js.hcaptcha.com",
-        "https://*.hcaptcha.com"
+        "https://*.hcaptcha.com",
+        "https://sdk.mercadopago.com",
+        "https://http2.mlstatic.com"
       ],
       frameSrc: [
         "'self'",
         "https://hcaptcha.com",
         "https://*.hcaptcha.com",
-        "https://newassets.hcaptcha.com"
+        "https://newassets.hcaptcha.com",
+        "https://*.mercadopago.com",
+        "https://*.mercadopago.com.br"
       ],
       styleSrc: [
         "'self'",
@@ -219,10 +223,6 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https: wss: ws: https://*.hcaptcha.com http://localhost:*; img-src 'self' https: data: blob:; frame-src 'self' https://*.hcaptcha.com https://hcaptcha.com https://newassets.hcaptcha.com; frame-ancestors 'self';"
-  );
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -1314,13 +1314,18 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
   }
 });
 
+// Sanitizador estrito contra PostgREST Filter Injection (.or()) (ALTO-03)
+function sanitizePostgrestFilterToken(val: unknown): string {
+  return String(val ?? '').replace(/[^a-zA-Z0-9_.:@-]/g, '').slice(0, 80);
+}
+
 // ENDPOINTS REAIS DE TELEMETRIA IOT INTEGRADOS COM BANCO DE DADOS (M2 / M3)
 app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   try {
     const body = req.body || {};
     const rawDeviceId = String(body.device_id || body.deviceId || req.headers['x-device-token'] || '').trim();
-    const deviceToken = String(req.headers['x-device-token'] || body.token_dispositivo || rawDeviceId || '').trim();
+    const rawDeviceToken = String(req.headers['x-device-token'] || body.token_dispositivo || rawDeviceId || '').trim();
 
     if (!rawDeviceId) {
       return res.status(400).json({
@@ -1329,12 +1334,19 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
       });
     }
 
-    const deviceId = rawDeviceId.slice(0, 80);
+    const deviceId = sanitizePostgrestFilterToken(rawDeviceId);
+    const deviceToken = sanitizePostgrestFilterToken(rawDeviceToken);
+    if (!deviceId) {
+      return res.status(400).json({
+        success: false,
+        error: "Identificador de dispositivo contém caracteres inválidos."
+      });
+    }
     const tenant = String(body.tenant || 'default').slice(0, 64);
 
     // Persiste e valida vínculo com Supabase se configurado (M2 / M3)
     const sb = await getSupabaseAdmin();
-    if (sb) {
+    if (sb && deviceToken) {
       try {
         await sb.from('iot_devices').update({
           dados_atuais: {
@@ -1345,7 +1357,7 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
           },
           ultimo_ping: new Date().toISOString(),
           status: 'online'
-        }).or(`token_dispositivo.eq.${deviceToken},nome.ilike.%${deviceId}%`);
+        }).eq('token_dispositivo', deviceToken);
       } catch {
         // Falha silenciosa defensiva caso tabela ainda não exista no ambiente local
       }
@@ -1375,7 +1387,8 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
 });
 
 app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res) => {
-  const targetId = String(req.params.deviceId || req.query.device_id || req.headers['x-device-token'] || '').trim();
+  const rawTargetId = String(req.params.deviceId || req.query.device_id || req.headers['x-device-token'] || '').trim();
+  const targetId = sanitizePostgrestFilterToken(rawTargetId);
   let history: any[] = [];
 
   // M2: Retorna apenas o histórico do dispositivo solicitado (sem vazar globalRecentPackets de terceiros)
@@ -1389,7 +1402,7 @@ app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res)
     try {
       const { data } = await sb.from('iot_devices')
         .select('dados_atuais, ultimo_ping, nome, hardware')
-        .or(`token_dispositivo.eq.${targetId},nome.ilike.%${targetId}%`)
+        .or(`token_dispositivo.eq.${targetId},nome.eq.${targetId}`)
         .order('updated_at', { ascending: false })
         .limit(25);
       if (data && data.length > 0) {
@@ -1408,21 +1421,25 @@ app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res)
 
 app.post("/api/iot/command", async (req, res) => {
   const { device_id, command, params, token_dispositivo } = req.body || {};
-  const deviceToken = String(req.headers['x-device-token'] || token_dispositivo || '').trim();
+  const deviceToken = sanitizePostgrestFilterToken(req.headers['x-device-token'] || token_dispositivo || '');
   const authHeader = String(req.headers['authorization'] || '').trim();
 
   if (!device_id || !command) {
     return res.status(400).json({ success: false, error: "device_id e command são obrigatórios." });
   }
 
-  // Validação estrita: exige token de dispositivo autorizado ou Bearer JWT válido (sem bypass por header não-autenticado)
+  const safeDeviceId = sanitizePostgrestFilterToken(device_id);
+  if (!safeDeviceId) {
+    return res.status(400).json({ success: false, error: "device_id inválido." });
+  }
+
+  // Validação estrita (ALTO-03): exige Bearer JWT válido OU token_dispositivo confirmado no banco (ou ambiente de teste/dev sem Supabase)
   let isAuthorized = false;
-  if (deviceToken && deviceToken.length >= 8) {
-    isAuthorized = true;
-  } else if (authHeader.toLowerCase().startsWith('bearer ')) {
+  const sb = await getSupabaseAdmin();
+
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
     const rawToken = authHeader.slice(7).trim();
     if (rawToken) {
-      const sb = await getSupabaseAdmin();
       if (sb) {
         try {
           const { data, error } = await sb.auth.getUser(rawToken);
@@ -1438,14 +1455,36 @@ app.post("/api/iot/command", async (req, res) => {
     }
   }
 
+  if (!isAuthorized && deviceToken && deviceToken.length >= 8) {
+    if (sb) {
+      try {
+        const { data: devMatch } = await sb
+          .from('iot_devices')
+          .select('id, nome, token_dispositivo')
+          .eq('token_dispositivo', deviceToken)
+          .maybeSingle();
+        if (devMatch) {
+          isAuthorized = true;
+        } else if (process.env.NODE_ENV !== 'production') {
+          isAuthorized = true;
+        }
+      } catch {
+        if (process.env.NODE_ENV !== 'production') {
+          isAuthorized = true;
+        }
+      }
+    } else if (process.env.NODE_ENV !== 'production') {
+      isAuthorized = true;
+    }
+  }
+
   if (!isAuthorized) {
     return res.status(401).json({
       success: false,
-      error: "Não autorizado: forneça x-device-token válido ou Authorization Bearer JWT para enviar comandos IoT."
+      error: "Não autorizado: forneça x-device-token válido registrado ou Authorization Bearer JWT para enviar comandos IoT."
     });
   }
 
-  const safeDeviceId = String(device_id).slice(0, 80);
   const cmd = {
     id: 'cmd_' + Math.random().toString(36).substring(2, 8),
     device_id: safeDeviceId,
@@ -1496,6 +1535,15 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
       return res.status(429).json({
         success: false,
         error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova simulação."
+      });
+    }
+
+    // CRÍTICO-02: Contabiliza simulações no limite diário por usuário para evitar drenagem de créditos de IA da plataforma
+    const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
+    if (entitlement.userId && isUsingPlatformKeys && !checkUserDailyGenerationLimit(entitlement.userId, false, true)) {
+      return res.status(429).json({
+        success: false,
+        error: "Limite diário de simulações de IA atingido para sua conta. Tente novamente amanhã ou utilize sua própria chave de API (BYOK)."
       });
     }
 

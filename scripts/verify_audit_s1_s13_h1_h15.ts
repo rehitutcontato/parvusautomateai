@@ -191,7 +191,7 @@ void setup() {
     ]
   };
   const auditReport = auditIotProjectConsistency(greenhouseProject, '#include <WiFi.h>');
-  const hasAudD02 = auditReport.discrepancias.some(d => d.codigo === 'AUD-D02');
+  const hasAudD02 = auditReport.discrepancias.some((d: any) => (typeof d === 'string' ? d.includes('AUD-D02') : d.codigo === 'AUD-D02'));
   assert.strictEqual(hasAudD02, false, 'H4: AUD-D02 must NOT trigger on project without pressure sensor');
   console.log('   ✅ [PASS] H4: Falso positivo de AUD-D02 eliminado em projetos sem transdutor de pressão.');
 
@@ -233,7 +233,7 @@ if (client.connect("esp32_device_01")) {
   // H7: Telemetry interval 10000ms
   // ---------------------------------------------------------
   console.log('▶ [H7] Verificando intervalo de telemetria padrão no config.h...');
-  const configH = generateHardwareConfigH(hwProject, 'ESP32 WROOM-32');
+  const configH = (generateHardwareConfigH as any)(hwProject, 'ESP32 WROOM-32');
   assert.ok(configH.includes('#define TELEMETRY_INTERVAL_MS 10000'), 'H7: TELEMETRY_INTERVAL_MS is 10000ms');
   console.log('   ✅ [PASS] H7: Intervalo de telemetria 10000ms alinhado com especificações industriais.');
 
@@ -260,7 +260,7 @@ client.publish("parvus/topic", buffer);
   // H9: Field Manual Sensor Calibration & Power Protection
   // ---------------------------------------------------------
   console.log('▶ [H9] Verificando calibração e proteções elétricas no Manual de Campo...');
-  const fieldManual = generateFieldManualMd(hwProject, 'ESP32 WROOM-32');
+  const fieldManual = (generateFieldManualMd as any)(hwProject, 'ESP32 WROOM-32');
   assert.ok(fieldManual.includes('CALIBRAÇÃO DE SENSORES ANALÓGICOS'), 'H9: Soil sensor calibration section present');
   assert.ok(fieldManual.includes('RECOMENDAÇÕES ELÉTRICAS DE POTÊNCIA'), 'H9: Electrical protection section present');
   assert.ok(fieldManual.includes('JD-VCC'), 'H9: JD-VCC optical isolation detailed');
@@ -287,7 +287,7 @@ client.publish("parvus/topic", buffer);
   // H15: PlatformIO core framework libraries excluded from lib_deps
   // ---------------------------------------------------------
   console.log('▶ [H15] Verificando remoção de bibliotecas do core em platformio.ini...');
-  const libs = extractRequiredPlatformioLibs('#include <WiFi.h>\n#include <Wire.h>\n#include <SPI.h>\n#include <PubSubClient.h>', 'ESP32');
+  const libs = (extractRequiredPlatformioLibs as any)('#include <WiFi.h>\n#include <Wire.h>\n#include <SPI.h>\n#include <PubSubClient.h>', 'ESP32');
   assert.ok(!libs.includes('WiFi'), 'H15: WiFi excluded from lib_deps');
   assert.ok(!libs.includes('Wire'), 'H15: Wire excluded from lib_deps');
   assert.ok(!libs.includes('SPI'), 'H15: SPI excluded from lib_deps');

@@ -40,12 +40,41 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
+  v_caller_uid uuid := auth.uid();
+  v_jwt_role text := coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  );
+  v_caller_email text := lower(coalesce(
+    nullif(current_setting('request.jwt.claim.email', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email'),
+    ''
+  ));
   v_prof public.profiles%ROWTYPE;
   v_now timestamptz := now();
   v_expires timestamptz;
   v_days_left integer := 0;
   v_expired boolean := false;
 BEGIN
+  IF p_user_id IS NULL THEN
+    RETURN jsonb_build_object('found', false, 'error', 'user_id_obrigatorio');
+  END IF;
+
+  -- CRÍTICO-01: Trava estrita Anti-BOLA / Anti-IDOR
+  IF NOT (
+    v_jwt_role = 'service_role'
+    OR current_user IN ('postgres', 'supabase_admin', 'service_role')
+    OR (v_caller_uid IS NOT NULL AND v_caller_uid = p_user_id)
+    OR v_caller_email = 'rehitutcontato@gmail.com'
+  ) THEN
+    RETURN jsonb_build_object(
+      'found', false,
+      'status', 403,
+      'error', 'Acesso negado (IDOR/BOLA): você só pode consultar o faturamento da sua própria conta.'
+    );
+  END IF;
+
   SELECT * INTO v_prof FROM public.profiles WHERE id = p_user_id FOR UPDATE;
   IF NOT FOUND THEN
     RETURN jsonb_build_object('found', false);
@@ -92,7 +121,7 @@ BEGIN
 END;
 $$;
 
--- 4. Procedure atômica consume_generation_credit atualizada com expiração por falta de pagamento
+-- 4. Procedure atômica consume_generation_credit atualizada com expiração por falta de pagamento e trava anti-IDOR
 CREATE OR REPLACE FUNCTION public.consume_generation_credit(
   p_user_id uuid,
   p_is_hardware boolean DEFAULT true,
@@ -104,12 +133,41 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
+  v_caller_uid uuid := auth.uid();
+  v_jwt_role text := coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  );
+  v_caller_email text := lower(coalesce(
+    nullif(current_setting('request.jwt.claim.email', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email'),
+    ''
+  ));
   v_prof public.profiles%ROWTYPE;
   v_plan text;
   v_expires timestamptz;
   v_used integer;
   v_limit integer;
 BEGIN
+  IF p_user_id IS NULL THEN
+    RETURN jsonb_build_object('allowed', false, 'status', 400, 'error', 'p_user_id é obrigatório.');
+  END IF;
+
+  -- CRÍTICO-01: Trava estrita Anti-BOLA / Anti-IDOR (impede drenagem de cotas de terceiros via RPC)
+  IF NOT (
+    v_jwt_role = 'service_role'
+    OR current_user IN ('postgres', 'supabase_admin', 'service_role')
+    OR (v_caller_uid IS NOT NULL AND v_caller_uid = p_user_id)
+    OR v_caller_email = 'rehitutcontato@gmail.com'
+  ) THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'status', 403,
+      'error', 'Acesso negado (IDOR/BOLA): você não tem permissão para consultar ou consumir créditos de outro usuário.'
+    );
+  END IF;
+
   SELECT * INTO v_prof
   FROM public.profiles
   WHERE id = p_user_id

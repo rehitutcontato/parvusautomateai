@@ -200,38 +200,39 @@ async function runVerificationSuite() {
   // ---------------------------------------------------------------------------
   console.log('\n▶ [2/4] Verificando Sistema de Cotas, Preços Mínimos e Idempotência de Webhook (C2, M5, M11, L5, L6)...');
 
-  assert.equal(PLANS.enterprise.generations, 350, 'Plano Enterprise deve ter 250 projetos mensais');
+  assert.equal(PLANS.enterprise.generations, 40, 'Plano Studio/Enterprise deve ter 40 projetos mensais');
   assert.ok(isUnlimitedQuota(PLANS.admin.generations), 'Plano Admin deve usar Infinity semântico (L6)');
   assert.equal(formatQuotaLimit(999999, 'admin'), '∞', 'formatQuotaLimit deve exibir ∞ e nunca 999999 (L5)');
   assert.equal(formatQuotaUsage(8, 999999, 'admin'), '8 / ∞', 'formatQuotaUsage deve formatar admin como 8 / ∞ (L5)');
   assert.equal(formatQuotaUsage(2, 4, 'single_project'), '2 / 4', 'formatQuotaUsage deve formatar cotas numéricas corretamente');
-  assert.equal(getExpectedMinimumPrice('single_project_unlock'), 97, 'Preço mínimo avulso deve ser R$ 49');
-  assert.equal(getExpectedMinimumPrice('plan_enterprise'), 3490, 'Preço mínimo enterprise deve ser R$ 6.900');
+  assert.equal(getExpectedMinimumPrice('single_project_unlock'), 97, 'Preço mínimo Starter/Avulso deve ser R$ 97');
+  assert.equal(getExpectedMinimumPrice('plan_enterprise'), 549, 'Preço mínimo Studio/Enterprise mensal deve ser R$ 549');
+  assert.equal(getExpectedMinimumPrice('plan_enterprise', 'annual'), 5490, 'Preço mínimo Studio/Enterprise anual deve ser R$ 5.490');
 
   const testUserId = 'usr_quota_audit_' + Date.now();
-  // Comprar 3 cotas avulsas (R$ 49 cada) com IDs de pagamento distintos
+  // Comprar 3 cotas avulsas / Starter (R$ 97 cada) com IDs de pagamento distintos
   await applyPaymentApproval('mp_pay_001', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_1' });
   await applyPaymentApproval('mp_pay_002', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_2' });
   await applyPaymentApproval('mp_pay_003', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_3' });
 
   const profAfter3 = inMemoryProfiles.get(testUserId)!;
   assert.ok(profAfter3, 'Perfil deve existir após compra de cotas');
-  assert.equal(profAfter3.geracoes_limite, 13, 'Limite total deve ser 1 (free) + 3 * 4 (avulsas galão unificado) = 13');
+  assert.equal(profAfter3.geracoes_limite, 4, 'Ciclo Starter define 4 gerações por ciclo de 30 dias');
 
   // Teste de Webhook Duplicado (Idempotência): reenviar mp_pay_003 NÃO deve somar mais cota
   const dupRes = await applyPaymentApproval('mp_pay_003', { userId: testUserId, tipo: 'single_project_unlock', projectId: 'proj_3' });
   assert.equal(dupRes.duplicate, true, 'Segundo envio do mesmo paymentId deve ser marcado como duplicate');
   assert.equal(
     inMemoryProfiles.get(testUserId)!.geracoes_limite,
-    13,
-    'Webhook duplicado (mesmo paymentId) não pode incrementar cotas duas vezes'
+    4,
+    'Webhook duplicado (mesmo paymentId) não pode alterar cotas duas vezes'
   );
 
   // Simular consumo de 1 cota e validar visibilidade entre sessões/dispositivos
   profAfter3.geracoes_usadas_mes += 1;
   const secondDeviceProfile = inMemoryProfiles.get(testUserId)!;
   assert.equal(secondDeviceProfile.geracoes_usadas_mes, 1, 'Segundo navegador deve enxergar geracoes_usadas_mes = 1');
-  assert.equal(secondDeviceProfile.geracoes_limite - secondDeviceProfile.geracoes_usadas_mes, 12, 'Devem restar exatamente 12 cotas (13 - 1 = 12)');
+  assert.equal(secondDeviceProfile.geracoes_limite - secondDeviceProfile.geracoes_usadas_mes, 3, 'Devem restar exatamente 3 cotas (4 - 1 = 3)');
   console.log('   ✅ Ciclo de Cotas (Comprar 3 -> Usar 1 -> Verificar em 2 sessões -> Idempotência de Webhook) aprovado!');
 
   // ---------------------------------------------------------------------------
@@ -322,7 +323,40 @@ async function runVerificationSuite() {
   const editorConfigPath = path.resolve(process.cwd(), '.editorconfig');
   assert.ok(fs.existsSync(editorConfigPath), '.editorconfig deve existir na raiz para garantir UTF-8 (L2)');
 
-  console.log('   ✅ Migração SQL consolidada, trigger anti-escalada RLS e .editorconfig validados!');
+  // 5. VERIFICAÇÕES ADICIONAIS CISO (CRÍTICO-01, CRÍTICO-02, CRÍTICO-03, ALTO-01)
+  const cisoMigrationPath = path.resolve(
+    process.cwd(),
+    'supabase/migrations/20261106010000_ciso_security_hardening_bola_paywall.sql'
+  );
+  assert.ok(fs.existsSync(cisoMigrationPath), 'Migration CISO de blindagem BOLA/IDOR deve existir');
+  const cisoSql = fs.readFileSync(cisoMigrationPath, 'utf8');
+  assert.ok(
+    cisoSql.includes('v_caller_uid = p_user_id'),
+    'Migration CISO deve validar auth.uid() = p_user_id nas RPCs SECURITY DEFINER'
+  );
+
+  // Teste de plano anual (365 dias vs 30 dias)
+  const annualUserId = 'usr_annual_audit_' + Date.now();
+  await applyPaymentApproval('mp_pay_annual_01', {
+    userId: annualUserId,
+    tipo: 'plan_pro',
+    billingCycle: 'annual'
+  });
+  const annualProf = inMemoryProfiles.get(annualUserId)!;
+  const daysGranted = Math.round((new Date(annualProf.plano_expira_em!).getTime() - Date.now()) / 86400000);
+  assert.ok(daysGranted >= 360, `Plano anual deve conceder ~365 dias de vigência (recebido: ${daysGranted} dias)`);
+
+  // Teste de Sandbox iframe sem allow-same-origin
+  const sandboxRunnerCode = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/sandbox/VirtualSandboxRunner.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    !sandboxRunnerCode.includes('allow-same-origin'),
+    'VirtualSandboxRunner não pode conter allow-same-origin junto com allow-scripts (ALTO-01)'
+  );
+
+  console.log('   ✅ Migração SQL consolidada, blindagem CISO (BOLA/IDOR, BYOK, Ciclo Anual e Sandbox) validados!');
   console.log('\n================================================================');
   console.log('🎉 TODOS OS TESTES DE AUDITORIA (CRÍTICOS, MÉDIOS E BAIXOS) PASSARAM!');
   console.log('================================================================');

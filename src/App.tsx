@@ -1030,11 +1030,36 @@ export default function App() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('projects')
-        .select('*')
-        .eq('user_id', effectiveSession.user.id)
-        .order('created_at', { ascending: false });
+      let data: any[] | null = null;
+      let error: any = null;
+
+      // ALTO-02: Prioriza busca via API backend com aplicação estrita de Paywall server-side (applyServerPaywall)
+      try {
+        const apiEndpoint = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/+$/, '');
+        const apiRes = await fetch(`${apiEndpoint}/api/projects`, {
+          headers: {
+            'Authorization': `Bearer ${effectiveSession.access_token}`
+          }
+        });
+        if (apiRes.ok) {
+          const apiJson = await apiRes.json();
+          if (apiJson?.success && Array.isArray(apiJson.projects)) {
+            data = apiJson.projects;
+          }
+        }
+      } catch {
+        // Fallback direto ao Supabase caso API local esteja indisponível
+      }
+
+      if (!data) {
+        const sbRes = await supabase
+          .from('projects')
+          .select('id, user_id, titulo, tipo, complexidade, preview_metadata, is_unlocked, is_showroom, created_at, updated_at')
+          .eq('user_id', effectiveSession.user.id)
+          .order('created_at', { ascending: false });
+        data = sbRes.data;
+        error = sbRes.error;
+      }
         
       const localHistory: HistoryItem[] = JSON.parse(localStorage.getItem('parvus_history') || '[]');
 

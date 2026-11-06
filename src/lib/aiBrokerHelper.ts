@@ -218,20 +218,32 @@ export function resolveServerApiKeys(
     env.GOOGLE_API_KEY
   );
 
-  let resolvedNvidiaKey = headerNvidia || envNvidia;
-  let resolvedGeminiKey = headerGemini || envGemini;
   let isUserNvidiaKey = Boolean(headerNvidia);
   let isUserGeminiKey = Boolean(headerGemini);
 
   if (authBearerKey) {
     if (authBearerKey.startsWith('nvapi-') || authBearerKey.startsWith('nv-')) {
-      resolvedNvidiaKey = authBearerKey;
       isUserNvidiaKey = true;
     } else if (authBearerKey.startsWith('AIzaSy')) {
-      resolvedGeminiKey = authBearerKey;
       isUserGeminiKey = true;
     }
     // Qualquer outro Bearer (ex.: JWT do Supabase "eyJ...") é token de sessão, não chave de IA.
+  }
+
+  // SEGURANÇA CISO (CRÍTICO-02): Se o usuário enviar qualquer chave própria (BYOK),
+  // JAMAIS misturar com as chaves do servidor (envNvidia / envGemini), impedindo que uma
+  // chave falsa acione fallback gratuito para a chave oficial da plataforma.
+  const isByokMode = isUserNvidiaKey || isUserGeminiKey;
+
+  let resolvedNvidiaKey = headerNvidia || (isByokMode ? undefined : envNvidia);
+  let resolvedGeminiKey = headerGemini || (isByokMode ? undefined : envGemini);
+
+  if (authBearerKey) {
+    if (authBearerKey.startsWith('nvapi-') || authBearerKey.startsWith('nv-')) {
+      resolvedNvidiaKey = authBearerKey;
+    } else if (authBearerKey.startsWith('AIzaSy')) {
+      resolvedGeminiKey = authBearerKey;
+    }
   }
 
   return {

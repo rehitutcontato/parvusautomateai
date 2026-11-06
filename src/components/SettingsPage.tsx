@@ -130,7 +130,7 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
       if (data) {
         setProfile({
           ...data,
-          gemini_key_propria: data.gemini_key_propria || localStorage.getItem('nvidia_api_key') || localStorage.getItem('NVIDIA_API_KEY') || localStorage.getItem('parvus_key') || ''
+          gemini_key_propria: data.gemini_key_propria || sessionStorage.getItem('parvus_session_api_key') || ''
         });
       }
     } catch (err) {
@@ -161,14 +161,14 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
       if (updateError) throw updateError;
 
+      // MÉDIO-01: Armazenar chave pessoal apenas no sessionStorage (nunca persistir em localStorage)
+      localStorage.removeItem('nvidia_api_key');
+      localStorage.removeItem('NVIDIA_API_KEY');
+      localStorage.removeItem('parvus_key');
       if (profile.gemini_key_propria) {
-        localStorage.setItem('nvidia_api_key', profile.gemini_key_propria);
-        localStorage.setItem('NVIDIA_API_KEY', profile.gemini_key_propria);
-        localStorage.setItem('parvus_key', profile.gemini_key_propria);
+        sessionStorage.setItem('parvus_session_api_key', profile.gemini_key_propria);
       } else {
-        localStorage.removeItem('nvidia_api_key');
-        localStorage.removeItem('NVIDIA_API_KEY');
-        localStorage.removeItem('parvus_key');
+        sessionStorage.removeItem('parvus_session_api_key');
       }
 
       if (newEmail !== userEmail) {
@@ -192,8 +192,13 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
     e.preventDefault();
     if (!supabase) return;
 
-    if (!newPassword || newPassword.length < 6) {
-      setSecurityError('A nova senha deve possuir pelo menos 6 caracteres.');
+    if (!newPassword || newPassword.length < 8) {
+      setSecurityError('A nova senha deve possuir pelo menos 8 caracteres.');
+      return;
+    }
+
+    if (!/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setSecurityError('A senha deve conter pelo menos uma letra e um número.');
       return;
     }
 

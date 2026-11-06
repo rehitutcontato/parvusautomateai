@@ -157,12 +157,17 @@ export async function safeUpdateSupabaseProfile(sb: any, targetId: string, updat
 }
 
 /** Aplica a aprovação (desbloqueia projeto / ativa plano) de forma estritamente idempotente. */
-export async function applyPaymentApproval(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string; userEmail?: string }) {
+export async function applyPaymentApproval(
+  paymentId: string,
+  info: { projectId?: string; userId?: string; tipo?: string; userEmail?: string; billingCycle?: 'monthly' | 'annual' | string }
+) {
   const txn = inMemoryTransactions.get(paymentId);
   const projectId = info.projectId || txn?.project_id;
   const userId = info.userId || txn?.user_id;
   const tipo = info.tipo || txn?.tipo;
   const userEmail = info.userEmail || txn?.user_email;
+  const rawCycle = info.billingCycle || (txn?.metadata as any)?.billing_cycle || 'monthly';
+  const durationDays = rawCycle === 'annual' ? 365 : 30;
 
   // Idempotência em memória: evita que webhook + polling creditem 2x a mesma compra
   const alreadyProcessedInMemory = processedApprovedPayments.has(String(paymentId));
@@ -197,7 +202,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
       updated_at: new Date().toISOString()
     };
 
-    const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
+    const expiraEm = new Date(Date.now() + durationDays * 86400000).toISOString();
     if (tipo === 'plan_maker' || tipo === 'plan_builder') {
       existingMemProf.plano = 'maker';
       existingMemProf.plano_expira_em = expiraEm;
@@ -294,7 +299,7 @@ export async function applyPaymentApproval(paymentId: string, info: { projectId?
         }
 
         if (targetProfile) {
-          const expiraEm = new Date(Date.now() + 30 * 86400000).toISOString();
+          const expiraEm = new Date(Date.now() + durationDays * 86400000).toISOString();
           if (tipo === 'plan_maker' || tipo === 'plan_builder') {
             await safeUpdateSupabaseProfile(sb, targetProfile.id, {
               plano: 'maker',
@@ -383,16 +388,16 @@ export async function applyPaymentRevocation(paymentId: string, info: { projectI
 
   if (userId && inMemoryProfiles.has(userId)) {
     const prof = inMemoryProfiles.get(userId)!;
-    if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
-      prof.geracoes_limite = Math.max(1, (prof.geracoes_limite || 6) - 6);
-      prof.creditos_hardware_limite = Math.max(0, (prof.creditos_hardware_limite || 3) - 3);
-      prof.creditos_software_limite = Math.max(1, (prof.creditos_software_limite || 3) - 3);
-      prof.exportacoes_limite = Math.max(0, (prof.exportacoes_limite || 1) - 1);
-    } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
+    if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
+      prof.geracoes_limite = Math.max(1, (prof.geracoes_limite || 4) - 4);
+      prof.creditos_hardware_limite = Math.max(1, (prof.creditos_hardware_limite || 4) - 4);
+      prof.creditos_software_limite = Math.max(1, (prof.creditos_software_limite || 4) - 4);
+      prof.exportacoes_limite = Math.max(0, (prof.exportacoes_limite || 4) - 4);
+    } else if (tipo === 'plan_maker' || tipo === 'plan_builder' || tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
       prof.plano = 'free';
       prof.plano_expira_em = null;
       prof.geracoes_limite = 1;
-      prof.creditos_hardware_limite = 0;
+      prof.creditos_hardware_limite = 1;
       prof.creditos_software_limite = 1;
       prof.exportacoes_limite = 0;
       prof.empresa_assentos = 1;
@@ -417,18 +422,18 @@ export async function applyPaymentRevocation(paymentId: string, info: { projectI
       }
 
       if (userId && !String(userId).startsWith('anon_')) {
-        if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa') {
+        if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
           const { data: prof } = await sb.from('profiles').select('geracoes_limite, creditos_hardware_limite, creditos_software_limite, exportacoes_limite').eq('id', userId).maybeSingle();
           if (prof) {
             await safeUpdateSupabaseProfile(sb, userId, {
-              geracoes_limite: Math.max(1, (prof.geracoes_limite || 6) - 6),
-              creditos_hardware_limite: Math.max(0, (prof.creditos_hardware_limite || 3) - 3),
-              creditos_software_limite: Math.max(1, (prof.creditos_software_limite || 3) - 3),
-              exportacoes_limite: Math.max(0, (prof.exportacoes_limite || 1) - 1),
+              geracoes_limite: Math.max(1, (prof.geracoes_limite || 4) - 4),
+              creditos_hardware_limite: Math.max(1, (prof.creditos_hardware_limite || 4) - 4),
+              creditos_software_limite: Math.max(1, (prof.creditos_software_limite || 4) - 4),
+              exportacoes_limite: Math.max(0, (prof.exportacoes_limite || 4) - 4),
               updated_at: new Date().toISOString()
             });
           }
-        } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
+        } else if (tipo === 'plan_maker' || tipo === 'plan_builder' || tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
           await safeUpdateSupabaseProfile(sb, userId, {
             plano: 'free',
             plano_expira_em: null,
@@ -683,7 +688,8 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
     const lastName = nameParts.slice(1).join(' ') || 'Parvus';
 
     const { billingCycle = 'monthly' } = req.body || {};
-    const offer = getOfferPrice(type, billingCycle === 'annual' ? 'annual' : 'monthly');
+    const normalizedCycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly';
+    const offer = getOfferPrice(type, normalizedCycle);
     let amount = offer.amount;
     let description = offer.description;
 
@@ -725,6 +731,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
               user_id: effectiveUserId,
               project_id: projectId,
               tipo: type,
+              billing_cycle: normalizedCycle,
               user_email: effectiveUserEmail
             }
           })
@@ -783,7 +790,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
       user_name: safeUserName,
       user_email: effectiveUserEmail,
       user_phone: userPhone,
-      metadata: { is_mock: isMock, plan_id: planId },
+      metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycle },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -914,7 +921,8 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
     const safeUserName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Cliente Parvus';
 
     const { billingCycle = 'monthly' } = req.body || {};
-    const offerCard = getOfferPrice(type, billingCycle === 'annual' ? 'annual' : 'monthly');
+    const normalizedCycleCard: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly';
+    const offerCard = getOfferPrice(type, normalizedCycleCard);
     let amount = offerCard.amount;
     let description = offerCard.description;
 
@@ -967,7 +975,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
               identification: { type: docType, number: cleanDoc }
             },
             ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
-            metadata: { user_id: effectiveUserId, project_id: projectId, tipo: type, user_email: effectiveUserEmail }
+            metadata: { user_id: effectiveUserId, project_id: projectId, tipo: type, billing_cycle: normalizedCycleCard, user_email: effectiveUserEmail }
           })
         });
       } catch (err: any) {
@@ -1016,7 +1024,7 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
       qr_code_base64: '',
       user_name: safeUserName,
       user_email: effectiveUserEmail,
-      metadata: { is_mock: isMock, plan_id: planId, payment_method: 'credit_card', installments, status_detail: statusDetail },
+      metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycleCard, payment_method: 'credit_card', installments, status_detail: statusDetail },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -1060,7 +1068,8 @@ monetizationRouter.post("/api/checkout/card", async (req, res) => {
         projectId,
         userId: effectiveUserId,
         tipo: type || (planId ? `plan_${planId}` : 'single_project_unlock'),
-        userEmail: effectiveUserEmail
+        userEmail: effectiveUserEmail,
+        billingCycle: normalizedCycleCard
       });
 
       await logSecurityEvent('CARD_PAYMENT_APPROVED', effectiveUserId, req.ip, req.headers['user-agent'], {
@@ -1182,14 +1191,15 @@ monetizationRouter.get("/api/checkout/status/:paymentId", async (req, res) => {
         mpStatus = mpPayment.status;
         if (mpPayment.status === 'approved') {
           const md = mpPayment.metadata || {};
-          const expectedMin = getExpectedMinimumPrice(md.tipo);
+          const expectedMin = getExpectedMinimumPrice(md.tipo, md.billing_cycle === 'annual' ? 'annual' : 'monthly');
           const paidAmount = Number(mpPayment.transaction_amount || 0);
           if (paidAmount + 0.01 >= expectedMin) {
             await applyPaymentApproval(paymentId, {
               projectId: md.project_id,
               userId: md.user_id,
               tipo: md.tipo,
-              userEmail: md.user_email || mpPayment.payer?.email
+              userEmail: md.user_email || mpPayment.payer?.email,
+              billingCycle: md.billing_cycle
             });
             txn = inMemoryTransactions.get(paymentId) || txn;
             const safeTxn = txn ? {
@@ -1335,7 +1345,7 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
         return res.status(500).json({ success: false, error: 'payment lookup failed' });
       }
       metadata = paymentData.metadata || {};
-      const expectedMin = getExpectedMinimumPrice(metadata.tipo);
+      const expectedMin = getExpectedMinimumPrice(metadata.tipo, metadata.billing_cycle === 'annual' ? 'annual' : 'monthly');
       const paidAmount = Number(paymentData.transaction_amount || 0);
       if (paymentData.status === 'approved' && paidAmount + 0.01 < expectedMin) {
         webhookRecord.status = 'amount_mismatch';
@@ -1359,7 +1369,8 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
       const applied = await applyPaymentApproval(String(paymentId), {
         projectId: metadata.project_id,
         userId: metadata.user_id,
-        tipo: metadata.tipo
+        tipo: metadata.tipo,
+        billingCycle: metadata.billing_cycle
       });
       webhookRecord.status = 'approved';
       await persistWh({ status: 'approved', signature_ok: true, processed: true });
@@ -1891,9 +1902,33 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       }
     }
 
-    res.json({ success: true, id, project });
+    // ALTO-02: Se o projeto não estiver desbloqueado e não for showroom, trunca full_source_payload na resposta da API
+    const returnedProject = (!targetUnlocked && !targetShowroom)
+      ? {
+          ...project,
+          paywall_active: true,
+          preview_metadata: {
+            ...project.preview_metadata,
+            server_js_preview: applyServerPaywall(project.full_source_payload?.nodeGerado?.server_js, 15),
+            index_html_preview: applyServerPaywall(project.full_source_payload?.htmlGerado, 15),
+            codigo_placa_preview: applyServerPaywall(project.full_source_payload?.nodeGerado?.codigo_placa, 15),
+          },
+          full_source_payload: {
+            ...project.full_source_payload,
+            htmlGerado: applyServerPaywall(project.full_source_payload?.htmlGerado, 15),
+            nodeGerado: {
+              ...project.full_source_payload?.nodeGerado,
+              server_js: applyServerPaywall(project.full_source_payload?.nodeGerado?.server_js, 15),
+              package_json: applyServerPaywall(project.full_source_payload?.nodeGerado?.package_json, 15),
+              codigo_placa: applyServerPaywall(project.full_source_payload?.nodeGerado?.codigo_placa, 15)
+            }
+          }
+        }
+      : project;
+
+    res.json({ success: true, id, project: returnedProject });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: "Erro interno ao salvar o projeto." });
   }
 });
 
@@ -2610,7 +2645,16 @@ monetizationRouter.get("/api/admin/users", requireAdminAuth, async (req, res) =>
       allUsers = Array.from(inMemoryProfiles.values());
     }
 
-    const realUsers = allUsers.filter((u: any) => !String(u.id || '').startsWith('user_demo_'));
+    const realUsers = allUsers
+      .filter((u: any) => !String(u.id || '').startsWith('user_demo_'))
+      .map((u: any) => {
+        // MÉDIO-01: Jamais expor chaves privadas BYOK (gemini_key_propria) na listagem administrativa via rede
+        const { gemini_key_propria, ...safeUser } = u || {};
+        return {
+          ...safeUser,
+          has_custom_api_key: Boolean(gemini_key_propria)
+        };
+      });
     return res.json({ success: true, users: realUsers, source: sb ? 'supabase' : 'memory' });
   } catch (error: any) {
     console.error('[ADMIN USERS CRITICAL ERROR]', error);
@@ -3083,7 +3127,11 @@ monetizationRouter.post("/api/admin/coupons", requireAdminAuth, async (req, res)
 
 monetizationRouter.delete("/api/admin/coupons/:id", requireAdminAuth, async (req, res) => {
   try {
-    const couponId = req.params.id;
+    const rawCouponId = String(req.params.id || '').trim();
+    const couponId = rawCouponId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    if (!couponId) {
+      return res.status(400).json({ success: false, error: "ID de cupom inválido." });
+    }
     for (const [, c] of inMemoryCoupons.entries()) {
       if (c.id === couponId || c.code === couponId) {
         c.is_active = false;
@@ -3100,7 +3148,7 @@ monetizationRouter.delete("/api/admin/coupons/:id", requireAdminAuth, async (req
     }
     res.json({ success: true, message: "Cupom desativado com sucesso!" });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: "Erro ao desativar cupom." });
   }
 });
 
@@ -3513,7 +3561,8 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
       });
     }
 
-    const ipAddress = (req.headers["x-forwarded-for"]?.toString().split(",")[0] || req.socket.remoteAddress || req.ip || "127.0.0.1").trim();
+    // MÉDIO-04: Usa extractClientIp (baseado em req.ip / trust proxy) para evitar spoofing do primeiro IP de X-Forwarded-For
+    const ipAddress = extractClientIp(req);
     const userAgent = req.headers["user-agent"] || "ParvusClient/Web";
     const timestamp = new Date().toISOString();
 
@@ -3583,9 +3632,15 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
 // CRON: AVISOS DE RENOVAÇÃO TRANSACIONAIS (D-7, D-3, D-1, D0) VIA RESEND & DB
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
+  // ALTO-04: Política Fail-Closed com comparação timingSafeEqual (proíbe execução anônima se CRON_SECRET não estiver definido e rejeita segredo em query string)
   const cronSecret = process.env.CRON_SECRET?.trim();
-  const authHeader = req.headers.authorization || '';
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}` && req.query.secret !== cronSecret) {
+  if (!cronSecret || cronSecret.length < 8) {
+    return res.status(503).json({ success: false, error: 'Cron job secret not configured on server (Fail-Closed).' });
+  }
+  const providedSecret = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const bufProvided = Buffer.from(providedSecret, 'utf8');
+  const bufExpected = Buffer.from(cronSecret, 'utf8');
+  if (bufProvided.length !== bufExpected.length || !crypto.timingSafeEqual(bufProvided, bufExpected)) {
     return res.status(401).json({ success: false, error: 'Unauthorized cron trigger' });
   }
 

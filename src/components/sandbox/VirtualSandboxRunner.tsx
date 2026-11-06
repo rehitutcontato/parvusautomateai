@@ -546,7 +546,7 @@ export function VirtualSandboxRunner({
                   title="Virtual In-Browser Sandbox"
                   srcDoc={sandboxSrcDoc}
                   className="w-full h-full border-none outline-none"
-                  sandbox="allow-scripts allow-forms allow-same-origin allow-modals"
+                  sandbox="allow-scripts allow-forms allow-modals"
                 />
               </div>
             ) : (
