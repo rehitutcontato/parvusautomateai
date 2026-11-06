@@ -75,11 +75,11 @@ app.use(cors({
     // Permite requisições sem origin (mobile apps, chamadas internas same-origin)
     if (!origin) return callback(null, true);
     if (OFFICIAL_ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
-    // Permite origens oficiais Parvus em Vercel e Render
+    // Permite origens oficiais Parvus em Vercel e Render (apenas subdomínios vinculados ao projeto oficial)
     const isOfficialDeployment = 
       origin === 'https://parvusautomateai.vercel.app' ||
       origin === 'https://parvusautomateai-1.onrender.com' ||
-      /^https:\/\/parvus(?:a)?-[a-z0-9-]+\.vercel\.app$/.test(origin);
+      /^https:\/\/parvusautomateai(?:-[a-z0-9-]+)*\.vercel\.app$/.test(origin);
     if (isOfficialDeployment) {
       return callback(null, true);
     }
@@ -189,7 +189,7 @@ app.use(['/api/ai/', '/api/generate', '/api/generate-iot'], aiGenerationLimiter)
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
-/** M7: Mascara chaves de API, senhas ou tokens sensíveis antes de qualquer log no console */
+/** M7 / MED-02: Mascara chaves de API, senhas, tokens ou dados PII (cartões, CPF, telefones) antes de qualquer log */
 export function maskSensitiveLog(input: unknown): string {
   const raw = typeof input === 'string' ? input : String(input ?? '');
   return raw
@@ -199,7 +199,13 @@ export function maskSensitiveLog(input: unknown): string {
     .replace(/(["']?password["']?\s*:\s*["'])[^"']+(["'])/gi, '$1***REDACTED***$2')
     .replace(/(["']?newPassword["']?\s*:\s*["'])[^"']+(["'])/gi, '$1***REDACTED***$2')
     .replace(/(["']?token["']?\s*:\s*["'])[^"']+(["'])/gi, '$1***REDACTED***$2')
-    .replace(/(type=recovery&access_token=)[^&]+/gi, '$1***REDACTED***');
+    .replace(/(type=recovery&access_token=)[^&]+/gi, '$1***REDACTED***')
+    // PII Redaction: Cartões de crédito (16 dígitos)
+    .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, '****-****-****-****')
+    // PII Redaction: CPF (formato 000.000.000-00 ou 11 dígitos sequenciais)
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '***.***.***-**')
+    // PII Redaction: Telefones com DDD brasileiro (ex: (19) 99999-9999 ou 19999999999)
+    .replace(/\b(?:\+?55\s?)?(?:\(?\d{2}\)?\s?)?(?:9\d{4}[ -]?\d{4})\b/g, '(**) *****-****');
 }
 
 // --- SEARCH ENGINE, AI ASSISTANT, SECURITY HEADERS (L10) & LEGAL NOTICE MIDDLEWARE ---
@@ -223,8 +229,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (process.env.NODE_ENV === 'production') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  // BAIXO-01: Ativa HSTS em produção ou em qualquer conexão segura HTTPS/TLS
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+  if (isHttps) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
 
   const userAgent = (req.headers['user-agent'] || '').toLowerCase();

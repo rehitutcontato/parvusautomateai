@@ -4,6 +4,7 @@
 
 import express from "express";
 import crypto from "crypto";
+import rateLimit from "express-rate-limit";
 import {
   inMemoryTransactions,
   inMemoryAuditLogs,
@@ -685,7 +686,19 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 1. CHECKOUT MERCADO PAGO (PIX REAL OU MOCK SE CREDENCIAIS AUSENTES)
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
+// Rate Limiter exclusivo para criação de checkouts financeiros (ALTO-02)
+const checkoutRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Muitas tentativas de geração de checkout detectadas neste IP. Para sua segurança, aguarde alguns minutos antes de tentar novamente."
+  }
+});
+
+monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async (req, res) => {
   const reqId = crypto.randomUUID().substring(0, 8);
   try {
     const {
@@ -941,7 +954,7 @@ monetizationRouter.post("/api/checkout/mercadopago", async (req, res) => {
 // ----------------------------------------------------------------------------
 // 1.5 CHECKOUT CARTÃO DE CRÉDITO (COM PARCELAMENTO EM ATÉ 12X)
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/checkout/card", async (req, res) => {
+monetizationRouter.post("/api/checkout/card", checkoutRateLimiter, async (req, res) => {
   const reqId = crypto.randomUUID().substring(0, 8);
   try {
     const {

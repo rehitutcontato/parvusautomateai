@@ -254,7 +254,20 @@ const callGeminiApi = async (model: string, contents: string, config?: any) => {
 };
 
 export default function App() {
-  const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem('nvidia_api_key') || localStorage.getItem('NVIDIA_API_KEY') || localStorage.getItem('parvus_key') || '');
+  const [apiKey, setApiKey] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    const sessionKey = sessionStorage.getItem('parvus_session_api_key');
+    if (sessionKey) return sessionKey;
+    const legacy = localStorage.getItem('nvidia_api_key') || localStorage.getItem('NVIDIA_API_KEY') || localStorage.getItem('parvus_key') || '';
+    if (legacy) {
+      sessionStorage.setItem('parvus_session_api_key', legacy);
+      localStorage.removeItem('nvidia_api_key');
+      localStorage.removeItem('NVIDIA_API_KEY');
+      localStorage.removeItem('parvus_key');
+      return legacy;
+    }
+    return '';
+  });
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [session, setSession] = useState<any>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);

@@ -22,3 +22,8 @@ video-motion/videos/
 # Carousel Marketing Assets
 carrossel/
 carousel/
+video-motion/public/*.wav
+video-motion/public/*.jpg
+video-motion/public/*.png
+video-motion/public/*.mp4
+
