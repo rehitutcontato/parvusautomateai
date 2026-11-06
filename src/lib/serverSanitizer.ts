@@ -279,7 +279,7 @@ app.get('/api/v1/auth/me', authenticateToken, (req, res) => {
 });
 
 // --- BACKUP & RESTAURACÃO PERSISTENTE ---
-app.get('/api/v1/storage/backup', (req, res) => {
+app.get('/api/v1/storage/backup', authenticateToken, (req, res) => {
   const db = readDb();
   const filename = 'backup_' + (${JSON.stringify(projectName)}) + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
   res.setHeader('Content-Disposition', 'attachment; filename="' + filename + '"');
@@ -287,7 +287,7 @@ app.get('/api/v1/storage/backup', (req, res) => {
   res.send(JSON.stringify(db, null, 2));
 });
 
-app.post('/api/v1/storage/restore', (req, res) => {
+app.post('/api/v1/storage/restore', authenticateToken, (req, res) => {
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
     writeDb(req.body);
     return res.json({ success: true, message: 'Banco restaurado com sucesso', timestamp: new Date().toISOString() });
