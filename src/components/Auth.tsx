@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import HCaptcha from '@hcaptcha/react-hcaptcha';
 import { supabase } from '../lib/supabase';
 import { Cpu, Loader2, Shield, Lock, Scale, Mail, Key, CheckCircle2, AlertCircle, ArrowLeft, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
@@ -33,6 +34,15 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const [emailSentSuccess, setEmailSentSuccess] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<HCaptcha | null>(null);
+  const hcaptchaSiteKey = import.meta.env.VITE_HCAPTCHA_SITE_KEY || '';
+
+  // Reseta o CAPTCHA ao alternar entre login, cadastro ou recuperação
+  useEffect(() => {
+    setCaptchaToken(null);
+    captchaRef.current?.resetCaptcha();
+  }, [authMode]);
 
   // Sincroniza se initialMode mudar externamente
   useEffect(() => {
@@ -97,6 +107,12 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
     setSuccessMessage('');
 
     const isLogin = authMode === 'login';
+
+    if (hcaptchaSiteKey && supabase && !captchaToken) {
+      setError('Por favor, confirme que você não é um robô resolvendo a verificação do CAPTCHA.');
+      setLoading(false);
+      return;
+    }
 
     if (!isLogin && !termsAccepted) {
       setError('É obrigatório ler e concordar com os Termos de Uso, Propriedade Intelectual (INPI) e Vedação de Engenharia Reversa para criar sua conta.');
@@ -178,7 +194,12 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
+          options: {
+            captchaToken: captchaToken || undefined,
+          }
         });
+        captchaRef.current?.resetCaptcha();
+        setCaptchaToken(null);
         if (signInError) {
           throw new Error('E-mail ou senha incorretos. Verifique suas credenciais ou recupere seu acesso.');
         }
@@ -214,6 +235,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           password,
           options: {
             emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/` : undefined,
+            captchaToken: captchaToken || undefined,
             data: { 
               nome: name,
               whatsapp_contato: phone.replace(/\D/g, ''),
@@ -223,6 +245,8 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             }
           }
         });
+        captchaRef.current?.resetCaptcha();
+        setCaptchaToken(null);
         if (signUpError) throw signUpError;
         trackCompleteRegistration({ email: email.trim(), name, method: 'supabase_signup' });
         trackLead({ email: email.trim(), name, category: 'Account Registration' });
@@ -304,8 +328,12 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         }
       }
     } catch (err: any) {
+      captchaRef.current?.resetCaptcha();
+      setCaptchaToken(null);
       const rawMsg = (err.message || '').toLowerCase();
-      if (rawMsg.includes('rate limit') || rawMsg.includes('email rate limit exceeded')) {
+      if (rawMsg.includes('captcha')) {
+        setError('Falha na validação do CAPTCHA. Por favor, resolva o desafio novamente.');
+      } else if (rawMsg.includes('rate limit') || rawMsg.includes('email rate limit exceeded')) {
         setError('Limite de envio de e-mails do servidor atingido (cota do Supabase excedida). Aguarde alguns minutos antes de tentar novamente ou configure um SMTP próprio no painel.');
       } else {
         setError(err.message || 'Ocorreu um erro na autenticação.');
@@ -323,6 +351,11 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || !emailRegex.test(email.trim())) {
       setError('Por favor, informe um endereço de e-mail válido.');
+      return;
+    }
+
+    if (hcaptchaSiteKey && supabase && !captchaToken) {
+      setError('Por favor, confirme que você não é um robô resolvendo a verificação do CAPTCHA antes de solicitar o link.');
       return;
     }
 
@@ -347,8 +380,11 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           : 'http://localhost:3000/#type=recovery';
 
         const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: redirectUrl
+          redirectTo: redirectUrl,
+          captchaToken: captchaToken || undefined
         });
+        captchaRef.current?.resetCaptcha();
+        setCaptchaToken(null);
 
         if (resetErr) {
           const msg = resetErr.message.toLowerCase();
@@ -396,6 +432,8 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
       setEmailSentSuccess(true);
       setSuccessMessage('Solicitação processada com sucesso.');
     } catch (err: any) {
+      captchaRef.current?.resetCaptcha();
+      setCaptchaToken(null);
       setError(err.message || 'Erro ao solicitar recuperação de senha.');
     } finally {
       setLoading(false);
@@ -654,6 +692,19 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               </div>
             )}
 
+            {/* HCAPTCHA WIDGET */}
+            {hcaptchaSiteKey && (
+              <div className="flex justify-center my-3 py-1 bg-[var(--bg-2)]/40 rounded-lg border border-[var(--line-1)]/60 overflow-hidden min-h-[78px] items-center">
+                <HCaptcha
+                  ref={captchaRef}
+                  sitekey={hcaptchaSiteKey}
+                  onVerify={(token) => setCaptchaToken(token)}
+                  onExpire={() => setCaptchaToken(null)}
+                  theme="dark"
+                />
+              </div>
+            )}
+
             <Button 
               type="submit" 
               variant="primary"
@@ -687,6 +738,19 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                   icon={<Mail size={15} />}
                   hint="Enviaremos um link de uso único para redefinir sua senha."
                 />
+
+                {/* HCAPTCHA WIDGET */}
+                {hcaptchaSiteKey && (
+                  <div className="flex justify-center my-3 py-1 bg-[var(--bg-2)]/40 rounded-lg border border-[var(--line-1)]/60 overflow-hidden min-h-[78px] items-center">
+                    <HCaptcha
+                      ref={captchaRef}
+                      sitekey={hcaptchaSiteKey}
+                      onVerify={(token) => setCaptchaToken(token)}
+                      onExpire={() => setCaptchaToken(null)}
+                      theme="dark"
+                    />
+                  </div>
+                )}
 
                 <Button 
                   type="submit" 
@@ -749,7 +813,11 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleForgotPassword()}
+                      onClick={() => {
+                        setEmailSentSuccess(false);
+                        setCaptchaToken(null);
+                        captchaRef.current?.resetCaptcha();
+                      }}
                       className="text-xs text-[var(--fg-3)] hover:text-[var(--fg-1)] underline cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <RefreshCw size={12} /> Solicitar novo e-mail
