@@ -284,66 +284,65 @@
   },
   {
     "startFrame": 1903,
-    "endFrame": 2000,
-    "text": "Cada agente fica responsável",
+    "endFrame": 1998,
+    "text": "Cada agente cuida de",
     "words": [
       "Cada",
       "agente",
-      "fica",
-      "responsável"
+      "cuida",
+      "de"
     ],
     "highlightWord": null
   },
   {
-    "startFrame": 2000,
-    "endFrame": 2098,
-    "text": "por uma etapa: viabilidade",
+    "startFrame": 1998,
+    "endFrame": 2093,
+    "text": "uma etapa: viabilidade técnica,",
     "words": [
-      "por",
       "uma",
       "etapa:",
-      "viabilidade"
+      "viabilidade",
+      "técnica,"
     ],
     "highlightWord": null
   },
   {
-    "startFrame": 2098,
-    "endFrame": 2195,
-    "text": "técnica, pinagem de hardware,",
+    "startFrame": 2093,
+    "endFrame": 2188,
+    "text": "pinagem de hardware, compilação",
     "words": [
-      "técnica,",
       "pinagem",
       "de",
-      "hardware,"
+      "hardware,",
+      "compilação"
     ],
     "highlightWord": null
   },
   {
-    "startFrame": 2195,
-    "endFrame": 2292,
-    "text": "compilação de firmware e",
+    "startFrame": 2188,
+    "endFrame": 2282,
+    "text": "de firmware e teste",
     "words": [
-      "compilação",
       "de",
       "firmware",
-      "e"
+      "e",
+      "teste"
     ],
     "highlightWord": null
   },
   {
-    "startFrame": 2292,
-    "endFrame": 2365,
-    "text": "teste de atuadores.",
+    "startFrame": 2282,
+    "endFrame": 2330,
+    "text": "de atuadores.",
     "words": [
-      "teste",
       "de",
       "atuadores."
     ],
     "highlightWord": null
   },
   {
-    "startFrame": 2365,
-    "endFrame": 2445,
+    "startFrame": 2330,
+    "endFrame": 2394,
     "text": "E enquanto consultorias cobram",
     "words": [
       "E",
@@ -354,56 +353,114 @@
     "highlightWord": null
   },
   {
-    "startFrame": 2445,
-    "endFrame": 2526,
-    "text": "quinze mil reais para",
+    "startFrame": 2394,
+    "endFrame": 2458,
+    "text": "quinze mil reais por",
     "words": [
       "quinze",
       "mil",
       "reais",
-      "para"
+      "por"
     ],
     "highlightWord": "quinze mil"
   },
   {
-    "startFrame": 2526,
-    "endFrame": 2606,
-    "text": "desenhar um protótipo, o",
+    "startFrame": 2458,
+    "endFrame": 2522,
+    "text": "um projeto... o Parvus",
     "words": [
-      "desenhar",
       "um",
-      "protótipo,",
-      "o"
-    ],
-    "highlightWord": null
-  },
-  {
-    "startFrame": 2606,
-    "endFrame": 2687,
-    "text": "Parvus entrega a arquitetura",
-    "words": [
-      "Parvus",
-      "entrega",
-      "a",
-      "arquitetura"
+      "projeto...",
+      "o",
+      "Parvus"
     ],
     "highlightWord": "PARVUS"
   },
   {
-    "startFrame": 2687,
-    "endFrame": 2767,
-    "text": "pronta em um clique.",
+    "startFrame": 2522,
+    "endFrame": 2587,
+    "text": "tem planos a partir",
     "words": [
-      "pronta",
-      "em",
-      "um",
-      "clique."
+      "tem",
+      "planos",
+      "a",
+      "partir"
     ],
-    "highlightWord": "um clique"
+    "highlightWord": null
   },
   {
-    "startFrame": 2767,
-    "endFrame": 2898,
+    "startFrame": 2587,
+    "endFrame": 2651,
+    "text": "de noventa e sete",
+    "words": [
+      "de",
+      "noventa",
+      "e",
+      "sete"
+    ],
+    "highlightWord": "noventa e sete"
+  },
+  {
+    "startFrame": 2651,
+    "endFrame": 2715,
+    "text": "reais, além do Pro",
+    "words": [
+      "reais,",
+      "além",
+      "do",
+      "Pro"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2715,
+    "endFrame": 2780,
+    "text": "por duzentos e noventa",
+    "words": [
+      "por",
+      "duzentos",
+      "e",
+      "noventa"
+    ],
+    "highlightWord": "duzentos e noventa"
+  },
+  {
+    "startFrame": 2780,
+    "endFrame": 2844,
+    "text": "e sete e Studio",
+    "words": [
+      "e",
+      "sete",
+      "e",
+      "Studio"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2844,
+    "endFrame": 2908,
+    "text": "por quinhentos e quarenta",
+    "words": [
+      "por",
+      "quinhentos",
+      "e",
+      "quarenta"
+    ],
+    "highlightWord": "quinhentos e quarenta"
+  },
+  {
+    "startFrame": 2908,
+    "endFrame": 2940,
+    "text": "e nove.",
+    "words": [
+      "e",
+      "nove."
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2940,
+    "endFrame": 3071,
     "text": "Quer testar essa inteligência",
     "words": [
       "Quer",
@@ -414,8 +471,8 @@
     "highlightWord": null
   },
   {
-    "startFrame": 2898,
-    "endFrame": 2931,
+    "startFrame": 3071,
+    "endFrame": 3104,
     "text": "artificial?",
     "words": [
       "artificial?"
@@ -423,8 +480,8 @@
     "highlightWord": null
   },
   {
-    "startFrame": 2931,
-    "endFrame": 3005,
+    "startFrame": 3104,
+    "endFrame": 3178,
     "text": "Comenta PARVUS aqui embaixo",
     "words": [
       "Comenta",
@@ -435,8 +492,8 @@
     "highlightWord": "PARVUS"
   },
   {
-    "startFrame": 3005,
-    "endFrame": 3080,
+    "startFrame": 3178,
+    "endFrame": 3253,
     "text": "que eu te mando",
     "words": [
       "que",
@@ -447,8 +504,8 @@
     "highlightWord": null
   },
   {
-    "startFrame": 3080,
-    "endFrame": 3154,
+    "startFrame": 3253,
+    "endFrame": 3327,
     "text": "o acesso na DM,",
     "words": [
       "o",
@@ -459,8 +516,8 @@
     "highlightWord": null
   },
   {
-    "startFrame": 3154,
-    "endFrame": 3229,
+    "startFrame": 3327,
+    "endFrame": 3401,
     "text": "e me segue para",
     "words": [
       "e",
@@ -471,8 +528,8 @@
     "highlightWord": null
   },
   {
-    "startFrame": 3229,
-    "endFrame": 3303,
+    "startFrame": 3401,
+    "endFrame": 3476,
     "text": "ver o futuro da",
     "words": [
       "ver",
@@ -483,8 +540,8 @@
     "highlightWord": "futuro"
   },
   {
-    "startFrame": 3303,
-    "endFrame": 3359,
+    "startFrame": 3476,
+    "endFrame": 3532,
     "text": "engenharia com IA.",
     "words": [
       "engenharia",

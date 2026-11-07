@@ -1,52 +1,19 @@
 import React from 'react';
 import { Audio, staticFile, useCurrentFrame } from 'remotion';
-import { IndustrialBackground } from './components/IndustrialBackground';
-import { HudOverlay } from './components/HudOverlay';
-import { Scene01Abyss } from './scenes/Scene01Abyss';
-import { Scene02CognitivePrompt } from './scenes/Scene02CognitivePrompt';
-import { Scene03DualCloudGraph } from './scenes/Scene03DualCloudGraph';
-import { Scene04CyberHardware } from './scenes/Scene04CyberHardware';
-import { Scene05DigitalTwin } from './scenes/Scene05DigitalTwin';
-import { Scene06EdgeOffline } from './scenes/Scene06EdgeOffline';
-import { Scene07CommercialPackshot } from './scenes/Scene07CommercialPackshot';
-import { SCENE_DURATIONS } from './types';
+import { GridFloor } from './components/GridFloor';
+import { KineticSubtitles } from './components/KineticSubtitles';
+import { Scene01HookDesk } from './scenes/Scene01HookDesk';
+import { Scene02DualBrain } from './scenes/Scene02DualBrain';
+import { Scene03Features3Cards } from './scenes/Scene03Features3Cards';
+import { Scene04PixelArtPain } from './scenes/Scene04PixelArtPain';
+import { Scene05MultiAgent4x } from './scenes/Scene05MultiAgent4x';
+import { Scene06IndustrialSeal } from './scenes/Scene06IndustrialSeal';
+import { Scene07TornPaper } from './scenes/Scene07TornPaper';
+import { Scene08OneClickCommand } from './scenes/Scene08OneClickCommand';
+import { Scene09CtaOrbit } from './scenes/Scene09CtaOrbit';
 
 export const MainVideo: React.FC = () => {
   const frame = useCurrentFrame();
-
-  // Determine current active scene
-  let currentScene = 1;
-  let sceneTitle = 'O Abismo da Automação Tradicional';
-
-  const t1 = SCENE_DURATIONS.scene1; // 480
-  const t2 = t1 + SCENE_DURATIONS.scene2; // 960
-  const t3 = t2 + SCENE_DURATIONS.scene3; // 1500
-  const t4 = t3 + SCENE_DURATIONS.scene4; // 2100
-  const t5 = t4 + SCENE_DURATIONS.scene5; // 2700
-  const t6 = t5 + SCENE_DURATIONS.scene6; // 3180
-
-  if (frame < t1) {
-    currentScene = 1;
-    sceneTitle = 'O Abismo da Automação Tradicional';
-  } else if (frame < t2) {
-    currentScene = 2;
-    sceneTitle = 'Gatilho Cognitivo de Fábrica';
-  } else if (frame < t3) {
-    currentScene = 3;
-    sceneTitle = 'Dual-Cloud & Grafo de Automação';
-  } else if (frame < t4) {
-    currentScene = 4;
-    sceneTitle = 'Síntese Ciberfísica & Hardware';
-  } else if (frame < t5) {
-    currentScene = 5;
-    sceneTitle = 'Gêmeo Digital & Contrato Sem Alucinação';
-  } else if (frame < t6) {
-    currentScene = 6;
-    sceneTitle = 'Edge Computing & Modo Offline';
-  } else {
-    currentScene = 7;
-    sceneTitle = 'Packshot Comercial & Acesso';
-  }
 
   return (
     <div
@@ -54,29 +21,30 @@ export const MainVideo: React.FC = () => {
         position: 'relative',
         width: '100%',
         height: '100%',
-        backgroundColor: '#050505',
+        backgroundColor: '#07090e',
         overflow: 'hidden',
-        fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Display', sans-serif",
       }}
     >
-      {/* Precision Audio Soundtrack & Sound Design */}
-      <Audio src={staticFile('industrial_audio.wav')} />
+      {/* Precision Master Soundtrack (Voiceover + Tech Beat + Drone + Foley SFX) */}
+      <Audio src={staticFile('parvus_full_soundtrack.mp3')} />
 
-      {/* Cyber-Physical Industrial Grid Background */}
-      <IndustrialBackground />
+      {/* 3D Wireframe Perspective Grid Floor & Ambient Dust Particles */}
+      <GridFloor />
 
-      {/* Active Scene Switcher */}
-      {frame >= 0 && frame < t1 && <Scene01Abyss />}
-      {frame >= t1 && frame < t2 && <Scene02CognitivePrompt />}
-      {frame >= t2 && frame < t3 && <Scene03DualCloudGraph />}
-      {frame >= t3 && frame < t4 && <Scene04CyberHardware />}
-      {frame >= t4 && frame < t5 && <Scene05DigitalTwin />}
-      {frame >= t5 && frame < t6 && <Scene06EdgeOffline />}
-      {frame >= t6 && <Scene07CommercialPackshot />}
+      {/* Active Scene Routing */}
+      {frame >= 0 && frame < 300 && <Scene01HookDesk />}
+      {frame >= 300 && frame < 780 && <Scene02DualBrain />}
+      {frame >= 780 && frame < 1200 && <Scene03Features3Cards />}
+      {frame >= 1200 && frame < 1440 && <Scene04PixelArtPain />}
+      {frame >= 1440 && frame < 1920 && <Scene05MultiAgent4x />}
+      {frame >= 1920 && frame < 2220 && <Scene06IndustrialSeal />}
+      {frame >= 2220 && frame < 2560 && <Scene07TornPaper />}
+      {frame >= 2560 && frame < 2800 && <Scene08OneClickCommand />}
+      {frame >= 2800 && <Scene09CtaOrbit />}
 
-      {/* Persistent HUD & Telemetry Overlays */}
-      <HudOverlay currentScene={currentScene} sceneTitle={sceneTitle} />
+      {/* Kinetic Subtitles System (Dual-Font & Figma Selection Bounding Box) */}
+      <KineticSubtitles />
     </div>
   );
 };

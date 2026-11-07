@@ -35,7 +35,7 @@ export const Button: React.FC<ButtonProps> = ({
   }[size];
 
   const variantClasses = {
-    primary: 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:opacity-90',
+    primary: 'btn-parvus-primary bg-[#ededed] text-[#0a0a0a] dark:bg-[#ededed] dark:text-[#0a0a0a] hover:bg-white [body.theme-mineral_&]:bg-[#0a0a0a] [body.theme-mineral_&]:text-[#fafafa] [body.theme-mineral_&]:hover:bg-neutral-800 font-semibold shadow-sm',
     secondary: 'bg-[var(--bg-1)] border border-[var(--line-2)] hover:bg-[var(--bg-2)] hover:border-[var(--line-3)] text-[var(--fg-1)]',
     ghost: 'text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]',
     danger: 'text-[var(--err)] border border-[var(--err-line)] hover:bg-[var(--err-bg)]',
@@ -43,6 +43,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      data-variant={variant}
       className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium pressable select-none disabled:opacity-40 disabled:pointer-events-none cursor-pointer ${sizeClasses} ${variantClasses} ${className}`}
       onClick={handleClick}
       disabled={disabled || loading}

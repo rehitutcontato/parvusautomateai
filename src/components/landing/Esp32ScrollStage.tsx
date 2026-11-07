@@ -1,309 +1,501 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { ArrowRight, CheckCircle2, Code2, Layers, Box } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, CheckCircle2, Cpu, Zap, Layers, Box, Terminal, Power, Radio, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { StatusDot } from '../ui/StatusDot';
 import { Esp32ModelViewer } from './Esp32ModelViewer';
+import { feedback } from '../../lib/feedback';
 
 interface Esp32ScrollStageProps {
   onUnlockHardware: () => void;
 }
 
-const CPP_FIRMWARE_CODE = `// Parvus Deterministic Firmware Engine // ESP32 Core
-// PlatformIO / Arduino Framework Ready
-#include <WiFi.h>
-#include <PubSubClient.h>
-#include <Wire.h>
-#include <Adafruit_SSD1306.h>
-#include "HX711.h"
-
-#define PIN_HX711_DT   21 // Canal de Dados Célula de Carga
-#define PIN_HX711_SCK  22 // Pulso de Clock Mecatrônico
-#define PIN_RELAY_IND  19 // Relé de Carga 220V AC
-#define PIN_LED_STATUS 2  // Telemetria Onboard
-
-HX711 scale;
-Adafruit_SSD1306 oled(128, 64, &Wire, -1);
-WiFiClient espClient;
-PubSubClient mqtt(espClient);
-
-void setup() {
-  Serial.begin(115200);
-  pinMode(PIN_RELAY_IND, OUTPUT);
-  pinMode(PIN_LED_STATUS, OUTPUT);
-  
-  // Auditoria de Pinagem e Célula de Carga
-  scale.begin(PIN_HX711_DT, PIN_HX711_SCK);
-  scale.set_scale(2280.f);
-  scale.tare();
-  
-  Wire.begin();
-  oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-  oled.clearDisplay();
-  oled.setTextSize(1);
-  oled.setTextColor(WHITE);
-  oled.setCursor(0, 0);
-  oled.println("PARVUS IOT ONLINE");
-  oled.display();
-  
-  WiFi.begin("REDE_CORPORATIVA", "CREDENCIAIS");
-  while (WiFi.status() != WL_CONNECTED) {
-    digitalWrite(PIN_LED_STATUS, !digitalRead(PIN_LED_STATUS));
-    delay(50);
-  }
-  
-  digitalWrite(PIN_LED_STATUS, HIGH);
-  mqtt.setServer("broker.internal", 1883);
+interface PinDetail {
+  name: string;
+  label: string;
+  type: string;
+  voltage: string;
+  role: string;
+  audit: string;
+  ledTrigger?: boolean;
 }
 
-void loop() {
-  if (!mqtt.connected()) reconnectMqtt();
-  mqtt.loop();
-  
-  float weight = scale.get_units(5);
-  if (weight > 400.0) {
-    digitalWrite(PIN_RELAY_IND, HIGH); // Intertravamento de corte
-  } else {
-    digitalWrite(PIN_RELAY_IND, LOW);
-  }
-  delay(100);
-}`;
+const PIN_AUDIT_DATA: Record<string, PinDetail> = {
+  'GPIO2': {
+    name: 'GPIO 2',
+    label: 'LED Onboard & PWM',
+    type: 'Digital I/O / Strapping Seguro',
+    voltage: '3.3V LVTTL',
+    role: 'Sinalizador visual de telemetria e heartbeat do sistema.',
+    audit: 'Pino de strapping do ESP32. A Parvus garante pull-down durante o boot para inicialização segura em flash SPI.',
+    ledTrigger: true,
+  },
+  'GPIO21': {
+    name: 'GPIO 21',
+    label: 'I2C SDA (Linha de Dados)',
+    type: 'Barramento Serial I2C',
+    voltage: '3.3V Bidirecional',
+    role: 'Canal de dados serial para sensores mecatrônicos e displays OLED SSD1306.',
+    audit: 'Pull-up interno ativado de 4.7kΩ no firmware C++ para evitar ruído e reflexão de onda.',
+  },
+  'GPIO22': {
+    name: 'GPIO 22',
+    label: 'I2C SCL (Linha de Clock)',
+    type: 'Barramento Serial I2C (400kHz)',
+    voltage: '3.3V Saída de Clock',
+    role: 'Sincronização determinística de periféricos em alta frequência sem atrasos bloqueantes.',
+    audit: 'Protegido contra interferência eletromagnética (EMI) por filtragem por software na camada FreeRTOS.',
+  },
+  'GPIO19': {
+    name: 'GPIO 19',
+    label: 'Relé de Corte 220V',
+    type: 'Saída Digital de Alta Potência',
+    voltage: '3.3V / Optoisolado',
+    role: 'Comando de chaveamento mecânico para parada de emergência e intertravamento de carga.',
+    audit: 'Roteamento seguro com isolamento galvânico: zero retorno indutivo de bobina para o núcleo Xtensa.',
+  },
+  '3V3': {
+    name: '3V3',
+    label: 'Trilha de Potência 3.3V',
+    type: 'Alimentação Regulada',
+    voltage: '3.3V DC (800mA)',
+    role: 'Saída do regulador LDO AMS1117 para sensores periféricos.',
+    audit: 'Filtragem por capacitores de desacoplamento de tântalo de 10µF + 100nF na linha.',
+  },
+  'GND': {
+    name: 'GND',
+    label: 'Plano de Terra Comum',
+    type: 'Referência Elétrica 0V',
+    voltage: '0V (Ground)',
+    role: 'Retorno de corrente comum para microcontrolador, sensores e transistores de chaveamento.',
+    audit: 'Plano de terra contínuo em malha sólida de cobre para minimizar ruído de alta frequência.',
+  },
+  'GPIO0': {
+    name: 'GPIO 0',
+    label: 'Boot / Strapping Pin',
+    type: 'Pino Crítico de Inicialização',
+    voltage: '3.3V Pull-Up Nativo',
+    role: 'Seleção do modo de operação (Modo Execução vs. Modo Gravação UART).',
+    audit: 'Travamento preventivo: a Parvus nunca aloca atuadores indutivos no GPIO 0 para evitar travamento em bootloader.',
+  },
+};
 
 export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHardware }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [activeTab, setActiveTab] = useState<'3d' | 'circuit' | 'code'>('3d');
-  const [isCircuitEnergized, setIsCircuitEnergized] = useState(false);
-  const [displayedCode, setDisplayedCode] = useState('');
+  const [activeTab, setActiveTab] = useState<'pinout' | 'bench' | 'exploded'>('pinout');
+  const [selectedPin, setSelectedPin] = useState<string>('GPIO2');
+  const [isEnergized, setIsEnergized] = useState<boolean>(true);
+  const [ledState, setLedState] = useState<boolean>(true);
+  const [explodedProgress, setExplodedProgress] = useState<number>(0);
 
-  const handleScroll = useCallback(() => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const windowHeight = window.innerHeight;
-    const totalDist = rect.height - windowHeight;
+  // Serial UART Logs
+  const [serialLogs, setSerialLogs] = useState<Array<{ time: string; text: string; type: 'info' | 'success' | 'warn' }>>([
+    { time: '00:00:01', text: '[BOOT] ESP32-WROOM-32 inicializado. Core 0 & Core 1 @ 240MHz.', type: 'info' },
+    { time: '00:00:02', text: '[POWER] Regulador AMS1117 ativo: 3.30V nominais estáveis.', type: 'info' },
+    { time: '00:00:03', text: '[AUDIT] 0 conflitos de strapping detectados. GPIOs seguros.', type: 'success' },
+    { time: '00:00:04', text: '[STATUS] LED Onboard GPIO 2 HIGH (Telemetria Online).', type: 'success' },
+  ]);
 
-    if (totalDist <= 0) return;
+  const addSerialLog = (text: string, type: 'info' | 'success' | 'warn' = 'info') => {
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    setSerialLogs(prev => [...prev.slice(-7), { time: timeStr, text, type }]);
+  };
 
-    const currentOffset = -rect.top;
-    const progress = Math.min(1, Math.max(0, currentOffset / totalDist));
-    setScrollProgress(progress);
-    setIsCircuitEnergized(progress > 0.45);
-  }, []);
+  const handleSelectPin = (pinKey: string) => {
+    feedback('tap');
+    setSelectedPin(pinKey);
+    const pin = PIN_AUDIT_DATA[pinKey];
+    if (pin) {
+      addSerialLog(`[INSPEÇÃO] Pino ${pin.name} selecionado: ${pin.label} (${pin.voltage})`, 'info');
+      if (pin.ledTrigger) {
+        setLedState(true);
+      }
+    }
+  };
 
-  useEffect(() => {
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
+  const handleTogglePower = () => {
+    feedback('toggle');
+    const next = !isEnergized;
+    setIsEnergized(next);
+    if (!next) {
+      setLedState(false);
+      addSerialLog('[POWER] Barramento 3.3V desenergizado.', 'warn');
+    } else {
+      setLedState(true);
+      addSerialLog('[POWER] Barramento 3.3V energizado via USB-UART.', 'success');
+    }
+  };
 
-  useEffect(() => {
-    const charsToShow = Math.floor(scrollProgress * CPP_FIRMWARE_CODE.length);
-    setDisplayedCode(CPP_FIRMWARE_CODE.substring(0, charsToShow));
-  }, [scrollProgress]);
+  const handleToggleLed = () => {
+    if (!isEnergized) {
+      feedback('warn');
+      addSerialLog('[ERR] Não é possível alternar LED: placa sem alimentação 3.3V.', 'warn');
+      return;
+    }
+    feedback('toggle');
+    const next = !ledState;
+    setLedState(next);
+    addSerialLog(`[GPIO 2] Sinal digital: ${next ? 'HIGH (LED Ligado)' : 'LOW (LED Apagado)'}`, next ? 'success' : 'info');
+  };
 
-  const wire1Offset = Math.max(0, 100 - scrollProgress * 150);
-  const wire2Offset = Math.max(0, 100 - (scrollProgress - 0.25) * 150);
-  const wire3Offset = Math.max(0, 100 - (scrollProgress - 0.5) * 150);
+  const handleInjectI2c = () => {
+    if (!isEnergized) {
+      feedback('warn');
+      addSerialLog('[ERR] Barramento I2C offline (sem alimentação).', 'warn');
+      return;
+    }
+    feedback('tap');
+    addSerialLog('[I2C:0x3C] Varredura SDA/SCL: ACK recebido com sucesso do display OLED SSD1306.', 'success');
+  };
+
+  const handleTriggerRelay = () => {
+    if (!isEnergized) {
+      feedback('warn');
+      addSerialLog('[ERR] Relé inativo: placa desenergizada.', 'warn');
+      return;
+    }
+    feedback('tap');
+    addSerialLog('[RELÉ:GPIO19] Pulso HIGH 100ms: Intertravamento de corte acionado com segurança.', 'warn');
+  };
+
+  const currentPinInfo = PIN_AUDIT_DATA[selectedPin] || PIN_AUDIT_DATA['GPIO2'];
 
   return (
-    <section ref={containerRef} className="relative bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)] py-20">
-      <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
+    <section id="demonstracao" className="relative bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)] py-20 transition-colors">
+      <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
+        
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-14">
+        <div className="text-center max-w-3xl mx-auto mb-12">
           <Badge variant="neutral" size="sm" className="mb-4">
-            Demonstração técnica interativa
+            <Cpu size={13} className="mr-1 text-[var(--ok)]" />
+            ESP32 3D Interativo • Engenharia Mecatrônica Sem Slop
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Da pinagem física ao firmware compilado
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Interaja com o microcontrolador em tempo real
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Role a página para observar o roteamento elétrico dos barramentos e a escrita do firmware em tempo real.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+            Gire o ESP32 em 3D, inspecione a pinagem auditada contra curto-circuito, acione os LEDs da placa e exploda as camadas físicas de hardware.
           </p>
         </div>
 
         {/* Interactive Workspace Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-8">
-          {/* Circuit / Code Viewer (Col 7) */}
-          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between">
-            {/* Header / Tabs */}
-            <div className="px-4 py-2.5 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex items-center justify-between">
+          
+          {/* Main 3D Stage (Col 7) */}
+          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-xl bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between shadow-sm">
+            
+            {/* Header Tabs */}
+            <div className="px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => setActiveTab('3d')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === '3d'
-                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-3)]'
+                  type="button"
+                  onClick={() => {
+                    feedback('tap');
+                    setActiveTab('pinout');
+                    setExplodedProgress(0);
+                  }}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === 'pinout'
+                      ? 'bg-[var(--bg-1)] text-[var(--fg-1)] font-semibold shadow-sm border border-[var(--line-2)]'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
-                  <Box size={13} />
-                  ESP32 3D Interativo
+                  <Radio size={13} className="text-[var(--info)]" />
+                  Inspeção de GPIOs
                 </button>
+
                 <button
-                  onClick={() => setActiveTab('circuit')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'circuit'
-                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-3)]'
+                  type="button"
+                  onClick={() => {
+                    feedback('tap');
+                    setActiveTab('bench');
+                    setExplodedProgress(0);
+                  }}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === 'bench'
+                      ? 'bg-[var(--bg-1)] text-[var(--fg-1)] font-semibold shadow-sm border border-[var(--line-2)]'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
-                  <Layers size={13} />
-                  Bancada esquemática
+                  <Power size={13} className="text-[var(--ok)]" />
+                  Bancada Ativa &amp; Teste
                 </button>
+
                 <button
-                  onClick={() => setActiveTab('code')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'code'
-                      ? 'bg-[var(--bg-3)] text-[var(--fg-1)] border border-[var(--line-3)]'
+                  type="button"
+                  onClick={() => {
+                    feedback('tap');
+                    setActiveTab('exploded');
+                    setExplodedProgress(1.0);
+                  }}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === 'exploded'
+                      ? 'bg-[var(--bg-1)] text-[var(--fg-1)] font-semibold shadow-sm border border-[var(--line-2)]'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
-                  <Code2 size={13} />
-                  Firmware C++
+                  <Layers size={13} className="text-[var(--warn)]" />
+                  Explodido 3D
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-mono">
-                <StatusDot status={isCircuitEnergized ? 'ok' : 'idle'} />
+              {/* Live Status Indicators */}
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <StatusDot status={isEnergized ? 'ok' : 'idle'} />
                 <span className="text-[var(--fg-3)]">
-                  {isCircuitEnergized ? 'Energizado' : 'Aguardando fiação'}
+                  {isEnergized ? '3.3V Ativo' : 'Desenergizado'}
                 </span>
               </div>
             </div>
 
-            {/* 3D WebGL ESP32 Viewer */}
-            {activeTab === '3d' && (
-              <div className="relative w-full h-[360px] min-h-[360px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
-                <Esp32ModelViewer isEnergized={isCircuitEnergized} className="w-full h-full min-h-[360px]" />
-              </div>
-            )}
-
-            {/* Circuit Diagram SVG */}
-            {activeTab === 'circuit' && (
-              <div className="relative w-full h-[320px] p-4 flex items-center justify-center bg-[var(--bg-0)]">
-                <svg viewBox="0 0 800 460" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full select-none object-contain">
-                  {/* Central ESP32 module */}
-                  <g id="ESP32_MODULE" transform="translate(300, 50)">
-                    <rect x="0" y="0" width="200" height="330" rx="8" fill="#0d1117" stroke="var(--line-2)" strokeWidth="1.5" />
-                    <rect x="30" y="50" width="140" height="145" rx="4" fill="#21262d" stroke="var(--line-3)" strokeWidth="1" />
-                    <text x="100" y="105" fill="#f0f6fc" fontSize="12" fontWeight="600" fontFamily="Geist Mono, monospace" textAnchor="middle">ESP32-WROOM</text>
-                    <text x="100" y="125" fill="#8b949e" fontSize="11" fontFamily="Geist Mono, monospace" textAnchor="middle">Xtensa Dual-Core</text>
-                    <rect x="68" y="316" width="64" height="14" rx="2" fill="#30363d" />
-                  </g>
-
-                  {/* Left Sensor (HX711) */}
-                  <g id="HX711_MODULE" transform="translate(60, 180)">
-                    <rect x="0" y="0" width="150" height="120" rx="6" fill="#0d1117" stroke="var(--line-2)" strokeWidth="1.5" />
-                    <text x="75" y="45" fill="#f0f6fc" fontSize="12" fontWeight="600" fontFamily="Geist Mono, monospace" textAnchor="middle">HX711 ADC</text>
-                    <text x="75" y="65" fill="#8b949e" fontSize="11" fontFamily="Geist Mono, monospace" textAnchor="middle">24-bit Balança</text>
-                  </g>
-
-                  {/* Right Actuator (Relay) */}
-                  <g id="RELAY_MODULE" transform="translate(580, 180)">
-                    <rect x="0" y="0" width="150" height="120" rx="6" fill="#0d1117" stroke="var(--line-2)" strokeWidth="1.5" />
-                    <text x="75" y="45" fill="#f0f6fc" fontSize="12" fontWeight="600" fontFamily="Geist Mono, monospace" textAnchor="middle">Relé Opto 220V</text>
-                    <text x="75" y="65" fill="#8b949e" fontSize="11" fontFamily="Geist Mono, monospace" textAnchor="middle">Intertravamento</text>
-                  </g>
-
-                  {/* Connecting Wires with stroke dashoffset animation (clean, no neon filters) */}
-                  <path
-                    d="M 210 215 H 255 V 195 H 300"
-                    stroke="#ededed"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeDasharray="200"
-                    strokeDashoffset={wire1Offset * 2}
-                  />
-                  <path
-                    d="M 210 245 H 265 V 230 H 300"
-                    stroke="var(--ok)"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeDasharray="200"
-                    strokeDashoffset={wire2Offset * 2}
-                  />
-                  <path
-                    d="M 580 230 H 540 V 210 H 500"
-                    stroke="var(--warn)"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeDasharray="200"
-                    strokeDashoffset={wire3Offset * 2}
-                  />
-                </svg>
-              </div>
-            )}
-
-            {/* Live Firmware Code Terminal */}
-            {activeTab === 'code' && (
-              <div className="relative w-full h-[320px] p-4 bg-[var(--bg-0)] overflow-y-auto font-mono text-xs text-[var(--fg-2)] leading-relaxed">
-                <div className="flex items-center justify-between pb-2 mb-3 border-b border-[var(--line-1)] text-xs text-[var(--fg-3)]">
-                  <span>src/firmware.cpp</span>
-                  <span className="text-[var(--ok)]">{isCircuitEnergized ? 'Auditado' : 'Digitando...'}</span>
-                </div>
-                <pre className="select-text whitespace-pre-wrap">
-                  <code>{displayedCode}</code>
-                  <span className="inline-block w-1.5 h-3.5 bg-[var(--fg-1)] animate-pulse ml-0.5" />
-                </pre>
-              </div>
-            )}
-
-            {/* Bottom Status Ticker */}
-            <div className="px-4 py-2 border-t border-[var(--line-1)] bg-[var(--bg-2)] flex items-center justify-between text-xs font-mono text-[var(--fg-3)]">
-              <span className="truncate">Pinagem: DT ➔ GPIO 21 · SCK ➔ GPIO 22 · Relé ➔ GPIO 19</span>
-              <span className="text-[var(--ok)] shrink-0 ml-2">Wokwi compatível</span>
+            {/* 3D WebGL Canvas */}
+            <div className="relative w-full h-[370px] min-h-[370px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
+              <Esp32ModelViewer
+                isEnergized={isEnergized}
+                ledState={ledState}
+                explodedProgress={explodedProgress}
+                highlightPin={activeTab === 'pinout' ? selectedPin : null}
+                onSelectPin={handleSelectPin}
+                className="w-full h-full min-h-[370px]"
+              />
             </div>
+
+            {/* Context Sub-bar for Each Tab */}
+            {activeTab === 'pinout' && (
+              <div className="p-4 border-t border-[var(--line-1)] bg-[var(--bg-2)]/70">
+                <div className="flex items-center justify-between text-xs font-mono text-[var(--fg-3)] mb-2">
+                  <span>Selecione um pino para iluminar no modelo 3D:</span>
+                  <span className="text-[var(--ok)] font-semibold">100% Livre de Conflito</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.keys(PIN_AUDIT_DATA).map((key) => {
+                    const pin = PIN_AUDIT_DATA[key];
+                    const isSelected = selectedPin === key;
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => handleSelectPin(key)}
+                        className={`px-2.5 py-1 rounded text-xs font-mono transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-bold shadow-sm'
+                            : 'bg-[var(--bg-1)] text-[var(--fg-2)] border border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                        }`}
+                      >
+                        {pin.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'bench' && (
+              <div className="p-4 border-t border-[var(--line-1)] bg-[var(--bg-2)]/70 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant={isEnergized ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={handleTogglePower}
+                      icon={<Power size={13} />}
+                      className="cursor-pointer"
+                    >
+                      {isEnergized ? 'Desligar 3.3V' : 'Energizar Placa'}
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleToggleLed}
+                      disabled={!isEnergized}
+                      className="expo-glass-btn cursor-pointer"
+                    >
+                      LED GPIO 2: {ledState ? 'Ligado' : 'Desligado'}
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleInjectI2c}
+                      disabled={!isEnergized}
+                      className="expo-glass-btn cursor-pointer"
+                    >
+                      Varredura I2C (0x3C)
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleTriggerRelay}
+                      disabled={!isEnergized}
+                      className="expo-glass-btn cursor-pointer"
+                    >
+                      Disparar Relé (GPIO 19)
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Serial Monitor Feed */}
+                <div className="rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] p-2.5 font-mono text-[11px] text-[var(--fg-2)] leading-relaxed h-[84px] overflow-y-auto">
+                  {serialLogs.map((log, idx) => (
+                    <div key={idx} className="flex items-baseline gap-2">
+                      <span className="text-[var(--fg-4)] text-[10px]">{log.time}</span>
+                      <span className={log.type === 'success' ? 'text-[var(--ok)]' : log.type === 'warn' ? 'text-[var(--warn)]' : 'text-[var(--fg-2)]'}>
+                        {log.text}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'exploded' && (
+              <div className="p-4 border-t border-[var(--line-1)] bg-[var(--bg-2)]/70">
+                <div className="flex items-center justify-between text-xs font-mono text-[var(--fg-2)] mb-2">
+                  <span>Elevação da Blindagem Metálica RF:</span>
+                  <span className="font-semibold text-[var(--fg-1)]">{Math.round(explodedProgress * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={explodedProgress}
+                  onChange={(e) => setExplodedProgress(parseFloat(e.target.value))}
+                  className="w-full h-1.5 bg-[var(--bg-3)] rounded-lg appearance-none cursor-pointer accent-[var(--fg-1)] mb-3"
+                />
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--fg-3)]">
+                  <button
+                    onClick={() => setExplodedProgress(0)}
+                    className="hover:text-[var(--fg-1)] cursor-pointer"
+                  >
+                    0% Montado
+                  </button>
+                  <span className="text-[var(--info)] text-[11px]">
+                    Revele o silício Xtensa LX6 + Cristal 40MHz + Flash SPI 4MB
+                  </span>
+                  <button
+                    onClick={() => setExplodedProgress(1)}
+                    className="hover:text-[var(--fg-1)] cursor-pointer"
+                  >
+                    100% Explodido
+                  </button>
+                </div>
+              </div>
+            )}
+
           </div>
 
-          {/* Right Explanation & CTA Card (Col 5) */}
-          <div className="lg:col-span-5 p-6 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between">
+          {/* Right Card: Technical Insight & Conversão (Col 5) */}
+          <div className="lg:col-span-5 p-7 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between shadow-sm">
             <div>
-              <Badge variant="neutral" size="sm" className="mb-4">
-                Síntese mecatrônica
-              </Badge>
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-5">
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)] flex items-center gap-1.5">
+                  <ShieldCheck size={14} className="text-[var(--ok)]" /> Engenharia Sem Slop
+                </span>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--ok)]">
+                  Wokwi &amp; PlatformIO
+                </span>
+              </div>
 
-              <h3 className="text-xl font-semibold text-[var(--fg-1)] mb-3 leading-snug">
-                Precisão de engenharia determinística
-              </h3>
+              {activeTab === 'pinout' ? (
+                <div>
+                  <h3 className="text-2xl font-semibold text-[var(--fg-1)] mb-2">
+                    {currentPinInfo.name} — {currentPinInfo.label}
+                  </h3>
+                  <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--info)] mb-4">
+                    <span>{currentPinInfo.type}</span>
+                    <span>•</span>
+                    <span>{currentPinInfo.voltage}</span>
+                  </div>
+                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
+                    {currentPinInfo.role}
+                  </p>
+                  <div className="p-3.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] text-xs text-[var(--fg-2)] font-mono leading-relaxed mb-6">
+                    <span className="text-[var(--ok)] font-semibold block mb-1">AUDITORIA DE SEGURANÇA PARVUS:</span>
+                    {currentPinInfo.audit}
+                  </div>
+                </div>
+              ) : activeTab === 'bench' ? (
+                <div>
+                  <h3 className="text-2xl font-semibold text-[var(--fg-1)] mb-2">
+                    Bancada Virtual Ativa
+                  </h3>
+                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
+                    Teste o comportamento elétrico do microcontrolador e confirme a integridade dos pinos antes mesmo de comprar componentes ou ligar a fonte de bancada.
+                  </p>
+                  <div className="space-y-2 mb-6 text-xs text-[var(--fg-2)] font-mono">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                      <span>Zero risco de queimar entradas analógicas</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                      <span>Validação do relé e intertravamento de carga</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                      <span>Console serial UART emulando telemetria em 115200 baud</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <h3 className="text-2xl font-semibold text-[var(--fg-1)] mb-2">
+                    Arquitetura Física 3D
+                  </h3>
+                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
+                    Veja a estrutura interna do módulo ESP32-WROOM-32. Cada traço de antena, ilha de terra e componente passivo é auditado para garantir imunidade contra ruído industrial.
+                  </p>
+                  <div className="space-y-2 mb-6 text-xs text-[var(--fg-2)] font-mono">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                      <span>Processador Xtensa 32-bit Dual-Core 240MHz</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                      <span>Memória Flash SPI 4MB de alta velocidade</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
+                      <span>Antena PCB em meandro sintonizada em 2.4GHz</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
-              <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-6">
-                A Parvus valida tensões elétricas, audita conflitos de GPIO no ESP32, escreve rotinas assíncronas em C++ e exporta esquemáticos compatíveis com bancada e simulação virtual.
-              </p>
-
-              <div className="space-y-2.5 mb-6 text-xs text-[var(--fg-2)] font-mono">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className={scrollProgress > 0.25 ? "text-[var(--ok)] shrink-0" : "text-[var(--fg-4)] shrink-0"} />
-                  <span>Pinagem I2C e GPIOs livres de conflito de strapping</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className={scrollProgress > 0.55 ? "text-[var(--ok)] shrink-0" : "text-[var(--fg-4)] shrink-0"} />
-                  <span>Firmware C++ com telemetria MQTT e intertravamento</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className={scrollProgress > 0.85 ? "text-[var(--ok)] shrink-0" : "text-[var(--fg-4)] shrink-0"} />
-                  <span>Topologia Wokwi e mapa de fiação gerados</span>
-                </div>
+            {/* High-Contrast Primary CTA Button */}
+            <div className="pt-4 border-t border-[var(--line-1)]">
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full justify-center text-sm font-semibold cursor-pointer shadow-md"
+                onClick={onUnlockHardware}
+                icon={<ArrowRight size={15} />}
+              >
+                Iniciar Projeto Grátis
+              </Button>
+              <div className="text-center text-[11px] font-mono text-[var(--fg-3)] mt-2">
+                1ª Geração de demonstração grátis na tela
               </div>
             </div>
 
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full justify-center"
-              onClick={onUnlockHardware}
-              icon={<ArrowRight size={14} />}
-            >
-              Iniciar síntese de firmware
-            </Button>
           </div>
+
         </div>
 
         {/* Footnote */}
-        <div className="flex items-center justify-between text-xs font-mono text-[var(--fg-3)] pt-3 border-t border-[var(--line-1)]">
-          <span>ESP32 Xtensa 240MHz · Wokwi Ready</span>
-          <span>Código C++ 100% de sua propriedade</span>
+        <div className="flex flex-wrap items-center justify-between text-xs font-mono text-[var(--fg-3)] pt-4 border-t border-[var(--line-1)]">
+          <span>ESP32-WROOM-32 Xtensa Dual-Core 240MHz · Wokwi Ready</span>
+          <span>Código C++ 100% de sua propriedade · Zero vendor lock-in</span>
         </div>
+
       </div>
     </section>
   );
 };
+
+export default Esp32ScrollStage;

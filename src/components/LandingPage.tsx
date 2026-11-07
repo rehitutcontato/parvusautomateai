@@ -120,47 +120,47 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           
           {/* Badge Apple Glass Iluminada */}
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full expo-glass text-xs font-mono text-[var(--fg-1)] mb-7 shadow-sm border border-[var(--line-2)] backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-[var(--ok)] animate-pulse shadow-[0_0_8px_var(--ok)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--ok)]" />
             <span className="font-semibold tracking-wider">O FUTURO DO HARDWARE</span>
             <span className="text-[var(--fg-3)] opacity-60">•</span>
             <span className="text-[var(--fg-2)]">PROTOTIPAGEM DETERMINÍSTICA</span>
           </div>
 
           {/* Headline Centralizada com alto impacto psicológico */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-[-0.035em] text-[var(--fg-1)] leading-[1.06] mb-6 max-w-4xl drop-shadow-[0_4px_30px_rgba(0,0,0,0.85)] select-none">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-[-0.035em] text-[var(--fg-1)] leading-[1.06] mb-6 max-w-4xl select-none">
             Seu projeto pronto em <span className="bg-gradient-to-r from-[var(--fg-1)] via-white to-[var(--fg-2)] bg-clip-text text-transparent">3 minutos</span>.<br />
             <span className="text-[var(--fg-1)] font-medium">Construído em menos de <em className="font-serif italic font-normal tracking-[-0.01em] text-white underline decoration-[var(--line-3)] underline-offset-8">uma hora</em>.</span>
           </h1>
 
-          {/* Subtítulo Iluminado, Curto e Alto Contraste */}
-          <p className="text-base sm:text-xl text-[var(--fg-1)] opacity-95 leading-relaxed font-sans max-w-2xl mb-8 font-normal drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)]">
+          {/* Subtítulo Curto e Alto Contraste */}
+          <p className="text-base sm:text-xl text-[var(--fg-2)] leading-relaxed font-sans max-w-2xl mb-8 font-normal">
             Da ideia ao circuito validado. A Parvus audita conflitos de GPIO, gera firmware C++ compilável e entrega simulação virtual Wokwi num fluxo determinístico.
           </p>
 
-          {/* Micro Pílulas de Prova Rápida (Badges de Alta Conversão) */}
+          {/* Micro Pílulas de Prova Rápida (Sem emojis de slop, ícones de engenharia limpos) */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 mb-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] border border-[var(--line-1)] shadow-sm">
-              <span className="text-[var(--ok)]">⚡</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] border border-[var(--line-1)] shadow-sm">
+              <Zap size={13} className="text-[var(--ok)] shrink-0" />
               <span>3 min briefing ao esquema</span>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] border border-[var(--line-1)] shadow-sm">
-              <span className="text-[var(--info)]">🛡️</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] border border-[var(--line-1)] shadow-sm">
+              <ShieldCheck size={13} className="text-[var(--info)] shrink-0" />
               <span>0 conflitos de pinagem auditados</span>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] border border-[var(--line-1)] shadow-sm">
-              <span className="text-[var(--warn)]">🚀</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full expo-glass text-xs font-mono text-[var(--fg-2)] border border-[var(--line-1)] shadow-sm">
+              <Cpu size={13} className="text-[var(--warn)] shrink-0" />
               <span>100% firmware C++ PlatformIO</span>
             </div>
           </div>
 
-          {/* CTAs com Iluminação Expo-Glass */}
+          {/* CTAs de Alta Conversão com Contraste WCAG AAA */}
           <div className="flex flex-col sm:flex-row items-center gap-4 mb-12">
             <Button
               variant="primary"
               size="lg"
               onClick={onEnter}
               icon={<Zap size={16} fill="currentColor" />}
-              className="expo-glass-elevated shadow-[0_0_24px_rgba(255,255,255,0.22)] hover:shadow-[0_0_36px_rgba(255,255,255,0.38)] transition-all font-semibold px-6 py-3"
+              className="px-7 py-3.5 text-sm font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md cursor-pointer"
             >
               Iniciar Projeto Grátis
             </Button>
@@ -169,7 +169,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               variant="secondary"
               size="lg"
               onClick={() => scrollToSection('demonstracao')}
-              className="expo-glass-btn border border-[var(--line-2)] hover:border-[var(--line-3)] transition-all px-6 py-3"
+              className="expo-glass-btn border border-[var(--line-2)] hover:border-[var(--line-3)] transition-all px-6 py-3.5 cursor-pointer text-sm"
             >
               Explorar ESP32 3D &amp; Bancada
             </Button>

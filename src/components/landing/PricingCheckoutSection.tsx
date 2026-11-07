@@ -6,6 +6,7 @@ import { Segmented } from '../ui/Segmented';
 import { trackInitiateCheckout } from '../../lib/metaPixel';
 import { PLANS, PLAN_COMPARISON_MATRIX } from '../../lib/plans.config';
 import { PRICING_CONFIG } from '../../lib/pricing';
+import { LensDialSlider } from './LensDialSlider';
 
 interface PricingCheckoutSectionProps {
   onSelectFree: () => void;
@@ -71,42 +72,48 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
           </div>
         </div>
 
-        {/* Calculadora Interativa de Volume */}
-        <div className="mb-12 p-6 rounded-xl expo-glass">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
+        {/* Calculadora Interativa de Volume com Giroscópio 3D (Lente de Câmera) */}
+        <div className="mb-12 p-6 rounded-xl expo-glass shadow-md">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
             <div>
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)] flex items-center gap-1.5">
-                <Cpu size={14} className="text-[var(--ok)]" /> Calculadora de Volume Mensal
+                <Cpu size={14} className="text-[var(--ok)]" /> Calculadora de Volume com Giroscópio 3D
               </span>
               <h3 className="text-base sm:text-lg font-semibold text-[var(--fg-1)] mt-1">
                 Quantas gerações ou iterações de bancada você precisa por mês?
               </h3>
             </div>
-            <div className="text-right">
-              <span className="text-3xl font-mono font-bold text-[var(--fg-1)] tabular-nums">
+            
+            {/* Animated Counter Display */}
+            <div className="flex items-baseline gap-2 bg-[var(--bg-1)] border border-[var(--line-2)] px-4 py-2 rounded-xl shadow-inner">
+              <span
+                key={projectsPerMonth}
+                className="text-3xl sm:text-4xl font-mono font-bold text-[var(--fg-1)] tabular-nums animate-in duration-100"
+              >
                 {projectsPerMonth}
               </span>
-              <span className="text-xs text-[var(--fg-3)] font-mono ml-1.5">
+              <span className="text-xs text-[var(--fg-3)] font-mono">
                 {projectsPerMonth === 1 ? 'geração/mês' : 'gerações/mês'}
               </span>
             </div>
           </div>
 
-          <input
-            type="range"
-            min={1}
-            max={40}
-            value={projectsPerMonth}
-            onChange={(e) => setProjectsPerMonth(parseInt(e.target.value, 10))}
-            className="w-full accent-[var(--fg-1)] h-2 bg-[var(--line-1)] rounded-lg cursor-pointer"
-          />
+          {/* 3D Cylindrical Lens Dial Slider */}
+          <div className="my-2">
+            <LensDialSlider
+              value={projectsPerMonth}
+              min={1}
+              max={40}
+              onChange={setProjectsPerMonth}
+            />
+          </div>
 
-          <div className="mt-4 pt-4 border-t border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--fg-2)]">
+          <div className="mt-6 pt-4 border-t border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--fg-2)]">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={15} className="text-[var(--ok)] shrink-0" />
               <span>
                 Para <strong>{projectsPerMonth} {projectsPerMonth === 1 ? 'geração' : 'gerações'}/mês</strong>, o plano ideal é o{' '}
-                <strong className="text-[var(--fg-1)] underline decoration-[var(--ok)] underline-offset-4">
+                <strong className="text-[var(--fg-1)] underline decoration-[var(--ok)] underline-offset-4 font-semibold">
                   {recommendedOffer === 'starter' ? 'Starter (R$ 97/mês • 4 gerações)' : recommendedOffer === 'pro' ? 'Pro Builder (R$ 297/mês • 20 gerações)' : 'Studio Lab (R$ 549/mês • 40 gerações)'}
                 </strong>.
               </span>
