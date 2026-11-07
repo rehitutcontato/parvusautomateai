@@ -23,6 +23,8 @@ video-motion/videos/
 carrossel/
 carousel/
 video-motion/public/*.wav
+video-motion/public/*.mp3
+video-motion/public/*.vtt
 video-motion/public/*.jpg
 video-motion/public/*.png
 video-motion/public/*.mp4
