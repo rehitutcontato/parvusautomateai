@@ -173,8 +173,8 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
 
             {/* 3D WebGL ESP32 Viewer */}
             {activeTab === '3d' && (
-              <div className="relative w-full h-[360px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
-                <Esp32ModelViewer isEnergized={isCircuitEnergized} />
+              <div className="relative w-full h-[360px] min-h-[360px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
+                <Esp32ModelViewer isEnergized={isCircuitEnergized} className="w-full h-full min-h-[360px]" />
               </div>
             )}
 

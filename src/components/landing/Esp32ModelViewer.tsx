@@ -298,12 +298,27 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
     const handleResize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      canvas.width = Math.max(rect.width * dpr, 300);
+      canvas.height = Math.max(rect.height * dpr, 300);
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
     handleResize();
     window.addEventListener('resize', handleResize);
+
+    // Performance optimization: only animate when in viewport
+    let isVisible = true;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(canvas);
+
+    const handleVisibilityChange = () => {
+      isVisible = !document.hidden;
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0, 0, 0, 0);
@@ -313,6 +328,11 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
     let curZoom = zoom;
 
     const render = () => {
+      if (!isVisible) {
+        animId = requestAnimationFrame(render);
+        return;
+      }
+
       if (autoRotate && !isDragging) {
         curRotY += 0.007;
       } else {
@@ -368,6 +388,8 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
 
     return () => {
       cancelAnimationFrame(animId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', handleResize);
     };
   }, [rotX, rotY, zoom, isDragging, autoRotate, isEnergized, isLight]);
