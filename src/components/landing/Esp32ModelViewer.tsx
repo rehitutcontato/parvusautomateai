@@ -39,37 +39,62 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
   ledState = false,
   explodedProgress = 0,
   highlightPin = null,
-  onSelectPin,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const [rotX, setRotX] = useState<number>(0.38);
-  const [rotY, setRotY] = useState<number>(-0.45);
-  const [zoom, setZoom] = useState<number>(1.0);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  // Performance-critical refs for 60-120fps render loop (avoids re-compiling WebGL shaders on every drag)
+  const rotXRef = useRef<number>(0.38);
+  const rotYRef = useRef<number>(-0.45);
+  const zoomRef = useRef<number>(1.0);
+  const isDraggingRef = useRef<boolean>(false);
+  const autoRotateRef = useRef<boolean>(true);
+  const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Track light/dark mode for board textures
-  const [isLight, setIsLight] = useState<boolean>(() =>
-    typeof document !== 'undefined' && document.body.classList.contains('theme-mineral')
+  const isEnergizedRef = useRef<number>(isEnergized ? 1.0 : 0.0);
+  const ledStateRef = useRef<number>(ledState ? 1.0 : 0.0);
+  const explodedProgressRef = useRef<number>(Math.max(0, Math.min(1.0, explodedProgress)));
+  const highlightPinIdxRef = useRef<number>(
+    highlightPin && highlightPin in PIN_INDEX_MAP ? PIN_INDEX_MAP[highlightPin] : -1.0
+  );
+  const isLightRef = useRef<number>(
+    typeof document !== 'undefined' && document.body.classList.contains('theme-mineral') ? 1.0 : 0.0
   );
 
+  const [autoRotate, setAutoRotate] = useState<boolean>(true);
+
+  // Sync props to refs
   useEffect(() => {
-    const handleTheme = () => {
-      setIsLight(document.body.classList.contains('theme-mineral'));
+    isEnergizedRef.current = isEnergized ? 1.0 : 0.0;
+  }, [isEnergized]);
+
+  useEffect(() => {
+    ledStateRef.current = ledState ? 1.0 : 0.0;
+  }, [ledState]);
+
+  useEffect(() => {
+    explodedProgressRef.current = Math.max(0, Math.min(1.0, explodedProgress));
+  }, [explodedProgress]);
+
+  useEffect(() => {
+    highlightPinIdxRef.current =
+      highlightPin && highlightPin in PIN_INDEX_MAP ? PIN_INDEX_MAP[highlightPin] : -1.0;
+  }, [highlightPin]);
+
+  useEffect(() => {
+    const updateTheme = () => {
+      isLightRef.current = document.body.classList.contains('theme-mineral') ? 1.0 : 0.0;
     };
-    window.addEventListener('parvus_theme_changed', handleTheme);
-    const observer = new MutationObserver(handleTheme);
+    window.addEventListener('parvus_theme_changed', updateTheme);
+    const observer = new MutationObserver(updateTheme);
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     return () => {
-      window.removeEventListener('parvus_theme_changed', handleTheme);
+      window.removeEventListener('parvus_theme_changed', updateTheme);
       observer.disconnect();
     };
   }, []);
 
-  // WebGL 3D Rendering Engine
+  // WebGL 3D Rendering Engine (Initializes ONCE on mount, zero memory leak)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -77,6 +102,7 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       alpha: true,
       antialias: true,
       depth: true,
+      powerPreference: 'high-performance',
     });
     if (!gl) return;
 
@@ -108,13 +134,13 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
         else if (abs(a_partId - 2.0) < 0.1) {
           pos.z += u_exploded * 0.45;
         }
-        // Part 3: Left pin bank expands outward to left
-        else if (abs(a_partId - 3.0) < 0.1) {
-          pos.x -= u_exploded * 0.35;
+        // Left pin bank + solder pads expand outward to left
+        else if ((a_partId >= 99.5 && a_partId < 114.5) || abs(a_partId - 3.0) < 0.1) {
+          pos.x -= u_exploded * 0.38;
         }
-        // Part 4: Right pin bank expands outward to right
-        else if (abs(a_partId - 4.0) < 0.1) {
-          pos.x += u_exploded * 0.35;
+        // Right pin bank + solder pads expand outward to right
+        else if ((a_partId >= 114.5 && a_partId < 130.0) || abs(a_partId - 4.0) < 0.1) {
+          pos.x += u_exploded * 0.38;
         }
 
         gl_Position = u_mvp * vec4(pos, 1.0);
@@ -151,19 +177,19 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
 
         vec3 baseColor = v_color;
 
-        // Highlight pin if matches selected index
+        // Highlight pin if matches selected index (GPIO 2, GPIO 21, etc.)
         if (u_highlightPinIdx >= 0.0 && abs(v_partId - (100.0 + u_highlightPinIdx)) < 0.5) {
-          baseColor = vec3(0.15, 0.85, 1.0);
+          baseColor = vec3(0.08, 0.90, 1.0);
         }
 
-        // Ambient lighting tuned for dark vs light
-        vec3 ambient = baseColor * (u_isLight > 0.5 ? 0.46 : 0.28);
+        // Ambient lighting tuned for dark vs light mode
+        vec3 ambient = baseColor * (u_isLight > 0.5 ? 0.48 : 0.28);
         vec3 diffuse = baseColor * diff * 0.72;
-        vec3 specular = vec3(1.0) * spec * (u_isLight > 0.5 ? 0.35 : 0.6);
+        vec3 specular = vec3(1.0) * spec * (u_isLight > 0.5 ? 0.35 : 0.62);
 
-        // Metallic edge highlight
+        // Metallic edge rim highlight
         float rim = 1.0 - max(dot(N, V), 0.0);
-        vec3 rimColor = vec3(0.9, 0.95, 1.0) * pow(rim, 3.0) * 0.4;
+        vec3 rimColor = vec3(0.9, 0.95, 1.0) * pow(rim, 3.0) * 0.38;
 
         vec3 color = ambient + diffuse + specular + rimColor;
 
@@ -177,7 +203,7 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
         // GPIO2 Status Blue LED (partId == 11.0)
         if (abs(v_partId - 11.0) < 0.5) {
           if (u_energized > 0.5 && u_ledState > 0.5) {
-            color = vec3(0.2, 0.85, 1.0) * 2.2;
+            color = vec3(0.15, 0.88, 1.0) * 2.2;
           }
         }
 
@@ -254,13 +280,13 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
     // 2. PCB Gold Pin Headers (Left 0..14 & Right 15..29)
     for (let i = 0; i < 15; i++) {
       const py = -1.25 + i * 0.18;
-      // Left pin (part 3 for animation, 100 + i for pin targeting)
+      // Left pin (part 100 + i for pin targeting and left bank expansion)
       addBox(-0.85, py, 0.02, 0.09, 0.09, 0.22, 0.82, 0.68, 0.25, 100 + i);
-      // Right pin (part 4 for animation, 100 + 15 + i for pin targeting)
+      // Right pin (part 100 + 15 + i for pin targeting and right bank expansion)
       addBox(0.85, py, 0.02, 0.09, 0.09, 0.22, 0.82, 0.68, 0.25, 100 + 15 + i);
-      // Solder pads
-      addBox(-0.76, py, 0.05, 0.07, 0.07, 0.02, 0.75, 0.77, 0.80, 0);
-      addBox(0.76, py, 0.05, 0.07, 0.07, 0.02, 0.75, 0.77, 0.80, 0);
+      // Solder pads (part 3 for left, part 4 for right so they move in exploded view)
+      addBox(-0.76, py, 0.05, 0.07, 0.07, 0.02, 0.75, 0.77, 0.80, 3);
+      addBox(0.76, py, 0.05, 0.07, 0.07, 0.02, 0.75, 0.77, 0.80, 4);
     }
 
     // 3. Metal RF Shielding Can (WROOM-32 Module) - part 1
@@ -425,37 +451,25 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0, 0, 0, 0);
 
-    let curRotY = rotY;
-    let curRotX = rotX;
-    let curZoom = zoom;
-
-    const targetPinIdx = highlightPin && highlightPin in PIN_INDEX_MAP
-      ? PIN_INDEX_MAP[highlightPin]
-      : -1.0;
-
     const render = () => {
       if (!isVisible) {
         animId = requestAnimationFrame(render);
         return;
       }
 
-      if (autoRotate && !isDragging) {
-        curRotY += 0.007;
-      } else {
-        curRotY = rotY;
-        curRotX = rotX;
+      if (autoRotateRef.current && !isDraggingRef.current) {
+        rotYRef.current += 0.007;
       }
-      curZoom = zoom;
 
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const aspect = canvas.width / (canvas.height || 1);
       const proj = mat4Perspective(Math.PI / 4.0, aspect, 0.1, 100.0);
 
-      const camZ = 5.0 / curZoom;
+      const camZ = 5.0 / zoomRef.current;
       const view = mat4Translation(0.0, 0.0, -camZ);
 
-      const model = mat4Rotation(curRotX, curRotY);
+      const model = mat4Rotation(rotXRef.current, rotYRef.current);
       const mv = mat4Multiply(view, model);
       const mvp = mat4Multiply(proj, mv);
 
@@ -463,11 +477,11 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       gl.uniformMatrix4fv(uModel, false, new Float32Array(model));
       gl.uniform3f(uLightPos, 4.0, 5.0, 6.0);
       gl.uniform3f(uCamPos, 0.0, 0.0, camZ);
-      gl.uniform1f(uEnergized, isEnergized ? 1.0 : 0.0);
-      gl.uniform1f(uLedState, ledState ? 1.0 : 0.0);
-      gl.uniform1f(uExploded, Math.max(0, Math.min(1.0, explodedProgress)));
-      gl.uniform1f(uHighlightPinIdx, targetPinIdx);
-      gl.uniform1f(uIsLight, isLight ? 1.0 : 0.0);
+      gl.uniform1f(uEnergized, isEnergizedRef.current);
+      gl.uniform1f(uLedState, ledStateRef.current);
+      gl.uniform1f(uExploded, explodedProgressRef.current);
+      gl.uniform1f(uHighlightPinIdx, highlightPinIdxRef.current);
+      gl.uniform1f(uIsLight, isLightRef.current);
 
       // Attributes
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
@@ -498,47 +512,64 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       observer.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', handleResize);
+
+      // Clean up GPU buffers & shaders to prevent memory leaks
+      if (posBuffer) gl.deleteBuffer(posBuffer);
+      if (normBuffer) gl.deleteBuffer(normBuffer);
+      if (colBuffer) gl.deleteBuffer(colBuffer);
+      if (partBuffer) gl.deleteBuffer(partBuffer);
+      if (program) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        gl.deleteProgram(program);
+      }
     };
-  }, [rotX, rotY, zoom, isDragging, autoRotate, isEnergized, ledState, explodedProgress, highlightPin, isLight]);
+  }, []);
 
-  // Pointer interactions
-  const handlePointerDown = (clientX: number, clientY: number) => {
-    setIsDragging(true);
+  // Unified Pointer interactions (Smooth on both PC mouse and mobile touch screen)
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    isDraggingRef.current = true;
+    autoRotateRef.current = false;
     setAutoRotate(false);
-    setDragStart({ x: clientX, y: clientY });
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture unavailable
+    }
   };
 
-  const handlePointerMove = (clientX: number, clientY: number) => {
-    if (!isDragging) return;
-    const dx = clientX - dragStart.x;
-    const dy = clientY - dragStart.y;
-    setRotY((prev) => prev + dx * 0.012);
-    setRotX((prev) => Math.max(-1.4, Math.min(1.4, prev + dy * 0.012)));
-    setDragStart({ x: clientX, y: clientY });
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    rotYRef.current += dx * 0.012;
+    rotXRef.current = Math.max(-1.4, Math.min(1.4, rotXRef.current + dy * 0.012));
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
   };
 
-  const handlePointerUp = () => {
-    setIsDragging(false);
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    isDraggingRef.current = false;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
   };
 
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full min-h-[360px] select-none cursor-grab active:cursor-grabbing overflow-hidden ${className}`}
-      onMouseDown={(e) => handlePointerDown(e.clientX, e.clientY)}
-      onMouseMove={(e) => handlePointerMove(e.clientX, e.clientY)}
-      onMouseUp={handlePointerUp}
-      onMouseLeave={handlePointerUp}
-      onTouchStart={(e) => {
-        if (e.touches[0]) handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
-      }}
-      onTouchMove={(e) => {
-        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
-      }}
-      onTouchEnd={handlePointerUp}
+      className={`relative w-full h-full min-h-[360px] select-none cursor-grab active:cursor-grabbing overflow-hidden touch-none ${className}`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       onWheel={(e) => {
         e.preventDefault();
-        setZoom((prev) => Math.min(2.0, Math.max(0.65, prev - e.deltaY * 0.0015)));
+        zoomRef.current = Math.min(2.2, Math.max(0.65, zoomRef.current - e.deltaY * 0.0015));
       }}
     >
       <canvas ref={canvasRef} className="w-full h-full block" />
@@ -547,7 +578,11 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       <div className="absolute bottom-3 right-3 flex items-center gap-1.5 expo-glass px-2.5 py-1.5 rounded-full text-[11px] font-mono text-[var(--fg-2)] pointer-events-auto">
         <button
           type="button"
-          onClick={() => setAutoRotate(!autoRotate)}
+          onClick={() => {
+            const next = !autoRotateRef.current;
+            autoRotateRef.current = next;
+            setAutoRotate(next);
+          }}
           className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
             autoRotate
               ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold'
@@ -560,9 +595,10 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
         <button
           type="button"
           onClick={() => {
-            setRotX(0.38);
-            setRotY(-0.45);
-            setZoom(1.0);
+            rotXRef.current = 0.38;
+            rotYRef.current = -0.45;
+            zoomRef.current = 1.0;
+            autoRotateRef.current = true;
             setAutoRotate(true);
           }}
           className="px-1.5 py-0.5 hover:text-[var(--fg-1)] cursor-pointer"

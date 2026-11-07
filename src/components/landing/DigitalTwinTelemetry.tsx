@@ -359,6 +359,32 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
 
         </div>
 
+        {/* Call to Action: Teste Seu Próprio Sistema no Gêmeo Digital */}
+        <div className="mt-10 p-6 rounded-xl expo-glass border border-[var(--line-2)] flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+          <div className="flex items-center gap-4 text-left">
+            <div className="w-10 h-10 rounded-lg bg-[var(--bg-2)] border border-[var(--line-2)] flex items-center justify-center text-[var(--ok)] shrink-0">
+              <Zap size={20} />
+            </div>
+            <div>
+              <h4 className="font-semibold text-sm sm:text-base text-[var(--fg-1)]">
+                Quer testar sua própria arquitetura mecatrônica antes de comprar hardware?
+              </h4>
+              <p className="text-xs text-[var(--fg-2)] mt-0.5">
+                Validação de GPIOs, firmware C++ compilável e simulação Wokwi nativa na 1ª geração gratuita.
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="primary"
+            size="lg"
+            onClick={onUnlockPlan}
+            icon={<ArrowRight size={14} />}
+            className="shrink-0 font-semibold cursor-pointer shadow-md"
+          >
+            Iniciar Projeto Grátis
+          </Button>
+        </div>
+
       </div>
     </section>
   );

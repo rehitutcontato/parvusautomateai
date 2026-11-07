@@ -100,63 +100,70 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
 
       {/* Mobile Drawer with Apple Expo Glass Effect */}
       {mobileMenuOpen && (
-        <div className="sm:hidden fixed inset-x-0 top-14 h-[calc(100dvh-3.5rem)] expo-glass-elevated backdrop-blur-2xl bg-black/90 [body.theme-mineral_&]:bg-white/95 text-[var(--fg-1)] border-b border-[var(--line-2)] z-50 p-6 flex flex-col justify-between shadow-2xl animate-in">
-          <nav className="flex flex-col gap-4 text-lg font-medium text-[var(--fg-1)] pt-2">
-            <a
-              href="#demonstracao"
-              onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[var(--fg-2)] flex items-center justify-between pb-3 border-b border-[var(--line-1)]/50"
-            >
-              <span>ESP32 3D &amp; Produto</span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--ok)]">3D</span>
-            </a>
-            <a
-              href="#como-funciona"
-              onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
-            >
-              Como funciona
-            </a>
-            <a
-              href="#planos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
-            >
-              Preços
-            </a>
-            <a
-              href="#faq"
-              onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
-            >
-              FAQ
-            </a>
-          </nav>
-          <div className="flex flex-col gap-3 pt-6 border-t border-[var(--line-1)]">
-            <Button
-              variant="secondary"
-              size="lg"
-              className="w-full justify-center expo-glass-btn cursor-pointer"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onEnter();
-              }}
-            >
-              Entrar
-            </Button>
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full justify-center cursor-pointer shadow-md font-semibold"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onEnter();
-              }}
-            >
-              Iniciar Projeto Grátis
-            </Button>
+        <>
+          <div
+            className="sm:hidden fixed inset-0 top-14 bg-black/60 backdrop-blur-xs z-40 transition-opacity"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="sm:hidden fixed inset-x-0 top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto expo-glass-drawer text-[var(--fg-1)] z-50 p-6 flex flex-col justify-between shadow-2xl animate-in">
+            <nav className="flex flex-col gap-4 text-lg font-medium text-[var(--fg-1)] pt-2">
+              <a
+                href="#demonstracao"
+                onClick={() => setMobileMenuOpen(false)}
+                className="hover:text-[var(--fg-2)] flex items-center justify-between pb-3 border-b border-[var(--line-1)]/50"
+              >
+                <span>ESP32 3D &amp; Produto</span>
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--ok)]">3D</span>
+              </a>
+              <a
+                href="#como-funciona"
+                onClick={() => setMobileMenuOpen(false)}
+                className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
+              >
+                Como funciona
+              </a>
+              <a
+                href="#planos"
+                onClick={() => setMobileMenuOpen(false)}
+                className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
+              >
+                Preços
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setMobileMenuOpen(false)}
+                className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
+              >
+                FAQ
+              </a>
+            </nav>
+            <div className="flex flex-col gap-3 pt-6 border-t border-[var(--line-1)]">
+              <Button
+                variant="secondary"
+                size="lg"
+                className="w-full justify-center expo-glass-btn cursor-pointer"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onEnter();
+                }}
+              >
+                Entrar
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full justify-center cursor-pointer shadow-md font-semibold"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onEnter();
+                }}
+              >
+                Iniciar Projeto Grátis
+              </Button>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </header>
   );

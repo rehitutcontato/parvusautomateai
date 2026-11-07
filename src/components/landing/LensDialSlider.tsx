@@ -31,16 +31,21 @@ export const LensDialSlider: React.FC<LensDialSliderProps> = ({
 
   const stepWidth = 14; // pixels per unit tick
 
-  const handlePointerDown = (clientX: number) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isDraggingRef.current = true;
     setIsDragging(true);
-    startXRef.current = clientX;
+    startXRef.current = e.clientX;
     startValRef.current = lastValRef.current;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture unavailable
+    }
   };
 
-  const handlePointerMove = useCallback((clientX: number) => {
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current) return;
-    const deltaX = startXRef.current - clientX;
+    const deltaX = startXRef.current - e.clientX;
     const rawVal = startValRef.current + deltaX / stepWidth;
     const clamped = Math.round(Math.min(max, Math.max(min, rawVal)));
 
@@ -51,23 +56,19 @@ export const LensDialSlider: React.FC<LensDialSliderProps> = ({
     }
   }, [min, max, onChange, stepWidth]);
 
-  const handlePointerUp = useCallback(() => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isDraggingRef.current) {
       isDraggingRef.current = false;
       setIsDragging(false);
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
     }
-  }, []);
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => handlePointerMove(e.clientX);
-    const onUp = () => handlePointerUp();
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, [handlePointerMove, handlePointerUp]);
+  };
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -92,19 +93,15 @@ export const LensDialSlider: React.FC<LensDialSliderProps> = ({
   return (
     <div className={`flex flex-col items-center select-none w-full ${className}`}>
       
-      {/* 3D Cylindrical Lens Barrel Stage */}
+      {/* 3D Cylindrical Lens Barrel Stage (Apple Camera Zoom Dial Style) */}
       <div
         ref={containerRef}
-        onMouseDown={(e) => handlePointerDown(e.clientX)}
-        onTouchStart={(e) => {
-          if (e.touches[0]) handlePointerDown(e.touches[0].clientX);
-        }}
-        onTouchMove={(e) => {
-          if (e.touches[0]) handlePointerMove(e.touches[0].clientX);
-        }}
-        onTouchEnd={handlePointerUp}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onWheel={handleWheel}
-        className={`relative w-full h-24 overflow-hidden rounded-xl bg-black/60 [body.theme-mineral_&]:bg-neutral-100/90 border border-[var(--line-2)] flex items-center justify-center cursor-grab active:cursor-grabbing backdrop-blur-md shadow-inner transition-shadow ${
+        className={`relative w-full h-24 overflow-hidden rounded-xl bg-black/60 [body.theme-mineral_&]:bg-neutral-100/90 border border-[var(--line-2)] flex items-center justify-center cursor-grab active:cursor-grabbing backdrop-blur-md shadow-inner transition-shadow touch-none ${
           isDragging ? 'shadow-[inset_0_2px_12px_rgba(0,0,0,0.5)]' : ''
         }`}
         style={{
@@ -113,7 +110,7 @@ export const LensDialSlider: React.FC<LensDialSliderProps> = ({
           WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%)',
         }}
       >
-        {/* Center Optical Crosshair / Reticle */}
+        {/* Center Optical Reticle / Crosshair Indicator */}
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-8 pointer-events-none z-20 flex flex-col items-center justify-between py-1.5">
           {/* Top Reticle Pointer */}
           <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[6px] border-t-[var(--ok)] drop-shadow-[0_0_6px_var(--ok)]" />

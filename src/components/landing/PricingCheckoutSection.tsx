@@ -7,6 +7,7 @@ import { trackInitiateCheckout } from '../../lib/metaPixel';
 import { PLANS, PLAN_COMPARISON_MATRIX } from '../../lib/plans.config';
 import { PRICING_CONFIG } from '../../lib/pricing';
 import { LensDialSlider } from './LensDialSlider';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface PricingCheckoutSectionProps {
   onSelectFree: () => void;
@@ -84,15 +85,23 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
               </h3>
             </div>
             
-            {/* Animated Counter Display */}
-            <div className="flex items-baseline gap-2 bg-[var(--bg-1)] border border-[var(--line-2)] px-4 py-2 rounded-xl shadow-inner">
-              <span
-                key={projectsPerMonth}
-                className="text-3xl sm:text-4xl font-mono font-bold text-[var(--fg-1)] tabular-nums animate-in duration-100"
-              >
-                {projectsPerMonth}
-              </span>
-              <span className="text-xs text-[var(--fg-3)] font-mono">
+            {/* Animated Rolling Counter Display */}
+            <div className="flex items-center gap-3 bg-[var(--bg-1)] border border-[var(--line-2)] px-4 py-2 rounded-xl shadow-inner min-w-[170px] justify-between">
+              <div className="relative h-9 flex items-center overflow-hidden">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={projectsPerMonth}
+                    initial={{ y: 16, opacity: 0, filter: 'blur(2px)' }}
+                    animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
+                    exit={{ y: -16, opacity: 0, filter: 'blur(2px)' }}
+                    transition={{ duration: 0.16, ease: [0.2, 0.9, 0.3, 1] }}
+                    className="inline-block text-3xl sm:text-4xl font-mono font-bold text-[var(--fg-1)] tabular-nums"
+                  >
+                    {projectsPerMonth}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <span className="text-xs text-[var(--fg-3)] font-mono shrink-0">
                 {projectsPerMonth === 1 ? 'geração/mês' : 'gerações/mês'}
               </span>
             </div>
