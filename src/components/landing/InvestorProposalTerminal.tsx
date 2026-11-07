@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Send, Building, DollarSign, MapPin, Clock, Calendar, MessageCircle, Copy, Check, Handshake } from 'lucide-react';
+import { Building, DollarSign, MapPin, Clock, MessageCircle, Copy, Check, Handshake } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
 
 export const InvestorProposalTerminal: React.FC = () => {
   const [empresa, setEmpresa] = useState('');
@@ -34,35 +33,37 @@ export const InvestorProposalTerminal: React.FC = () => {
   };
 
   return (
-    <section className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[880px] mx-auto px-4 sm:px-6">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Handshake size={13} className="mr-1" />
-            Parcerias estratégicas
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Canal direto de parcerias e investimento
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--bg-1)] border border-[var(--line-1)]/40 text-xs text-[var(--fg-2)] mb-6">
+            <Handshake size={13} className="text-[var(--ok)]" />
+            <span className="font-medium">Parcerias Estratégicas</span>
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Canal direto de parcerias e investimento.
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed font-sans">
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed font-sans">
             A Parvus Intelligence está aberta para rodadas estratégicas de investimento, pilotos industriais e parcerias corporativas.
           </p>
         </div>
 
-        {/* Builder Box */}
-        <div className="border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] p-6 sm:p-8">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--line-1)] mb-6">
+        {/* Builder Box - Apple Rounded Card */}
+        <div className="border border-[var(--line-1)]/40 rounded-3xl bg-[var(--bg-1)] p-8 sm:p-10 shadow-xs">
+          <div className="flex items-center justify-between pb-4 border-b border-[var(--line-1)]/40 mb-8">
             <span className="text-xs font-mono font-medium text-[var(--fg-2)]">
               Gerador de proposta técnica executiva
             </span>
-            <Badge variant="ok" size="sm">Direto ao fundador</Badge>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[var(--ok)]/10 text-[var(--ok)] text-[11px] font-mono">
+              Direto ao fundador
+            </span>
           </div>
 
           {/* Inputs Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8 text-xs">
             <div>
-              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+              <label className="text-xs text-[var(--fg-3)] block mb-2 flex items-center gap-1.5">
                 <Building size={13} />
                 Empresa ou fundo
               </label>
@@ -70,13 +71,13 @@ export const InvestorProposalTerminal: React.FC = () => {
                 type="text"
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                placeholder="Ex: Venture Capital / Indústria Metalúrgica"
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
+                placeholder="Ex: Venture Capital / Indústria"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 focus:border-[var(--line-2)] text-[var(--fg-1)] outline-none font-sans transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+              <label className="text-xs text-[var(--fg-3)] block mb-2 flex items-center gap-1.5">
                 <DollarSign size={13} />
                 Orçamento ou porte
               </label>
@@ -85,12 +86,12 @@ export const InvestorProposalTerminal: React.FC = () => {
                 value={orcamento}
                 onChange={(e) => setOrcamento(e.target.value)}
                 placeholder="Ex: R$ 50.000 a R$ 250.000 / equity"
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 focus:border-[var(--line-2)] text-[var(--fg-1)] outline-none font-sans transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+              <label className="text-xs text-[var(--fg-3)] block mb-2 flex items-center gap-1.5">
                 <MapPin size={13} />
                 Região / Cidade
               </label>
@@ -99,12 +100,12 @@ export const InvestorProposalTerminal: React.FC = () => {
                 value={regiao}
                 onChange={(e) => setRegiao(e.target.value)}
                 placeholder="Ex: São Paulo - SP / Joinville - SC"
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 focus:border-[var(--line-2)] text-[var(--fg-1)] outline-none font-sans transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-xs text-[var(--fg-3)] block mb-1.5 flex items-center gap-1.5">
+              <label className="text-xs text-[var(--fg-3)] block mb-2 flex items-center gap-1.5">
                 <Clock size={13} />
                 Melhor horário e dias
               </label>
@@ -113,30 +114,30 @@ export const InvestorProposalTerminal: React.FC = () => {
                 value={horario}
                 onChange={(e) => setHorario(e.target.value)}
                 placeholder="Ex: 14h às 17h, Terças ou Quintas"
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] focus:border-[var(--line-3)] text-[var(--fg-1)] outline-none font-sans"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 focus:border-[var(--line-2)] text-[var(--fg-1)] outline-none font-sans transition-colors"
               />
             </div>
           </div>
 
           {/* Formatted Message Preview */}
-          <div className="mb-6">
+          <div className="mb-8">
             <div className="flex items-center justify-between pb-2 mb-2 text-xs text-[var(--fg-3)] font-mono">
               <span>Mensagem estruturada:</span>
               <button
                 onClick={handleCopyMessage}
-                className="hover:text-[var(--fg-1)] flex items-center gap-1 cursor-pointer"
+                className="hover:text-[var(--fg-1)] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 {copied ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
                 <span>{copied ? 'Copiado!' : 'Copiar'}</span>
               </button>
             </div>
-            <div className="p-3.5 rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] text-xs text-[var(--fg-2)] leading-relaxed font-sans">
+            <div className="p-4 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/40 text-xs text-[var(--fg-2)] leading-relaxed font-sans">
               {formattedMessage}
             </div>
           </div>
 
           {/* Action */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[var(--line-1)]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 border-t border-[var(--line-1)]/40">
             <span className="text-xs text-[var(--fg-3)]">
               Contato direto no WhatsApp com Pablo Pereira (Fundador).
             </span>
@@ -145,6 +146,7 @@ export const InvestorProposalTerminal: React.FC = () => {
               size="md"
               onClick={handleSendWhatsApp}
               icon={<MessageCircle size={14} />}
+              className="rounded-full px-6 py-2.5 text-xs font-semibold shadow-xs"
             >
               Enviar proposta no WhatsApp
             </Button>

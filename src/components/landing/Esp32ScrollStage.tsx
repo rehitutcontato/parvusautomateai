@@ -378,7 +378,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                     onClick={() => setExplodedProgress(1)}
                     className="hover:text-[var(--fg-1)] cursor-pointer"
                   >
-                    100% Explodido
+                    Explodido Total
                   </button>
                 </div>
               </div>
@@ -408,7 +408,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                   <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-5">
                     {currentPinInfo.role}
                   </p>
-                  <div className="p-4 rounded-2xl bg-[var(--bg-2)]/50 text-xs text-[var(--fg-2)] font-mono leading-relaxed mb-6">
+                  <div className="border-l-2 border-[var(--ok)] pl-3.5 py-1 text-xs text-[var(--fg-2)] font-mono leading-relaxed mb-6">
                     <span className="text-[var(--ok)] font-medium block mb-1">Auditoria de Pinos:</span>
                     {currentPinInfo.audit}
                   </div>

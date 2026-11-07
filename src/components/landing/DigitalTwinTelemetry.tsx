@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Activity, AlertTriangle, ShieldCheck, Radio, Sparkles, Zap, ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Activity, AlertTriangle, ShieldCheck, Radio, Sparkles, Zap, ArrowRight, CheckCircle2, RefreshCw, Play } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { StatusDot } from '../ui/StatusDot';
@@ -201,11 +201,11 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                 </div>
               </div>
 
-              {/* Slider de Precisão Manual */}
-              <div className="mb-6 p-4 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
+              {/* Slider de Precisão Manual - Open Typography */}
+              <div className="mb-6">
                 <div className="flex justify-between text-xs font-mono mb-2">
-                  <span className="text-[var(--fg-3)]">Ajuste Fino de Massa</span>
-                  <span className="font-bold text-[var(--fg-1)] tabular-nums">{weight} kg</span>
+                  <span className="text-[var(--fg-3)]">Ajuste de Massa</span>
+                  <span className="font-semibold text-[var(--fg-1)] tabular-nums">{weight} kg</span>
                 </div>
                 <input
                   type="range"
@@ -213,18 +213,18 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                   max="500"
                   value={weight}
                   onChange={(e) => setWeight(Number(e.target.value))}
-                  className="w-full h-1.5 bg-[var(--bg-3)] rounded-lg appearance-none cursor-pointer accent-[var(--fg-1)]"
+                  className="w-full h-1.5 bg-[var(--bg-2)] rounded-full appearance-none cursor-pointer accent-[var(--fg-1)]"
                 />
-                <div className="flex justify-between text-xs font-mono text-[var(--fg-4)] mt-1.5">
+                <div className="flex justify-between text-[11px] font-mono text-[var(--fg-4)] mt-1.5">
                   <span>0 kg</span>
-                  <span className="text-[var(--err)] font-semibold">400 kg (limiar de corte)</span>
+                  <span className="text-[var(--err)] font-medium">400 kg (limiar de corte)</span>
                   <span>500 kg</span>
                 </div>
               </div>
 
-              {/* Vibration Toggle */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30 mb-4">
-                <div className="text-xs text-[var(--fg-2)]">
+              {/* Vibration Toggle - Open Row */}
+              <label className="flex items-center justify-between py-2 text-xs cursor-pointer select-none mb-4">
+                <div>
                   <div className="font-medium text-[var(--fg-1)]">Vibração mecânica de piso</div>
                   <div className="text-[11px] text-[var(--fg-3)]">Emula perturbações em bancada</div>
                 </div>
@@ -232,9 +232,9 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                   type="checkbox"
                   checked={hasVibration}
                   onChange={(e) => setHasVibration(e.target.checked)}
-                  className="accent-[var(--fg-1)] cursor-pointer w-4 h-4"
+                  className="accent-[var(--fg-1)] cursor-pointer w-4 h-4 rounded"
                 />
-              </div>
+              </label>
             </div>
 
             <div className="text-xs text-[var(--fg-3)] font-mono leading-relaxed pt-4 border-t border-[var(--line-1)]/40">
@@ -262,7 +262,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
 
               {/* Banner Dinâmico de Segurança */}
               {isOverloaded ? (
-                <div className="mb-5 p-4 rounded-2xl bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] flex items-center justify-between text-xs font-mono">
+                <div className="mb-6 p-4 rounded-2xl bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] flex items-center justify-between text-xs font-mono">
                   <div className="flex items-center gap-2.5">
                     <AlertTriangle size={16} className="shrink-0" />
                     <span>
@@ -271,7 +271,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                   </div>
                 </div>
               ) : (
-                <div className="mb-5 p-4 rounded-2xl bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] flex items-center justify-between text-xs font-mono">
+                <div className="mb-6 p-4 rounded-2xl bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] flex items-center justify-between text-xs font-mono">
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck size={16} className="shrink-0" />
                     <span>
@@ -281,30 +281,30 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
                 </div>
               )}
 
-              {/* 4 Cards de Métricas de Engenharia */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 font-mono">
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
-                  <div className="text-[11px] text-[var(--fg-3)]">Massa</div>
-                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums mt-0.5">{weight} kg</div>
+              {/* Métricas de Engenharia - Tipografia Aberta (Sem Caixas Dentro de Caixas) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 font-mono">
+                <div>
+                  <div className="text-[11px] text-[var(--fg-3)] uppercase tracking-wider">Massa</div>
+                  <div className="text-2xl font-semibold text-[var(--fg-1)] tabular-nums mt-1">{weight} kg</div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
-                  <div className="text-[11px] text-[var(--fg-3)]">Tensão ADC</div>
-                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums mt-0.5">{calculatedMv} mV</div>
+                <div>
+                  <div className="text-[11px] text-[var(--fg-3)] uppercase tracking-wider">Tensão ADC</div>
+                  <div className="text-2xl font-semibold text-[var(--fg-1)] tabular-nums mt-1">{calculatedMv} mV</div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
-                  <div className="text-[11px] text-[var(--fg-3)]">Wi-Fi RSSI</div>
-                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums mt-0.5">-54 dBm</div>
+                <div>
+                  <div className="text-[11px] text-[var(--fg-3)] uppercase tracking-wider">Wi-Fi RSSI</div>
+                  <div className="text-2xl font-semibold text-[var(--fg-1)] tabular-nums mt-1">-54 dBm</div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
-                  <div className="text-[11px] text-[var(--fg-3)]">Relé</div>
-                  <div className={`text-xl font-bold tabular-nums mt-0.5 ${isOverloaded ? 'text-[var(--err)]' : 'text-[var(--ok)]'}`}>
+                <div>
+                  <div className="text-[11px] text-[var(--fg-3)] uppercase tracking-wider">Relé</div>
+                  <div className={`text-2xl font-semibold tabular-nums mt-1 ${isOverloaded ? 'text-[var(--err)]' : 'text-[var(--ok)]'}`}>
                     {isOverloaded ? 'Aberto' : 'Fechado'}
                   </div>
                 </div>
               </div>
 
               {/* Gráfico do Sinal com Limiar Crítico */}
-              <div className="bg-[var(--bg-0)] border border-[var(--line-1)]/40 rounded-2xl p-4 mb-4">
+              <div className="border border-[var(--line-1)]/30 rounded-2xl p-4 mb-4">
                 <div className="flex items-center justify-between text-[11px] font-mono text-[var(--fg-3)] mb-2">
                   <span>Curva de Tensão do Sensor (mV) vs. Tempo</span>
                   <span className="text-[var(--err)]">Limiar 400 kg</span>
@@ -362,15 +362,24 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
               </p>
             </div>
           </div>
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={onUnlockPlan}
-            icon={<ArrowRight size={14} />}
-            className="shrink-0 font-semibold cursor-pointer shadow-sm rounded-full px-7"
-          >
-            Iniciar Projeto Grátis
-          </Button>
+          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
+            <a
+              href="#reel-bancada-maker"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[var(--line-1)] hover:border-[var(--line-2)] bg-[var(--bg-2)]/60 text-xs font-mono text-[var(--fg-2)] hover:text-[var(--fg-1)] transition-all"
+            >
+              <Play size={12} fill="currentColor" className="text-[var(--fg-1)]" />
+              <span>Ver criativo: Bancada Real (0:08)</span>
+            </a>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={onUnlockPlan}
+              icon={<ArrowRight size={14} />}
+              className="shrink-0 font-semibold cursor-pointer shadow-sm rounded-full px-7"
+            >
+              Iniciar Projeto Grátis
+            </Button>
+          </div>
         </div>
 
       </div>

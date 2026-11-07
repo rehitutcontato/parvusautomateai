@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  Cpu, Terminal, FileCode, CheckCircle2, XCircle, Database, Layers, ArrowRight, Server, ShieldCheck
+  Cpu, Terminal, FileCode, CheckCircle2, XCircle, Database, Layers, ArrowRight, Server, ShieldCheck, Play
 } from 'lucide-react';
 import { SnakeGame } from './SnakeGame';
 import { Badge } from '../ui/Badge';
@@ -64,8 +64,15 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
                 Validação de tensões 3.3V/5V, barramentos I2C/SPI e correntes nominais antes de sintetizar qualquer linha para PlatformIO.
               </p>
             </div>
-            <div className="pt-4 border-t border-[var(--line-1)]/40 text-xs font-mono text-[var(--ok)]">
-              Resultado: pacote pronto para gravação física imediata.
+            <div className="pt-4 border-t border-[var(--line-1)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+              <span className="text-[var(--ok)]">Resultado: pacote pronto para gravação física imediata.</span>
+              <a 
+                href="#reel-zero-risco-hardware"
+                className="inline-flex items-center gap-1.5 text-[var(--ok)] bg-[var(--ok-bg)] border border-[var(--ok-line)] hover:brightness-110 px-3 py-1 rounded-full transition-all shrink-0 w-fit text-[11px]"
+              >
+                <Play size={10} fill="currentColor" />
+                <span>Ver filme: Zero Risco (0:08)</span>
+              </a>
             </div>
           </div>
         </div>
@@ -110,7 +117,7 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
                   Especifique nós com módulos de precisão (ESP32-S3, RS-485 Modbus, barramento CAN, sensores I2C/SPI). O motor entrega o código compilável para esteira PlatformIO.
                 </p>
 
-                <div className="p-4 rounded-2xl bg-[var(--bg-2)]/50 text-xs font-mono text-[var(--fg-2)] flex items-start gap-2.5">
+                <div className="border-l-2 border-[var(--ok)] pl-3.5 py-1 text-xs font-mono text-[var(--fg-2)] flex items-start gap-2.5">
                   <CheckCircle2 size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
                   <span>
                     Pacote com firmware C++ PlatformIO, esquema JSON para Wokwi, driver WebSerial e contêiner Docker pronto.
@@ -118,16 +125,16 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
                 </div>
               </div>
 
-              <div className="lg:col-span-5 bg-[var(--bg-0)] border border-[var(--line-1)]/40 rounded-2xl p-5 font-mono text-xs space-y-3">
+              <div className="lg:col-span-5 font-mono text-xs space-y-3">
                 <div className="text-xs text-[var(--fg-3)] pb-2 border-b border-[var(--line-1)]/40">
                   Entregáveis do pacote:
                 </div>
                 <div className="space-y-2 text-[var(--fg-2)]">
-                  <div className="flex items-center gap-2"><FileCode size={13} /> firmware.cpp (C++ nativo)</div>
-                  <div className="flex items-center gap-2"><Layers size={13} /> diagram.json (Wokwi)</div>
-                  <div className="flex items-center gap-2"><Terminal size={13} /> telemetria.ts (WebSerial)</div>
-                  <div className="flex items-center gap-2"><Server size={13} /> docker-compose.yml (MQTT)</div>
-                  <div className="flex items-center gap-2"><Database size={13} /> schema.sql (Séries temporais)</div>
+                  <div className="flex items-center gap-2"><FileCode size={13} className="text-[var(--fg-3)]" /> firmware.cpp (C++ nativo)</div>
+                  <div className="flex items-center gap-2"><Layers size={13} className="text-[var(--fg-3)]" /> diagram.json (Wokwi)</div>
+                  <div className="flex items-center gap-2"><Terminal size={13} className="text-[var(--fg-3)]" /> telemetria.ts (WebSerial)</div>
+                  <div className="flex items-center gap-2"><Server size={13} className="text-[var(--fg-3)]" /> docker-compose.yml (MQTT)</div>
+                  <div className="flex items-center gap-2"><Database size={13} className="text-[var(--fg-3)]" /> schema.sql (Séries temporais)</div>
                 </div>
 
                 <Button
@@ -156,7 +163,7 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
                   Sem perda de tempo configurando brokers MQTT e rotas de ingestão. A Parvus gera serviços Docker com reconexão automática e persistência relacional otimizada.
                 </p>
 
-                <div className="p-4 rounded-2xl bg-[var(--bg-2)]/50 text-xs font-mono text-[var(--fg-2)] flex items-start gap-2.5">
+                <div className="border-l-2 border-[var(--ok)] pl-3.5 py-1 text-xs font-mono text-[var(--fg-2)] flex items-start gap-2.5">
                   <CheckCircle2 size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
                   <span>
                     Teste a máquina de estados determinística no módulo interativo ao lado.

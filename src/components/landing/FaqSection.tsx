@@ -27,7 +27,7 @@ export const FAQ_DATA: FaqItem[] = [
   },
   {
     question: 'Como funcionam os planos Starter (R$ 97), Pro Builder (R$ 297) e Studio Lab (R$ 549)?',
-    answer: 'Todos os planos funcionam em ciclos mensais de 30 dias (expiráveis caso não haja renovação, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ 97/mês) inclui 4 gerações mensais e desbloqueia o download .ZIP (ideal para estudantes de TCC e makers); o Plano Pro Builder (R$ 297/mês, o mais recomendado) inclui 20 gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ 549/mês) inclui 40 gerações mensais, até 3 assentos e exportação 100% White-Label.'
+    answer: 'Todos os planos funcionam em ciclos mensais de 30 dias (expiráveis caso não haja renovação, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ 97/mês) inclui 4 gerações mensais e desbloqueia o download .ZIP (ideal para estudantes de TCC e makers); o Plano Pro Builder (R$ 297/mês, o mais recomendado) inclui 20 gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ 549/mês) inclui 40 gerações mensais, até 3 assentos e exportação White-Label.'
   },
   {
     question: 'O que acontece quando meu ciclo de 30 dias vence?',
@@ -39,7 +39,7 @@ export const FAQ_DATA: FaqItem[] = [
   },
   {
     question: 'Posso usar os projetos gerados no meu TCC, portfólio ou para vender a clientes?',
-    answer: 'Sim! 100% da propriedade intelectual dos códigos, esquemáticos e arquiteturas geradas pertence a você. Não há fidelidade nem vendor lock-in. Se você presta consultoria ou tem uma software house, o plano Studio Lab (R$ 549/mês) ainda permite exportar os PDFs técnicos em modo White-Label (sem a marca Parvus).'
+    answer: 'Sim! Toda a propriedade intelectual dos códigos, esquemáticos e arquiteturas geradas pertence exclusivamente a você. Não há fidelidade nem vendor lock-in. Se você presta consultoria ou tem uma software house, o plano Studio Lab (R$ 549/mês) ainda permite exportar os PDFs técnicos em modo White-Label (sem a marca Parvus).'
   }
 ];
 

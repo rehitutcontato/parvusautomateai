@@ -1,95 +1,94 @@
 import React from 'react';
 import { TrendingUp, DollarSign, Clock, ShieldCheck, CheckCircle2, XCircle } from 'lucide-react';
-import { Badge } from '../ui/Badge';
 
 export const MarketInvestorsSection: React.FC = () => {
   return (
-    <section id="mercado-investidores" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section id="mercado-investidores" className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
         {/* Header */}
-        <div className="max-w-2xl mb-14">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <TrendingUp size={13} className="mr-1" />
-            Mesa de investidores
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Tese de mercado e eficiência operacional
+        <div className="max-w-2xl mb-16">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--bg-1)] border border-[var(--line-1)]/40 text-xs text-[var(--fg-2)] mb-6">
+            <TrendingUp size={13} className="text-[var(--ok)]" />
+            <span className="font-medium">Mesa de Investidores</span>
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Tese de mercado e eficiência operacional.
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed font-sans">
-            A convergência entre síntese de firmware determinístico, automação industrial e sistemas ciberfísicos IoT com projeção global expressiva até 2035.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed font-sans">
+            A convergência entre síntese de firmware determinístico, automação industrial e sistemas ciberfísicos IoT com projeção global até 2035.
           </p>
         </div>
 
-        {/* 4 Big Numbers KPI Strip: Shared-Border Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--line-1)] border border-[var(--line-1)] rounded-lg overflow-hidden mb-12">
-          <div className="bg-[var(--bg-0)] p-6">
-            <div className="text-xs font-mono text-[var(--fg-3)] mb-2 flex items-center justify-between">
+        {/* 4 Big Numbers KPI Strip: 4 Distinct Apple Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+            <div className="text-xs font-mono text-[var(--fg-3)] mb-3 flex items-center justify-between">
               <span>Mercado endereçável</span>
-              <DollarSign size={13} />
+              <DollarSign size={13} className="text-[var(--fg-3)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[var(--fg-1)] tabular-nums mb-1">
+            <div className="text-3xl font-semibold text-[var(--fg-1)] tabular-nums mb-2">
               $1.2T+
             </div>
-            <p className="text-xs text-[var(--fg-3)] font-sans">
+            <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
               Projeção combinada de IA industrial e IoT embarcado.
             </p>
           </div>
 
-          <div className="bg-[var(--bg-0)] p-6">
-            <div className="text-xs font-mono text-[var(--fg-3)] mb-2 flex items-center justify-between">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+            <div className="text-xs font-mono text-[var(--fg-3)] mb-3 flex items-center justify-between">
               <span>Redução de ciclo</span>
-              <Clock size={13} />
+              <Clock size={13} className="text-[var(--ok)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[var(--ok)] tabular-nums mb-1">
+            <div className="text-3xl font-semibold text-[var(--ok)] tabular-nums mb-2">
               6 sem ➔ min
             </div>
-            <p className="text-xs text-[var(--fg-3)] font-sans">
+            <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
               De semanas de programação para síntese determinística imediata.
             </p>
           </div>
 
-          <div className="bg-[var(--bg-0)] p-6">
-            <div className="text-xs font-mono text-[var(--fg-3)] mb-2 flex items-center justify-between">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+            <div className="text-xs font-mono text-[var(--fg-3)] mb-3 flex items-center justify-between">
               <span>Soberania intelectual</span>
-              <ShieldCheck size={13} />
+              <ShieldCheck size={13} className="text-[var(--fg-1)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[var(--fg-1)] tabular-nums mb-1">
-              100%
+            <div className="text-3xl font-semibold text-[var(--fg-1)] tabular-nums mb-2">
+              Total
             </div>
-            <p className="text-xs text-[var(--fg-3)] font-sans">
-              Direitos patrimoniais exclusivos do contratante.
+            <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
+              Direitos patrimoniais exclusivos de quem gerou o projeto.
             </p>
           </div>
 
-          <div className="bg-[var(--bg-0)] p-6">
-            <div className="text-xs font-mono text-[var(--fg-3)] mb-2 flex items-center justify-between">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+            <div className="text-xs font-mono text-[var(--fg-3)] mb-3 flex items-center justify-between">
               <span>Risco de colisão</span>
-              <ShieldCheck size={13} />
+              <ShieldCheck size={13} className="text-[var(--ok)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[var(--ok)] tabular-nums mb-1">
+            <div className="text-3xl font-semibold text-[var(--ok)] tabular-nums mb-2">
               Zero
             </div>
-            <p className="text-xs text-[var(--fg-3)] font-sans">
+            <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
               Matriz matemática com verificação estrita pino a pino.
             </p>
           </div>
         </div>
 
-        {/* Comparison: Tradicional vs Parvus */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--line-1)] border border-[var(--line-1)] rounded-lg overflow-hidden">
-          <div className="bg-[var(--bg-0)] p-6 sm:p-8">
+        {/* Comparison: Tradicional vs Parvus - 2 Distinct Rounded Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-8 shadow-xs">
             <div className="flex items-center gap-2 text-xs font-mono text-[var(--err)] mb-4">
               <XCircle size={15} />
-              <span>Desenvolvimento Tradicional</span>
+              <span className="font-medium">Desenvolvimento Tradicional</span>
             </div>
-            <ul className="space-y-3 text-xs text-[var(--fg-2)]">
+            <ul className="space-y-3 text-xs text-[var(--fg-2)] leading-relaxed">
               <li className="flex items-start gap-2">
                 <span className="text-[var(--err)]">•</span>
                 <span>4 a 8 semanas por protótipo inicial</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[var(--err)]">•</span>
-                <span>Colisões elétricas e retrabalho frequente em placa</span>
+                <span>Colisões elétricas e retrabalho frequente em bancada</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[var(--err)]">•</span>
@@ -98,12 +97,12 @@ export const MarketInvestorsSection: React.FC = () => {
             </ul>
           </div>
 
-          <div className="bg-[var(--bg-1)] p-6 sm:p-8">
+          <div className="bg-[var(--bg-1)] border border-[var(--line-2)] rounded-3xl p-8 shadow-xs">
             <div className="flex items-center gap-2 text-xs font-mono text-[var(--ok)] mb-4">
               <CheckCircle2 size={15} />
-              <span>Esteira Parvus Intelligence</span>
+              <span className="font-medium">Esteira Parvus Intelligence</span>
             </div>
-            <ul className="space-y-3 text-xs text-[var(--fg-1)]">
+            <ul className="space-y-3 text-xs text-[var(--fg-1)] leading-relaxed">
               <li className="flex items-start gap-2">
                 <span className="text-[var(--ok)]">•</span>
                 <span>Pacote compilado entregue em menos de 4 minutos</span>

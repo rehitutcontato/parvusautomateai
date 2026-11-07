@@ -51,9 +51,9 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
       subtitle: 'Equipes de P&D, SENAI e Entregas White-Label',
       desc: 'Padronize a criação de protótipos ciberfísicos na sua equipe ou laboratório. No plano Studio Lab, exporte toda a documentação PDF e o código com a sua própria marca.',
       benefits: [
-        'Documentação técnica e esquemáticos 100% White-Label (Studio Lab)',
+        'Documentação técnica e esquemáticos em modo White-Label (Studio Lab)',
         'Até 3 assentos simultâneos para laboratórios e pequenas equipes',
-        '100% da propriedade intelectual pertence a quem gerou'
+        'Propriedade intelectual exclusiva de quem gerou, sem royalties'
       ],
       badge: 'Labs & Studios'
     }

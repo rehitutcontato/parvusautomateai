@@ -563,7 +563,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
 
   return (
     <div className="min-h-screen bg-[var(--bg-0)] text-[var(--fg-1)] font-sans flex items-center justify-center p-4 relative">
-      <div className="w-full max-w-md bg-[var(--bg-1)] border border-[var(--line-1)] p-6 sm:p-8 shadow-xl rounded-lg relative z-10">
+      <div className="w-full max-w-md bg-[var(--bg-1)] border border-[var(--line-1)]/40 p-8 sm:p-10 shadow-xl rounded-3xl relative z-10">
         {onBackToLanding && authMode !== 'reset_password' && (
           <button
             type="button"
@@ -592,14 +592,14 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         </div>
 
         {error && (
-          <div className="bg-[var(--err)]/10 border border-[var(--err)]/20 text-[var(--err)] text-xs p-3 mb-5 text-center rounded-md leading-relaxed flex items-center justify-center gap-2">
+          <div className="bg-[var(--err)]/10 border border-[var(--err)]/20 text-[var(--err)] text-xs p-3.5 mb-5 text-center rounded-2xl leading-relaxed flex items-center justify-center gap-2">
             <AlertCircle size={15} className="shrink-0 text-[var(--err)]" />
             <span>{error}</span>
           </div>
         )}
 
         {successMessage && !emailSentSuccess && !resetSuccess && (
-          <div className="bg-[var(--ok)]/10 border border-[var(--ok)]/20 text-[var(--ok)] text-xs p-3 mb-5 text-center rounded-md leading-relaxed flex items-center justify-center gap-2">
+          <div className="bg-[var(--ok)]/10 border border-[var(--ok)]/20 text-[var(--ok)] text-xs p-3.5 mb-5 text-center rounded-2xl leading-relaxed flex items-center justify-center gap-2">
             <CheckCircle2 size={15} className="shrink-0 text-[var(--ok)]" />
             <span>{successMessage}</span>
           </div>
@@ -639,7 +639,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       setPhone(formatted);
                     }}
                     placeholder="(19) 99999-9999"
-                    className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
+                    className="w-full h-10 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 hover:border-[var(--line-2)] focus:border-[var(--line-3)] px-3.5 text-[15px] sm:text-[13px] text-[var(--fg-1)] outline-none transition-all font-sans"
                   />
                   <span className="text-[10px] text-[var(--fg-3)] mt-1 block">
                     Utilizado para ativação imediata, envio de NFS-e e avisos de renovação de cotas.
@@ -681,7 +681,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                   required 
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 pr-10 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
+                  className="w-full h-10 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 hover:border-[var(--line-2)] focus:border-[var(--line-3)] px-3.5 pr-10 text-[15px] sm:text-[13px] text-[var(--fg-1)] outline-none transition-all font-sans"
                   placeholder="••••••••"
                 />
                 <button
@@ -753,7 +753,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               type="submit" 
               variant="primary"
               disabled={loading}
-              className="w-full justify-center mt-2"
+              className="w-full justify-center mt-3 rounded-full py-3 text-sm font-semibold shadow-xs"
             >
               {loading ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -906,7 +906,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       required 
                       value={password}
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 pr-10 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
+                      className="w-full h-10 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 hover:border-[var(--line-2)] focus:border-[var(--line-3)] px-3.5 pr-10 text-[15px] sm:text-[13px] text-[var(--fg-1)] outline-none transition-all font-sans"
                       placeholder="Mínimo 8 caracteres"
                       autoFocus
                     />
@@ -931,7 +931,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       required 
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
-                      className="w-full h-9 rounded-md bg-[var(--bg-0)] border border-[var(--line-2)] hover:border-[var(--line-3)] focus:border-[var(--fg-3)] px-3 pr-10 text-[16px] sm:text-[14px] text-[var(--fg-1)] outline-none transition-all font-sans"
+                      className="w-full h-10 rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/60 hover:border-[var(--line-2)] focus:border-[var(--line-3)] px-3.5 pr-10 text-[15px] sm:text-[13px] text-[var(--fg-1)] outline-none transition-all font-sans"
                       placeholder="Repita a nova senha"
                     />
                     <button
@@ -946,7 +946,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                 </div>
 
                 {/* Checklist de requisitos de senha */}
-                <div className="bg-[var(--bg-2)] border border-[var(--line-1)] p-3 rounded-md space-y-1.5">
+                <div className="border-l-2 border-[var(--line-2)] pl-3.5 py-1 space-y-1.5 my-3">
                   <div className="text-[11px] flex items-center gap-2">
                     <span className={isPasswordLengthOk ? 'text-[var(--ok)] font-bold' : 'text-[var(--fg-4)]'}>
                       {isPasswordLengthOk ? '✓' : '•'}
@@ -977,7 +977,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                   type="submit" 
                   variant="primary"
                   disabled={loading || !isPasswordLengthOk || !isPasswordComplexOk || !isPasswordMatchOk}
-                  className="w-full justify-center"
+                  className="w-full justify-center rounded-full py-3 text-sm font-semibold shadow-xs"
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">

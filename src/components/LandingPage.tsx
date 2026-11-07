@@ -120,7 +120,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <div className="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center">
           
           {/* Eyebrow Apple-style Pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--bg-1)]/80 border border-[var(--line-1)] text-xs text-[var(--fg-2)] mb-8 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--bg-1)]/80 border border-[var(--line-1)]/40 text-xs text-[var(--fg-2)] mb-8 backdrop-blur-md">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)]" />
             <span className="font-medium tracking-wide">Prototipagem Rápida ESP32</span>
           </div>
@@ -152,7 +152,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               variant="secondary"
               size="lg"
               onClick={() => scrollToSection('demonstracao')}
-              className="rounded-full border border-[var(--line-1)] hover:border-[var(--line-2)] transition-all px-7 py-3.5 cursor-pointer text-sm font-medium bg-[var(--bg-1)]/60 backdrop-blur-md"
+              className="rounded-full border border-[var(--line-1)]/40 hover:border-[var(--line-2)]/60 transition-all px-7 py-3.5 cursor-pointer text-sm font-medium bg-[var(--bg-1)]/60 backdrop-blur-md"
             >
               Explorar ESP32 3D
             </Button>
@@ -231,7 +231,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <FounderEditorialSection />
       </div>
       {showInvestors && (
-        <div id="investidores" className="border-t border-[var(--line-1)] py-8">
+        <div id="investidores" className="border-t border-[var(--line-1)]/40 py-8">
           <MarketInvestorsSection />
           <InvestorProposalTerminal />
         </div>
