@@ -101,8 +101,8 @@ export const LensDialSlider: React.FC<LensDialSliderProps> = ({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onWheel={handleWheel}
-        className={`relative w-full h-24 overflow-hidden rounded-xl bg-black/60 [body.theme-mineral_&]:bg-neutral-100/90 border border-[var(--line-2)] flex items-center justify-center cursor-grab active:cursor-grabbing backdrop-blur-md shadow-inner transition-shadow touch-none ${
-          isDragging ? 'shadow-[inset_0_2px_12px_rgba(0,0,0,0.5)]' : ''
+        className={`relative w-full h-24 overflow-hidden rounded-xl bg-black/40 [body.theme-mineral_&]:bg-neutral-100/70 flex items-center justify-center cursor-grab active:cursor-grabbing backdrop-blur-md transition-shadow touch-none ${
+          isDragging ? 'shadow-[inset_0_2px_12px_rgba(0,0,0,0.4)]' : ''
         }`}
         style={{
           perspective: '600px',
@@ -216,10 +216,10 @@ export const LensDialSlider: React.FC<LensDialSliderProps> = ({
                 feedback('tap');
                 onChange(count);
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer border ${
+              className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-bold border-transparent shadow-sm scale-105'
-                  : 'bg-[var(--bg-1)] text-[var(--fg-2)] border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                  ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-bold shadow-sm scale-105'
+                  : 'bg-[var(--bg-2)]/60 text-[var(--fg-3)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
               }`}
             >
               {label}

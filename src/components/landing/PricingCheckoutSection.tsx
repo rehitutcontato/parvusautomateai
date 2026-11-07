@@ -59,10 +59,10 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
           </div>
         </div>
 
-        {/* Faixa de Segurança & Regra Clara de Expiração */}
-        <div className="mb-8 p-4 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-xs">
+        {/* Faixa de Segurança & Regra Clara de Expiração (Clean & Sem Borda Pesada) */}
+        <div className="mb-8 py-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-xs text-[var(--fg-3)]">
           <div className="flex items-center gap-2.5 text-[var(--fg-2)]">
-            <CreditCard size={16} className="shrink-0 text-[var(--fg-1)]" />
+            <CreditCard size={15} className="shrink-0 text-[var(--fg-1)]" />
             <span>
               <strong>Mercado Pago Oficial (PIX e Cartão)</strong> — Liberação instantânea do pacote `.ZIP` e contador de dias até a próxima fatura no painel
             </span>
@@ -73,21 +73,21 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
           </div>
         </div>
 
-        {/* Calculadora Interativa de Volume com Giroscópio 3D (Lente de Câmera) */}
-        <div className="mb-12 p-6 rounded-xl expo-glass shadow-md">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
+        {/* Calculadora Interativa de Volume com Giroscópio 3D (Clean, Sem Borda Externa, Pura Tipografia) */}
+        <div className="mb-14 py-2">
+          <div className="flex flex-col md:flex-row items-start md:items-baseline justify-between gap-4 mb-6">
             <div>
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)] flex items-center gap-1.5">
                 <Cpu size={14} className="text-[var(--ok)]" /> Calculadora de Volume com Giroscópio 3D
               </span>
-              <h3 className="text-base sm:text-lg font-semibold text-[var(--fg-1)] mt-1">
+              <h3 className="text-base sm:text-xl font-semibold text-[var(--fg-1)] mt-1.5 tracking-tight">
                 Quantas gerações ou iterações de bancada você precisa por mês?
               </h3>
             </div>
             
-            {/* Animated Rolling Counter Display */}
-            <div className="flex items-center gap-3 bg-[var(--bg-1)] border border-[var(--line-2)] px-4 py-2 rounded-xl shadow-inner min-w-[170px] justify-between">
-              <div className="relative h-9 flex items-center overflow-hidden">
+            {/* Animated Rolling Counter Display (Clean & Sem Moldura de Caixa) */}
+            <div className="flex items-baseline gap-2.5 shrink-0">
+              <div className="relative h-10 flex items-center overflow-hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
                     key={projectsPerMonth}
@@ -95,13 +95,13 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                     animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
                     exit={{ y: -16, opacity: 0, filter: 'blur(2px)' }}
                     transition={{ duration: 0.16, ease: [0.2, 0.9, 0.3, 1] }}
-                    className="inline-block text-3xl sm:text-4xl font-mono font-bold text-[var(--fg-1)] tabular-nums"
+                    className="inline-block text-3xl sm:text-5xl font-mono font-bold text-[var(--fg-1)] tabular-nums tracking-tight"
                   >
                     {projectsPerMonth}
                   </motion.span>
                 </AnimatePresence>
               </div>
-              <span className="text-xs text-[var(--fg-3)] font-mono shrink-0">
+              <span className="text-xs text-[var(--fg-3)] font-mono">
                 {projectsPerMonth === 1 ? 'geração/mês' : 'gerações/mês'}
               </span>
             </div>
@@ -117,7 +117,8 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
             />
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--fg-2)]">
+          {/* Resumo da Recomendação (Clean, Sem Caixas Nem Bordas Pesadas) */}
+          <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--fg-2)]">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={15} className="text-[var(--ok)] shrink-0" />
               <span>
@@ -127,7 +128,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                 </strong>.
               </span>
             </div>
-            <div className="text-[11px] font-mono text-[var(--fg-3)] bg-[var(--bg-0)] px-3 py-1 rounded border border-[var(--line-1)]">
+            <div className="text-[11px] font-mono text-[var(--fg-3)]">
               Economia estimada na bancada: ~{projectsPerMonth * 4}h de configuração manual
             </div>
           </div>
