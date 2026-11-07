@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  FileCode, Layers, Radio, Container, Database, Copy, Check, ArrowRight, ShieldCheck, Box
+  FileCode, Layers, Radio, Container, Database, Copy, Check, ArrowRight, ShieldCheck, Box, Play
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -186,9 +186,16 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
             O que você recebe no pacote .ZIP.
           </h2>
-          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed mb-6">
             Repositório completo com firmware C++ para PlatformIO, esquemáticos para Wokwi, driver WebSerial e contêineres Docker prontos para rodar.
           </p>
+          <a
+            href="#reel-engenharia-firmware"
+            className="inline-flex items-center gap-2 text-xs font-mono text-[var(--fg-2)] hover:text-[var(--fg-1)] bg-[var(--bg-1)] border border-[var(--line-1)] hover:border-[var(--line-2)] px-4 py-1.5 rounded-full transition-all"
+          >
+            <Play size={11} fill="currentColor" className="text-[var(--fg-1)]" />
+            <span>Ver filme: Firmware C++ & Interface (0:08)</span>
+          </a>
         </div>
 
         {/* 2 Columns: File List + Viewer */}

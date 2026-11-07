@@ -19,6 +19,10 @@ parvus_intelligence_inpi_source.zip
 commercial/
 video-motion/videos/
 
+# Landing Page Video Creatives
+!public/videos/creative-*.mp4
+!public/videos/*.jpg
+
 # Carousel Marketing Assets
 carrossel/
 carousel/

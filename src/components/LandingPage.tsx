@@ -8,6 +8,7 @@ import { RvusHeader } from './landing/RvusHeader';
 import { BlackHoleCanvas } from './landing/BlackHoleCanvas';
 import { RealOutputSection } from './landing/RealOutputSection';
 import { HowItWorksSection } from './landing/HowItWorksSection';
+import { CreativeReelsSection } from './landing/CreativeReelsSection';
 import { UseCasesSection } from './landing/UseCasesSection';
 import { FaqSection } from './landing/FaqSection';
 import { FinalCtaSection } from './landing/FinalCtaSection';
@@ -198,6 +199,11 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       {/* 4. COMO FUNCIONA: ESTEIRA AUTÔNOMA DE ENGENHARIA                      */}
       {/* ===================================================================== */}
       <HowItWorksSection onStart={onEnter} />
+
+      {/* ===================================================================== */}
+      {/* 4.1 CRIATIVOS EM MOVIMENTO: FILMES CURTOS DE ALTA PRECISÃO           */}
+      {/* ===================================================================== */}
+      <CreativeReelsSection onStartProject={onEnter} />
 
       {/* ===================================================================== */}
       {/* 5. PÚBLICOS: ESTUDANTES, MAKERS, INTEGRADORES E LABS                  */}

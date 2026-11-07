@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Workflow } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Workflow, Play } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 
@@ -43,9 +43,16 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
             Como a Parvus funciona.
           </h2>
-          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed mb-6">
             Do briefing funcional à gravação física no microcontrolador em três etapas diretas e determinísticas.
           </p>
+          <a
+            href="#reel-ideia-ao-circuito"
+            className="inline-flex items-center gap-2 text-xs font-mono text-[var(--fg-2)] hover:text-[var(--fg-1)] bg-[var(--bg-1)] border border-[var(--line-1)] hover:border-[var(--line-2)] px-4 py-1.5 rounded-full transition-all"
+          >
+            <Play size={11} fill="currentColor" className="text-[var(--fg-1)]" />
+            <span>Ver filme: Da Ideia ao Circuito (0:08)</span>
+          </a>
         </div>
 
         {/* 3 Steps: Apple Distinct Cards */}

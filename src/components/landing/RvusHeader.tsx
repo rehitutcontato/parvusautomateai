@@ -52,6 +52,9 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
           <a href="#como-funciona" className="hover:text-[var(--fg-1)] transition-colors">
             Como funciona
           </a>
+          <a href="#criativos" className="hover:text-[var(--fg-1)] transition-colors">
+            Vídeos
+          </a>
           <a href="#planos" className="hover:text-[var(--fg-1)] transition-colors">
             Preços
           </a>
@@ -120,6 +123,13 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
                 className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
               >
                 Como funciona
+              </a>
+              <a
+                href="#criativos"
+                onClick={() => setMobileMenuOpen(false)}
+                className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
+              >
+                Vídeos
               </a>
               <a
                 href="#planos"
