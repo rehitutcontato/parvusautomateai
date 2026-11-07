@@ -46,9 +46,8 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
 
         {/* 4 Core Nav Links */}
         <nav className="hidden md:flex items-center gap-8 text-sm text-[var(--fg-2)]">
-          <a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors flex items-center gap-1.5">
-            <span>ESP32 3D &amp; Produto</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--ok)]">3D</span>
+          <a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors">
+            ESP32 3D
           </a>
           <a href="#como-funciona" className="hover:text-[var(--fg-1)] transition-colors">
             Como funciona
@@ -65,16 +64,16 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
         <div className="hidden sm:flex items-center gap-2.5">
           <button
             onClick={handleToggleTheme}
-            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] expo-glass-btn transition-colors cursor-pointer"
+            className="p-2 rounded-full text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)] transition-colors cursor-pointer"
             title={theme === 'mineral-light' ? 'Mudar para tema escuro' : 'Mudar para tema claro mineral'}
             aria-label="Alternar tema"
           >
             {theme === 'mineral-light' ? <Moon size={15} /> : <Sun size={15} />}
           </button>
-          <Button variant="ghost" size="sm" onClick={onEnter} className="expo-glass-btn border-transparent">
+          <Button variant="ghost" size="sm" onClick={onEnter} className="rounded-full px-3.5 text-xs">
             Entrar
           </Button>
-          <Button variant="primary" size="sm" onClick={onEnter} icon={<ArrowRight size={13} />} className="font-semibold cursor-pointer">
+          <Button variant="primary" size="sm" onClick={onEnter} icon={<ArrowRight size={13} />} className="rounded-full px-4 text-xs font-semibold cursor-pointer shadow-sm">
             Começar
           </Button>
         </div>
@@ -83,14 +82,14 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
         <div className="flex sm:hidden items-center gap-1.5">
           <button
             onClick={handleToggleTheme}
-            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] expo-glass-btn"
+            className="p-2 rounded-full text-[var(--fg-2)] hover:text-[var(--fg-1)]"
             aria-label="Alternar tema"
           >
             {theme === 'mineral-light' ? <Moon size={16} /> : <Sun size={16} />}
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-md text-[var(--fg-2)] hover:text-[var(--fg-1)] expo-glass-btn"
+            className="p-2 rounded-full text-[var(--fg-2)] hover:text-[var(--fg-1)]"
             aria-label="Abrir menu"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -107,14 +106,13 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
             aria-hidden="true"
           />
           <div className="sm:hidden fixed inset-x-0 top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto expo-glass-drawer text-[var(--fg-1)] z-50 p-6 flex flex-col justify-between shadow-2xl animate-in">
-            <nav className="flex flex-col gap-4 text-lg font-medium text-[var(--fg-1)] pt-2">
+            <nav className="flex flex-col gap-4 text-base font-medium text-[var(--fg-1)] pt-2">
               <a
                 href="#demonstracao"
                 onClick={() => setMobileMenuOpen(false)}
-                className="hover:text-[var(--fg-2)] flex items-center justify-between pb-3 border-b border-[var(--line-1)]/50"
+                className="hover:text-[var(--fg-2)] pb-3 border-b border-[var(--line-1)]/50"
               >
-                <span>ESP32 3D &amp; Produto</span>
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--ok)]">3D</span>
+                ESP32 3D
               </a>
               <a
                 href="#como-funciona"
@@ -142,7 +140,7 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
               <Button
                 variant="secondary"
                 size="lg"
-                className="w-full justify-center expo-glass-btn cursor-pointer"
+                className="w-full justify-center rounded-full cursor-pointer"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onEnter();
@@ -153,7 +151,7 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full justify-center cursor-pointer shadow-md font-semibold"
+                className="w-full justify-center rounded-full cursor-pointer shadow-md font-semibold"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onEnter();

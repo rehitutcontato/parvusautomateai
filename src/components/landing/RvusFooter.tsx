@@ -24,20 +24,20 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
   };
 
   return (
-    <footer className="bg-[var(--bg-0)] border-t border-[var(--line-1)] text-[var(--fg-1)] py-16 px-4 sm:px-6">
+    <footer className="bg-[var(--bg-0)] border-t border-[var(--line-1)]/40 text-[var(--fg-1)] py-20 px-4 sm:px-6">
       <div className="max-w-[1080px] mx-auto">
         {/* Top 4-column layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-12 border-b border-[var(--line-1)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-12 border-b border-[var(--line-1)]/40">
           {/* Column 1: Brand */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <ParvusLogo size={24} glow={false} />
+              <ParvusLogo size={22} glow={false} />
               <span className="font-semibold text-sm tracking-tight text-[var(--fg-1)]">
                 Parvus Intelligence
               </span>
             </div>
             <p className="text-xs text-[var(--fg-3)] leading-relaxed">
-              Prototipagem rápida e validação de bancada para ESP32: firmware C++ PlatformIO, pinout auditado, simulação Wokwi e Docker IoT.
+              Prototipagem rápida e validação de bancada para ESP32: firmware C++ PlatformIO, pinout auditado e simulação Wokwi.
             </p>
             <div className="pt-2 text-xs text-[var(--fg-3)]">
               Ecossistema:{' '}
@@ -56,7 +56,7 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
           <div className="space-y-2.5 text-xs">
             <span className="font-medium text-[var(--fg-2)] block">Produto</span>
             <ul className="space-y-2 text-[var(--fg-3)]">
-              <li><a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors">Simulação ESP32</a></li>
+              <li><a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors">ESP32 3D</a></li>
               <li><a href="#o-que-e-entregue" className="hover:text-[var(--fg-1)] transition-colors">Arquivos do pacote .ZIP</a></li>
               <li><a href="#como-funciona" className="hover:text-[var(--fg-1)] transition-colors">Como funciona</a></li>
               <li><a href="#casos-de-uso" className="hover:text-[var(--fg-1)] transition-colors">Para quem é</a></li>
@@ -67,7 +67,7 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
           <div className="space-y-2.5 text-xs">
             <span className="font-medium text-[var(--fg-2)] block">Assinaturas &amp; Legal</span>
             <ul className="space-y-2 text-[var(--fg-3)]">
-              <li><a href="#planos" className="hover:text-[var(--fg-1)] transition-colors">Planos (R$ 97 / R$ 297 / R$ 549)</a></li>
+              <li><a href="#planos" className="hover:text-[var(--fg-1)] transition-colors">Planos e Preços</a></li>
               <li><a href="#faq" className="hover:text-[var(--fg-1)] transition-colors">Perguntas frequentes</a></li>
               <li><a href="#fundador" className="hover:text-[var(--fg-1)] transition-colors">Sobre o fundador</a></li>
               {onOpenTerms && (
@@ -150,10 +150,10 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
               <span className="text-xs text-[var(--fg-3)]">Tema:</span>
               <button
                 onClick={() => handleToggleTheme('dark-oled')}
-                className={`p-1.5 rounded border transition-colors ${
+                className={`p-1.5 rounded-full border transition-colors cursor-pointer ${
                   theme === 'dark-oled'
                     ? 'bg-[var(--bg-3)] border-[var(--line-3)] text-[var(--fg-1)]'
-                    : 'border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                    : 'border-[var(--line-1)]/40 text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                 }`}
                 title="Modo Escuro (OLED)"
                 aria-label="Modo Escuro"
@@ -162,10 +162,10 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
               </button>
               <button
                 onClick={() => handleToggleTheme('mineral-light')}
-                className={`p-1.5 rounded border transition-colors ${
+                className={`p-1.5 rounded-full border transition-colors cursor-pointer ${
                   theme === 'mineral-light'
                     ? 'bg-[var(--bg-3)] border-[var(--line-3)] text-[var(--fg-1)]'
-                    : 'border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                    : 'border-[var(--line-1)]/40 text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                 }`}
                 title="Modo Claro (Paper)"
                 aria-label="Modo Claro"
@@ -176,13 +176,10 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
           </div>
         </div>
 
-        {/* Bottom Bar: Soberania & Copyright */}
+        {/* Bottom Bar */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[var(--fg-3)]">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-[var(--fg-2)] shrink-0" />
-            <span>
-              Código 100% aberto e seu: toda a propriedade intelectual gerada pertence a você.
-            </span>
+          <div>
+            Propriedade total: todo código e arquitetura gerada pertence a você.
           </div>
           <div>
             © {new Date().getFullYear()} Parvus Intelligence. Todos os direitos reservados.

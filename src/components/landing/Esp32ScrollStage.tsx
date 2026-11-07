@@ -161,20 +161,19 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
   const currentPinInfo = PIN_AUDIT_DATA[selectedPin] || PIN_AUDIT_DATA['GPIO2'];
 
   return (
-    <section id="demonstracao" className="relative bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)] py-20 transition-colors">
+    <section id="demonstracao" className="relative bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40 py-24 sm:py-32 transition-colors">
       <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Cpu size={13} className="mr-1 text-[var(--ok)]" />
-            ESP32 3D Interativo • Engenharia Mecatrônica Sem Slop
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Interaja com o microcontrolador em tempo real
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            ESP32 3D Interativo
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Interaja com o microcontrolador em tempo real.
           </h2>
-          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
-            Gire o ESP32 em 3D, inspecione a pinagem auditada contra curto-circuito, acione os LEDs da placa e exploda as camadas físicas de hardware.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed max-w-2xl mx-auto">
+            Gire o ESP32 em 3D, inspecione pinos auditados contra curto-circuito e teste comandos elétricos antes de ir para a bancada.
           </p>
         </div>
 
@@ -182,11 +181,11 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-8">
           
           {/* Main 3D Stage (Col 7) */}
-          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-xl bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-7 border border-[var(--line-1)]/40 rounded-3xl bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between shadow-sm">
             
-            {/* Header Tabs */}
-            <div className="px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+            {/* Header Tabs - Apple Pill Style */}
+            <div className="px-5 py-3.5 bg-[var(--bg-1)] border-b border-[var(--line-1)]/40 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1 p-1 bg-[var(--bg-2)]/80 rounded-full">
                 <button
                   type="button"
                   onClick={() => {
@@ -194,9 +193,9 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                     setActiveTab('pinout');
                     setExplodedProgress(0);
                   }}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeTab === 'pinout'
-                      ? 'bg-[var(--bg-1)] text-[var(--fg-1)] font-semibold shadow-sm border border-[var(--line-2)]'
+                      ? 'bg-[var(--bg-0)] text-[var(--fg-1)] font-semibold shadow-xs'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
@@ -211,14 +210,14 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                     setActiveTab('bench');
                     setExplodedProgress(0);
                   }}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeTab === 'bench'
-                      ? 'bg-[var(--bg-1)] text-[var(--fg-1)] font-semibold shadow-sm border border-[var(--line-2)]'
+                      ? 'bg-[var(--bg-0)] text-[var(--fg-1)] font-semibold shadow-xs'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
                   <Power size={13} className="text-[var(--ok)]" />
-                  Bancada Ativa &amp; Teste
+                  Bancada Virtual
                 </button>
 
                 <button
@@ -228,9 +227,9 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                     setActiveTab('exploded');
                     setExplodedProgress(1.0);
                   }}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                     activeTab === 'exploded'
-                      ? 'bg-[var(--bg-1)] text-[var(--fg-1)] font-semibold shadow-sm border border-[var(--line-2)]'
+                      ? 'bg-[var(--bg-0)] text-[var(--fg-1)] font-semibold shadow-xs'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
@@ -240,7 +239,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
               </div>
 
               {/* Live Status Indicators */}
-              <div className="flex items-center gap-2 text-xs font-mono">
+              <div className="flex items-center gap-2 text-xs font-mono pr-2">
                 <StatusDot status={isEnergized ? 'ok' : 'idle'} />
                 <span className="text-[var(--fg-3)]">
                   {isEnergized ? '3.3V Ativo' : 'Desenergizado'}
@@ -249,25 +248,24 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
             </div>
 
             {/* 3D WebGL Canvas */}
-            <div className="relative w-full h-[370px] min-h-[370px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
+            <div className="relative w-full h-[390px] min-h-[390px] bg-[var(--bg-0)] flex items-center justify-center overflow-hidden">
               <Esp32ModelViewer
                 isEnergized={isEnergized}
                 ledState={ledState}
                 explodedProgress={explodedProgress}
                 highlightPin={activeTab === 'pinout' ? selectedPin : null}
                 onSelectPin={handleSelectPin}
-                className="w-full h-full min-h-[370px]"
+                className="w-full h-full min-h-[390px]"
               />
             </div>
 
             {/* Context Sub-bar for Each Tab */}
             {activeTab === 'pinout' && (
-              <div className="p-4 border-t border-[var(--line-1)] bg-[var(--bg-2)]/70">
-                <div className="flex items-center justify-between text-xs font-mono text-[var(--fg-3)] mb-2">
-                  <span>Selecione um pino para iluminar no modelo 3D:</span>
-                  <span className="text-[var(--ok)] font-semibold">100% Livre de Conflito</span>
+              <div className="p-5 border-t border-[var(--line-1)]/40 bg-[var(--bg-1)]">
+                <div className="text-xs text-[var(--fg-3)] mb-3">
+                  Selecione um pino para destacar no modelo 3D:
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {Object.keys(PIN_AUDIT_DATA).map((key) => {
                     const pin = PIN_AUDIT_DATA[key];
                     const isSelected = selectedPin === key;
@@ -275,10 +273,10 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                       <button
                         key={key}
                         onClick={() => handleSelectPin(key)}
-                        className={`px-2.5 py-1 rounded text-xs font-mono transition-all cursor-pointer ${
+                        className={`px-3 py-1 rounded-full text-xs font-mono transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-bold shadow-sm'
-                            : 'bg-[var(--bg-1)] text-[var(--fg-2)] border border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                            ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold shadow-xs'
+                            : 'bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-3)]'
                         }`}
                       >
                         {pin.name}
@@ -290,15 +288,15 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
             )}
 
             {activeTab === 'bench' && (
-              <div className="p-4 border-t border-[var(--line-1)] bg-[var(--bg-2)]/70 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="p-5 border-t border-[var(--line-1)]/40 bg-[var(--bg-1)] flex flex-col gap-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2">
                     <Button
                       variant={isEnergized ? 'primary' : 'secondary'}
                       size="sm"
                       onClick={handleTogglePower}
                       icon={<Power size={13} />}
-                      className="cursor-pointer"
+                      className="rounded-full cursor-pointer px-3.5"
                     >
                       {isEnergized ? 'Desligar 3.3V' : 'Energizar Placa'}
                     </Button>
@@ -308,7 +306,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                       size="sm"
                       onClick={handleToggleLed}
                       disabled={!isEnergized}
-                      className="expo-glass-btn cursor-pointer"
+                      className="rounded-full cursor-pointer px-3.5"
                     >
                       LED GPIO 2: {ledState ? 'Ligado' : 'Desligado'}
                     </Button>
@@ -320,7 +318,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                       size="sm"
                       onClick={handleInjectI2c}
                       disabled={!isEnergized}
-                      className="expo-glass-btn cursor-pointer"
+                      className="rounded-full cursor-pointer px-3.5"
                     >
                       Varredura I2C (0x3C)
                     </Button>
@@ -330,7 +328,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                       size="sm"
                       onClick={handleTriggerRelay}
                       disabled={!isEnergized}
-                      className="expo-glass-btn cursor-pointer"
+                      className="rounded-full cursor-pointer px-3.5"
                     >
                       Disparar Relé (GPIO 19)
                     </Button>
@@ -338,7 +336,7 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                 </div>
 
                 {/* Serial Monitor Feed */}
-                <div className="rounded-md bg-[var(--bg-0)] border border-[var(--line-1)] p-2.5 font-mono text-[11px] text-[var(--fg-2)] leading-relaxed h-[84px] overflow-y-auto">
+                <div className="rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)]/40 p-3 font-mono text-[11px] text-[var(--fg-2)] leading-relaxed h-[84px] overflow-y-auto">
                   {serialLogs.map((log, idx) => (
                     <div key={idx} className="flex items-baseline gap-2">
                       <span className="text-[var(--fg-4)] text-[10px]">{log.time}</span>
@@ -352,9 +350,9 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
             )}
 
             {activeTab === 'exploded' && (
-              <div className="p-4 border-t border-[var(--line-1)] bg-[var(--bg-2)]/70">
+              <div className="p-5 border-t border-[var(--line-1)]/40 bg-[var(--bg-1)]">
                 <div className="flex items-center justify-between text-xs font-mono text-[var(--fg-2)] mb-2">
-                  <span>Elevação da Blindagem Metálica RF:</span>
+                  <span>Elevação da Blindagem RF:</span>
                   <span className="font-semibold text-[var(--fg-1)]">{Math.round(explodedProgress * 100)}%</span>
                 </div>
                 <input
@@ -373,8 +371,8 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                   >
                     0% Montado
                   </button>
-                  <span className="text-[var(--info)] text-[11px]">
-                    Revele o silício Xtensa LX6 + Cristal 40MHz + Flash SPI 4MB
+                  <span className="text-[var(--fg-3)] text-[11px]">
+                    Xtensa LX6 • Cristal 40MHz • Flash SPI 4MB
                   </span>
                   <button
                     onClick={() => setExplodedProgress(1)}
@@ -389,14 +387,11 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
           </div>
 
           {/* Right Card: Technical Insight & Conversão (Col 5) */}
-          <div className="lg:col-span-5 p-7 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-5 p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col justify-between shadow-sm">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-5">
-                <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)] flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-[var(--ok)]" /> Engenharia Sem Slop
-                </span>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--ok)]">
-                  Wokwi &amp; PlatformIO
+              <div className="pb-3 border-b border-[var(--line-1)]/40 mb-6">
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)]">
+                  Inspeção Técnica
                 </span>
               </div>
 
@@ -405,16 +400,16 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                   <h3 className="text-2xl font-semibold text-[var(--fg-1)] mb-2">
                     {currentPinInfo.name} — {currentPinInfo.label}
                   </h3>
-                  <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--info)] mb-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-2)]/80 text-xs font-mono text-[var(--fg-2)] mb-4">
                     <span>{currentPinInfo.type}</span>
                     <span>•</span>
                     <span>{currentPinInfo.voltage}</span>
                   </div>
-                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
+                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-5">
                     {currentPinInfo.role}
                   </p>
-                  <div className="p-3.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] text-xs text-[var(--fg-2)] font-mono leading-relaxed mb-6">
-                    <span className="text-[var(--ok)] font-semibold block mb-1">AUDITORIA DE SEGURANÇA PARVUS:</span>
+                  <div className="p-4 rounded-2xl bg-[var(--bg-2)]/50 text-xs text-[var(--fg-2)] font-mono leading-relaxed mb-6">
+                    <span className="text-[var(--ok)] font-medium block mb-1">Auditoria de Pinos:</span>
                     {currentPinInfo.audit}
                   </div>
                 </div>
@@ -423,17 +418,17 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                   <h3 className="text-2xl font-semibold text-[var(--fg-1)] mb-2">
                     Bancada Virtual Ativa
                   </h3>
-                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
-                    Teste o comportamento elétrico do microcontrolador e confirme a integridade dos pinos antes mesmo de comprar componentes ou ligar a fonte de bancada.
+                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-5">
+                    Teste o comportamento elétrico do microcontrolador e confirme a integridade dos pinos antes mesmo de comprar componentes ou ligar a fonte.
                   </p>
-                  <div className="space-y-2 mb-6 text-xs text-[var(--fg-2)] font-mono">
+                  <div className="space-y-2.5 mb-6 text-xs text-[var(--fg-2)] font-mono">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
                       <span>Zero risco de queimar entradas analógicas</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
-                      <span>Validação do relé e intertravamento de carga</span>
+                      <span>Validação de relé e intertravamento de carga</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
@@ -446,21 +441,21 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
                   <h3 className="text-2xl font-semibold text-[var(--fg-1)] mb-2">
                     Arquitetura Física 3D
                   </h3>
-                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
-                    Veja a estrutura interna do módulo ESP32-WROOM-32. Cada traço de antena, ilha de terra e componente passivo é auditado para garantir imunidade contra ruído industrial.
+                  <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-5">
+                    Veja a estrutura interna do módulo ESP32-WROOM-32. Cada traço de antena, plano de terra e componente é auditado para garantir imunidade contra ruído.
                   </p>
-                  <div className="space-y-2 mb-6 text-xs text-[var(--fg-2)] font-mono">
+                  <div className="space-y-2.5 mb-6 text-xs text-[var(--fg-2)] font-mono">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
                       <span>Processador Xtensa 32-bit Dual-Core 240MHz</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
-                      <span>Memória Flash SPI 4MB de alta velocidade</span>
+                      <span>Memória Flash SPI 4MB</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
-                      <span>Antena PCB em meandro sintonizada em 2.4GHz</span>
+                      <span>Antena PCB sintonizada em 2.4GHz</span>
                     </div>
                   </div>
                 </div>
@@ -468,18 +463,18 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
             </div>
 
             {/* High-Contrast Primary CTA Button */}
-            <div className="pt-4 border-t border-[var(--line-1)]">
+            <div className="pt-5 border-t border-[var(--line-1)]/40">
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full justify-center text-sm font-semibold cursor-pointer shadow-md"
+                className="w-full justify-center text-sm font-semibold cursor-pointer shadow-sm rounded-full py-3.5"
                 onClick={onUnlockHardware}
                 icon={<ArrowRight size={15} />}
               >
                 Iniciar Projeto Grátis
               </Button>
-              <div className="text-center text-[11px] font-mono text-[var(--fg-3)] mt-2">
-                1ª Geração de demonstração grátis na tela
+              <div className="text-center text-xs text-[var(--fg-3)] mt-2.5">
+                1ª geração gratuita para testar na tela
               </div>
             </div>
 
@@ -488,9 +483,9 @@ export const Esp32ScrollStage: React.FC<Esp32ScrollStageProps> = ({ onUnlockHard
         </div>
 
         {/* Footnote */}
-        <div className="flex flex-wrap items-center justify-between text-xs font-mono text-[var(--fg-3)] pt-4 border-t border-[var(--line-1)]">
-          <span>ESP32-WROOM-32 Xtensa Dual-Core 240MHz · Wokwi Ready</span>
-          <span>Código C++ 100% de sua propriedade · Zero vendor lock-in</span>
+        <div className="flex flex-wrap items-center justify-between text-xs text-[var(--fg-3)] pt-6 border-t border-[var(--line-1)]/40">
+          <span>ESP32-WROOM-32 · PlatformIO &amp; Wokwi</span>
+          <span>Propriedade total do código exportado</span>
         </div>
 
       </div>

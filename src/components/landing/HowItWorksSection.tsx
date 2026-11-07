@@ -33,38 +33,32 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
   ];
 
   return (
-    <section id="como-funciona" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section id="como-funciona" className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Workflow size={13} className="mr-1" />
-            Fluxo de trabalho
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Como a Parvus acelera sua esteira
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            Fluxo de Trabalho
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Como a Parvus funciona.
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Do briefing funcional à gravação física no microcontrolador: uma esteira determinística que substitui semanas de configuração por minutos.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+            Do briefing funcional à gravação física no microcontrolador em três etapas diretas e determinísticas.
           </p>
         </div>
 
-        {/* 3 Steps: Shared-Border Grid (Linear/Vercel pattern) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--line-1)] border border-[var(--line-1)] rounded-lg overflow-hidden mb-12">
+        {/* 3 Steps: Apple Distinct Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {steps.map((step, idx) => (
             <div
               key={idx}
-              className="bg-[var(--bg-0)] p-8 flex flex-col justify-between"
+              className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-8 flex flex-col justify-between shadow-xs"
             >
               <div>
-                <div className="flex items-center justify-between mb-6">
-                  <span className="text-3xl font-mono font-medium text-[var(--fg-4)]">
-                    {step.num}
-                  </span>
-                  <Badge variant="neutral" size="sm">
-                    {step.tag}
-                  </Badge>
-                </div>
+                <span className="text-3xl font-mono font-medium text-[var(--fg-4)] block mb-6">
+                  {step.num}
+                </span>
 
                 <div className="text-xs font-mono text-[var(--fg-3)] mb-1.5">
                   {step.subtitle}
@@ -72,12 +66,12 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
                 <h3 className="text-lg font-semibold text-[var(--fg-1)] mb-3">
                   {step.title}
                 </h3>
-                <p className="text-sm text-[var(--fg-2)] leading-relaxed mb-6 font-sans">
+                <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans">
                   {step.desc}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-[var(--line-1)] flex items-center gap-2 text-xs font-mono text-[var(--fg-3)]">
+              <div className="pt-6 mt-6 border-t border-[var(--line-1)]/40 flex items-center gap-2 text-xs font-mono text-[var(--fg-3)]">
                 <CheckCircle2 size={13} className="text-[var(--ok)] shrink-0" />
                 <span>Conformidade elétrica auditada</span>
               </div>
@@ -86,7 +80,7 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
         </div>
 
         {/* Action Callout */}
-        <div className="p-6 sm:p-8 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+        <div className="p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left shadow-xs">
           <div>
             <h4 className="text-lg font-semibold text-[var(--fg-1)] mb-1">
               Pronto para construir seu primeiro dispositivo?
@@ -101,6 +95,7 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({ onStart }) => {
             size="lg"
             onClick={onStart}
             icon={<ArrowRight size={14} />}
+            className="rounded-full px-7 font-semibold shadow-xs"
           >
             Iniciar projeto
           </Button>

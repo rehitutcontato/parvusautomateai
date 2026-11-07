@@ -176,19 +176,18 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
   };
 
   return (
-    <section id="o-que-e-entregue" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section id="o-que-e-entregue" className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Box size={13} className="mr-1" />
-            Estrutura de entrega
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            O que sua equipe de engenharia recebe
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            Estrutura de Entrega
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            O que você recebe no pacote .ZIP.
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Sem caixas-pretas ou código superficial: você baixa um repositório completo com firmware C++ para PlatformIO, esquemáticos elétricos, simulação no Wokwi, driver WebSerial e contêineres Docker prontos.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+            Repositório completo com firmware C++ para PlatformIO, esquemáticos para Wokwi, driver WebSerial e contêineres Docker prontos para rodar.
           </p>
         </div>
 
@@ -196,15 +195,14 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* File selector column */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-            <div className="border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] p-4 expo-glass">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-3">
+            <div className="border border-[var(--line-1)]/40 rounded-3xl bg-[var(--bg-1)] p-6 shadow-xs">
+              <div className="pb-3 border-b border-[var(--line-1)]/40 mb-3">
                 <span className="text-xs font-mono font-medium text-[var(--fg-2)]">
                   Arquivos do pacote .ZIP
                 </span>
-                <Badge variant="ok" size="sm">Auditado</Badge>
               </div>
 
-              <div className="space-y-1.5 font-mono text-xs">
+              <div className="space-y-2 font-mono text-xs">
                 {(Object.keys(fileExamples) as Array<keyof typeof fileExamples>).map((key) => {
                   const item = fileExamples[key];
                   const isActive = activeFile === key;
@@ -212,18 +210,18 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
                     <button
                       key={key}
                       onClick={() => setActiveFile(key)}
-                      className={`w-full text-left p-2.5 rounded-md border transition-colors flex items-center justify-between cursor-pointer ${
+                      className={`w-full text-left p-3 rounded-2xl border transition-colors flex items-center justify-between cursor-pointer ${
                         isActive
-                          ? 'bg-[var(--bg-3)] border-[var(--line-3)] text-[var(--fg-1)]'
-                          : 'bg-transparent border-transparent text-[var(--fg-3)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
+                          ? 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)] font-semibold shadow-xs'
+                          : 'bg-transparent border-transparent text-[var(--fg-3)] hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]/50'
                       }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {key === 'firmware' && <FileCode size={14} className="shrink-0" />}
-                        {key === 'wokwi' && <Layers size={14} className="shrink-0" />}
-                        {key === 'webserial' && <Radio size={14} className="shrink-0" />}
-                        {key === 'docker' && <Container size={14} className="shrink-0" />}
-                        {key === 'schema' && <Database size={14} className="shrink-0" />}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {key === 'firmware' && <FileCode size={15} className="shrink-0" />}
+                        {key === 'wokwi' && <Layers size={15} className="shrink-0" />}
+                        {key === 'webserial' && <Radio size={15} className="shrink-0" />}
+                        {key === 'docker' && <Container size={15} className="shrink-0" />}
+                        {key === 'schema' && <Database size={15} className="shrink-0" />}
                         <div className="truncate">
                           <div className="font-medium text-[var(--fg-1)]">
                             {item.name}
@@ -243,20 +241,19 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
             </div>
 
             {/* Soberania notice */}
-            <div className="p-4 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] text-xs text-[var(--fg-2)]">
-              <div className="flex items-center gap-2 text-[var(--fg-1)] font-medium mb-1">
-                <ShieldCheck size={14} />
-                Soberania Intelectual & Padrões Abertos
+            <div className="p-5 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 text-xs text-[var(--fg-2)]">
+              <div className="text-[var(--fg-1)] font-medium mb-1">
+                Propriedade Intelectual &amp; Padrões Abertos
               </div>
               <p className="text-[var(--fg-3)] leading-relaxed">
-                Código C++ padrão, Wokwi JSON, SQL DDL e Docker Compose sem dependência de nuvem de terceiros e sem royalties.
+                Código C++ padrão, Wokwi JSON, SQL DDL e Docker Compose sem dependência de nuvens fechadas e sem royalties.
               </p>
             </div>
           </div>
 
           {/* Code viewer column */}
-          <div className="lg:col-span-7 border border-[var(--line-1)] rounded-lg bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between expo-glass-elevated">
-            <div className="px-4 py-2.5 bg-[var(--bg-2)] border-b border-[var(--line-1)] flex items-center justify-between">
+          <div className="lg:col-span-7 border border-[var(--line-1)]/40 rounded-3xl bg-[var(--bg-1)] overflow-hidden flex flex-col justify-between shadow-xs">
+            <div className="px-6 py-4 bg-[var(--bg-1)] border-b border-[var(--line-1)]/40 flex items-center justify-between">
               <span className="font-mono text-xs text-[var(--fg-2)]">
                 {fileExamples[activeFile].name}
               </span>
@@ -265,27 +262,28 @@ CREATE TABLE IF NOT EXISTS telemetry_frames (
                 size="sm"
                 onClick={handleCopy}
                 icon={copied ? <Check size={12} className="text-[var(--ok)]" /> : <Copy size={12} />}
-                className="expo-glass-btn"
+                className="rounded-full px-3.5 text-xs"
               >
                 {copied ? 'Copiado' : 'Copiar'}
               </Button>
             </div>
 
-            <div className="p-4 overflow-x-auto text-xs font-mono leading-relaxed bg-[var(--bg-0)] text-[var(--fg-2)] max-h-[420px]">
+            <div className="p-6 overflow-x-auto text-xs font-mono leading-relaxed bg-[var(--bg-0)] text-[var(--fg-2)] max-h-[420px]">
               <pre>
                 <code>{fileExamples[activeFile].snippet}</code>
               </pre>
             </div>
 
-            <div className="p-3 bg-[var(--bg-1)] border-t border-[var(--line-1)] flex items-center justify-between gap-3">
+            <div className="px-6 py-4 bg-[var(--bg-1)] border-t border-[var(--line-1)]/40 flex items-center justify-between gap-3">
               <span className="text-xs text-[var(--fg-3)]">
-                Pronto para compilar com PlatformIO.
+                Compilável com PlatformIO.
               </span>
               <Button
                 variant="primary"
                 size="sm"
                 onClick={onStartProject}
                 icon={<ArrowRight size={12} />}
+                className="rounded-full px-5 py-2 text-xs font-semibold shadow-xs"
               >
                 Iniciar projeto
               </Button>

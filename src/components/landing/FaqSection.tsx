@@ -45,32 +45,31 @@ export const FAQ_DATA: FaqItem[] = [
 
 export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartProject }) => {
   return (
-    <section id="faq" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section id="faq" className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[760px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <HelpCircle size={13} className="mr-1" />
-            Perguntas frequentes
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Dúvidas sobre planos, bancada e exportação
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            Dúvidas Frequentes
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Perguntas frequentes.
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Respostas diretas sobre a geração gratuita de teste, funcionamento dos planos mensais e arquivos entregues.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+            Respostas diretas sobre geração gratuita, funcionamento dos planos e arquivos entregues.
           </p>
         </div>
 
         {/* Native Styled Details Accordion */}
-        <div className="border-t border-[var(--line-1)] divide-y divide-[var(--line-1)]">
+        <div className="border-t border-[var(--line-1)]/40 divide-y divide-[var(--line-1)]/40">
           {FAQ_DATA.map((item, idx) => (
             <details
               key={idx}
-              className="group py-5 transition-colors cursor-pointer"
+              className="group py-6 transition-colors cursor-pointer"
             >
               <summary className="flex items-center justify-between font-medium text-base text-[var(--fg-1)] list-none outline-none group-hover:text-[var(--fg-2)]">
                 <span>{item.question}</span>
-                <span className="ml-4 shrink-0 p-1 rounded text-[var(--fg-3)] transition-transform duration-160 group-open:rotate-45">
+                <span className="ml-4 shrink-0 p-1 rounded-full text-[var(--fg-3)] transition-transform duration-160 group-open:rotate-45">
                   <Plus size={16} />
                 </span>
               </summary>
@@ -82,7 +81,7 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
         </div>
 
         {/* CTA below FAQ */}
-        <div className="mt-14 pt-8 border-t border-[var(--line-1)] text-center">
+        <div className="mt-14 pt-8 border-t border-[var(--line-1)]/40 text-center">
           <p className="text-sm text-[var(--fg-2)] mb-4">
             Ficou com alguma dúvida sobre seu projeto de ESP32 ou quer falar direto com o fundador?
           </p>
@@ -90,6 +89,7 @@ export const FaqSection: React.FC<{ onStartProject: () => void }> = ({ onStartPr
             variant="secondary"
             size="md"
             onClick={() => window.open('https://wa.me/5519994656845', '_blank')}
+            className="rounded-full px-6 py-2.5 text-xs font-medium"
           >
             Chamar no WhatsApp
           </Button>

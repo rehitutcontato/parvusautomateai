@@ -82,58 +82,51 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
   }, [history]);
 
   return (
-    <section className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)] transition-colors">
+    <section className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40 transition-colors">
       <div className="max-w-[1140px] mx-auto px-4 sm:px-6">
         
         {/* Header com Proposta de Valor Inconfundível */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Radio size={13} className="mr-1 text-[var(--ok)]" />
-            Gêmeo Digital &amp; Teste Pré-Fabricação
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Valide seu projeto antes mesmo dele existir no mundo físico.
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            Simulação Pré-Fabricação
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Valide seu projeto antes de construir.
           </h2>
-          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
-            Com o Gêmeo Digital da Parvus, você simula o circuito elétrico, executa o firmware C++ no loop e audita intertravamentos de segurança <strong>antes de comprar uma única peça ou encostar o ferro de solda</strong>. Zero risco de queima de componentes.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed max-w-2xl mx-auto">
+            Com a simulação da Parvus, você valida o circuito elétrico, executa o firmware C++ no loop e audita intertravamentos de segurança antes de comprar componentes.
           </p>
         </div>
 
-        {/* 3 Pilares do Gêmeo Digital */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
-          <div className="p-5 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] shadow-sm">
-            <div className="w-8 h-8 rounded-lg bg-[var(--bg-2)] border border-[var(--line-2)] flex items-center justify-center text-[var(--ok)] mb-3 font-mono font-bold text-xs">
-              01
-            </div>
-            <h4 className="font-semibold text-sm text-[var(--fg-1)] mb-1">
-              Circuito 100% Virtual
+        {/* 3 Pilares em Colunas Abertas (Apple Typography - Sem Cards Boxy Dentro de Cards) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mb-16 py-2">
+          <div>
+            <span className="text-xs font-mono text-[var(--fg-4)]">01</span>
+            <h4 className="font-semibold text-base text-[var(--fg-1)] mt-2 mb-2">
+              Circuito Virtual
             </h4>
-            <p className="text-xs text-[var(--fg-2)] leading-relaxed">
-              Injete tensões, teste sinais analógicos de sensores (ex: célula de carga HX711) e verifique a pinagem sem gastar 1 centavo com hardware físico.
+            <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans">
+              Injete tensões, teste sinais analógicos de sensores e verifique a pinagem sem gastar com peças físicas ou risco de queima.
             </p>
           </div>
 
-          <div className="p-5 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] shadow-sm">
-            <div className="w-8 h-8 rounded-lg bg-[var(--bg-2)] border border-[var(--line-2)] flex items-center justify-center text-[var(--info)] mb-3 font-mono font-bold text-xs">
-              02
-            </div>
-            <h4 className="font-semibold text-sm text-[var(--fg-1)] mb-1">
-              Firmware C++ no Loop Real
+          <div>
+            <span className="text-xs font-mono text-[var(--fg-4)]">02</span>
+            <h4 className="font-semibold text-base text-[var(--fg-1)] mt-2 mb-2">
+              Firmware C++ em Loop Real
             </h4>
-            <p className="text-xs text-[var(--fg-2)] leading-relaxed">
-              O exato mesmo código compilável para ESP32 processa os dados, executa filtros passa-baixa e reage a sobrecargas em milissegundos.
+            <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans">
+              O exato mesmo código compilável para ESP32 processa dados, executa filtros e reage a sobrecargas em milissegundos.
             </p>
           </div>
 
-          <div className="p-5 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] shadow-sm">
-            <div className="w-8 h-8 rounded-lg bg-[var(--bg-2)] border border-[var(--line-2)] flex items-center justify-center text-[var(--warn)] mb-3 font-mono font-bold text-xs">
-              03
-            </div>
-            <h4 className="font-semibold text-sm text-[var(--fg-1)] mb-1">
-              Intertravamento &amp; Nuvem
+          <div>
+            <span className="text-xs font-mono text-[var(--fg-4)]">03</span>
+            <h4 className="font-semibold text-base text-[var(--fg-1)] mt-2 mb-2">
+              Intertravamento Seguro
             </h4>
-            <p className="text-xs text-[var(--fg-2)] leading-relaxed">
-              Comprove que o relé de corte dispara antes do limite crítico mecânico e que as mensagens MQTT chegam ao servidor com precisão industrial.
+            <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans">
+              Comprove que o relé de corte dispara antes do limite crítico e que a telemetria chega ao broker MQTT de forma confiável.
             </p>
           </div>
         </div>
@@ -142,77 +135,74 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           
           {/* Col 5: Controles do Gêmeo Digital */}
-          <div className="lg:col-span-5 p-7 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-5 p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col justify-between shadow-sm">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-6">
-                <span className="text-xs font-mono font-medium text-[var(--fg-2)] flex items-center gap-1.5">
-                  <Zap size={14} className="text-[var(--ok)]" /> Simulador de Carga Virtual
-                </span>
-                <span className="text-xs font-mono text-[var(--info)] bg-[var(--bg-2)] px-2 py-0.5 rounded border border-[var(--line-2)]">
-                  HX711 · 24-bit ADC
+              <div className="pb-3 border-b border-[var(--line-1)]/40 mb-6">
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--fg-3)] flex items-center gap-1.5">
+                  <Zap size={14} className="text-[var(--ok)]" /> Simulador de Carga
                 </span>
               </div>
 
               {/* Botões Rápidos de Cenários de Teste */}
               <div className="mb-6">
-                <div className="text-xs font-mono text-[var(--fg-3)] mb-2">Injetar Cenários de Teste Pré-Fabricação:</div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="text-xs text-[var(--fg-3)] mb-3">Injetar Cenários de Teste:</div>
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => injectScenario(148, false, 'Nominal')}
-                    className={`p-2.5 rounded-lg text-left text-xs transition-all cursor-pointer border ${
+                    className={`p-3 rounded-2xl text-left text-xs transition-all cursor-pointer border ${
                       weight === 148 && !hasVibration
-                        ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold border-transparent shadow-sm'
-                        : 'bg-[var(--bg-2)] text-[var(--fg-2)] border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                        ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold border-transparent shadow-xs'
+                        : 'bg-[var(--bg-2)]/60 text-[var(--fg-2)] border-[var(--line-1)]/40 hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                     }`}
                   >
                     <div className="font-medium">1. Carga Segura</div>
-                    <div className="text-[10px] opacity-75 font-mono">148 kg · Estável</div>
+                    <div className="text-[10px] opacity-75 font-mono mt-0.5">148 kg · Estável</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => injectScenario(455, true, 'Sobrecarga')}
-                    className={`p-2.5 rounded-lg text-left text-xs transition-all cursor-pointer border ${
+                    className={`p-3 rounded-2xl text-left text-xs transition-all cursor-pointer border ${
                       weight > 400
-                        ? 'bg-[var(--err)] text-white font-semibold border-transparent shadow-sm'
-                        : 'bg-[var(--bg-2)] text-[var(--fg-2)] border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                        ? 'bg-[var(--err)] text-white font-semibold border-transparent shadow-xs'
+                        : 'bg-[var(--bg-2)]/60 text-[var(--fg-2)] border-[var(--line-1)]/40 hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                     }`}
                   >
-                    <div className="font-medium">2. Sobrecarga Crítica</div>
-                    <div className="text-[10px] opacity-75 font-mono">455 kg · Relé Corte</div>
+                    <div className="font-medium">2. Sobrecarga</div>
+                    <div className="text-[10px] opacity-75 font-mono mt-0.5">455 kg · Relé Corte</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => injectScenario(220, true, 'Vibração')}
-                    className={`p-2.5 rounded-lg text-left text-xs transition-all cursor-pointer border ${
+                    className={`p-3 rounded-2xl text-left text-xs transition-all cursor-pointer border ${
                       weight === 220 && hasVibration
-                        ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold border-transparent shadow-sm'
-                        : 'bg-[var(--bg-2)] text-[var(--fg-2)] border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                        ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold border-transparent shadow-xs'
+                        : 'bg-[var(--bg-2)]/60 text-[var(--fg-2)] border-[var(--line-1)]/40 hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                     }`}
                   >
                     <div className="font-medium">3. Ruído Mecânico</div>
-                    <div className="text-[10px] opacity-75 font-mono">220 kg + Jitter</div>
+                    <div className="text-[10px] opacity-75 font-mono mt-0.5">220 kg + Jitter</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => injectScenario(0, false, 'Tara')}
-                    className={`p-2.5 rounded-lg text-left text-xs transition-all cursor-pointer border ${
+                    className={`p-3 rounded-2xl text-left text-xs transition-all cursor-pointer border ${
                       weight === 0
-                        ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold border-transparent shadow-sm'
-                        : 'bg-[var(--bg-2)] text-[var(--fg-2)] border-[var(--line-1)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]'
+                        ? 'bg-[var(--fg-1)] text-[var(--bg-0)] font-semibold border-transparent shadow-xs'
+                        : 'bg-[var(--bg-2)]/60 text-[var(--fg-2)] border-[var(--line-1)]/40 hover:text-[var(--fg-1)] hover:bg-[var(--bg-2)]'
                     }`}
                   >
                     <div className="font-medium">4. Tara / Zero</div>
-                    <div className="text-[10px] opacity-75 font-mono">0 kg · Calibração</div>
+                    <div className="text-[10px] opacity-75 font-mono mt-0.5">0 kg · Calibração</div>
                   </button>
                 </div>
               </div>
 
               {/* Slider de Precisão Manual */}
-              <div className="mb-6 p-4 rounded-lg bg-[var(--bg-2)]/60 border border-[var(--line-1)]">
+              <div className="mb-6 p-4 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
                 <div className="flex justify-between text-xs font-mono mb-2">
                   <span className="text-[var(--fg-3)]">Ajuste Fino de Massa</span>
                   <span className="font-bold text-[var(--fg-1)] tabular-nums">{weight} kg</span>
@@ -233,10 +223,10 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
               </div>
 
               {/* Vibration Toggle */}
-              <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)] mb-4">
+              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30 mb-4">
                 <div className="text-xs text-[var(--fg-2)]">
                   <div className="font-medium text-[var(--fg-1)]">Vibração mecânica de piso</div>
-                  <div className="text-[11px] text-[var(--fg-3)]">Emula perturbações em ambientes industriais</div>
+                  <div className="text-[11px] text-[var(--fg-3)]">Emula perturbações em bancada</div>
                 </div>
                 <input
                   type="checkbox"
@@ -247,79 +237,77 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
               </div>
             </div>
 
-            <div className="text-xs text-[var(--fg-3)] font-mono leading-relaxed pt-4 border-t border-[var(--line-1)]">
+            <div className="text-xs text-[var(--fg-3)] font-mono leading-relaxed pt-4 border-t border-[var(--line-1)]/40">
               Mapeamento de Pinos: DT ➔ GPIO 21 · SCK ➔ GPIO 22 · Relé ➔ GPIO 19
             </div>
           </div>
 
           {/* Col 7: Telemetria ao Vivo e Resposta do Circuito */}
-          <div className="lg:col-span-7 p-7 rounded-xl bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-7 p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col justify-between shadow-sm">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)] mb-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--line-1)]/40 mb-5">
                 <div className="flex items-center gap-2">
                   <Activity size={14} className="text-[var(--fg-1)]" />
                   <span className="text-xs font-mono font-medium text-[var(--fg-1)]">
-                    Telemetria IoT em Tempo Real
+                    Telemetria em Tempo Real
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 font-mono text-xs">
                   <StatusDot status={isOverloaded ? 'err' : 'ok'} />
                   <span className={isOverloaded ? 'text-[var(--err)] font-semibold' : 'text-[var(--ok)] font-semibold'}>
-                    {isOverloaded ? 'Sobrecarga (Intertravamento Ativo)' : 'Operação Nominal Segura'}
+                    {isOverloaded ? 'Sobrecarga Ativa' : 'Operação Normal'}
                   </span>
                 </div>
               </div>
 
               {/* Banner Dinâmico de Segurança */}
               {isOverloaded ? (
-                <div className="mb-5 p-3.5 rounded-lg bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] flex items-center justify-between text-xs font-mono">
+                <div className="mb-5 p-4 rounded-2xl bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] flex items-center justify-between text-xs font-mono">
                   <div className="flex items-center gap-2.5">
                     <AlertTriangle size={16} className="shrink-0" />
                     <span>
-                      <strong>CORTE DE EMERGÊNCIA ATIVADO:</strong> Massa ({weight} kg &gt; 400 kg) acionou a abertura do relé GPIO 19 antes de danos à estrutura.
+                      <strong>CORTE DE EMERGÊNCIA:</strong> Massa ({weight} kg &gt; 400 kg) acionou a abertura do relé GPIO 19 antes de danos à estrutura.
                     </span>
                   </div>
-                  <Badge variant="err" size="sm">Corte Ativo</Badge>
                 </div>
               ) : (
-                <div className="mb-5 p-3.5 rounded-lg bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] flex items-center justify-between text-xs font-mono">
+                <div className="mb-5 p-4 rounded-2xl bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] flex items-center justify-between text-xs font-mono">
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck size={16} className="shrink-0" />
                     <span>
-                      <strong>CIRCUITO OPERANDO DENTRO DO ENVELOPE SEGURO:</strong> Relé energizado, telemetria a 10 Hz sem saturação de ADC.
+                      <strong>CIRCUITO SEGURO:</strong> Relé energizado, telemetria a 10 Hz sem saturação de ADC.
                     </span>
                   </div>
-                  <Badge variant="ok" size="sm">Nominal</Badge>
                 </div>
               )}
 
               {/* 4 Cards de Métricas de Engenharia */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5 font-mono">
-                <div className="p-3.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
-                  <div className="text-[11px] text-[var(--fg-3)]">Massa Medida</div>
-                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums">{weight} kg</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 font-mono">
+                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
+                  <div className="text-[11px] text-[var(--fg-3)]">Massa</div>
+                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums mt-0.5">{weight} kg</div>
                 </div>
-                <div className="p-3.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
+                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
                   <div className="text-[11px] text-[var(--fg-3)]">Tensão ADC</div>
-                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums">{calculatedMv} mV</div>
+                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums mt-0.5">{calculatedMv} mV</div>
                 </div>
-                <div className="p-3.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
-                  <div className="text-[11px] text-[var(--fg-3)]">Sinal Wi-Fi RSSI</div>
-                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums">-54 dBm</div>
+                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
+                  <div className="text-[11px] text-[var(--fg-3)]">Wi-Fi RSSI</div>
+                  <div className="text-xl font-bold text-[var(--fg-1)] tabular-nums mt-0.5">-54 dBm</div>
                 </div>
-                <div className="p-3.5 rounded-lg bg-[var(--bg-2)] border border-[var(--line-1)]">
-                  <div className="text-[11px] text-[var(--fg-3)]">Relé Mecatrônico</div>
-                  <div className={`text-xl font-bold tabular-nums ${isOverloaded ? 'text-[var(--err)]' : 'text-[var(--ok)]'}`}>
-                    {isOverloaded ? 'Aberto (Corte)' : 'Fechado (Ativo)'}
+                <div className="p-3.5 rounded-2xl bg-[var(--bg-2)]/40 border border-[var(--line-1)]/30">
+                  <div className="text-[11px] text-[var(--fg-3)]">Relé</div>
+                  <div className={`text-xl font-bold tabular-nums mt-0.5 ${isOverloaded ? 'text-[var(--err)]' : 'text-[var(--ok)]'}`}>
+                    {isOverloaded ? 'Aberto' : 'Fechado'}
                   </div>
                 </div>
               </div>
 
               {/* Gráfico do Sinal com Limiar Crítico */}
-              <div className="bg-[var(--bg-0)] border border-[var(--line-1)] rounded-lg p-3.5 mb-4">
+              <div className="bg-[var(--bg-0)] border border-[var(--line-1)]/40 rounded-2xl p-4 mb-4">
                 <div className="flex items-center justify-between text-[11px] font-mono text-[var(--fg-3)] mb-2">
                   <span>Curva de Tensão do Sensor (mV) vs. Tempo</span>
-                  <span className="text-[var(--err)]">Linha tracejada: Limiar 400 kg</span>
+                  <span className="text-[var(--err)]">Limiar 400 kg</span>
                 </div>
                 <div className="w-full h-28">
                   <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-full overflow-visible">
@@ -351,26 +339,26 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-[var(--line-1)] text-xs font-mono text-[var(--fg-3)]">
-              <span className="truncate">MQTT: {`topic: "telemetria/carga", payload: {"peso_kg": ${weight}, "tensao_mv": ${calculatedMv}}`}</span>
-              <span className="text-[var(--ok)] shrink-0 font-semibold">Broker Parvus Online (QoS 1)</span>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-[var(--line-1)]/40 text-xs font-mono text-[var(--fg-3)]">
+              <span className="truncate">MQTT: {`payload: {"peso_kg": ${weight}, "tensao_mv": ${calculatedMv}}`}</span>
+              <span className="text-[var(--ok)] shrink-0 font-medium">Broker Parvus Online</span>
             </div>
           </div>
 
         </div>
 
         {/* Call to Action: Teste Seu Próprio Sistema no Gêmeo Digital */}
-        <div className="mt-10 p-6 rounded-xl expo-glass border border-[var(--line-2)] flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+        <div className="mt-12 p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
           <div className="flex items-center gap-4 text-left">
-            <div className="w-10 h-10 rounded-lg bg-[var(--bg-2)] border border-[var(--line-2)] flex items-center justify-center text-[var(--ok)] shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[var(--bg-2)] flex items-center justify-center text-[var(--ok)] shrink-0">
               <Zap size={20} />
             </div>
             <div>
-              <h4 className="font-semibold text-sm sm:text-base text-[var(--fg-1)]">
-                Quer testar sua própria arquitetura mecatrônica antes de comprar hardware?
+              <h4 className="font-semibold text-base text-[var(--fg-1)]">
+                Quer testar sua própria arquitetura antes de comprar peças?
               </h4>
               <p className="text-xs text-[var(--fg-2)] mt-0.5">
-                Validação de GPIOs, firmware C++ compilável e simulação Wokwi nativa na 1ª geração gratuita.
+                Validação de GPIOs, firmware C++ e simulação Wokwi na 1ª geração gratuita.
               </p>
             </div>
           </div>
@@ -379,7 +367,7 @@ export const DigitalTwinTelemetry: React.FC<{ onUnlockPlan: () => void }> = ({ o
             size="lg"
             onClick={onUnlockPlan}
             icon={<ArrowRight size={14} />}
-            className="shrink-0 font-semibold cursor-pointer shadow-md"
+            className="shrink-0 font-semibold cursor-pointer shadow-sm rounded-full px-7"
           >
             Iniciar Projeto Grátis
           </Button>

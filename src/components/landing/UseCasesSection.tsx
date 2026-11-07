@@ -60,42 +60,36 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
   ];
 
   return (
-    <section id="casos-de-uso" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section id="casos-de-uso" className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Network size={13} className="mr-1" />
-            Para quem construímos
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
-            Da bancada da faculdade à PoC no cliente
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            Para Quem É
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)] mb-4">
+            Criado para quem coloca a mão na massa.
           </h2>
-          <p className="text-base text-[var(--fg-2)] leading-relaxed">
-            Criado para quem realmente coloca a mão na massa com ESP32: estudantes de engenharia, makers, desenvolvedores embarcados e integradores independentes.
+          <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed">
+            Da bancada da faculdade à validação de hardware no cliente: estudantes, makers e integradores.
           </p>
         </div>
 
-        {/* 4 Cards: Shared-Border Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--line-1)] border border-[var(--line-1)] rounded-lg overflow-hidden mb-12">
+        {/* 4 Cards: Distinct Apple Rounded Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
           {audiences.map((aud, index) => {
             const Icon = aud.icon;
             return (
               <div
                 key={index}
-                className="bg-[var(--bg-0)] p-8 flex flex-col justify-between"
+                className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-8 flex flex-col justify-between shadow-xs"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="w-10 h-10 rounded-md bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-center text-[var(--fg-1)]">
-                      <Icon size={18} />
-                    </div>
-                    <Badge variant="neutral" size="sm">
-                      {aud.badge}
-                    </Badge>
+                  <div className="w-10 h-10 rounded-full bg-[var(--bg-2)] flex items-center justify-center text-[var(--fg-1)] mb-6">
+                    <Icon size={18} />
                   </div>
 
-                  <h3 className="text-lg font-semibold text-[var(--fg-1)] mb-1">
+                  <h3 className="text-xl font-semibold text-[var(--fg-1)] mb-1">
                     {aud.title}
                   </h3>
                   <div className="text-xs font-mono text-[var(--fg-3)] mb-3">
@@ -105,9 +99,9 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
                     {aud.desc}
                   </p>
 
-                  <div className="space-y-2 pt-4 border-t border-[var(--line-1)] mb-6">
+                  <div className="space-y-2.5 pt-6 border-t border-[var(--line-1)]/40 mb-6">
                     {aud.benefits.map((benefit, bIdx) => (
-                      <div key={bIdx} className="flex items-start gap-2 text-xs text-[var(--fg-2)]">
+                      <div key={bIdx} className="flex items-start gap-2.5 text-xs text-[var(--fg-2)]">
                         <Check size={13} className="text-[var(--ok)] shrink-0 mt-0.5" />
                         <span>{benefit}</span>
                       </div>
@@ -115,8 +109,8 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[var(--line-1)] flex items-center justify-between text-xs">
-                  <span className="text-[var(--fg-3)]">Pronto para PlatformIO &amp; Wokwi</span>
+                <div className="pt-4 border-t border-[var(--line-1)]/40 flex items-center justify-between text-xs">
+                  <span className="text-[var(--fg-3)]">ESP32 • PlatformIO • Wokwi</span>
                   <button
                     onClick={onSelectAudience}
                     className="text-[var(--fg-1)] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
@@ -131,17 +125,21 @@ export const UseCasesSection: React.FC<UseCasesSectionProps> = ({ onSelectAudien
         </div>
 
         {/* Trust Banner */}
-        <div className="p-6 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <div className="flex items-center gap-3">
-            <ShieldCheck size={18} className="text-[var(--fg-2)] shrink-0" />
-            <div className="text-xs text-[var(--fg-2)]">
-              <strong>Código 100% aberto e seu:</strong> Todo projeto exportado compila no VS Code + PlatformIO padrão, sem bibliotecas proprietárias ocultas.
+        <div className="p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left shadow-xs">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-full bg-[var(--bg-2)] flex items-center justify-center text-[var(--fg-1)] shrink-0">
+              <ShieldCheck size={20} />
+            </div>
+            <div className="text-xs text-[var(--fg-2)] leading-relaxed">
+              <strong className="text-[var(--fg-1)] block mb-0.5">Código aberto e seu:</strong>
+              Todo projeto exportado compila no VS Code + PlatformIO padrão, sem bibliotecas proprietárias ocultas.
             </div>
           </div>
           <Button
             variant="secondary"
             size="sm"
             onClick={onSelectAudience}
+            className="rounded-full px-6 py-2.5 text-xs font-medium shrink-0"
           >
             Testar 1ª geração grátis
           </Button>

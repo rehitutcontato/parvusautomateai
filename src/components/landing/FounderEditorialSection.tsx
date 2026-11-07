@@ -7,19 +7,18 @@ export const FounderEditorialSection: React.FC = () => {
   const [activePhoto, setActivePhoto] = useState<'portrait' | 'full'>('portrait');
 
   return (
-    <section id="fundador" className="py-24 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]">
+    <section id="fundador" className="py-24 sm:py-32 bg-[var(--bg-0)] text-[var(--fg-1)] border-t border-[var(--line-1)]/40">
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6">
         {/* Section Header */}
-        <div className="mb-14">
-          <Badge variant="neutral" size="sm" className="mb-4">
-            <Compass size={13} className="mr-1" />
-            De Builder para Builder
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fg-1)]">
-            Por que construí a Parvus
+        <div className="mb-16">
+          <p className="text-xs font-medium tracking-widest uppercase text-[var(--fg-3)] mb-3">
+            Origem
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--fg-1)]">
+            Por que construí a Parvus.
           </h2>
           <p className="text-xs font-mono text-[var(--fg-3)] mt-2">
-            Pablo Nunes Pereira · Fundador &amp; Criador da Parvus Intelligence (@neoveros)
+            Pablo Nunes Pereira · Criador da Parvus Intelligence (@neoveros)
           </p>
         </div>
 
@@ -46,7 +45,7 @@ export const FounderEditorialSection: React.FC = () => {
             </div>
 
             {/* Handwritten Signature SVG & Direct Social Pills */}
-            <div className="pt-6 border-t border-[var(--line-1)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="pt-6 border-t border-[var(--line-1)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <svg width="180" height="48" viewBox="0 0 180 48" fill="none" className="text-[var(--fg-1)]">
                   <path
@@ -73,7 +72,7 @@ export const FounderEditorialSection: React.FC = () => {
                   href="https://www.instagram.com/neoveros/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-1)] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-1)] transition-colors"
                 >
                   <Instagram size={13} className="text-[var(--ok)]" />
                   <span>@neoveros</span>
@@ -83,7 +82,7 @@ export const FounderEditorialSection: React.FC = () => {
                   href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-1)] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-1)] hover:bg-[var(--bg-2)] border border-[var(--line-1)] text-xs font-mono text-[var(--fg-1)] transition-colors"
                 >
                   <Linkedin size={13} className="text-[var(--ok)]" />
                   <span>LinkedIn</span>
@@ -93,11 +92,11 @@ export const FounderEditorialSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Card: Founder Photos (Switchable + Thumbnail Gallery) & Contact Links */}
-          <div className="lg:col-span-5 p-6 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex flex-col justify-between">
+          {/* Right Card: Founder Photos & Contact Links */}
+          <div className="lg:col-span-5 p-8 rounded-3xl bg-[var(--bg-1)] border border-[var(--line-1)]/40 flex flex-col justify-between shadow-xs">
             <div>
               {/* Main Photo Display */}
-              <div className="relative mb-3 rounded-md overflow-hidden border border-[var(--line-1)] bg-[var(--bg-0)] group">
+              <div className="relative mb-3 rounded-2xl overflow-hidden border border-[var(--line-1)]/40 bg-[var(--bg-0)] group">
                 <div className="aspect-[4/4.2] w-full overflow-hidden relative">
                   <img
                     src={activePhoto === 'portrait' ? '/pablo-pereira.jpg' : '/pablo-pereira-full.jpg'}
@@ -105,7 +104,7 @@ export const FounderEditorialSection: React.FC = () => {
                     className="w-full h-full object-cover object-top filter grayscale hover:grayscale-0 contrast-110 transition-all duration-500"
                     loading="lazy"
                   />
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between px-3 py-1.5 rounded bg-black/75 backdrop-blur-md border border-white/10 text-[11px] font-mono text-white">
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between px-3.5 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-[11px] font-mono text-white">
                     <span>Pablo Nunes Pereira</span>
                     <span className="text-[var(--ok)]">@neoveros</span>
                   </div>
@@ -117,16 +116,16 @@ export const FounderEditorialSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActivePhoto('portrait')}
-                  className={`p-1.5 rounded-md border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
+                  className={`p-2 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
                     activePhoto === 'portrait'
                       ? 'bg-[var(--bg-2)] border-[var(--fg-1)] text-[var(--fg-1)]'
-                      : 'bg-[var(--bg-0)] border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                      : 'bg-[var(--bg-0)] border-[var(--line-1)]/40 text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
                   <img
                     src="/pablo-pereira.jpg"
                     alt="Retrato Close-up Pablo"
-                    className="w-10 h-10 rounded object-cover object-top filter grayscale shrink-0"
+                    className="w-10 h-10 rounded-xl object-cover object-top filter grayscale shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="text-[11px] font-mono font-semibold truncate">Foto 01 · Perfil</div>
@@ -137,16 +136,16 @@ export const FounderEditorialSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActivePhoto('full')}
-                  className={`p-1.5 rounded-md border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
+                  className={`p-2 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
                     activePhoto === 'full'
                       ? 'bg-[var(--bg-2)] border-[var(--fg-1)] text-[var(--fg-1)]'
-                      : 'bg-[var(--bg-0)] border-[var(--line-1)] text-[var(--fg-3)] hover:text-[var(--fg-1)]'
+                      : 'bg-[var(--bg-0)] border-[var(--line-1)]/40 text-[var(--fg-3)] hover:text-[var(--fg-1)]'
                   }`}
                 >
                   <img
                     src="/pablo-pereira-full.jpg"
                     alt="Retrato Completo Pablo"
-                    className="w-10 h-10 rounded object-cover object-top filter grayscale shrink-0"
+                    className="w-10 h-10 rounded-xl object-cover object-top filter grayscale shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="text-[11px] font-mono font-semibold truncate">Foto 02 · Estúdio</div>
@@ -157,11 +156,11 @@ export const FounderEditorialSection: React.FC = () => {
 
               {/* Direct Info & Social Table */}
               <div className="space-y-2.5 font-mono text-xs text-[var(--fg-2)] mb-6">
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]/40">
                   <span className="text-[var(--fg-3)]">Fundador</span>
                   <span className="text-[var(--fg-1)] font-semibold">Pablo Nunes Pereira</span>
                 </div>
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]/40">
                   <span className="text-[var(--fg-3)]">Instagram</span>
                   <a
                     href="https://www.instagram.com/neoveros/"
@@ -172,7 +171,7 @@ export const FounderEditorialSection: React.FC = () => {
                     @neoveros <ArrowUpRight size={11} />
                   </a>
                 </div>
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]/40">
                   <span className="text-[var(--fg-3)]">LinkedIn</span>
                   <a
                     href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
@@ -191,7 +190,7 @@ export const FounderEditorialSection: React.FC = () => {
             </div>
 
             {/* Action Buttons: LinkedIn, Instagram & WhatsApp */}
-            <div className="pt-4 border-t border-[var(--line-1)] space-y-2.5">
+            <div className="pt-4 border-t border-[var(--line-1)]/40 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <a
                   href="https://www.linkedin.com/in/pablo-nunes-pereiraparvus/"
@@ -202,10 +201,10 @@ export const FounderEditorialSection: React.FC = () => {
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="w-full justify-center"
+                    className="w-full justify-center rounded-full text-xs"
                     icon={<Linkedin size={13} />}
                   >
-                    Conectar no LinkedIn
+                    LinkedIn
                   </Button>
                 </a>
                 <a
@@ -217,10 +216,10 @@ export const FounderEditorialSection: React.FC = () => {
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="w-full justify-center"
+                    className="w-full justify-center rounded-full text-xs"
                     icon={<Instagram size={13} />}
                   >
-                    Seguir @neoveros
+                    @neoveros
                   </Button>
                 </a>
               </div>
@@ -234,10 +233,10 @@ export const FounderEditorialSection: React.FC = () => {
                 <Button
                   variant="primary"
                   size="md"
-                  className="w-full justify-center"
+                  className="w-full justify-center rounded-full font-semibold shadow-xs"
                   icon={<MessageCircle size={14} />}
                 >
-                  Falar com Pablo no WhatsApp
+                  Falar no WhatsApp
                 </Button>
               </a>
             </div>
