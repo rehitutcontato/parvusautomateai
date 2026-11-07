@@ -12,18 +12,16 @@ export type ShaderMetalOptions = {
   metal?: ShaderMetalMetal
   /** Custom metal tint, any CSS hex. Wins over `metal`. */
   color?: string
-  /** How many ribbons, 1–5. Default `4`. */
+  /** How many ribbons, 1–5. Default `3`. */
   ribbons?: number
-  /** Flow speed. Default `0.28`. */
+  /** Flow speed. Default `0.24`. */
   speed?: number
-  /** Thin-film sheen on the turns, 0–1. `0` is bare metal. Default `0.22`. */
+  /** Thin-film sheen on the turns, 0–1. `0` is bare metal. Default `0.20`. */
   iridescence?: number
   /** The key light follows the pointer and the ribbons lean toward it. Default `true`. */
   interactive?: boolean
   /**
-   * Studio lighting. Default `auto` follows shadcn / next-themes
-   * (`html.dark` class): a bright softbox studio in light mode, a black
-   * stage with strip lights in dark.
+   * Studio lighting. Default `auto` follows Parvus / dark / theme-mineral
    */
   theme?: ShaderMetalTheme
   /** Enable 3D Metallic Black Hole Singularity & Gravitational Lensing. Default `true`. */
@@ -48,9 +46,9 @@ export const METALS: Record<ShaderMetalMetal, string> = {
 }
 
 export const DEFAULT_METAL: ShaderMetalMetal = "chrome"
-export const DEFAULT_RIBBONS = 4
-export const DEFAULT_SPEED = 0.28
-export const DEFAULT_IRIDESCENCE = 0.22
+export const DEFAULT_RIBBONS = 3
+export const DEFAULT_SPEED = 0.24
+export const DEFAULT_IRIDESCENCE = 0.20
 
 const VERT = `
 attribute vec2 a_position;
@@ -83,12 +81,8 @@ float hash(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-// Smooth 1D value noise, for the brushed grain that runs along each ribbon.
-float lines(float x, float seed) {
-  float i = floor(x);
-  float f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(hash(vec2(i, seed)), hash(vec2(i + 1.0, seed)), f);
+float fastNoise(float x) {
+  return fract(sin(x) * 43758.5453) - 0.5;
 }
 
 vec2 rotate(vec2 p, float a) {
@@ -97,26 +91,33 @@ vec2 rotate(vec2 p, float a) {
   return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
 
-// The spine of ribbon k: three swells at different speeds, so it never
-// settles into a loop. Near the pointer it leans toward it.
-float spine(float x, float k, float lane, float t, vec2 m) {
-  float y = lane;
-  y += 0.13 * sin(1.15 * x + 0.55 * t + 2.1 * k);
-  y += 0.06 * sin(2.6 * x - 0.8 * t + 1.3 * k + 0.7);
-  y += 0.025 * sin(5.3 * x + 1.3 * t + 4.0 * k);
-  float near = exp(-(x - m.x) * (x - m.x) * 5.0);
-  y += (m.y - y) * 0.22 * u_pull * near;
+// Single-pass spine and analytical derivative (3x speedup over 3 separate evaluations)
+void spineAndSlope(float x, float k, float lane, float t, vec2 m, out float y, out float slope) {
+  float a1 = 1.15 * x + 0.55 * t + 2.1 * k;
+  float a2 = 2.6 * x - 0.8 * t + 1.3 * k + 0.7;
+  float a3 = 5.3 * x + 1.3 * t + 4.0 * k;
+  
+  float s1 = sin(a1); float c1 = cos(a1);
+  float s2 = sin(a2); float c2 = cos(a2);
+  float s3 = sin(a3); float c3 = cos(a3);
 
-  // Accretion gravitational deflection near singularity:
+  y = lane + 0.13 * s1 + 0.06 * s2 + 0.025 * s3;
+  slope = 0.1495 * c1 + 0.156 * c2 + 0.1325 * c3;
+
+  float u = x - m.x;
+  float near = exp(-5.0 * u * u);
+  float pullDiff = (m.y - y) * 0.22 * u_pull;
+  y += pullDiff * near;
+  slope += pullDiff * (-10.0 * u * near);
+
   if (u_black_hole > 0.5) {
-    float gNear = exp(-x * x * 6.0);
-    y += sin(t * 1.5 + k * 1.7) * 0.08 * gNear;
+    float gNear = exp(-6.0 * x * x);
+    float sw = sin(t * 1.5 + k * 1.7) * 0.08;
+    y += sw * gNear;
+    slope += sw * (-12.0 * x * gNear);
   }
-  return y;
 }
 
-// A studio to reflect: sky and floor meet at a crisp horizon, a big
-// softbox overhead, two strip lights and the key light. Linear light.
 vec3 studio(vec3 r, float t) {
   float a = 0.28 * sin(t * 0.11);
   r.xz = rotate(r.xz, a);
@@ -129,18 +130,14 @@ vec3 studio(vec3 r, float t) {
   vec3 floor_ = mix(ground * 2.4, ground, smoothstep(0.0, -0.5, y));
   vec3 c = mix(floor_, sky, smoothstep(-0.025, 0.025, y));
 
-  // Overhead softbox, feathered.
-  float box = smoothstep(0.6, 0.45, abs(r.x)) * smoothstep(0.42, 0.55, y) *
-              smoothstep(1.0, 0.85, y);
+  float box = smoothstep(0.6, 0.45, abs(r.x)) * smoothstep(0.42, 0.55, y) * smoothstep(1.0, 0.85, y);
   c += box * mix(1.6, 2.2, u_dark);
 
-  // Tall strip lights left and right: warm and cool, faintly.
   float stripL = smoothstep(0.1, 0.03, abs(r.x + 0.78)) * smoothstep(-0.35, -0.1, y) * smoothstep(0.8, 0.5, y);
   float stripR = smoothstep(0.08, 0.02, abs(r.x - 0.72)) * smoothstep(-0.3, -0.05, y) * smoothstep(0.75, 0.45, y);
   c += stripL * vec3(1.25, 1.1, 0.95) * mix(1.0, 1.5, u_dark);
   c += stripR * vec3(0.9, 1.05, 1.3) * mix(0.8, 1.3, u_dark);
 
-  // A low bounce card, so the undersides aren't dead.
   float card = smoothstep(0.7, 0.2, abs(r.x)) * smoothstep(-0.95, -0.7, y) * smoothstep(-0.4, -0.65, y);
   c += card * mix(0.35, 0.18, u_dark);
   return c;
@@ -166,7 +163,7 @@ void main() {
   float r_bh = length(p_orig);
   float horizon = u_black_hole_radius;
 
-  // Gravitational lensing deflection: spacetime curves around singularity
+  // Gravitational lensing deflection
   vec2 p_sampled = p_orig;
   if (u_black_hole > 0.5) {
     float deflection = (horizon * horizon * 0.38) / (r_bh * r_bh + 0.012);
@@ -186,28 +183,11 @@ void main() {
   float alpha = 0.0;
 
   if (u_black_hole > 0.5) {
-    // Relativistic accretion halo (outer Einstein ring glow)
     float haloDist = abs(r_bh - horizon * 1.75);
     float haloGlow = exp(-haloDist * 18.0) * mix(0.14, 0.35, u_dark);
     vec3 haloColor = mix(vec3(0.12, 0.14, 0.16), vec3(0.9, 0.95, 1.0), u_dark);
     col += haloColor * haloGlow;
     alpha += haloGlow * 0.4;
-
-    // Relativistic cosmic micro-particles drifting in gravitational field
-    if (r_bh > horizon * 1.15) {
-      float sAngle = atan(p_orig.y, p_orig.x) + t * 0.12 + 0.6 / (r_bh + 0.1);
-      vec2 sGrid = vec2(r_bh * 14.0 - t * 0.35, sAngle * 6.0 / TAU);
-      vec2 sCell = floor(sGrid);
-      float sh = hash(sCell);
-      if (sh > 0.93) {
-        vec2 sf = fract(sGrid) - 0.5;
-        float sb = smoothstep(0.2, 0.0, length(sf)) * (sh - 0.93) * 14.0;
-        float starAlpha = sb * smoothstep(horizon * 1.2, horizon * 2.5, r_bh);
-        vec3 starColor = mix(vec3(0.18, 0.2, 0.24), vec3(0.9, 0.95, 1.0), u_dark);
-        col += starColor * starAlpha;
-        alpha += starAlpha * 0.5;
-      }
-    }
   }
 
   bool singularityDrawn = false;
@@ -216,15 +196,13 @@ void main() {
     float k = float(i);
     if (k >= count) break;
 
-    // Layer the singularity in the 3D ribbon stack at midpoint (between ribbon 1 and 2)
+    // Midpoint 3D composite of the black hole
     if (u_black_hole > 0.5 && i == 2 && !singularityDrawn) {
       float voidMask = smoothstep(horizon + 0.003, horizon - 0.003, r_bh);
-      // In dark mode: pure obsidian void vec3(0.0). In light mode: luminous platinum core vec3(0.97) for maximum contrast with dark text!
       vec3 voidColor = mix(vec3(0.97, 0.97, 0.98), vec3(0.0, 0.0, 0.0), u_dark);
       col = mix(col, voidColor, voidMask);
       alpha = mix(alpha, 1.0, voidMask);
 
-      // Blinding photon ring at event horizon boundary
       float photonDist = abs(r_bh - horizon);
       float doppler = 1.0 + 0.45 * sin(atan(p_orig.y, p_orig.x) + 0.9);
       float photonGlow = exp(-photonDist * 140.0) * doppler * mix(1.3, 2.4, u_dark);
@@ -232,7 +210,6 @@ void main() {
       col += photonColor * photonGlow;
       alpha = max(alpha, smoothstep(0.0, 0.6, photonGlow));
 
-      // Gravitational lensing upper/lower accretion arcs
       vec2 arcCoord = p_orig;
       arcCoord.y += 0.035;
       float arcR = length(vec2(arcCoord.x * 0.72, arcCoord.y * 2.2));
@@ -246,25 +223,24 @@ void main() {
 
     float f = count > 1.0 ? k / (count - 1.0) : 0.5;
     float lane = (f - 0.5) * spread;
-    // Farther ribbons drift a touch slower: a hint of depth.
     float tk = t * mix(0.82, 1.0, f);
 
     float x = p.x;
-    float e = 0.004;
-    float c = spine(x, k, lane, tk, m);
-    float slope = (spine(x + e, k, lane, tk, m) - spine(x - e, k, lane, tk, m)) / (2.0 * e);
+    float c, slope;
+    spineAndSlope(x, k, lane, tk, m, c, slope);
+
     float stretch = inversesqrt(1.0 + slope * slope);
     float d = (p.y - c) * stretch;
 
-    // Twist along the length; width breathes.
     float theta = 1.5 * x + 0.45 * tk + 1.7 * k + 0.55 * sin(0.7 * x - 0.3 * tk + k);
     float ct = cos(theta);
     float st = sin(theta);
     float hw = baseWidth * (0.82 + 0.22 * sin(0.9 * x + 0.35 * tk + 2.3 * k));
-    // Seen edge-on a ribbon still has a little thickness.
     float proj = hw * max(abs(ct), 0.035);
 
-    // Soft contact shadow on whatever is behind, before the ribbon lands.
+    // Fast early discard for pixels not near this ribbon:
+    if (abs(d) > proj + 0.06) continue;
+
     float sd = d + 0.045;
     float shadowW = proj + 0.05;
     float shadow = (1.0 - smoothstep(0.35, 1.0, abs(sd) / shadowW)) * mix(0.2, 0.32, u_dark);
@@ -276,20 +252,16 @@ void main() {
     float cover = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(v));
     if (cover <= 0.0) continue;
 
-    // Ribbon frame: T along, N2 across in the screen plane, Z toward us.
     vec3 T = normalize(vec3(1.0, slope, 0.0));
     vec3 N2 = normalize(vec3(-slope, 1.0, 0.0));
     vec3 B = ct * N2 + st * vec3(0.0, 0.0, 1.0);
     vec3 n = -st * N2 + ct * vec3(0.0, 0.0, 1.0);
 
-    // A shallow arc across the width, rolling over at the edges, plus
-    // slow ripples running down the length and a brushed grain.
     float roll = v * 0.45 + v * v * v * 0.5;
     float ripple = sin(x * 13.0 - tk * 2.2 + k * 3.1) * 0.06 + sin(x * 31.0 + tk * 1.3 + k) * 0.015;
-    float grain = lines(v * 34.0 + k * 17.0, k) - 0.5;
+    float grain = fastNoise(v * 34.0 + k * 17.0) * 0.5;
     n = normalize(n + B * (roll + grain * 0.015) + T * ripple);
-    // Edge-on, what shows is the strip's polished edge. It faces us, tipped
-    // up a little so it catches the sky rather than sitting on the horizon.
+
     float edge = smoothstep(0.14, 0.03, abs(ct));
     vec3 rim = B * (st >= 0.0 ? 1.0 : -1.0) + vec3(0.0, 0.2, 0.0);
     n = normalize(mix(n, normalize(rim), edge));
@@ -302,11 +274,8 @@ void main() {
     float facing = clamp(n.z, 0.0, 1.0);
     vec3 F = u_f0 + (1.0 - u_f0) * pow(1.0 - facing, 5.0);
 
-    // Thin film: thickness drifts along the ribbon, and the colour shifts
-    // with the viewing angle, strongest on the turns.
     float film = 0.5 + 0.5 * sin(x * 1.6 + v * 0.9 + tk * 0.35 + k * 1.9);
     vec3 rainbow = 0.5 + 0.5 * cos(TAU * (film * 1.6 + facing * 1.1 + vec3(0.0, 0.33, 0.67)));
-    // Keep the film's brightness level, so it tints the metal, never dims it.
     rainbow = 0.2 + 0.8 * rainbow;
     rainbow /= max(dot(rainbow, vec3(0.2126, 0.7152, 0.0722)), 0.2);
     float sheen = u_iridescence * (0.45 + 0.55 * (1.0 - facing));
@@ -324,7 +293,6 @@ void main() {
     alpha = alpha * (1.0 - cover) + cover;
   }
 
-  // If singularity was not yet drawn (e.g. low ribbon count), draw it now
   if (u_black_hole > 0.5 && !singularityDrawn) {
     float voidMask = smoothstep(horizon + 0.003, horizon - 0.003, r_bh);
     vec3 voidColor = mix(vec3(0.97, 0.97, 0.98), vec3(0.0, 0.0, 0.0), u_dark);
@@ -344,7 +312,6 @@ void main() {
     col += vec3(coreSpark);
   }
 
-  // A hair of dither, so the long gradients never band.
   float dither = (hash(frag + fract(t) * 91.0) - 0.5) / 255.0;
   col += dither * alpha;
   alpha = clamp(alpha + dither * step(0.0005, alpha) * 1.5, 0.0, 1.0);
@@ -424,9 +391,6 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return shader
 }
 
-const MAX_PIXELS = 2_400_000
-const REST_LIGHT = { x: -0.45, y: 0.55 }
-
 export function createShaderMetal(
   canvas: HTMLCanvasElement,
   initial: ShaderMetalOptions = {}
@@ -441,8 +405,8 @@ export function createShaderMetal(
 
   const mouse = { x: 0.5, y: 0.5 }
   const target = { x: 0.5, y: 0.5 }
-  const light = { ...REST_LIGHT }
-  const lightTarget = { ...REST_LIGHT }
+  const light = { x: -0.45, y: 0.55 }
+  const lightTarget = { x: -0.45, y: 0.55 }
   let pull = 0
   let pullTarget = 0
   let dark = resolveDark(options.theme ?? "auto")
@@ -535,19 +499,23 @@ export function createShaderMetal(
   }
   if (!initGl()) return null
 
+  // Adaptive DPR capping for silky 60fps on all GPUs
   const resize = () => {
     const parent = canvas.parentElement
     if (!parent) return false
     const w = parent.clientWidth
     const h = parent.clientHeight
     if (w <= 0 || h <= 0) return false
-    const ratio = Math.min(
-      window.devicePixelRatio || 1,
-      2,
-      Math.sqrt(MAX_PIXELS / (w * h))
-    )
+
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768
+    const maxPixels = isMobile ? 650_000 : 1_100_000
+    const baseDpr = Math.min(window.devicePixelRatio || 1, isMobile ? 0.8 : 1.0)
+    const pixelCapDpr = Math.sqrt(maxPixels / (w * h))
+    const ratio = Math.max(0.6, Math.min(baseDpr, pixelCapDpr))
+
     const width = Math.max(1, Math.floor(w * ratio))
     const height = Math.max(1, Math.floor(h * ratio))
+
     canvas.style.width = `${w}px`
     canvas.style.height = `${h}px`
     wake()
@@ -594,7 +562,14 @@ export function createShaderMetal(
   const tick = (now: number) => {
     raf = 0
     if (lost) return
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+    const elapsed = (now - last) / 1000
+    // Skip sub-frame triggers (render at smooth 60Hz max)
+    if (elapsed < 0.015 && last !== 0) {
+      raf = requestAnimationFrame(tick)
+      return
+    }
+
+    const dt = Math.min(0.05, Math.max(0, elapsed))
     last = now
     if (!visible()) return
     const flowing = !mqReduce.matches
@@ -692,8 +667,8 @@ export function createShaderMetal(
       lightTarget.x = (x * 2 - 1) * 0.9
       lightTarget.y = (y * 2 - 1) * 0.9
     } else {
-      lightTarget.x = REST_LIGHT.x
-      lightTarget.y = REST_LIGHT.y
+      lightTarget.x = -0.45
+      lightTarget.y = 0.55
     }
     wake()
   }

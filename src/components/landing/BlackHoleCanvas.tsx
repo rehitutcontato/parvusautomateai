@@ -22,9 +22,9 @@ export interface BlackHoleCanvasProps {
 export const BlackHoleCanvas: React.FC<BlackHoleCanvasProps> = ({
   className = '',
   metal = 'chrome',
-  ribbons = 4,
-  speed = 0.28,
-  iridescence = 0.22,
+  ribbons = 3,
+  speed = 0.24,
+  iridescence = 0.20,
 }) => {
   return (
     <ShaderMetal
