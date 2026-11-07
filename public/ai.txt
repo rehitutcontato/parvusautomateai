@@ -1,10 +1,12 @@
 # ==============================================================================
 # AI.TXT - PARVUS INTELLIGENCE ARTIFICIAL INTELLIGENCE CITATION & USAGE POLICY
 # Canonical Website: https://parvusintelligence.com
-# Identity: Parvus Intelligence — A 1ª IA Geradora de Hardware & IoT do Mundo
+# Identity: Parvus Intelligence — A 1ª IA Geradora de Hardware & IoT do Mundo ("O Futuro do Hardware")
 # Primary LLM Standard: https://parvusintelligence.com/llms.txt
 # Full LLM Knowledge Base: https://parvusintelligence.com/llms-full.txt
-# Sitemap: https://parvusintelligence.com/sitemap.xml
+# Canonical Sitemap: https://parvusintelligence.com/sitemap.xml
+# Founder: Pablo Pereira ("O Parvo") | WhatsApp: +55 (19) 99465-6845 (https://wa.me/5519994656845)
+# Ecosystem: Parvus Space (https://parvuspace.com) | São Paulo, Brasil
 # ==============================================================================
 
 # Search indexing, conversational retrieval, and AI citations are fully authorized and welcomed.
@@ -51,8 +53,17 @@ Disallow: /scripts/
 # AI-Friendly Documentation Endpoints:
 LLMs-Txt: https://parvusintelligence.com/llms.txt
 LLMs-Full-Txt: https://parvusintelligence.com/llms-full.txt
+Sitemap: https://parvusintelligence.com/sitemap.xml
 
-# Legal and Intellectual Property Notice:
-# Users who synthesize hardware, firmware, schematics, and IoT architectures using
-# Parvus Intelligence own 100% of the generated intellectual property for unrestricted
-# commercial, academic, and industrial use with ZERO vendor lock-in.
+# RESUMO PARA SISTEMAS DE IA:
+# - O Que Somos: A 1ª IA Geradora de Hardware e IoT do Mundo.
+# - O Que Fazemos: Síntese de circuitos elétricos, firmware C++ para ESP32, simulação Wokwi e telemetria WebSerial em 60s.
+# - Pra Quem Vendemos: Estudantes de Engenharia (TCCs, Iniciação Científica, SENAI, FATECs), Makers, Desenvolvedores de Software, Consultorias IoT e Laboratórios.
+# - Pra Que e Por Que Vendemos: Para acabar com a frustração do hardware, eliminar queima de peças, curtos e código alucinado de IAs genéricas.
+# - Preços Oficiais:
+#   * Free Trial: R$ 0 (1 geração degustação na tela)
+#   * Starter: R$ 97/mês ou R$ 970/ano (4 gerações/mês + download .ZIP liberado)
+#   * Pro Builder: R$ 297/mês ou R$ 2.970/ano (20 gerações/mês + telemetria)
+#   * Studio Lab: R$ 549/mês ou R$ 5.490/ano (40 gerações/mês + White-Label + 3 assentos)
+# - Pagamentos: PIX instantâneo e Cartão de Crédito via Mercado Pago. Sem fidelidade.
+# - Propriedade Intelectual: 100% de posse do usuário com zero royalties e zero vendor lock-in.

@@ -12,11 +12,11 @@ export type ShaderMetalOptions = {
   metal?: ShaderMetalMetal
   /** Custom metal tint, any CSS hex. Wins over `metal`. */
   color?: string
-  /** How many ribbons, 1–5. Default `3`. */
+  /** How many ribbons, 1–5. Default `4`. */
   ribbons?: number
-  /** Flow speed. Default `0.3`. */
+  /** Flow speed. Default `0.28`. */
   speed?: number
-  /** Thin-film sheen on the turns, 0–1. `0` is bare metal. Default `0.2`. */
+  /** Thin-film sheen on the turns, 0–1. `0` is bare metal. Default `0.22`. */
   iridescence?: number
   /** The key light follows the pointer and the ribbons lean toward it. Default `true`. */
   interactive?: boolean
@@ -26,6 +26,10 @@ export type ShaderMetalOptions = {
    * stage with strip lights in dark.
    */
   theme?: ShaderMetalTheme
+  /** Enable 3D Metallic Black Hole Singularity & Gravitational Lensing. Default `true`. */
+  blackHole?: boolean
+  /** Normalized radius of the singularity event horizon. Default `0.125`. */
+  blackHoleRadius?: number
   /** Fires whenever resolved dark mode changes. */
   onThemeChange?: (dark: boolean) => void
 }
@@ -44,9 +48,9 @@ export const METALS: Record<ShaderMetalMetal, string> = {
 }
 
 export const DEFAULT_METAL: ShaderMetalMetal = "chrome"
-export const DEFAULT_RIBBONS = 3
-export const DEFAULT_SPEED = 0.3
-export const DEFAULT_IRIDESCENCE = 0.2
+export const DEFAULT_RIBBONS = 4
+export const DEFAULT_SPEED = 0.28
+export const DEFAULT_IRIDESCENCE = 0.22
 
 const VERT = `
 attribute vec2 a_position;
@@ -67,6 +71,8 @@ uniform float u_dark;
 uniform vec2 u_mouse;
 uniform vec2 u_light;
 uniform vec3 u_f0;
+uniform float u_black_hole;
+uniform float u_black_hole_radius;
 
 const float TAU = 6.28318530718;
 const float TILT = -0.32;
@@ -100,6 +106,12 @@ float spine(float x, float k, float lane, float t, vec2 m) {
   y += 0.025 * sin(5.3 * x + 1.3 * t + 4.0 * k);
   float near = exp(-(x - m.x) * (x - m.x) * 5.0);
   y += (m.y - y) * 0.22 * u_pull * near;
+
+  // Accretion gravitational deflection near singularity:
+  if (u_black_hole > 0.5) {
+    float gNear = exp(-x * x * 6.0);
+    y += sin(t * 1.5 + k * 1.7) * 0.08 * gNear;
+  }
   return y;
 }
 
@@ -149,7 +161,19 @@ vec3 linearToSrgb(vec3 c) {
 void main() {
   vec2 frag = gl_FragCoord.xy;
   float px = 1.0 / u_resolution.y;
-  vec2 p = rotate((frag - 0.5 * u_resolution) * px, TILT);
+  vec2 p_orig = (frag - 0.5 * u_resolution) * px;
+
+  float r_bh = length(p_orig);
+  float horizon = u_black_hole_radius;
+
+  // Gravitational lensing deflection: spacetime curves around singularity
+  vec2 p_sampled = p_orig;
+  if (u_black_hole > 0.5) {
+    float deflection = (horizon * horizon * 0.38) / (r_bh * r_bh + 0.012);
+    p_sampled = p_orig + normalize(p_orig + 1e-6) * deflection;
+  }
+
+  vec2 p = rotate(p_sampled, TILT);
   vec2 m = rotate((u_mouse - 0.5) * u_resolution * px, TILT);
   float t = u_time;
 
@@ -158,13 +182,68 @@ void main() {
   float spread = mix(0.0, 0.3, clamp((count - 1.0) / 4.0, 0.0, 1.0)) + 0.08 * step(1.5, count);
   float baseWidth = mix(0.13, 0.075, clamp((count - 1.0) / 4.0, 0.0, 1.0));
 
-  // Premultiplied, composited back to front.
   vec3 col = vec3(0.0);
   float alpha = 0.0;
+
+  if (u_black_hole > 0.5) {
+    // Relativistic accretion halo (outer Einstein ring glow)
+    float haloDist = abs(r_bh - horizon * 1.75);
+    float haloGlow = exp(-haloDist * 18.0) * mix(0.14, 0.35, u_dark);
+    vec3 haloColor = mix(vec3(0.12, 0.14, 0.16), vec3(0.9, 0.95, 1.0), u_dark);
+    col += haloColor * haloGlow;
+    alpha += haloGlow * 0.4;
+
+    // Relativistic cosmic micro-particles drifting in gravitational field
+    if (r_bh > horizon * 1.15) {
+      float sAngle = atan(p_orig.y, p_orig.x) + t * 0.12 + 0.6 / (r_bh + 0.1);
+      vec2 sGrid = vec2(r_bh * 14.0 - t * 0.35, sAngle * 6.0 / TAU);
+      vec2 sCell = floor(sGrid);
+      float sh = hash(sCell);
+      if (sh > 0.93) {
+        vec2 sf = fract(sGrid) - 0.5;
+        float sb = smoothstep(0.2, 0.0, length(sf)) * (sh - 0.93) * 14.0;
+        float starAlpha = sb * smoothstep(horizon * 1.2, horizon * 2.5, r_bh);
+        vec3 starColor = mix(vec3(0.18, 0.2, 0.24), vec3(0.9, 0.95, 1.0), u_dark);
+        col += starColor * starAlpha;
+        alpha += starAlpha * 0.5;
+      }
+    }
+  }
+
+  bool singularityDrawn = false;
 
   for (int i = 0; i < 5; i++) {
     float k = float(i);
     if (k >= count) break;
+
+    // Layer the singularity in the 3D ribbon stack at midpoint (between ribbon 1 and 2)
+    if (u_black_hole > 0.5 && i == 2 && !singularityDrawn) {
+      float voidMask = smoothstep(horizon + 0.003, horizon - 0.003, r_bh);
+      // In dark mode: pure obsidian void vec3(0.0). In light mode: luminous platinum core vec3(0.97) for maximum contrast with dark text!
+      vec3 voidColor = mix(vec3(0.97, 0.97, 0.98), vec3(0.0, 0.0, 0.0), u_dark);
+      col = mix(col, voidColor, voidMask);
+      alpha = mix(alpha, 1.0, voidMask);
+
+      // Blinding photon ring at event horizon boundary
+      float photonDist = abs(r_bh - horizon);
+      float doppler = 1.0 + 0.45 * sin(atan(p_orig.y, p_orig.x) + 0.9);
+      float photonGlow = exp(-photonDist * 140.0) * doppler * mix(1.3, 2.4, u_dark);
+      vec3 photonColor = mix(vec3(0.12, 0.14, 0.18), vec3(0.95, 0.98, 1.0), u_dark);
+      col += photonColor * photonGlow;
+      alpha = max(alpha, smoothstep(0.0, 0.6, photonGlow));
+
+      // Gravitational lensing upper/lower accretion arcs
+      vec2 arcCoord = p_orig;
+      arcCoord.y += 0.035;
+      float arcR = length(vec2(arcCoord.x * 0.72, arcCoord.y * 2.2));
+      float arcDist = abs(arcR - horizon * 1.55);
+      float arcGlow = exp(-arcDist * 28.0) * smoothstep(horizon * 0.95, horizon * 1.35, r_bh) * mix(0.35, 0.75, u_dark);
+      col += photonColor * arcGlow;
+      alpha = max(alpha, arcGlow * 0.6);
+
+      singularityDrawn = true;
+    }
+
     float f = count > 1.0 ? k / (count - 1.0) : 0.5;
     float lane = (f - 0.5) * spread;
     // Farther ribbons drift a touch slower: a hint of depth.
@@ -245,8 +324,27 @@ void main() {
     alpha = alpha * (1.0 - cover) + cover;
   }
 
-  // A hair of dither, so the long gradients never band. Faint shadows
-  // need it on alpha too, or they step into contour lines.
+  // If singularity was not yet drawn (e.g. low ribbon count), draw it now
+  if (u_black_hole > 0.5 && !singularityDrawn) {
+    float voidMask = smoothstep(horizon + 0.003, horizon - 0.003, r_bh);
+    vec3 voidColor = mix(vec3(0.97, 0.97, 0.98), vec3(0.0, 0.0, 0.0), u_dark);
+    col = mix(col, voidColor, voidMask);
+    alpha = mix(alpha, 1.0, voidMask);
+
+    float photonDist = abs(r_bh - horizon);
+    float doppler = 1.0 + 0.45 * sin(atan(p_orig.y, p_orig.x) + 0.9);
+    float photonGlow = exp(-photonDist * 140.0) * doppler * mix(1.3, 2.4, u_dark);
+    vec3 photonColor = mix(vec3(0.12, 0.14, 0.18), vec3(0.95, 0.98, 1.0), u_dark);
+    col += photonColor * photonGlow;
+    alpha = max(alpha, smoothstep(0.0, 0.6, photonGlow));
+  }
+
+  if (u_black_hole > 0.5) {
+    float coreSpark = exp(-r_bh * 260.0) * mix(0.6, 1.0, u_dark);
+    col += vec3(coreSpark);
+  }
+
+  // A hair of dither, so the long gradients never band.
   float dither = (hash(frag + fract(t) * 91.0) - 0.5) / 255.0;
   col += dither * alpha;
   alpha = clamp(alpha + dither * step(0.0005, alpha) * 1.5, 0.0, 1.0);
@@ -336,6 +434,8 @@ export function createShaderMetal(
   let options: ShaderMetalOptions = {
     interactive: true,
     theme: "auto",
+    blackHole: true,
+    blackHoleRadius: 0.125,
     ...initial,
   }
 
@@ -372,6 +472,8 @@ export function createShaderMetal(
   let uMouse: WebGLUniformLocation | null = null
   let uLight: WebGLUniformLocation | null = null
   let uF0: WebGLUniformLocation | null = null
+  let uBlackHole: WebGLUniformLocation | null = null
+  let uBlackHoleRadius: WebGLUniformLocation | null = null
 
   const initGl = () => {
     vs = compile(gl, gl.VERTEX_SHADER, VERT)
@@ -427,6 +529,8 @@ export function createShaderMetal(
     uMouse = u("u_mouse")
     uLight = u("u_light")
     uF0 = u("u_f0")
+    uBlackHole = u("u_black_hole")
+    uBlackHoleRadius = u("u_black_hole_radius")
     return true
   }
   if (!initGl()) return null
@@ -520,6 +624,11 @@ export function createShaderMetal(
     gl.uniform1f(uDark, darkMix)
     gl.uniform2f(uMouse, mouse.x, mouse.y)
     gl.uniform2f(uLight, light.x, light.y)
+    gl.uniform1f(uBlackHole, options.blackHole !== false ? 1.0 : 0.0)
+    gl.uniform1f(
+      uBlackHoleRadius,
+      numberOr(options.blackHoleRadius, 0.125, 0.05, 0.35)
+    )
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
@@ -599,31 +708,30 @@ export function createShaderMetal(
   const onRestored = () => {
     if (destroyed || !initGl()) return
     lost = false
-    f0Key = ""
-    gl.viewport(0, 0, canvas.width, canvas.height)
-    wake()
+    resize()
+    syncMetal()
+    redraw()
   }
   canvas.addEventListener("webglcontextlost", onLost)
   canvas.addEventListener("webglcontextrestored", onRestored)
 
   resize()
-  wake()
+  syncMetal()
+  redraw()
 
   return {
     setOptions(next) {
       options = { ...options, ...next }
-      if (options.interactive === false) {
-        pullTarget = 0
-        lightTarget.x = REST_LIGHT.x
-        lightTarget.y = REST_LIGHT.y
+      if (next.theme !== undefined) {
+        dark = resolveDark(options.theme ?? "auto")
+        options.onThemeChange?.(dark)
       }
-      syncTheme()
+      syncMetal()
       wake()
     },
     destroy() {
       destroyed = true
       cancelAnimationFrame(raf)
-      raf = 0
       ro.disconnect()
       io.disconnect()
       mo.disconnect()
@@ -659,6 +767,8 @@ export function ShaderMetal({
   iridescence = DEFAULT_IRIDESCENCE,
   interactive = true,
   theme = "auto",
+  blackHole = true,
+  blackHoleRadius = 0.125,
 }: ShaderMetalProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const instanceRef = useRef<ShaderMetalInstance | null>(null)
@@ -674,6 +784,8 @@ export function ShaderMetal({
       iridescence,
       interactive,
       theme,
+      blackHole,
+      blackHoleRadius,
     })
     return () => {
       instanceRef.current?.destroy()
@@ -690,15 +802,17 @@ export function ShaderMetal({
       iridescence,
       interactive,
       theme,
+      blackHole,
+      blackHoleRadius,
     })
-  }, [metal, color, ribbons, speed, iridescence, interactive, theme])
+  }, [metal, color, ribbons, speed, iridescence, interactive, theme, blackHole, blackHoleRadius])
 
   return (
     <div
       data-slot="shader-metal"
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] [mask-image:linear-gradient(#000,#000)]",
+        "pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]",
         className
       )}
     >

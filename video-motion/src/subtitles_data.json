@@ -1,0 +1,496 @@
+[
+  {
+    "startFrame": 6,
+    "endFrame": 95,
+    "text": "Um desenvolvedor criou um",
+    "words": [
+      "Um",
+      "desenvolvedor",
+      "criou",
+      "um"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 95,
+    "endFrame": 185,
+    "text": "projeto tão impressionante que",
+    "words": [
+      "projeto",
+      "tão",
+      "impressionante",
+      "que"
+    ],
+    "highlightWord": "impressionante"
+  },
+  {
+    "startFrame": 185,
+    "endFrame": 275,
+    "text": "até a engenharia industrial",
+    "words": [
+      "até",
+      "a",
+      "engenharia",
+      "industrial"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 275,
+    "endFrame": 319,
+    "text": "ficou surpresa.",
+    "words": [
+      "ficou",
+      "surpresa."
+    ],
+    "highlightWord": "surpresa"
+  },
+  {
+    "startFrame": 316,
+    "endFrame": 392,
+    "text": "E olha só o",
+    "words": [
+      "E",
+      "olha",
+      "só",
+      "o"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 392,
+    "endFrame": 467,
+    "text": "que tem por trás",
+    "words": [
+      "que",
+      "tem",
+      "por",
+      "trás"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 467,
+    "endFrame": 543,
+    "text": "do Parvus Intelligence: uma",
+    "words": [
+      "do",
+      "Parvus",
+      "Intelligence:",
+      "uma"
+    ],
+    "highlightWord": "PARVUS"
+  },
+  {
+    "startFrame": 543,
+    "endFrame": 618,
+    "text": "plataforma com mais de",
+    "words": [
+      "plataforma",
+      "com",
+      "mais",
+      "de"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 618,
+    "endFrame": 694,
+    "text": "cinquenta módulos IoT e",
+    "words": [
+      "cinquenta",
+      "módulos",
+      "IoT",
+      "e"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 694,
+    "endFrame": 769,
+    "text": "uma arquitetura cognitiva híbrida",
+    "words": [
+      "uma",
+      "arquitetura",
+      "cognitiva",
+      "híbrida"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 769,
+    "endFrame": 844,
+    "text": "que une o Google",
+    "words": [
+      "que",
+      "une",
+      "o",
+      "Google"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 844,
+    "endFrame": 920,
+    "text": "Gemini 3.8 com clusters",
+    "words": [
+      "Gemini",
+      "3.8",
+      "com",
+      "clusters"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 920,
+    "endFrame": 958,
+    "text": "da NVIDIA.",
+    "words": [
+      "da",
+      "NVIDIA."
+    ],
+    "highlightWord": "NVIDIA"
+  },
+  {
+    "startFrame": 958,
+    "endFrame": 1046,
+    "text": "São três motores na",
+    "words": [
+      "São",
+      "três",
+      "motores",
+      "na"
+    ],
+    "highlightWord": "três motores"
+  },
+  {
+    "startFrame": 1046,
+    "endFrame": 1133,
+    "text": "mesma tela: firmware C++",
+    "words": [
+      "mesma",
+      "tela:",
+      "firmware",
+      "C++"
+    ],
+    "highlightWord": "C++"
+  },
+  {
+    "startFrame": 1133,
+    "endFrame": 1221,
+    "text": "nativo, engenharia de esquemas",
+    "words": [
+      "nativo,",
+      "engenharia",
+      "de",
+      "esquemas"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1221,
+    "endFrame": 1309,
+    "text": "elétricos e simulação serial",
+    "words": [
+      "elétricos",
+      "e",
+      "simulação",
+      "serial"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1309,
+    "endFrame": 1397,
+    "text": "em tempo real. Basicamente,",
+    "words": [
+      "em",
+      "tempo",
+      "real.",
+      "Basicamente,"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1397,
+    "endFrame": 1485,
+    "text": "em vez de perder",
+    "words": [
+      "em",
+      "vez",
+      "de",
+      "perder"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1485,
+    "endFrame": 1573,
+    "text": "semanas configurando registradores, lidando",
+    "words": [
+      "semanas",
+      "configurando",
+      "registradores,",
+      "lidando"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1573,
+    "endFrame": 1661,
+    "text": "com fios queimados e",
+    "words": [
+      "com",
+      "fios",
+      "queimados",
+      "e"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1661,
+    "endFrame": 1749,
+    "text": "erros de compilação, o",
+    "words": [
+      "erros",
+      "de",
+      "compilação,",
+      "o"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 1749,
+    "endFrame": 1837,
+    "text": "Parvus projeta a fábrica",
+    "words": [
+      "Parvus",
+      "projeta",
+      "a",
+      "fábrica"
+    ],
+    "highlightWord": "PARVUS"
+  },
+  {
+    "startFrame": 1837,
+    "endFrame": 1903,
+    "text": "inteira em segundos.",
+    "words": [
+      "inteira",
+      "em",
+      "segundos."
+    ],
+    "highlightWord": "em segundos"
+  },
+  {
+    "startFrame": 1903,
+    "endFrame": 2000,
+    "text": "Cada agente fica responsável",
+    "words": [
+      "Cada",
+      "agente",
+      "fica",
+      "responsável"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2000,
+    "endFrame": 2098,
+    "text": "por uma etapa: viabilidade",
+    "words": [
+      "por",
+      "uma",
+      "etapa:",
+      "viabilidade"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2098,
+    "endFrame": 2195,
+    "text": "técnica, pinagem de hardware,",
+    "words": [
+      "técnica,",
+      "pinagem",
+      "de",
+      "hardware,"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2195,
+    "endFrame": 2292,
+    "text": "compilação de firmware e",
+    "words": [
+      "compilação",
+      "de",
+      "firmware",
+      "e"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2292,
+    "endFrame": 2365,
+    "text": "teste de atuadores.",
+    "words": [
+      "teste",
+      "de",
+      "atuadores."
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2365,
+    "endFrame": 2445,
+    "text": "E enquanto consultorias cobram",
+    "words": [
+      "E",
+      "enquanto",
+      "consultorias",
+      "cobram"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2445,
+    "endFrame": 2526,
+    "text": "quinze mil reais para",
+    "words": [
+      "quinze",
+      "mil",
+      "reais",
+      "para"
+    ],
+    "highlightWord": "quinze mil"
+  },
+  {
+    "startFrame": 2526,
+    "endFrame": 2606,
+    "text": "desenhar um protótipo, o",
+    "words": [
+      "desenhar",
+      "um",
+      "protótipo,",
+      "o"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2606,
+    "endFrame": 2687,
+    "text": "Parvus entrega a arquitetura",
+    "words": [
+      "Parvus",
+      "entrega",
+      "a",
+      "arquitetura"
+    ],
+    "highlightWord": "PARVUS"
+  },
+  {
+    "startFrame": 2687,
+    "endFrame": 2767,
+    "text": "pronta em um clique.",
+    "words": [
+      "pronta",
+      "em",
+      "um",
+      "clique."
+    ],
+    "highlightWord": "um clique"
+  },
+  {
+    "startFrame": 2767,
+    "endFrame": 2898,
+    "text": "Quer testar essa inteligência",
+    "words": [
+      "Quer",
+      "testar",
+      "essa",
+      "inteligência"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2898,
+    "endFrame": 2931,
+    "text": "artificial?",
+    "words": [
+      "artificial?"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 2931,
+    "endFrame": 3005,
+    "text": "Comenta PARVUS aqui embaixo",
+    "words": [
+      "Comenta",
+      "PARVUS",
+      "aqui",
+      "embaixo"
+    ],
+    "highlightWord": "PARVUS"
+  },
+  {
+    "startFrame": 3005,
+    "endFrame": 3080,
+    "text": "que eu te mando",
+    "words": [
+      "que",
+      "eu",
+      "te",
+      "mando"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 3080,
+    "endFrame": 3154,
+    "text": "o acesso na DM,",
+    "words": [
+      "o",
+      "acesso",
+      "na",
+      "DM,"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 3154,
+    "endFrame": 3229,
+    "text": "e me segue para",
+    "words": [
+      "e",
+      "me",
+      "segue",
+      "para"
+    ],
+    "highlightWord": null
+  },
+  {
+    "startFrame": 3229,
+    "endFrame": 3303,
+    "text": "ver o futuro da",
+    "words": [
+      "ver",
+      "o",
+      "futuro",
+      "da"
+    ],
+    "highlightWord": "futuro"
+  },
+  {
+    "startFrame": 3303,
+    "endFrame": 3359,
+    "text": "engenharia com IA.",
+    "words": [
+      "engenharia",
+      "com",
+      "IA."
+    ],
+    "highlightWord": null
+  }
+]

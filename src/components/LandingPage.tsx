@@ -106,8 +106,14 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       {/* ===================================================================== */}
       <section id="proposta" className="relative min-h-[90vh] w-full flex flex-col justify-center items-center pt-32 pb-16 px-4 sm:px-8 overflow-hidden z-10 text-center">
         
-        {/* Fundo Cinematográfico Monocromático Interativo */}
-        <BlackHoleCanvas className="z-0 opacity-90" />
+        {/* Fundo 3D Metalizado Interativo: Buraco Negro & Fitilhos Líquidos WebGL */}
+        <BlackHoleCanvas
+          metal="chrome"
+          ribbons={4}
+          speed={0.28}
+          iridescence={0.25}
+          className="z-0 opacity-95"
+        />
 
         {/* Hero Foreground Content */}
         <div className="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center">
