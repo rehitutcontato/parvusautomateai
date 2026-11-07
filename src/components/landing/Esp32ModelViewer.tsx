@@ -92,8 +92,8 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
         float spec = pow(max(dot(N, H), 0.0), 32.0);
 
         // Ambient lighting tuned for dark vs light
-        vec3 ambient = v_color * (u_isLight > 0.5 ? 0.45 : 0.25);
-        vec3 diffuse = v_color * diff * 0.75;
+        vec3 ambient = v_color * (u_isLight > 0.5 ? 0.45 : 0.28);
+        vec3 diffuse = v_color * diff * 0.72;
         vec3 specular = vec3(1.0) * spec * (u_isLight > 0.5 ? 0.35 : 0.6);
 
         // Metallic edge highlight
@@ -144,7 +144,7 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       const y0 = y - h / 2, y1 = y + h / 2;
       const z0 = z - d / 2, z1 = z + d / 2;
 
-      // 6 faces
+      // 6 faces (ordered so normals match standard counter-clockwise triangles)
       const faces = [
         // Front (+Z)
         { norm: [0, 0, 1], quad: [x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1] },
@@ -174,56 +174,52 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       }
     }
 
-    // 1. PCB Mainboard (Matte Black / Deep Slate)
-    addBox(0, 0, 0, 1.8, 2.9, 0.08, 0.08, 0.09, 0.11);
+    // 1. PCB Mainboard (Matte Black / Deep FR4)
+    addBox(0, 0, 0, 1.8, 2.9, 0.08, 0.10, 0.12, 0.14);
 
     // 2. PCB Gold Pin Headers (Left & Right 15-pin banks)
     for (let i = 0; i < 15; i++) {
       const py = -1.25 + i * 0.18;
       // Left pin bank
-      addBox(-0.85, py, 0.02, 0.09, 0.09, 0.22, 0.78, 0.64, 0.25);
+      addBox(-0.85, py, 0.02, 0.09, 0.09, 0.22, 0.82, 0.68, 0.25);
       // Right pin bank
-      addBox(0.85, py, 0.02, 0.09, 0.09, 0.22, 0.78, 0.64, 0.25);
+      addBox(0.85, py, 0.02, 0.09, 0.09, 0.22, 0.82, 0.68, 0.25);
       // Solder pads
-      addBox(-0.76, py, 0.05, 0.07, 0.07, 0.02, 0.72, 0.74, 0.76);
-      addBox(0.76, py, 0.05, 0.07, 0.07, 0.02, 0.72, 0.74, 0.76);
+      addBox(-0.76, py, 0.05, 0.07, 0.07, 0.02, 0.75, 0.77, 0.80);
+      addBox(0.76, py, 0.05, 0.07, 0.07, 0.02, 0.75, 0.77, 0.80);
     }
 
-    // 3. Metal RF Shielding Can (WROOM-32 Module with Laser Engraving)
-    addBox(0, 0.35, 0.12, 1.35, 1.45, 0.14, 0.75, 0.77, 0.81);
+    // 3. Metal RF Shielding Can (WROOM-32 Module)
+    addBox(0, 0.35, 0.12, 1.35, 1.45, 0.14, 0.78, 0.80, 0.84);
     // Beveled center badge on shield
-    addBox(0, 0.35, 0.19, 0.95, 0.85, 0.01, 0.65, 0.67, 0.72);
+    addBox(0, 0.35, 0.19, 0.95, 0.85, 0.01, 0.68, 0.70, 0.74);
 
     // 4. PCB Meandering Trace Antenna (Gold / Copper on Dark FR-4)
-    addBox(0, 1.25, 0.05, 1.32, 0.32, 0.02, 0.11, 0.12, 0.14);
-    // Antenna serpentine copper traces
+    addBox(0, 1.25, 0.05, 1.32, 0.32, 0.02, 0.12, 0.13, 0.15);
     for (let j = 0; j < 5; j++) {
-      addBox(-0.45 + j * 0.22, 1.25, 0.065, 0.06, 0.22, 0.01, 0.85, 0.70, 0.30);
+      addBox(-0.45 + j * 0.22, 1.25, 0.065, 0.06, 0.22, 0.01, 0.88, 0.72, 0.30);
     }
 
     // 5. Micro-USB / USB-C Receptacle
-    addBox(0, -1.42, 0.14, 0.65, 0.38, 0.20, 0.82, 0.84, 0.88);
-    // Plug interior void
-    addBox(0, -1.50, 0.14, 0.42, 0.18, 0.10, 0.04, 0.04, 0.04);
+    addBox(0, -1.42, 0.14, 0.65, 0.38, 0.20, 0.84, 0.86, 0.90);
+    addBox(0, -1.50, 0.14, 0.42, 0.18, 0.10, 0.05, 0.05, 0.05);
 
     // 6. Tactile Push Buttons (EN / BOOT)
-    // EN Button (Left)
-    addBox(-0.62, -1.25, 0.10, 0.24, 0.24, 0.12, 0.65, 0.66, 0.69);
-    addBox(-0.62, -1.25, 0.17, 0.12, 0.12, 0.06, 0.22, 0.22, 0.24);
-    // BOOT Button (Right)
-    addBox(0.62, -1.25, 0.10, 0.24, 0.24, 0.12, 0.65, 0.66, 0.69);
-    addBox(0.62, -1.25, 0.17, 0.12, 0.12, 0.06, 0.22, 0.22, 0.24);
+    addBox(-0.62, -1.25, 0.10, 0.24, 0.24, 0.12, 0.68, 0.70, 0.73);
+    addBox(-0.62, -1.25, 0.17, 0.12, 0.12, 0.06, 0.25, 0.25, 0.27);
+    addBox(0.62, -1.25, 0.10, 0.24, 0.24, 0.12, 0.68, 0.70, 0.73);
+    addBox(0.62, -1.25, 0.17, 0.12, 0.12, 0.06, 0.25, 0.25, 0.27);
 
     // 7. AMS1117 3.3V Low-Dropout Voltage Regulator
-    addBox(-0.35, -0.92, 0.10, 0.38, 0.42, 0.12, 0.12, 0.12, 0.13);
-    addBox(-0.35, -0.68, 0.08, 0.20, 0.12, 0.04, 0.70, 0.72, 0.75); // Heat tab
+    addBox(-0.35, -0.92, 0.10, 0.38, 0.42, 0.12, 0.14, 0.14, 0.15);
+    addBox(-0.35, -0.68, 0.08, 0.20, 0.12, 0.04, 0.72, 0.74, 0.77);
 
     // 8. CP2102 / CH340 USB-to-UART Bridge IC
-    addBox(0.25, -0.92, 0.09, 0.35, 0.35, 0.09, 0.10, 0.10, 0.11);
+    addBox(0.25, -0.92, 0.09, 0.35, 0.35, 0.09, 0.12, 0.12, 0.13);
 
-    // 9. Onboard Status LEDs (Power Red & GPIO2 Blue/Green)
-    addBox(-0.35, -1.25, 0.07, 0.09, 0.12, 0.05, 0.85, 0.18, 0.15); // Power LED
-    addBox(0.35, -1.25, 0.07, 0.09, 0.12, 0.05, 0.15, 0.75, 0.95); // GPIO2 LED
+    // 9. Onboard Status LEDs (Power Red & GPIO2 Blue)
+    addBox(-0.35, -1.25, 0.07, 0.09, 0.12, 0.05, 0.88, 0.20, 0.18);
+    addBox(0.35, -1.25, 0.07, 0.09, 0.12, 0.05, 0.20, 0.75, 0.95);
 
     // ================= Pass Data to WebGL Buffers =================
     const posBuffer = gl.createBuffer();
@@ -249,57 +245,73 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
     const uEnergized = gl.getUniformLocation(program, 'u_energized');
     const uIsLight = gl.getUniformLocation(program, 'u_isLight');
 
-    // Matrix Math Utilities
-    function mat4Perspective(fov: number, aspect: number, near: number, far: number) {
-      const f = 1.0 / Math.tan(fov / 2);
-      const nf = 1 / (near - far);
+    // Matrix Math Utilities (Strict WebGL Column-Major order)
+    function mat4Perspective(fovy: number, aspect: number, near: number, far: number) {
+      const f = 1.0 / Math.tan(fovy / 2.0);
+      const nf = 1.0 / (near - far);
       return [
-        f / aspect, 0, 0, 0,
-        0, f, 0, 0,
-        0, 0, (far + near) * nf, -1,
-        0, 0, 2 * far * near * nf, 0,
+        f / aspect, 0.0, 0.0, 0.0,
+        0.0, f, 0.0, 0.0,
+        0.0, 0.0, (far + near) * nf, -1.0,
+        0.0, 0.0, (2.0 * far * near) * nf, 0.0,
       ];
     }
 
+    // Multiply two 4x4 column-major matrices: C = A * B
     function mat4Multiply(a: number[], b: number[]) {
       const out = new Array(16);
-      for (let i = 0; i < 4; i++) {
-        for (let j = 0; j < 4; j++) {
-          out[i * 4 + j] =
-            a[i * 4 + 0] * b[0 * 4 + j] +
-            a[i * 4 + 1] * b[1 * 4 + j] +
-            a[i * 4 + 2] * b[2 * 4 + j] +
-            a[i * 4 + 3] * b[3 * 4 + j];
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          out[c * 4 + r] =
+            a[0 * 4 + r] * b[c * 4 + 0] +
+            a[1 * 4 + r] * b[c * 4 + 1] +
+            a[2 * 4 + r] * b[c * 4 + 2] +
+            a[3 * 4 + r] * b[c * 4 + 3];
         }
       }
       return out;
+    }
+
+    function mat4Translation(tx: number, ty: number, tz: number) {
+      return [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        tx, ty, tz, 1.0,
+      ];
     }
 
     function mat4Rotation(radX: number, radY: number) {
       const cx = Math.cos(radX), sx = Math.sin(radX);
       const cy = Math.cos(radY), sy = Math.sin(radY);
 
+      // RotX column-major
       const rotXMat = [
-        1, 0, 0, 0,
-        0, cx, -sx, 0,
-        0, sx, cx, 0,
-        0, 0, 0, 1,
+        1.0, 0.0, 0.0, 0.0,
+        0.0, cx, sx, 0.0,
+        0.0, -sx, cx, 0.0,
+        0.0, 0.0, 0.0, 1.0,
       ];
+
+      // RotY column-major
       const rotYMat = [
-        cy, 0, sy, 0,
-        0, 1, 0, 0,
-        -sy, 0, cy, 0,
-        0, 0, 0, 1,
+        cy, 0.0, -sy, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        sy, 0.0, cy, 0.0,
+        0.0, 0.0, 0.0, 1.0,
       ];
-      return mat4Multiply(rotXMat, rotYMat);
+
+      return mat4Multiply(rotYMat, rotXMat);
     }
 
     // Setup viewport & resize
     const handleResize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(rect.width * dpr, 300);
-      canvas.height = Math.max(rect.height * dpr, 300);
+      const w = Math.max(rect.width || 400, 320);
+      const h = Math.max(rect.height || 360, 320);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
     handleResize();
@@ -311,7 +323,7 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       ([entry]) => {
         isVisible = entry.isIntersecting;
       },
-      { threshold: 0.05 }
+      { threshold: 0.01 }
     );
     observer.observe(canvas);
 
@@ -344,16 +356,11 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const aspect = canvas.width / (canvas.height || 1);
-      const proj = mat4Perspective(Math.PI / 4, aspect, 0.1, 100);
+      const proj = mat4Perspective(Math.PI / 4.0, aspect, 0.1, 100.0);
 
-      // Camera view matrix
+      // Camera positioned at Z = 5.0 (looking at origin)
       const camZ = 5.0 / curZoom;
-      const view = [
-        1, 0, 0, 0,
-        0, 1, 0, 0,
-        0, 0, 1, 0,
-        0, 0, -camZ, 1,
-      ];
+      const view = mat4Translation(0.0, 0.0, -camZ);
 
       const model = mat4Rotation(curRotX, curRotY);
       const mv = mat4Multiply(view, model);
@@ -417,7 +424,7 @@ export const Esp32ModelViewer: React.FC<Esp32ModelViewerProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full select-none cursor-grab active:cursor-grabbing overflow-hidden ${className}`}
+      className={`relative w-full h-full min-h-[360px] select-none cursor-grab active:cursor-grabbing overflow-hidden ${className}`}
       onMouseDown={(e) => handlePointerDown(e.clientX, e.clientY)}
       onMouseMove={(e) => handlePointerMove(e.clientX, e.clientY)}
       onMouseUp={handlePointerUp}

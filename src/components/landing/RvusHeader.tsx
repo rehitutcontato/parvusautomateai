@@ -46,8 +46,9 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
 
         {/* 4 Core Nav Links */}
         <nav className="hidden md:flex items-center gap-8 text-sm text-[var(--fg-2)]">
-          <a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors">
-            Produto
+          <a href="#demonstracao" className="hover:text-[var(--fg-1)] transition-colors flex items-center gap-1.5">
+            <span>ESP32 3D &amp; Produto</span>
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--ok)]">3D</span>
           </a>
           <a href="#como-funciona" className="hover:text-[var(--fg-1)] transition-colors">
             Como funciona
@@ -104,9 +105,10 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
             <a
               href="#demonstracao"
               onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[var(--fg-2)]"
+              className="hover:text-[var(--fg-2)] flex items-center justify-between"
             >
-              Produto
+              <span>ESP32 3D &amp; Produto</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--bg-3)] border border-[var(--line-2)] text-[var(--ok)]">3D</span>
             </a>
             <a
               href="#como-funciona"
