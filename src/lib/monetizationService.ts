@@ -11,6 +11,15 @@ import { generateDockerFiles } from "./dockerGenerator";
 import { injectIotPackageToZip } from "./iotPackageExporter";
 import { generatePlatformioIni, detectDeviceCategory } from "./iotRepairHelper";
 import { sanitizeLauncherSafeName } from "./promptSecurityGuard";
+import {
+  getSupabaseAdminClient,
+  getSupabaseUserClient,
+  getPoolMetrics,
+  drainDatabaseConnections,
+  pruneIdleSockets
+} from "./dbPool";
+
+export { getPoolMetrics, drainDatabaseConnections, pruneIdleSockets };
 
 // In-Memory Fallback Stores (Garante funcionamento 100% mesmo se Supabase offline)
 export interface TransactionRecord {
@@ -208,14 +217,15 @@ initializeSeedData();
 let warnedMissingServiceRole = false;
 
 /**
- * Cria cliente admin Supabase se variáveis configuradas (M8: exige/alerta Service Role em produção)
+ * Cria/retorna cliente admin Supabase via Connection Pooling centralizado (dbPool).
+ * Reutiliza instâncias em containers warm (Serverless/Node.js) e pools de conexões HTTP (Keep-Alive),
+ * evitando o esgotamento de conexões quando dezenas de usuários realizam ações simultâneas.
  * Suporta repasse opcional do userToken (JWT do Admin autenticado) para que chamadas autenticadas
  * via fallback anon key herdem as permissões RLS completas de MASTER_ADMIN_EMAIL no PostgreSQL.
  */
 export async function getSupabaseAdmin(requireServiceRole = false, userToken?: string) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const fallbackAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
   if (!serviceRoleKey && !warnedMissingServiceRole) {
     warnedMissingServiceRole = true;
@@ -228,37 +238,16 @@ export async function getSupabaseAdmin(requireServiceRole = false, userToken?: s
 
   // 1. Service role key tem prioridade máxima (acesso de superusuário que bypassa RLS)
   if (serviceRoleKey && url) {
-    try {
-      const { createClient } = await import('@supabase/supabase-js');
-      return createClient(url, serviceRoleKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
-      });
-    } catch {
-      return null;
-    }
+    return getSupabaseAdminClient(requireServiceRole);
   }
 
   // 2. Fallback com chave anônima (repassa token JWT do Master Admin quando fornecido)
-  if (fallbackAnonKey && url) {
-    try {
-      const { createClient } = await import('@supabase/supabase-js');
-      const options: any = {
-        auth: { persistSession: false, autoRefreshToken: false }
-      };
-      if (userToken) {
-        options.global = {
-          headers: {
-            Authorization: `Bearer ${userToken}`
-          }
-        };
-      }
-      return createClient(url, fallbackAnonKey, options);
-    } catch {
-      return null;
-    }
+  if (userToken && url) {
+    return getSupabaseUserClient(userToken);
   }
 
-  return null;
+  // 3. Fallback anônimo padrão (singleton)
+  return getSupabaseAdminClient(requireServiceRole);
 }
 
 /** Produção exige persistência real: os Maps em memória não sobrevivem a deploy/cold start. */

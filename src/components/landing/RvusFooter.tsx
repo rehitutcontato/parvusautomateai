@@ -5,9 +5,15 @@ import { applyTheme, getInitialThemeMode } from '../../lib/themeEngine';
 
 interface RvusFooterProps {
   onOpenTerms?: () => void;
+  onOpenPrivacyPolicy?: () => void;
+  onOpenCookiePolicy?: (tab?: 'visao_geral' | 'tabela' | 'gerenciador') => void;
 }
 
-export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
+export const RvusFooter: React.FC<RvusFooterProps> = ({ 
+  onOpenTerms,
+  onOpenPrivacyPolicy,
+  onOpenCookiePolicy
+}) => {
   const [theme, setTheme] = React.useState<'dark-oled' | 'mineral-light'>(
     getInitialThemeMode() === 'mineral-light' ? 'mineral-light' : 'dark-oled'
   );
@@ -73,6 +79,36 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({ onOpenTerms }) => {
                     Termos de uso
                   </button>
                 </li>
+              )}
+              {onOpenPrivacyPolicy && (
+                <li>
+                  <button
+                    onClick={onOpenPrivacyPolicy}
+                    className="hover:text-[var(--fg-1)] transition-colors underline cursor-pointer text-left"
+                  >
+                    Política de privacidade
+                  </button>
+                </li>
+              )}
+              {onOpenCookiePolicy && (
+                <>
+                  <li>
+                    <button
+                      onClick={() => onOpenCookiePolicy('visao_geral')}
+                      className="hover:text-[var(--fg-1)] transition-colors underline cursor-pointer text-left"
+                    >
+                      Política de cookies
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenCookiePolicy('gerenciador')}
+                      className="hover:text-[var(--fg-1)] transition-colors underline cursor-pointer text-left text-[var(--ok)]"
+                    >
+                      Preferências de cookies
+                    </button>
+                  </li>
+                </>
               )}
             </ul>
           </div>

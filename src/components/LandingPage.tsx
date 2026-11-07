@@ -21,6 +21,9 @@ import { InvestorProposalTerminal } from './landing/InvestorProposalTerminal';
 import { RvusFooter } from './landing/RvusFooter';
 import { PixCheckoutModal } from './modals/PixCheckoutModal';
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
+import { PrivacyPolicyModal } from './modals/PrivacyPolicyModal';
+import { CookiePolicyModal } from './modals/CookiePolicyModal';
+import { CookieConsentBanner } from './common/CookieConsentBanner';
 import { supabase } from '../lib/supabase';
 import { trackViewContent } from '../lib/metaPixel';
 import { Button } from './ui/Button';
@@ -35,6 +38,14 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   }, []);
 
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [cookieModal, setCookieModal] = useState<{
+    isOpen: boolean;
+    tab: 'visao_geral' | 'tabela' | 'gerenciador';
+  }>({
+    isOpen: false,
+    tab: 'visao_geral'
+  });
   const [pixModal, setPixModal] = useState<{
     isOpen: boolean;
     type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
@@ -229,7 +240,17 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       {/* ===================================================================== */}
       {/* 11. RODAPÉ INSTITUCIONAL (FOOTER)                                     */}
       {/* ===================================================================== */}
-      <RvusFooter onOpenTerms={() => setShowTermsModal(true)} />
+      <RvusFooter 
+        onOpenTerms={() => setShowTermsModal(true)} 
+        onOpenPrivacyPolicy={() => setShowPrivacyModal(true)}
+        onOpenCookiePolicy={(tab) => setCookieModal({ isOpen: true, tab: tab || 'visao_geral' })}
+      />
+
+      {/* Banner Flutuante de Consentimento de Cookies & LGPD */}
+      <CookieConsentBanner
+        onOpenPrivacyPolicy={() => setShowPrivacyModal(true)}
+        onOpenCookiePolicy={(tab) => setCookieModal({ isOpen: true, tab: tab || 'visao_geral' })}
+      />
 
       {/* Modal de Checkout Integrado (PIX e Mercado Pago) */}
       <PixCheckoutModal
@@ -247,6 +268,19 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       <TermsOfUseModal
         isOpen={showTermsModal}
         onClose={() => setShowTermsModal(false)}
+      />
+
+      {/* Modal de Política de Privacidade (LGPD) */}
+      <PrivacyPolicyModal
+        isOpen={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
+
+      {/* Modal de Política de Cookies e Gerenciador */}
+      <CookiePolicyModal
+        isOpen={cookieModal.isOpen}
+        initialTab={cookieModal.tab}
+        onClose={() => setCookieModal(prev => ({ ...prev, isOpen: false }))}
       />
 
     </div>

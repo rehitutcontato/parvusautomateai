@@ -3,6 +3,8 @@ import HCaptcha from '@hcaptcha/react-hcaptcha';
 import { supabase } from '../lib/supabase';
 import { Cpu, Loader2, Shield, Lock, Scale, Mail, Key, CheckCircle2, AlertCircle, ArrowLeft, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { TermsOfUseModal } from './modals/TermsOfUseModal';
+import { PrivacyPolicyModal } from './modals/PrivacyPolicyModal';
+import { CookiePolicyModal } from './modals/CookiePolicyModal';
 import { ParvusLogo } from './common/ParvusLogo';
 import { trackLead, trackCompleteRegistration, setMetaPixelUserData } from '../lib/metaPixel';
 import { apiUrl } from '../lib/apiConfig';
@@ -28,6 +30,8 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const [phone, setPhone] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showCookieModal, setShowCookieModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -708,7 +712,23 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       onClick={() => setShowTermsModal(true)}
                       className="text-[var(--fg-1)] underline hover:text-[var(--fg-2)] transition-colors font-medium inline"
                     >
-                      Termos de Uso e Registro INPI
+                      Termos de Uso
+                    </button>
+                    {', '}
+                    <button
+                      type="button"
+                      onClick={() => setShowPrivacyModal(true)}
+                      className="text-[var(--fg-1)] underline hover:text-[var(--fg-2)] transition-colors font-medium inline cursor-pointer"
+                    >
+                      Política de Privacidade
+                    </button>
+                    {' e '}
+                    <button
+                      type="button"
+                      onClick={() => setShowCookieModal(true)}
+                      className="text-[var(--fg-1)] underline hover:text-[var(--fg-2)] transition-colors font-medium inline cursor-pointer"
+                    >
+                      Cookies
                     </button>
                     .
                   </span>
@@ -1039,8 +1059,26 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
               className="text-[11px] text-[var(--fg-4)] hover:text-[var(--fg-2)] font-mono transition-colors flex items-center justify-center gap-1.5 mx-auto pt-2 border-t border-[var(--line-1)] cursor-pointer"
             >
               <Shield size={12} className="text-[var(--fg-4)]" />
-              Sistema Protegido no INPI • Blindagem Anti-Plágio
+              Termos de Uso &amp; INPI
             </button>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 pt-1 text-[11px] text-[var(--fg-4)] font-mono">
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(true)}
+                className="hover:text-[var(--fg-2)] transition-colors underline cursor-pointer"
+              >
+                Política de Privacidade
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={() => setShowCookieModal(true)}
+                className="hover:text-[var(--fg-2)] transition-colors underline cursor-pointer"
+              >
+                Cookies
+              </button>
+            </div>
           </div>
         )}
 
@@ -1050,6 +1088,18 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           onClose={() => setShowTermsModal(false)}
           onAccept={() => setTermsAccepted(true)}
           showAcceptButton={authMode === 'signup'}
+        />
+
+        {/* Modal de Política de Privacidade (LGPD) */}
+        <PrivacyPolicyModal
+          isOpen={showPrivacyModal}
+          onClose={() => setShowPrivacyModal(false)}
+        />
+
+        {/* Modal de Política de Cookies */}
+        <CookiePolicyModal
+          isOpen={showCookieModal}
+          onClose={() => setShowCookieModal(false)}
         />
       </div>
     </div>

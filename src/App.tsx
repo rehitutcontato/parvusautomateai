@@ -60,6 +60,9 @@ import { EnvConfigModal } from './components/modals/EnvConfigModal';
 import { ExecutionGuideModal } from './components/modals/ExecutionGuideModal';
 import { CinematicMotionModal } from './components/modals/CinematicMotionModal';
 import { TermsOfUseModal } from './components/modals/TermsOfUseModal';
+import { PrivacyPolicyModal } from './components/modals/PrivacyPolicyModal';
+import { CookiePolicyModal } from './components/modals/CookiePolicyModal';
+import { CookieConsentBanner } from './components/common/CookieConsentBanner';
 import { BackgroundGenerationWidget } from './components/common/BackgroundGenerationWidget';
 import { LandingPage } from './components/LandingPage';
 import { ShowroomBentoGrid } from './components/ShowroomBentoGrid';
@@ -399,6 +402,14 @@ export default function App() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [cookieModal, setCookieModal] = useState<{
+    isOpen: boolean;
+    tab: 'visao_geral' | 'tabela' | 'gerenciador';
+  }>({
+    isOpen: false,
+    tab: 'visao_geral'
+  });
   const [showLanding, setShowLanding] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname;
@@ -5767,6 +5778,27 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         isOpen={showTermsModal}
         onClose={() => setShowTermsModal(false)}
       />
+
+      {/* POLÍTICA DE PRIVACIDADE (LGPD) MODAL */}
+      <PrivacyPolicyModal
+        isOpen={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
+
+      {/* POLÍTICA DE COOKIES & GERENCIADOR MODAL */}
+      <CookiePolicyModal
+        isOpen={cookieModal.isOpen}
+        initialTab={cookieModal.tab}
+        onClose={() => setCookieModal(prev => ({ ...prev, isOpen: false }))}
+      />
+
+      {/* BANNER FLUTUANTE DE COOKIES (PARA NAVEGAÇÃO DIRETA NO APP/BANCADA) */}
+      {!showLanding && (
+        <CookieConsentBanner
+          onOpenPrivacyPolicy={() => setShowPrivacyModal(true)}
+          onOpenCookiePolicy={(tab) => setCookieModal({ isOpen: true, tab: tab || 'visao_geral' })}
+        />
+      )}
 
       {/* BACKGROUND GENERATION FLOATING WIDGET */}
       <BackgroundGenerationWidget

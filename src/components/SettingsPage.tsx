@@ -28,7 +28,11 @@ import {
   Check,
   Calendar,
   Clock,
-  RefreshCw
+  RefreshCw,
+  Cookie,
+  ShieldCheck,
+  FileText,
+  ExternalLink
 } from 'lucide-react';
 import { PixCheckoutModal } from './modals/PixCheckoutModal';
 import { 
@@ -39,6 +43,8 @@ import {
 } from '../lib/themeEngine';
 import { prefs, feedback } from '../lib/feedback';
 import { Switch } from './ui/Switch';
+import { PrivacyPolicyModal } from './modals/PrivacyPolicyModal';
+import { CookiePolicyModal } from './modals/CookiePolicyModal';
 
 interface SettingsPageProps {
   onLogout: () => void;
@@ -104,6 +110,62 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   const [billingFeedback, setBillingFeedback] = useState<string>('');
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
+
+  // LGPD & Cookies Modal States
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [cookieModal, setCookieModal] = useState<{
+    isOpen: boolean;
+    tab: 'visao_geral' | 'tabela' | 'gerenciador';
+  }>({
+    isOpen: false,
+    tab: 'visao_geral'
+  });
+  const [exportingData, setExportingData] = useState(false);
+
+  const handleExportUserData = () => {
+    try {
+      setExportingData(true);
+      const dataPayload = {
+        plataforma: "Parvus Intelligence",
+        exportado_em: new Date().toISOString(),
+        legislacao: "LGPD - Art. 18, V (Portabilidade de Dados)",
+        titular: {
+          email: userEmail,
+          perfil: profile || {},
+          plano: plan,
+          cotas_utilizadas_mes: usedThisMonth,
+          limite_mensal: limit
+        },
+        consentimentos_e_preferencias: {
+          tema: themeMode,
+          seed_hue: seedHue,
+          audio_habilitado: soundEnabled,
+          haptics_habilitado: hapticEnabled,
+          consentimento_cookies: localStorage.getItem('parvus_cookie_consent') 
+            ? JSON.parse(localStorage.getItem('parvus_cookie_consent') || '{}') 
+            : null,
+          historico_consentimento_inpi: localStorage.getItem('parvus_legal_consent_vault')
+            ? JSON.parse(localStorage.getItem('parvus_legal_consent_vault') || '[]')
+            : []
+        }
+      };
+
+      const blob = new Blob([JSON.stringify(dataPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `parvus_meus_dados_lgpd_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      feedback('success');
+    } catch (e) {
+      console.error('Falha ao exportar dados:', e);
+    } finally {
+      setExportingData(false);
+    }
+  };
 
   useEffect(() => {
     fetchProfile();
@@ -857,6 +919,93 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
               </form>
             </div>
 
+            {/* Card: Privacidade, Dados & Cookies (LGPD) */}
+            <div className="p-6 sm:p-8 liquid-glass-elevated border-[var(--line-1)] rounded-lg space-y-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-md bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-center text-[var(--ok)] shadow-sm shrink-0">
+                  <ShieldCheck size={20} />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-[var(--pv-text-main)] tracking-wider font-display">
+                    Privacidade, Dados &amp; Cookies (LGPD)
+                  </h2>
+                  <p className="text-xs text-[var(--pv-text-muted)] font-sans">
+                    Transparência total e soberania sobre seus dados conforme a Lei nº 13.709/2018 (LGPD).
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {/* Botão Política de Privacidade */}
+                <button
+                  type="button"
+                  onClick={() => setShowPrivacyModal(true)}
+                  className="p-4 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-1)] hover:border-[var(--ok)]/40 rounded-lg text-left transition-all flex items-start gap-3 cursor-pointer group"
+                >
+                  <FileText size={18} className="text-[var(--ok)] shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-xs font-bold text-[var(--fg-1)] block group-hover:text-[var(--ok)] transition-colors">
+                      Política de Privacidade
+                    </strong>
+                    <span className="text-[11px] text-[var(--fg-3)] leading-relaxed block mt-0.5">
+                      Leia nossa política de tratamento, bases legais e termos de proteção de dados.
+                    </span>
+                  </div>
+                </button>
+
+                {/* Botão Gerenciar Cookies */}
+                <button
+                  type="button"
+                  onClick={() => setCookieModal({ isOpen: true, tab: 'gerenciador' })}
+                  className="p-4 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-1)] hover:border-[var(--ok)]/40 rounded-lg text-left transition-all flex items-start gap-3 cursor-pointer group"
+                >
+                  <Cookie size={18} className="text-[var(--ok)] shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-xs font-bold text-[var(--fg-1)] block group-hover:text-[var(--ok)] transition-colors">
+                      Gerenciador de Cookies
+                    </strong>
+                    <span className="text-[11px] text-[var(--fg-3)] leading-relaxed block mt-0.5">
+                      Personalize suas preferências de cookies analíticos e funcionais a qualquer momento.
+                    </span>
+                  </div>
+                </button>
+
+                {/* Botão Portabilidade / Exportar Meus Dados */}
+                <button
+                  type="button"
+                  onClick={handleExportUserData}
+                  disabled={exportingData}
+                  className="p-4 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-1)] rounded-lg text-left transition-all flex items-start gap-3 cursor-pointer group"
+                >
+                  <Download size={18} className="text-[var(--fg-2)] shrink-0 mt-0.5 group-hover:text-[var(--fg-1)]" />
+                  <div>
+                    <strong className="text-xs font-bold text-[var(--fg-1)] block">
+                      {exportingData ? 'Exportando Dados...' : 'Exportar Meus Dados (LGPD Art. 18)'}
+                    </strong>
+                    <span className="text-[11px] text-[var(--fg-3)] leading-relaxed block mt-0.5">
+                      Baixe um arquivo JSON com todas as informações do seu perfil, plano e histórico de consentimento.
+                    </span>
+                  </div>
+                </button>
+
+                {/* Canal DPO / Exclusão */}
+                <a
+                  href="mailto:privacidade@parvusintelligence.com?subject=LGPD%20-%20Exclusao%20ou%20Consulta%20de%20Conta"
+                  className="p-4 bg-[var(--bg-2)] hover:bg-[var(--bg-3)] border border-[var(--line-1)] rounded-lg text-left transition-all flex items-start gap-3 cursor-pointer group"
+                >
+                  <Mail size={18} className="text-[var(--fg-2)] shrink-0 mt-0.5 group-hover:text-[var(--fg-1)]" />
+                  <div>
+                    <strong className="text-xs font-bold text-[var(--fg-1)] block flex items-center gap-1.5">
+                      Canal DPO &amp; Exclusão de Conta <ExternalLink size={12} className="text-[var(--fg-3)]" />
+                    </strong>
+                    <span className="text-[11px] text-[var(--fg-3)] leading-relaxed block mt-0.5">
+                      Fale diretamente com o Encarregado de Dados para solicitar a exclusão definitiva ou esclarecer dúvidas.
+                    </span>
+                  </div>
+                </a>
+              </div>
+            </div>
+
             {/* Card: System Out */}
             <div className="flex items-center justify-between p-6 liquid-glass border-[var(--err-line)] rounded-lg">
               <div>
@@ -889,6 +1038,19 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
             }}
           />
         )}
+
+        {/* Modal de Política de Privacidade (LGPD) */}
+        <PrivacyPolicyModal
+          isOpen={showPrivacyModal}
+          onClose={() => setShowPrivacyModal(false)}
+        />
+
+        {/* Modal de Política de Cookies */}
+        <CookiePolicyModal
+          isOpen={cookieModal.isOpen}
+          initialTab={cookieModal.tab}
+          onClose={() => setCookieModal(prev => ({ ...prev, isOpen: false }))}
+        />
 
       </div>
     </div>

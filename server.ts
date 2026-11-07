@@ -42,7 +42,7 @@ import {
   NVIDIA_MAX_OUTPUT_TOKENS
 } from "./src/lib/aiBrokerHelper";
 import { monetizationRouter } from "./src/lib/monetizationRoutes";
-import { getSupabaseAdmin, inMemoryProfiles } from "./src/lib/monetizationService";
+import { getSupabaseAdmin, inMemoryProfiles, getPoolMetrics, drainDatabaseConnections } from "./src/lib/monetizationService";
 import { 
   validateAndSanitizePrompt, 
   IMMUTABLE_AI_SECURITY_INSTRUCTION, 
@@ -257,6 +257,11 @@ app.use((req, res, next) => {
 });
 
 app.use(monetizationRouter);
+
+// Endpoint de telemetria e integridade do Connection Pool do Banco de Dados
+app.get("/api/health/db-pool", (req, res) => {
+  res.json(getPoolMetrics());
+});
 
 // --- AI API PROXY MANAGER ---
 function getCleanApiKey(userKey: string | undefined, envKeyName: string): string | undefined {
@@ -1863,5 +1868,16 @@ async function startServer() {
 }
 
 startServer();
+
+// Drenagem e encerramento de conexões de banco de dados no shutdown gracioso
+process.on('SIGTERM', () => {
+  console.log('[SYSTEM] Sinal SIGTERM recebido. Drenando pools de conexão com banco de dados...');
+  drainDatabaseConnections();
+});
+
+process.on('SIGINT', () => {
+  console.log('[SYSTEM] Sinal SIGINT recebido. Drenando pools de conexão com banco de dados...');
+  drainDatabaseConnections();
+});
 
 export default app;

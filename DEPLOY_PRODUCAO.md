@@ -18,8 +18,42 @@
 | `VITE_SUPABASE_ANON_KEY` | navegador | ✅ | anon key do Supabase |
 | `SUPABASE_URL` | servidor | ✅ | mesma URL do Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | servidor | ✅ | service role (NUNCA com prefixo `VITE_`) |
+| `DATABASE_URL` | servidor | opcional / pooler | Connection string na porta **6543** com `?pgbouncer=true` |
 
 Variáveis `VITE_*` são públicas (vão para o navegador). Access Token, Client Secret, service role e chaves de IA ficam **sem** prefixo.
+
+---
+
+## ⚡ Arquitetura de Conexões e Connection Pooling em Serverless
+
+> **A Regra dos 30 Usuários**: *"Seu SaaS não vai cair quando tiver 10.000 usuários cadastrados, vai cair quando 30 usuários clicarem no mesmo botão que executa uma ação pesada no mesmo segundo."*
+
+### Por que sistemas serverless travam com 30 usuários?
+Em plataformas como a **Vercel** (Serverless Lambdas), cada requisição simultânea dispara um novo container Node.js efêmero em paralelo:
+1. **Conexões Diretas (Porta 5432)**: O PostgreSQL da Supabase (plano Free/Pro) possui um teto `max_connections` (de 60 a 100 conexões no total da máquina). Se 30 instâncias serverless subirem ao mesmo tempo e cada uma abrir de 2 a 5 conexões diretas, o banco **esgota todas as conexões imediatamente**, gerando o erro fatal:
+   `FATAL: remaining connection slots are reserved for non-replication superuser connections`.
+2. **Re-criação de Clientes sem Singleton**: Sem cache de instância, cada chamada `getSupabaseAdmin()` criava um novo cliente HTTP com novos sockets TCP, provocando tempestade de handshakes TLS e conexões presas em `TIME_WAIT`.
+3. **Locks de Linha Indefinidos (`FOR UPDATE`)**: Se 30 usuários tentam debitar cotas ou atualizar dados e uma chamada demora, transações sem `lock_timeout` travam todas as 29 conexões restantes em fila, derrubando o banco em efeito cascata.
+
+### Como o Parvus Intelligence foi blindado contra esse colapso:
+1. **Singleton Client Pooling (`src/lib/dbPool.ts`)**:
+   - Os clientes Supabase (`adminClientSingleton` e `anonClientSingleton`) são instanciados uma única vez por container.
+   - Requisições subsequentes em containers warm reutilizam a mesma instância e conexões abertas.
+2. **HTTP Connection Pooling com Keep-Alive**:
+   - Agente HTTPS customizado com `keepAlive: true`, reaproveitamento de sockets TLS, `maxSockets: 10` (por container serverless) e timeout fail-fast de 12 segundos.
+   - Sockets ociosos são destruídos proativamente (`pruneIdleSockets` e `drainDatabaseConnections`).
+3. **Suporte a PgBouncer / Supavisor (Porta 6543)**:
+   - Se utilizar PostgreSQL direto (`DATABASE_URL`), utilize sempre a porta **6543** em modo *Transaction Pooler* com `?pgbouncer=true`.
+   - O normalizador `normalizePostgresPoolUrl` reescreve automaticamente portas 5432 para 6543 caso detecte ambiente Serverless.
+   - O pool serverless é travado em `max: 2` conexões por lambda e encerramento ocioso em 1 segundo (`idleTimeoutMillis: 1000`).
+4. **Timeouts Defensivos no PostgreSQL (`supabase/migrations/20261107000000_database_connection_pooling_and_resilience.sql`)**:
+   - `statement_timeout = '8000ms'`: nenhuma query pode travar conexões por mais de 8s.
+   - `idle_in_transaction_session_timeout = '4000ms'`: conexões ociosas em transação são abortadas após 4s.
+   - `lock_timeout = '3000ms'` (e local `2500ms` em `consume_generation_credit`): se houver disputa na mesma linha, o sistema responde 429 amigável em 2.5s em vez de travar o banco.
+5. **Endpoint de Monitoramento de Pool**:
+   - `GET /api/health/db-pool` retorna métricas em tempo real de sockets ativos, livres e instâncias cacheadas.
+
+---
 
 ## Onde cadastrar as chaves de IA (nunca no código)
 Gere a chave em https://aistudio.google.com/apikey e cadastre **somente** no painel de cada plataforma. O arquivo `.env` local está no `.gitignore`.

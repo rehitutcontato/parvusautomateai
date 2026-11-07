@@ -3,6 +3,8 @@
  * Pixel ID Oficial: 1622113782732102
  */
 
+import { hasAnalyticsConsent } from './cookieConsent';
+
 export const META_PIXEL_ID = '1622113782732102';
 
 declare global {
@@ -16,12 +18,14 @@ declare global {
  * Normaliza e associa dados de usuário ao Meta Pixel (Advanced Matching)
  */
 export function setMetaPixelUserData(userData: {
+
   email?: string;
   name?: string;
   phone?: string;
   externalId?: string;
 }) {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
+  if (!hasAnalyticsConsent()) return;
 
   try {
     const payload: Record<string, string> = {};
@@ -54,6 +58,8 @@ export function setMetaPixelUserData(userData: {
  * Dispara evento padrão do Meta Pixel
  */
 export function trackMetaPixelEvent(eventName: string, params?: Record<string, any>) {
+  if (!hasAnalyticsConsent()) return;
+
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
     try {
       if (params) {
@@ -74,6 +80,7 @@ export function trackMetaPixelEvent(eventName: string, params?: Record<string, a
  * Dispara evento personalizado (Custom Event)
  */
 export function trackCustomEvent(eventName: string, params?: Record<string, any>) {
+  if (!hasAnalyticsConsent()) return;
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
     try {
       window.fbq('trackCustom', eventName, {
