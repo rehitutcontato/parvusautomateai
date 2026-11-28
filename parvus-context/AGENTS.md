@@ -28,7 +28,7 @@ Antes de agir, carregue os arquivos correspondentes:
 - **Feature / Bug / Arquitetura:** `04-produto-e-engenharia/02-arquitetura-sistema-como-funciona.md`, `03-motor-hardware-iot-e-silicio.md`, `05-dividas-tecnicas-e-inconsistencias.md`.
 - **Pagamentos / Banco / Segurança:** `04-produto-e-engenharia/04-banco-de-dados-pagamentos-e-seguranca.md` + `05-dividas-tecnicas-e-inconsistencias.md` (Atenção especial ao alerta P0 de `GRANT EXECUTE` em `confirm_and_persist_payment`).
 - **Preços / Custos / Financeiro:** `03-financeiro-custos-e-precos/01-estudo-de-custos-e-unit-economics.md` e `02-precificacao-oficial-e-reestruturacao.md`.
-- **UI / Design / Landing:** `05-branding-design-e-marketing/01-branding-e-design-system.md` + `01-identidade-e-estrategia/03-reestruturacao-de-mercado.md`.
+- **UI / Design / Layout / Landing:** `05-branding-design-e-marketing/01-branding-e-design-system.md`, `05-branding-design-e-marketing/05-mapeamento-design-e-layout.md` + `01-identidade-e-estrategia/03-reestruturacao-de-mercado.md`.
 - **Marketing / Copy / Ads / Vendas:** `02-mercado-e-clientes/01-icp-e-personas-detalhadas.md`, `02-pra-quem-como-por-que-vendemos.md`, `05-branding-design-e-marketing/02-estrategia-marketing-e-gtm.md` e `03-playbooks-vendas-copy-e-criativos.md`.
 - **Estratégia / Investidores / Roadmap:** `01-identidade-e-estrategia/01-golden-circle-e-proposito.md`, `02-business-model-canvas.md`, `02-mercado-e-clientes/04-tam-sam-som-e-tese-investidores.md`, `00-governanca/03-pendencias-fundador-e-roadmap.md`.
 

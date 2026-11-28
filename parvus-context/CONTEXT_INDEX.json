@@ -168,6 +168,11 @@
           "path": "05-branding-design-e-marketing/04-juridico-propriedade-intelectual-e-lgpd.md",
           "summary": "Proteção INPI (Software SHA-512 + Marca 42/09), Trade Secret, Soberania do Usuário, LGPD, CDC, NFS-e e NDA.",
           "audience": ["legal-agents", "founder", "sales-agents"]
+        },
+        {
+          "path": "05-branding-design-e-marketing/05-mapeamento-design-e-layout.md",
+          "summary": "Mapeamento completo de Design System (tokens reais index.css, Expo Glass, 16 primitivas UI, feedback sensorial) e layout de todas as telas, Landing Page (11 seções), IoT Studio (11 abas), modais e breakpoints.",
+          "audience": ["design-agents", "frontend-agents", "product-agents"]
         }
       ]
     }

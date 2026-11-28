@@ -66,6 +66,7 @@ Se você é um **agente de IA rodando na nuvem**, leia nesta ordem exata antes d
 | [`02-estrategia-marketing-e-gtm.md`](./05-branding-design-e-marketing/02-estrategia-marketing-e-gtm.md) | Estratégia GTM completa: PLG, Meta/TikTok/Google Ads, Meta Pixel/CAPI, GEO/SEO Pro Max (`llms.txt`), Founder-Led Growth e canais acadêmicos. |
 | [`03-playbooks-vendas-copy-e-criativos.md`](./05-branding-design-e-marketing/03-playbooks-vendas-copy-e-criativos.md) | Copywriting por ICP, roteiros de criativos (ASMR Industrial, Protocolo Apocalipse, TCC), Pitch Deck atualizado e scripts de WhatsApp. |
 | [`04-juridico-propriedade-intelectual-e-lgpd.md`](./05-branding-design-e-marketing/04-juridico-propriedade-intelectual-e-lgpd.md) | Registro INPI (Software SHA-512 + Marca Classes 42/09), Trade Secret, Soberania do Usuário, LGPD, CDC 7 dias, NFS-e e modelo NDA. |
+| [`05-mapeamento-design-e-layout.md`](./05-branding-design-e-marketing/05-mapeamento-design-e-layout.md) | Mapeamento cirúrgico de Design & Layout: tokens reais (`index.css`), Apple Expo Glass, 16 primitivas UI, arquitetura das 11 seções da Landing, App Shell, 11 abas do IoT Studio, modais e responsividade. |
 
 ---
 
