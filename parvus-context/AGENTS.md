@@ -38,3 +38,4 @@ Antes de agir, carregue os arquivos correspondentes:
 3. **Atualize `CONTEXT_INDEX.json`** sempre que adicionar, renomear ou arquivar um documento.
 4. **Mantenha linguagem direta, honesta e auditável:** diferencie sempre **Fato verificado no código**, **Dado de mercado com fonte** e **Hipótese estratégica a validar**.
 5. **Ao fechar um item de dívida técnica** listado em `04-produto-e-engenharia/05-dividas-tecnicas-e-inconsistencias.md`, marque o status como `[RESOLVIDO]` com data e hash do commit no repo principal.
+6. **Auto-Commit & Push Obrigatório na Nuvem:** Regra permanente definida pelo fundador — todos os arquivos criados ou editados por agentes na nuvem (tanto código quanto documentos em `parvus-context/`) devem ser **sempre commitados e enviados automaticamente para o GitHub (`git push`)** ao final da tarefa (validando ausência de segredos e rodando `npm run build` + `npm test` quando alterar código-fonte).

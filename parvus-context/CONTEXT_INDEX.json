@@ -111,6 +111,11 @@
           "path": "03-financeiro-custos-e-precos/03-projecoes-financeiras-e-metas.md",
           "summary": "Projeções 12 meses (Conservador/Base/Otimista), break-even, alavancas de margem e metas KPI.",
           "audience": ["finance-agents", "founder", "investor-agents"]
+        },
+        {
+          "path": "03-financeiro-custos-e-precos/04-playbook-escala-alocacao-capital-e-equipamentos.md",
+          "summary": "Playbook passo a passo de escala, alocação de capital por faixa (R$ 10k, 50k, 250k PIPE, 1.5M Seed), trilha de incubação e guia de compra de equipamentos (MacBook, bancada IoT e kit audiovisual).",
+          "audience": ["finance-agents", "strategy-agents", "founder", "investor-agents"]
         }
       ]
     },
@@ -173,6 +178,11 @@
           "path": "05-branding-design-e-marketing/05-mapeamento-design-e-layout.md",
           "summary": "Mapeamento completo de Design System (tokens reais index.css, Expo Glass, 16 primitivas UI, feedback sensorial) e layout de todas as telas, Landing Page (11 seções), IoT Studio (11 abas), modais e breakpoints.",
           "audience": ["design-agents", "frontend-agents", "product-agents"]
+        },
+        {
+          "path": "05-branding-design-e-marketing/06-playbook-comercial-reunioes-networking-e-b2b.md",
+          "summary": "Playbook comercial completo: motor PLG + B2B, como falar com empresários (Tech→Business), estrutura de reunião 30 min, scripts de prospecção/follow-up, networking SBO/Campinas/Piracicaba/SP e links dos decks Google Slides.",
+          "audience": ["sales-agents", "marketing-agents", "founder"]
         }
       ]
     }
