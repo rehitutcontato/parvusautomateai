@@ -1,0 +1,11 @@
+# Arquivos e diretorios excluidos do upload e deploy principal na Vercel
+# Contexto estrategico, financeiro e de agentes IA NUNCA entra no deploy de producao
+parvus-context/
+AGENTS.md
+CLAUDE.md
+DOCUMENTACAO_SISTEMA.md
+MANUAL_DE_IMPLEMENTACAO_INDUSTRIAL.md
+
+# Ativos pesados de producao audiovisual nao servidos pelo app
+commercial/
+video-motion/
