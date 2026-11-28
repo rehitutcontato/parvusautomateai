@@ -2,17 +2,12 @@
 
 Este repositório contém o **código-fonte da aplicação** Parvus Intelligence.
 
-## Cérebro de Contexto Privado em Nuvem (`parvus-context`)
-Todo o contexto estratégico, técnico, financeiro, de precificação, custos, ICP, marketing, branding, jurídico e backlog cirúrgico de dívidas técnicas vive no repositório privado acoplado:
-- **Repositório Privado (acesso restrito a agentes IA e fundador):** `https://github.com/rehitutcontato/parvus-context.git`
-- **Caminho local (submódulo):** `./parvus-context/`
+## Cérebro de Contexto em Nuvem (`parvus-context/`)
+Todo o contexto estratégico, técnico, financeiro, de precificação, custos, ICP, marketing, branding, jurídico e backlog cirúrgico de dívidas técnicas vive na pasta dedicada dentro deste repositório (`rehitutcontato/parvusautomateai`):
+- **Caminho:** `./parvus-context/`
 
-### Como carregar o contexto em ambientes de nuvem
-Se a pasta `./parvus-context/` estiver vazia (o submódulo usa `update = none` no `.gitmodules` para não quebrar deploys públicos/Vercel sem credenciais):
-```bash
-git submodule update --init --checkout parvus-context
-```
-Em seguida, leia obrigatoriamente:
+### Leitura Obrigatória para Agentes IA (Nuvem ou Local)
+Antes de executar qualquer tarefa neste repositório, leia obrigatoriamente:
 1. [`parvus-context/AGENTS.md`](./parvus-context/AGENTS.md)
 2. [`parvus-context/CONTEXT_INDEX.json`](./parvus-context/CONTEXT_INDEX.json)
 3. [`parvus-context/04-produto-e-engenharia/05-dividas-tecnicas-e-inconsistencias.md`](./parvus-context/04-produto-e-engenharia/05-dividas-tecnicas-e-inconsistencias.md)

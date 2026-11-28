@@ -1,0 +1,175 @@
+{
+  "schema_version": "2.0.0",
+  "project": "Parvus Intelligence",
+  "repository": "rehitutcontato/parvusautomateai",
+  "context_root": "parvus-context/",
+  "visibility": "private-repo-ai-agents-only",
+  "language": "pt-BR",
+  "last_updated": "2026-11-27",
+  "founder": {
+    "name": "Pablo Nunes Pereira",
+    "alias": "O Parvo / @neoveros",
+    "ecosystem": "Parvus Space (https://parvuspace.com)",
+    "location": "Santa Bárbara d'Oeste, SP, Brasil",
+    "whatsapp": "+55 19 99465-6845",
+    "admin_email": "rehitutcontato@gmail.com"
+  },
+  "entrypoints": [
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "domains": [
+    {
+      "id": "00-governanca",
+      "name": "Governança, Acesso de Agentes IA, Histórico e Roadmap",
+      "files": [
+        {
+          "path": "00-governanca/01-protocolo-agentes-nuvem.md",
+          "summary": "Arquitetura de acesso privado via Fine-Grained PAT, Deploy Keys e Git Submodule para agentes IA em nuvem.",
+          "audience": ["all-agents", "founder"]
+        },
+        {
+          "path": "00-governanca/02-historico-evolucao-conversas.md",
+          "summary": "Linha do tempo consolidada de todas as conversas, auditorias e pivôs da Parvus (Out-Nov 2026).",
+          "audience": ["strategy-agents", "product-agents", "founder"]
+        },
+        {
+          "path": "00-governanca/03-pendencias-fundador-e-roadmap.md",
+          "summary": "Pendências operacionais exclusivas do fundador e Roadmap Q4 2026 - 2027.",
+          "audience": ["founder", "pm-agents"]
+        }
+      ]
+    },
+    {
+      "id": "01-identidade-e-estrategia",
+      "name": "Identidade, Golden Circle, Business Canvas e Reestruturação de Mercado",
+      "files": [
+        {
+          "path": "01-identidade-e-estrategia/01-golden-circle-e-proposito.md",
+          "summary": "Golden Circle (Why/How/What), Missão, Visão, Valores, Manifesto Anti-Slop e novos propósitos alinhados ao mercado.",
+          "audience": ["marketing-agents", "strategy-agents", "copy-agents"]
+        },
+        {
+          "path": "01-identidade-e-estrategia/02-business-model-canvas.md",
+          "summary": "Business Model Canvas (9 blocos), Value Proposition Canvas e Lean Canvas completos.",
+          "audience": ["strategy-agents", "investor-agents"]
+        },
+        {
+          "path": "01-identidade-e-estrategia/03-reestruturacao-de-mercado.md",
+          "summary": "Auditoria crítica do que não faz sentido hoje no mercado e reestruturação de posicionamento, claims e produto.",
+          "audience": ["all-agents", "founder"]
+        },
+        {
+          "path": "01-identidade-e-estrategia/04-fundador-e-ecossistema.md",
+          "summary": "História do fundador, Parvus Space, vantagem geográfica SBO/Unicamp/USP/FATEC, PIPE FAPESP e Cloud Credits.",
+          "audience": ["marketing-agents", "investor-agents", "founder"]
+        }
+      ]
+    },
+    {
+      "id": "02-mercado-e-clientes",
+      "name": "ICP, Personas, Vendas, Concorrentes e TAM/SAM/SOM",
+      "files": [
+        {
+          "path": "02-mercado-e-clientes/01-icp-e-personas-detalhadas.md",
+          "summary": "4 ICPs prioritários, dores, gatilhos, canais, tickets e Anti-ICPs.",
+          "audience": ["marketing-agents", "sales-agents", "product-agents"]
+        },
+        {
+          "path": "02-mercado-e-clientes/02-pra-quem-como-por-que-vendemos.md",
+          "summary": "Matriz completa de vendas: pra quem, pra quê, por quê, como vendemos e quebra de objeções.",
+          "audience": ["sales-agents", "marketing-agents", "copy-agents"]
+        },
+        {
+          "path": "02-mercado-e-clientes/03-analise-competitiva-2026.md",
+          "summary": "Benchmark 2026 (Cirkit Designer, Flux.ai, Wokwi, Quilter, Arduino Cloud, Cursor/Lovable/ChatGPT) e Moat.",
+          "audience": ["strategy-agents", "product-agents", "sales-agents"]
+        },
+        {
+          "path": "02-mercado-e-clientes/04-tam-sam-som-e-tese-investidores.md",
+          "summary": "Dimensionamento bottom-up realista (Brasil/LatAm) e tese de investimento/fomento.",
+          "audience": ["investor-agents", "strategy-agents"]
+        }
+      ]
+    },
+    {
+      "id": "03-financeiro-custos-e-precos",
+      "name": "Estudo de Custos, Unit Economics, Precificação e Projeções",
+      "files": [
+        {
+          "path": "03-financeiro-custos-e-precos/01-estudo-de-custos-e-unit-economics.md",
+          "summary": "Custos reais por token (Gemini/NVIDIA), infra mensal (Vercel/Render/Supabase), taxas Mercado Pago e Simples Nacional Fator R.",
+          "audience": ["finance-agents", "engineering-agents", "founder"]
+        },
+        {
+          "path": "03-financeiro-custos-e-precos/02-precificacao-oficial-e-reestruturacao.md",
+          "summary": "Grade oficial vigente (Free/Starter 97/Pro 297/Studio 549), reestruturações recomendadas (Estudante/Top-up/Classroom) e regras de ciclo.",
+          "audience": ["finance-agents", "product-agents", "sales-agents", "engineering-agents"]
+        },
+        {
+          "path": "03-financeiro-custos-e-precos/03-projecoes-financeiras-e-metas.md",
+          "summary": "Projeções 12 meses (Conservador/Base/Otimista), break-even, alavancas de margem e metas KPI.",
+          "audience": ["finance-agents", "founder", "investor-agents"]
+        }
+      ]
+    },
+    {
+      "id": "04-produto-e-engenharia",
+      "name": "Funcionalidades, Arquitetura, Hardware/IoT, Banco, Segurança e Dívidas",
+      "files": [
+        {
+          "path": "04-produto-e-engenharia/01-mapa-funcionalidades-completo.md",
+          "summary": "Catálogo completo de funcionalidades atuais (100% prontas, parciais e legadas).",
+          "audience": ["product-agents", "engineering-agents", "sales-agents"]
+        },
+        {
+          "path": "04-produto-e-engenharia/02-arquitetura-sistema-como-funciona.md",
+          "summary": "Como cada peça funciona: SPA React 19, Express/Serverless, AI Broker, pipeline multi-estágio e endpoints.",
+          "audience": ["engineering-agents", "architect-agents"]
+        },
+        {
+          "path": "04-produto-e-engenharia/03-motor-hardware-iot-e-silicio.md",
+          "summary": "8 perfis de silício, Sizing Engine, Auditor Elétrico, Gêmeo Digital, Wokwi, WebSerial, SVG, PDF e ZIP.",
+          "audience": ["engineering-agents", "hardware-agents"]
+        },
+        {
+          "path": "04-produto-e-engenharia/04-banco-de-dados-pagamentos-e-seguranca.md",
+          "summary": "PostgreSQL/Supabase, RPCs atômicas, Connection Pooling, Mercado Pago, Hardening CISO/Red Team.",
+          "audience": ["engineering-agents", "security-agents"]
+        },
+        {
+          "path": "04-produto-e-engenharia/05-dividas-tecnicas-e-inconsistencias.md",
+          "summary": "Backlog cirúrgico P0-P2 de vulnerabilidades, divergências de preço/docs, persistência e tema Mineral.",
+          "audience": ["engineering-agents", "security-agents", "founder"]
+        }
+      ]
+    },
+    {
+      "id": "05-branding-design-e-marketing",
+      "name": "Branding, Design System, Marketing, Vendas, Criativos e Jurídico",
+      "files": [
+        {
+          "path": "05-branding-design-e-marketing/01-branding-e-design-system.md",
+          "summary": "Design System Event Horizon + Apple Minimalist, tokens CSS, tipografia, feedback sensorial, voz e desambiguação.",
+          "audience": ["design-agents", "frontend-agents", "marketing-agents"]
+        },
+        {
+          "path": "05-branding-design-e-marketing/02-estrategia-marketing-e-gtm.md",
+          "summary": "Estratégia GTM completa: PLG, Meta/TikTok/Google Ads, Meta Pixel/CAPI, GEO/SEO Pro Max e Founder-Led Growth.",
+          "audience": ["marketing-agents", "growth-agents"]
+        },
+        {
+          "path": "05-branding-design-e-marketing/03-playbooks-vendas-copy-e-criativos.md",
+          "summary": "Copywriting por ICP, roteiros de criativos (ASMR, Apocalipse, TCC), Pitch Deck e scripts de WhatsApp.",
+          "audience": ["marketing-agents", "sales-agents", "creative-agents"]
+        },
+        {
+          "path": "05-branding-design-e-marketing/04-juridico-propriedade-intelectual-e-lgpd.md",
+          "summary": "Proteção INPI (Software SHA-512 + Marca 42/09), Trade Secret, Soberania do Usuário, LGPD, CDC, NFS-e e NDA.",
+          "audience": ["legal-agents", "founder", "sales-agents"]
+        }
+      ]
+    }
+  ]
+}

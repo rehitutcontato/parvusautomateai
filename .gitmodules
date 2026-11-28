@@ -1,5 +1,0 @@
-[submodule "parvus-context"]
-	path = parvus-context
-	url = https://github.com/rehitutcontato/parvus-context.git
-	branch = main
-	update = none
