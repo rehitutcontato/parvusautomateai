@@ -84,4 +84,5 @@ Painel → Sua aplicação → Webhooks → Modo produtivo:
 - `/api/checkout/simulate-approval` retorna 403.
 - Cartão é tokenizado no navegador (MercadoPago.js); o servidor só recebe o token.
 - Aprovação só é aceita com base no status retornado pela API do Mercado Pago (webhook assinado ou consulta direta).
-- Para que o plano persista entre dispositivos/deploys, configure o Supabase (sem ele, o plano fica salvo só no navegador).
+- **Persistência Fail-Closed:** Em produção (`NODE_ENV=production`), `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` são obrigatórias para checkouts e webhooks (se indisponíveis, o servidor retorna `503` em vez de degradar para memória volátil).
+- **Reconciliação automática:** Configure `CRON_SECRET` na Vercel para os crons `/api/cron/billing-reminders` e `/api/cron/reconcile`.

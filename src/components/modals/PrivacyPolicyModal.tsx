@@ -396,7 +396,7 @@ export function PrivacyPolicyModal({
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
             <button
               onClick={onClose}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white text-black text-xs font-semibold tracking-wider hover:bg-zinc-200 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] text-xs font-semibold tracking-wider hover:opacity-90 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
               Entendido e Fechar
             </button>

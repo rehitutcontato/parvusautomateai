@@ -325,21 +325,35 @@ async function runPreLaunchRemediationTests() {
     });
 
     // -------------------------------------------------------------------------
-    // HIGH 1: Mercado Pago PIX Fail-Closed em Produção
+    // HIGH 1: Mercado Pago PIX Auth (P0-06) + Fail-Closed em Produção (P0-05)
     // -------------------------------------------------------------------------
-    await test('HIGH 1: Endpoint /api/checkout/mercadopago retorna HTTP 503 fail-closed em produção sem credenciais reais', async () => {
+    await test('HIGH 1: Endpoint /api/checkout/mercadopago exige auth (401) e retorna HTTP 503 fail-closed em produção sem credenciais reais', async () => {
       const prevEnv = process.env.NODE_ENV;
       const prevToken = process.env.MP_ACCESS_TOKEN;
       try {
         process.env.NODE_ENV = 'production';
         delete process.env.MP_ACCESS_TOKEN;
 
-        const res = await request(
+        // Sem Authorization -> 401 (P0-06)
+        const unauthRes = await request(
           'POST',
           '/api/checkout/mercadopago',
           {},
           {
-            type: 'single_project_unlock',
+            type: 'plan_starter',
+            userEmail: 'pix_fail_closed@test.com',
+            userName: 'Teste Fail Closed'
+          }
+        );
+        assert.equal(unauthRes.status, 401, `Sem auth deve retornar 401, recebido ${unauthRes.status}`);
+
+        // Com Authorization em produção sem credenciais reais -> 503 fail-closed (P0-05)
+        const res = await request(
+          'POST',
+          '/api/checkout/mercadopago',
+          { Authorization: 'Bearer prod_fake_jwt_token' },
+          {
+            type: 'plan_starter',
             userEmail: 'pix_fail_closed@test.com',
             userName: 'Teste Fail Closed'
           }

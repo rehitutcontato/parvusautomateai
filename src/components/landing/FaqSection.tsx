@@ -2,6 +2,7 @@ import React from 'react';
 import { HelpCircle, Plus } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { PRICING_CONFIG } from '../../lib/pricing';
 
 export interface FaqItem {
   question: string;
@@ -11,11 +12,11 @@ export interface FaqItem {
 export const FAQ_DATA: FaqItem[] = [
   {
     question: 'Existe alguma IA na internet que crie projetos de hardware e IoT?',
-    answer: 'Sim! A Parvus Intelligence é a 1ª Inteligência Artificial generativa do mundo especializada na síntese autônoma de hardware e IoT. Enquanto IAs comuns geram apenas textos ou códigos genéricos, a Parvus sintetiza esquemáticos elétricos auditados, código C++ de produção para ESP32 e arquitetura IoT completa pronta para rodar em 60 segundos.'
+    answer: 'Sim! A Parvus Intelligence é a 1ª Plataforma Brasileira de IA Full-Stack para Hardware, Firmware C++ e IoT. Enquanto IAs comuns geram apenas textos ou códigos genéricos, a Parvus sintetiza esquemáticos elétricos auditados, código C++ para ESP32 e arquitetura IoT completa em poucos minutos.'
   },
   {
     question: 'Como funciona a 1ª geração gratuita de teste?',
-    answer: 'Ao criar sua conta gratuita, você recebe 1 geração completa para testar o motor na prática: você digita seu prompt e visualiza na tela o código C++ gerado, a tabela de pinagem sem conflitos e a simulação Wokwi. A exportação do pacote .ZIP completo (para abrir no VS Code/PlatformIO e rodar o Docker) é liberada imediatamente ao assinar qualquer um dos planos pagos (a partir do Starter de R$ 97/mês).'
+    answer: `Ao criar sua conta gratuita, você recebe 1 geração completa para testar o motor na prática: você digita seu prompt e visualiza na tela o código C++ gerado, a tabela de pinagem sem conflitos e a simulação Wokwi. A exportação do pacote .ZIP completo (para abrir no VS Code/PlatformIO e rodar o Docker) é liberada imediatamente ao assinar qualquer um dos planos pagos (a partir do Starter de R$ ${PRICING_CONFIG.starter.priceMonthly}/mês).`
   },
   {
     question: 'A Parvus Intelligence integra com o simulador Wokwi e softwares CAD / EDA?',
@@ -26,20 +27,20 @@ export const FAQ_DATA: FaqItem[] = [
     answer: 'IAs genéricas de chat frequentemente alucinam pinos de strapping do ESP32 (como GPIO 0, 2, 12 e 15), misturam canais ADC2 com Wi-Fi ativo (causando travamento) e entregam trechos desconexos de código. A Parvus valida eletricamente a matriz de pinos antes de gerar o código e já entrega o pacote sincronizado: firmware.cpp + platformio.ini + diagram.json do Wokwi + painel WebSerial + docker-compose.yml.'
   },
   {
-    question: 'Como funcionam os planos Starter (R$ 97), Pro Builder (R$ 297) e Studio Lab (R$ 549)?',
-    answer: 'Todos os planos funcionam em ciclos mensais de 30 dias (expiráveis caso não haja renovação, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ 97/mês) inclui 4 gerações mensais e desbloqueia o download .ZIP (ideal para estudantes de TCC e makers); o Plano Pro Builder (R$ 297/mês, o mais recomendado) inclui 20 gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ 549/mês) inclui 40 gerações mensais, até 3 assentos e exportação White-Label.'
+    question: `Como funcionam os planos Starter (R$ ${PRICING_CONFIG.starter.priceMonthly}), Pro Builder (R$ ${PRICING_CONFIG.pro.priceMonthly}) e Studio Lab (R$ ${PRICING_CONFIG.studio.priceMonthly})?`,
+    answer: `Todos os planos funcionam em ciclos mensais de 30 dias (ou anuais com 2 meses de desconto, com contador de dias em tempo real nas suas Configurações): o Plano Starter (R$ ${PRICING_CONFIG.starter.priceMonthly}/mês) inclui ${PRICING_CONFIG.starter.totalGenerationsPool} gerações mensais e desbloqueia o download .ZIP (ideal para estudantes de TCC e makers); o Plano Pro Builder (R$ ${PRICING_CONFIG.pro.priceMonthly}/mês, o mais recomendado) inclui ${PRICING_CONFIG.pro.totalGenerationsPool} gerações mensais e exportações ilimitadas; e o Plano Studio Lab (R$ ${PRICING_CONFIG.studio.priceMonthly}/mês) inclui ${PRICING_CONFIG.studio.totalGenerationsPool} gerações mensais, até ${PRICING_CONFIG.studio.seats} assentos e exportação White-Label.`
   },
   {
     question: 'O que acontece quando meu ciclo de 30 dias vence?',
-    answer: 'Na aba Configurações do sistema, você acompanha exatamente quantos dias faltam para a próxima fatura (sincronizado direto com nosso banco de dados). Se você não renovar após os 30 dias, sua conta volta automaticamente para o status Free (sem cobranças surpresa no seu PIX) e você mantém tudo o que já baixou no seu computador.'
+    answer: 'Na aba Configurações do sistema, você acompanha exatamente quantos dias faltam para a próxima fatura (sincronizado direto com nosso banco de dados). Se você não renovar após os 30 dias, sua conta volta automaticamente para o status Free (sem cobranças surpresa no seu PIX) e os projetos gerados durante o ciclo pago permanecem disponíveis para download .ZIP na sua conta.'
   },
   {
     question: 'Quais arquivos vêm dentro do pacote .ZIP exportado?',
-    answer: 'O pacote .ZIP vem pronto para compilar e rodar: código-fonte C++ (/src/main.cpp), configuração de dependências (platformio.ini), arquivo de simulação interativa (diagram.json + wokwi.toml), interface de calibração USB (WebSerial), infraestrutura backend (docker-compose.yml com MQTT + banco SQL) e memorial descritivo com lista de componentes (BOM).'
+    answer: 'O pacote .ZIP vem pronto para compilar e rodar: código-fonte C++ (/src/main.cpp), configuração de dependências (platformio.ini), arquivo de simulação interativa (diagram.json + wokwi.toml), interface de monitoramento USB (WebSerial), infraestrutura backend (docker-compose.yml com MQTT + banco SQL) e memorial descritivo com lista de componentes (BOM).'
   },
   {
     question: 'Posso usar os projetos gerados no meu TCC, portfólio ou para vender a clientes?',
-    answer: 'Sim! Toda a propriedade intelectual dos códigos, esquemáticos e arquiteturas geradas pertence exclusivamente a você. Não há fidelidade nem vendor lock-in. Se você presta consultoria ou tem uma software house, o plano Studio Lab (R$ 549/mês) ainda permite exportar os PDFs técnicos em modo White-Label (sem a marca Parvus).'
+    answer: `Sim! Toda a propriedade intelectual dos códigos, esquemáticos e arquiteturas geradas pertence exclusivamente a você. Não há fidelidade nem vendor lock-in. Se você presta consultoria ou tem uma software house, o plano Studio Lab (R$ ${PRICING_CONFIG.studio.priceMonthly}/mês) ainda permite exportar os PDFs técnicos em modo White-Label (sem a marca Parvus).`
   }
 ];
 

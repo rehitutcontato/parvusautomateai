@@ -49,12 +49,14 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   });
   const [pixModal, setPixModal] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: 'plan_starter' | 'plan_pro_builder' | 'plan_studio_lab' | 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
     title: string;
+    billingCycle: 'monthly' | 'annual';
   }>({
     isOpen: false,
-    type: 'plan_maker',
-    title: ''
+    type: 'plan_pro_builder',
+    title: '',
+    billingCycle: 'monthly'
   });
 
   const [userProfile, setUserProfile] = useState<{ name: string; email: string; id: string }>({
@@ -222,7 +224,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
       {/* ===================================================================== */}
       <PricingCheckoutSection 
         onSelectFree={onEnter}
-        onOpenCheckout={(type, title) => setPixModal({ isOpen: true, type, title })}
+        onOpenCheckout={(type, title, billingCycle = 'monthly') => setPixModal({ isOpen: true, type, title, billingCycle })}
       />
 
       {/* ===================================================================== */}
@@ -268,6 +270,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         isOpen={pixModal.isOpen}
         onClose={() => setPixModal(prev => ({ ...prev, isOpen: false }))}
         type={pixModal.type}
+        billingCycle={pixModal.billingCycle}
         projectTitle={pixModal.title}
         onSuccess={() => {
           setPixModal(prev => ({ ...prev, isOpen: false }));

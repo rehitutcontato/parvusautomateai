@@ -40,10 +40,22 @@ export interface IotPackageExportResult {
   fileName: string;
 }
 
+export interface IotPackageExportOptions {
+  whiteLabel?: boolean;
+  brandName?: string;
+}
+
 /**
  * Injeta todos os arquivos do pacote IoT dentro de uma instância existente do JSZip
  */
-export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
+export function injectIotPackageToZip(
+  zip: JSZip,
+  rawProject: any,
+  _legacyReserved?: any,
+  options?: IotPackageExportOptions
+): void {
+  const isWhiteLabel = Boolean(options?.whiteLabel);
+  const brandName = options?.brandName;
   const verified = verifyAndAutoCorrectProjectPackage(repairIncompleteIotProject(rawProject));
   const thinkerResult = runIndustrialThinkerReflectionAndHealing(verified.project);
   const project = thinkerResult.project;
@@ -72,7 +84,7 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
   // 2. PASTA HARDWARE/
   const hardwareFolder = zip.folder('hardware');
   if (hardwareFolder) {
-    const svgContent = renderCyberSchematicSvg(project);
+    const svgContent = renderCyberSchematicSvg(project, { whiteLabel: isWhiteLabel, brandName });
     if (svgContent) {
       hardwareFolder.file('esquema.svg', svgContent);
     }
@@ -190,6 +202,8 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
       title: titulo,
       subtitle: 'Manual de Engenharia, Montagem e Calibração de Hardware',
       version: '3.0.0',
+      whiteLabel: isWhiteLabel,
+      brandName,
       markdownContents: [
         { title: 'MANUAL DE ENGENHARIA E MONTAGEM', markdown: fieldManual }
       ]
@@ -201,6 +215,8 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
       title: titulo,
       subtitle: 'Relatório Técnico de Auditoria e Gatekeeper de Qualidade',
       version: '3.0.0',
+      whiteLabel: isWhiteLabel,
+      brandName,
       markdownContents: [
         { title: 'AUDITORIA TÉCNICA E GATEKEEPER', markdown: auditMd }
       ]
@@ -220,6 +236,8 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
       title: titulo,
       subtitle: 'Especificação do Sistema, Dual-Link e Arquitetura de Servidor',
       version: '3.0.0',
+      whiteLabel: isWhiteLabel,
+      brandName,
       markdownContents: [
         { title: 'DOCUMENTAÇÃO DO SISTEMA', markdown: sysDocMd }
       ]
@@ -244,15 +262,21 @@ export function injectIotPackageToZip(zip: JSZip, rawProject: any): void {
 
   // 7. INFORMAÇÕES DO PROJETO & README.md
   zip.file('projeto.json', JSON.stringify(project, null, 2));
+  const readmeSubtitle = isWhiteLabel
+    ? `> **Starter Kit de Produção de Hardware & IoT — ${brandName || 'Entrega Técnica'}**`
+    : `> **Starter Kit de Produção de Hardware & IoT — Parvus Intelligence V3.0**`;
+  const auditBrandText = isWhiteLabel
+    ? 'conforme as diretrizes técnicas de engenharia embarcada'
+    : 'conforme as Diretrizes de Qualidade da Parvus Intelligence';
   zip.file('README.md', `# ${titulo}
-> **Starter Kit de Produção de Hardware & IoT Industrial — Parvus InTelligence V3.0**
+${readmeSubtitle}
 
 Este pacote foi gerado com **Zero Lock-In**: todos os esquemas, firmwares compiláveis, infraestrutura de servidor, dashboard WebSerial e pontes locais pertencem a você.
 
 ---
 
 ## 🛡️ AUDITORIA TÉCNICA PRÉ-ENTREGA (GATEKEEPER DE QUALIDADE)
-Este pacote passou por auditoria técnica completa conforme as Diretrizes de Qualidade da Parvus Intelligence:
+Este pacote passou por auditoria técnica completa ${auditBrandText}:
 - **Status de Prontidão:** \`${auditReport.estado_prontidao}\`
 - **Quality Score:** \`${auditReport.score}/100\` (${auditReport.aprovado ? 'APROVADO PARA PRODUÇÃO' : 'AUDITADO COM REVISÃO'})
 - **Conformidade de Pinagem (SSOT):** ${auditReport.conformidade_pinagem ? '✅ 100% Validada' : '⚠️ Divergência identificada'}
@@ -307,9 +331,12 @@ Este pacote passou por auditoria técnica completa conforme as Diretrizes de Qua
 /**
  * Constrói o arquivo ZIP completo do projeto IoT e retorna como Blob
  */
-export async function buildIotPackageZip(rawProject: any): Promise<IotPackageExportResult> {
+export async function buildIotPackageZip(
+  rawProject: any,
+  options?: IotPackageExportOptions
+): Promise<IotPackageExportResult> {
   const zip = new JSZip();
-  injectIotPackageToZip(zip, rawProject);
+  injectIotPackageToZip(zip, rawProject, undefined, options);
 
   const titulo = rawProject?.titulo || 'projeto_iot';
   const safeName = titulo.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/_+/g, '_');
@@ -1250,17 +1277,28 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${titulo} // Dashboard Standalone V3.0</title>
   <style>
+    :root {
+      --bg-0: #0a0a0a;
+      --bg-1: #111111;
+      --bg-2: #171717;
+      --fg-1: #ededed;
+      --fg-2: #a1a1aa;
+      --ok: #3ecf8e;
+      --info: #5b9dff;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #06080e;
+      background-color: var(--bg-0);
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       padding: 20px;
       line-height: 1.5;
     }
     .header {
-      background: #0b0f19;
-      border: 1px solid rgba(0, 212, 255, 0.25);
+      background: var(--bg-1);
+      border: 1px solid rgba(91, 157, 255, 0.25);
       border-radius: 16px;
       padding: 18px 22px;
       display: flex;
@@ -1269,7 +1307,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       justify-content: space-between;
       gap: 16px;
       margin-bottom: 20px;
-      box-shadow: 0 0 30px rgba(0, 212, 255, 0.08);
+      box-shadow: 0 0 30px rgba(91, 157, 255, 0.08);
     }
     .title-group h1 {
       font-size: 1.25rem;
@@ -1290,7 +1328,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       font-weight: 700;
     }
     .mode-selector {
-      background: #07090e;
+      background: var(--bg-1);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 14px;
       padding: 14px 18px;
@@ -1306,7 +1344,6 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       font-family: monospace;
       color: var(--fg-1);
       font-weight: 700;
-      text-transform: ;
       letter-spacing: 0.5px;
     }
     .mode-buttons {
@@ -1333,24 +1370,24 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       border-color: rgba(255, 255, 255, 0.1);
     }
     .btn-mode:hover {
-      background: rgba(0, 212, 255, 0.1);
+      background: rgba(91, 157, 255, 0.12);
       color: var(--fg-1);
-      border-color: rgba(0, 212, 255, 0.3);
+      border-color: rgba(91, 157, 255, 0.3);
     }
     .btn-mode.active {
-      background: rgba(0, 212, 255, 0.2);
+      background: rgba(91, 157, 255, 0.2);
       color: var(--fg-1);
-      border-color: var(--fg-1);
-      box-shadow: 0 0 15px rgba(0, 212, 255, 0.25);
+      border-color: var(--info);
+      box-shadow: 0 0 15px rgba(91, 157, 255, 0.22);
     }
     .btn-primary {
       background: var(--fg-1);
-      color: #000;
+      color: #0a0a0a;
       border-color: var(--fg-1);
     }
     .btn-primary:hover {
-      background: #33ddff;
-      box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+      background: #ffffff;
+      box-shadow: 0 0 15px rgba(91, 157, 255, 0.3);
     }
     .btn-secondary {
       background: rgba(255,255,255,0.06);
@@ -1358,14 +1395,14 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       border-color: rgba(255,255,255,0.12);
     }
     .btn-action {
-      background: rgba(0, 255, 136, 0.15);
+      background: rgba(62, 207, 142, 0.15);
       color: var(--ok);
-      border-color: rgba(0, 255, 136, 0.3);
+      border-color: rgba(62, 207, 142, 0.3);
       padding: 4px 10px;
       font-size: 0.75rem;
     }
     .btn-action:hover {
-      background: rgba(0, 255, 136, 0.25);
+      background: rgba(62, 207, 142, 0.25);
     }
     .btn-danger {
       background: rgba(239, 68, 68, 0.15);
@@ -1380,9 +1417,9 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       padding: 4px 10px;
     }
     .btn-chart-metric.active {
-      background: rgba(0, 255, 136, 0.15);
+      background: rgba(62, 207, 142, 0.15);
       color: var(--ok);
-      border-color: rgba(0, 255, 136, 0.4);
+      border-color: rgba(62, 207, 142, 0.4);
     }
     .status-pill {
       display: inline-flex;
@@ -1400,19 +1437,19 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       border: 1px solid rgba(239, 68, 68, 0.3);
     }
     .status-connected {
-      background: rgba(0, 255, 136, 0.15);
+      background: rgba(62, 207, 142, 0.15);
       color: var(--ok);
-      border: 1px solid rgba(0, 255, 136, 0.3);
+      border: 1px solid rgba(62, 207, 142, 0.3);
     }
     .status-loopback {
-      background: rgba(0, 212, 255, 0.15);
+      background: rgba(91, 157, 255, 0.15);
       color: var(--fg-1);
-      border: 1px solid rgba(0, 212, 255, 0.3);
+      border: 1px solid rgba(91, 157, 255, 0.3);
     }
     .status-network {
-      background: rgba(168, 85, 247, 0.15);
-      color: #c084fc;
-      border: 1px solid rgba(168, 85, 247, 0.3);
+      background: rgba(91, 157, 255, 0.15);
+      color: var(--info);
+      border: 1px solid rgba(91, 157, 255, 0.3);
     }
     .alarm-banner {
       background: rgba(239, 68, 68, 0.12);
@@ -1446,7 +1483,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       margin-bottom: 20px;
     }
     .card {
-      background: #0b0f19;
+      background: var(--bg-1);
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 14px;
       padding: 16px;
@@ -1456,7 +1493,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       transition: all 0.2s ease;
     }
     .card:hover {
-      border-color: rgba(0, 212, 255, 0.3);
+      border-color: rgba(91, 157, 255, 0.35);
     }
     .card.alert {
       border-color: rgba(245, 158, 11, 0.5);
@@ -1472,7 +1509,6 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       font-size: 0.75rem;
       color: #94a3b8;
       font-family: monospace;
-      text-transform: ;
       font-weight: 700;
     }
     .badge {
@@ -1482,7 +1518,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       font-weight: 700;
       font-family: monospace;
     }
-    .badge-ok { background: rgba(0,255,136,0.15); color: var(--ok); }
+    .badge-ok { background: rgba(62, 207, 142, 0.15); color: var(--ok); }
     .badge-warn { background: rgba(245,158,11,0.15); color: #f59e0b; }
     .card-value {
       font-size: 2rem;
@@ -1866,8 +1902,8 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       ctx.lineTo(points[points.length - 1].x, padding.top + chartH);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartH);
-      grad.addColorStop(0, 'rgba(0, 212, 255, 0.25)');
-      grad.addColorStop(1, 'rgba(0, 212, 255, 0.0)');
+      grad.addColorStop(0, 'rgba(91, 157, 255, 0.25)');
+      grad.addColorStop(1, 'rgba(91, 157, 255, 0.0)');
       ctx.fillStyle = grad;
       ctx.fill();
 
@@ -1875,7 +1911,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
       points.forEach(p => ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = 'var(--fg-1)';
+      ctx.strokeStyle = '#5b9dff';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
@@ -1883,7 +1919,7 @@ export function generateStandaloneWebDashboardHtml(project: any): string {
       const last = points[points.length - 1];
       ctx.beginPath();
       ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = 'var(--ok)';
+      ctx.fillStyle = '#3ecf8e';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
@@ -2263,9 +2299,20 @@ export function generateInteractiveManualHtml(project: any): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${titulo} // Manual Interativo de Engenharia</title>
   <style>
+    :root {
+      --bg-0: #0a0a0a;
+      --bg-1: #111111;
+      --bg-2: #171717;
+      --fg-1: #ededed;
+      --fg-2: #a1a1aa;
+      --ok: #3ecf8e;
+      --info: #5b9dff;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #06080e;
+      background: var(--bg-0);
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       padding: 30px;
@@ -2273,8 +2320,8 @@ export function generateInteractiveManualHtml(project: any): string {
     }
     .container { max-width: 1200px; margin: 0 auto; }
     .header {
-      background: #0d111a;
-      border: 1px solid rgba(0, 212, 255, 0.2);
+      background: var(--bg-1);
+      border: 1px solid rgba(91, 157, 255, 0.25);
       border-radius: 16px;
       padding: 24px;
       margin-bottom: 28px;
@@ -2282,7 +2329,7 @@ export function generateInteractiveManualHtml(project: any): string {
     h1 { font-size: 1.6rem; color: #fff; font-weight: 800; }
     .subtitle { color: var(--fg-1); font-family: monospace; font-size: 0.85rem; margin-top: 4px; }
     .section {
-      background: #0b0f19;
+      background: var(--bg-1);
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 16px;
       padding: 24px;
@@ -2291,14 +2338,13 @@ export function generateInteractiveManualHtml(project: any): string {
     h2 {
       font-size: 1rem;
       font-family: monospace;
-      text-transform: ;
       color: var(--fg-1);
       margin-bottom: 16px;
       letter-spacing: 1px;
     }
     .svg-container {
       background: #040508;
-      border: 1px solid rgba(0,212,255,0.15);
+      border: 1px solid rgba(91, 157, 255, 0.2);
       border-radius: 12px;
       overflow-x: auto;
       padding: 12px;
@@ -2311,12 +2357,11 @@ export function generateInteractiveManualHtml(project: any): string {
       font-family: monospace;
     }
     th {
-      background: #0e1422;
+      background: var(--bg-2);
       color: #94a3b8;
       text-align: left;
       padding: 10px 14px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
-      text-transform: ;
     }
     td {
       padding: 10px 14px;
@@ -2327,7 +2372,7 @@ export function generateInteractiveManualHtml(project: any): string {
       margin-bottom: 16px;
       width: 100%;
       max-width: 360px;
-      background: #07090e;
+      background: var(--bg-0);
       border: 1px solid rgba(255,255,255,0.15);
       border-radius: 8px;
       padding: 8px 14px;
@@ -2336,11 +2381,11 @@ export function generateInteractiveManualHtml(project: any): string {
       font-size: 0.8rem;
       outline: none;
     }
-    .search-box:focus { border-color: var(--fg-1); }
+    .search-box:focus { border-color: var(--info); }
     .badge-sig {
-      background: rgba(0, 212, 255, 0.15);
+      background: rgba(91, 157, 255, 0.15);
       color: var(--fg-1);
-      border: 1px solid rgba(0, 212, 255, 0.3);
+      border: 1px solid rgba(91, 157, 255, 0.3);
       padding: 2px 6px;
       border-radius: 4px;
       font-size: 0.7rem;

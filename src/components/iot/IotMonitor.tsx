@@ -28,7 +28,8 @@ import { repairIncompleteIotProject, sanitizeFirmwareCode, ensureSimulationContr
 import { auditIotProjectConsistency, harmonizeProjectPins, generateAuditReportMd, generateAuditReportJson } from '../../lib/iotAuditorHelper';
 import { runIndustrialThinkerReflectionAndHealing } from '../../lib/industrialThinker';
 import { packProjectForStorage } from '../../lib/projectPersistenceHelper';
-import { checkGenerationLimit, incrementGenerationCount } from '../../lib/services/generationLimitService';
+import { checkGenerationLimit } from '../../lib/services/generationLimitService';
+import { PRICING_CONFIG } from '../../lib/pricing';
 import { Lock, AlertTriangle, FileText, DownloadCloud, ShieldAlert, ShieldCheck, CheckCheck, CheckSquare, Search, Copy, Download, Code2, Play, Square, Save, Cpu, Layers, ExternalLink, X, Radio, ArrowLeft, Loader2, Info, Terminal, Trash2, Usb, Sparkles, CheckCircle2, RefreshCw, Activity, Zap, User, LogIn, Sliders, Check, ArrowUp, Plus, PanelLeftClose, PanelLeftOpen, FolderOpen } from 'lucide-react';
 import { Button, IconButton, Badge, StatusDot, Card, Callout, Tabs, Segmented, Stat, Spinner } from '../ui';
 import { feedback } from '../../lib/feedback';
@@ -137,7 +138,7 @@ export interface IotMonitorProps {
   onGenerationComplete?: (project: any) => void;
   onGenerationError?: (error: string) => void;
   initialProject?: any;
-  onOpenCheckout?: (type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
+  onOpenCheckout?: (type: 'plan_starter' | 'plan_pro_builder' | 'plan_studio_lab' | 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
   onOpenLogin?: () => void;
   userSession?: any;
 }
@@ -1134,20 +1135,20 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
       onGenerationProgress?.(95, 'Finalizando documentação técnica e simulador...');
       onGenerationComplete?.(data);
 
-      // M11: Consome 1 cota de projeto IoT via RPC atômica no banco de dados (Supabase) e sincroniza saldo real
+      // P0-03: O débito de cota já é executado atomicamente no backend (verifyServerAiEntitlement);
+      // o frontend apenas ressincroniza o saldo real do servidor/banco sem duplicar consumo.
       if (userPlan !== 'admin') {
         let nextCotas = Math.max(0, availableCotas - 1);
         try {
           if (supabase) {
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
-              await incrementGenerationCount(user.id, supabase);
               const refreshed = await checkGenerationLimit(user.id, supabase);
               nextCotas = refreshed.remaining;
             }
           }
         } catch (e) {
-          console.warn("Erro ao decrementar cota no Supabase:", e);
+          console.warn("Erro ao sincronizar saldo de cotas no Supabase:", e);
         }
         setAvailableCotas(nextCotas);
         try {
@@ -1156,7 +1157,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
         window.dispatchEvent(new Event('parvus_plan_updated'));
       }
 
-      // Auto-save: Salva em iot_devices e também empacota com compressão e integridade total na tabela central de projects
+      // Auto-save: Salva em iot_devices e na tabela central de projects sem forjar flags de desbloqueio (P2-04)
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
@@ -1177,8 +1178,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
             complexidade: 'INTERMEDIARIO',
             tecnologias: [data.placa || selectedPlaca, 'C++', 'FreeRTOS', 'MQTT'],
             iotProject: data,
-            simulation_and_telemetry_contract: data.simulation_and_telemetry_contract,
-            is_unlocked: true
+            simulation_and_telemetry_contract: data.simulation_and_telemetry_contract
           });
 
           await supabase.from('projects').insert({
@@ -1187,8 +1187,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com esta estrutura estrita:
             tipo: packed.tipo,
             complexidade: packed.complexidade,
             preview_metadata: packed.preview_metadata,
-            full_source_payload: packed.full_source_payload,
-            is_unlocked: true
+            full_source_payload: packed.full_source_payload
           });
         }
       } catch (err) {
@@ -1309,8 +1308,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             complexidade: 'INTERMEDIARIO',
             tecnologias: [data.placa || projeto.placa, 'C++', 'FreeRTOS', 'MQTT'],
             iotProject: data,
-            simulation_and_telemetry_contract: data.simulation_and_telemetry_contract,
-            is_unlocked: true
+            simulation_and_telemetry_contract: data.simulation_and_telemetry_contract
           });
 
           await supabase.from('projects').insert({
@@ -1319,8 +1317,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
             tipo: packed.tipo,
             complexidade: packed.complexidade,
             preview_metadata: packed.preview_metadata,
-            full_source_payload: packed.full_source_payload,
-            is_unlocked: true
+            full_source_payload: packed.full_source_payload
           });
         }
       } catch (err) {
@@ -1425,7 +1422,8 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
   const downloadProjectZip = async () => {
     if (!projeto) return;
     try {
-      const { zipBlob, fileName } = await buildIotPackageZip(projeto);
+      const isWhiteLabelPlan = ['studio', 'studio_lab', 'corporate', 'agency', 'enterprise', 'admin'].includes((userPlan || '').toLowerCase());
+      const { zipBlob, fileName } = await buildIotPackageZip(projeto, { whiteLabel: isWhiteLabelPlan });
       const url = URL.createObjectURL(zipBlob);
       const el = document.createElement('a');
       el.href = url;
@@ -1450,40 +1448,39 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
 
   if (!hasAccess) {
     return (
-      <div className="flex-1 w-full h-full min-h-0 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-y-auto p-4 sm:p-8 flex items-center justify-center relative transition-colors duration-300" 
-           style={{ backgroundImage: 'linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px)', backgroundSize: '30px 30px' }}>
+      <div className="flex-1 w-full h-full min-h-0 bg-[var(--pv-bg-app)] text-[var(--pv-text-main)] overflow-y-auto p-4 sm:p-8 flex items-center justify-center relative transition-colors duration-300">
         <div className="absolute inset-0 bg-[var(--bg-2)] pointer-events-none z-0"></div>
-        <div className="max-w-5xl w-full mx-auto my-auto text-center z-10 p-6 sm:p-8 border border-[rgba(0,212,255,0.15)] rounded-lg bg-[var(--bg-1)]/95 backdrop-blur-xl ">
+        <div className="max-w-5xl w-full mx-auto my-auto text-center z-10 p-6 sm:p-8 border border-[var(--line-2)] rounded-lg bg-[var(--bg-1)]/95 backdrop-blur-xl">
           
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] text-[11px] font-mono font-bold  tracking-wider mb-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--err-bg)] border border-[var(--err-line)] text-[var(--err)] text-[11px] font-mono font-bold tracking-wider mb-4">
             <Lock size={13} />
-            Módulo Exclusivo para Assinantes Pro Maker & Agency
+            Módulo Exclusivo para Assinantes Starter, Pro Builder &amp; Studio Lab
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-black text-[var(--fg-1)] tracking-tight  mb-3 font-display">
-            Desbloqueie o Ecossistema IoT & Hardware Real
+          <h1 className="text-3xl sm:text-4xl font-black text-[var(--fg-1)] tracking-tight mb-3 font-display">
+            Desbloqueie o Ecossistema IoT &amp; Hardware Real
           </h1>
           <p className="text-[var(--fg-2)] text-xs sm:text-sm max-w-2xl mx-auto mb-8 font-sans">
             Gere esquemas elétricos SVG ortogonais, firmware C++ PlatformIO para ESP32/Arduino, simule comportamentos físicos com o Gêmeo Digital e conecte placas físicas via Cabo USB direto no navegador (WebSerial API).
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8 text-left font-mono">
-            {/* Card 1: Plano Starter Mensal (R$ 97/mês) */}
-            <div className="border border-[var(--fg-1)]/40 bg-[var(--bg-2)] rounded-md p-5 flex flex-col justify-between hover:border-[var(--fg-1)] hover: transition-all relative group">
-              <div className="absolute -top-3 right-4 bg-[var(--fg-1)] text-black font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
+            {/* Card 1: Plano Starter Mensal */}
+            <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-5 flex flex-col justify-between hover:border-[var(--line-3)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-black text-xs tracking-wider px-2.5 py-0.5 rounded-full">
                 Ciclo 30 Dias • Libera .ZIP
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-[var(--fg-1)] rounded-full flex-shrink-0 animate-pulse"></span>
-                  <h3 className="text-[var(--fg-1)] font-bold text-lg">STARTER MENSAL</h3>
+                  <span className="w-3 h-3 bg-[var(--fg-1)] rounded-full flex-shrink-0"></span>
+                  <h3 className="text-[var(--fg-1)] font-bold text-lg">{PRICING_CONFIG.starter.name.toUpperCase()} MENSAL</h3>
                 </div>
                 <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Ideal para estudantes (TCC), makers e validação de protótipos.</p>
                 
                 <div className="border-y border-[var(--line-1)] py-3 mb-4">
-                  <span className="text-[var(--fg-3)] text-xs block ">Investimento:</span>
+                  <span className="text-[var(--fg-3)] text-xs block">Investimento:</span>
                   <div className="text-2xl font-black text-[var(--fg-1)] font-display">
-                    R$ 97<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
+                    R$ {PRICING_CONFIG.starter.priceMonthly}<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
                   </div>
                   <span className="text-xs text-[var(--fg-2)] font-sans">Assinatura mensal via PIX ou Cartão</span>
                 </div>
@@ -1491,15 +1488,15 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <ul className="text-xs text-[var(--fg-2)] space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>4 Gerações Mensais (HW & SW)</span>
+                    <span>{PRICING_CONFIG.starter.totalGenerationsPool} Gerações Mensais (HW &amp; SW)</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Firmware C++ PlatformIO & Wokwi</span>
+                    <span>Firmware C++ PlatformIO &amp; Wokwi</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Gêmeo Digital com FSM & Alertas</span>
+                    <span>Gêmeo Digital com FSM &amp; Alertas</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
@@ -1514,30 +1511,30 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações/mês + Export .ZIP)') : null}
-                  className="w-full text-center bg-[var(--fg-1)] hover:bg-[var(--fg-1)]/90 text-black font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_starter', `Plano ${PRICING_CONFIG.starter.name} Mensal (${PRICING_CONFIG.starter.totalGenerationsPool} Gerações/mês + Export .ZIP)`) : null}
+                  className="w-full text-center bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:opacity-90 font-extrabold text-xs py-3 rounded-xl tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Download size={14} />
-                  <span>Assinar Starter (R$ 97/mês)</span>
+                  <span>Assinar {PRICING_CONFIG.starter.name} (R$ {PRICING_CONFIG.starter.priceMonthly}/mês)</span>
                 </button>
               </div>
             </div>
-            {/* Card 2: Pro Builder (R$ 297/mês) */}
-            <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-[var(--line-2)] hover: transition-all relative group">
-              <div className="absolute -top-3 right-4 bg-[var(--bg-3)] text-black font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
-                Mais Escolhido • 20/mês
+            {/* Card 2: Pro Builder */}
+            <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-[var(--line-3)] transition-all relative group">
+              <div className="absolute -top-3 right-4 bg-[var(--ok)] text-[#0a0a0a] font-black text-xs tracking-wider px-2.5 py-0.5 rounded-full">
+                Mais Escolhido • {PRICING_CONFIG.pro.totalGenerationsPool}/mês
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-[var(--bg-3)] rounded-full flex-shrink-0 animate-pulse"></span>
-                  <h3 className="text-[var(--fg-1)] font-bold text-lg">PRO BUILDER</h3>
+                  <span className="w-3 h-3 bg-[var(--ok)] rounded-full flex-shrink-0"></span>
+                  <h3 className="text-[var(--fg-1)] font-bold text-lg">{PRICING_CONFIG.pro.name.toUpperCase()}</h3>
                 </div>
                 <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para desenvolvedores embarcados, makers ativos e integradores.</p>
                 
                 <div className="border-y border-[var(--line-1)] py-3 mb-4">
-                  <span className="text-[var(--fg-3)] text-xs block ">Investimento:</span>
+                  <span className="text-[var(--fg-3)] text-xs block">Investimento:</span>
                   <div className="text-2xl font-black text-[var(--fg-1)] font-display">
-                    R$ 297<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
+                    R$ {PRICING_CONFIG.pro.priceMonthly}<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
                   </div>
                   <span className="text-xs text-[var(--fg-2)] font-sans">Cobrança mensal no cartão ou PIX</span>
                 </div>
@@ -1545,7 +1542,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                 <ul className="text-xs text-[var(--fg-2)] space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Síntese C++ PlatformIO & Wokwi</span>
+                    <span>Síntese C++ PlatformIO &amp; Wokwi</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
@@ -1561,46 +1558,46 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>20 gerações e exportações/mês</span>
+                    <span>{PRICING_CONFIG.pro.totalGenerationsPool} gerações e exportações/mês</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_maker', 'Plano Pro Builder (20 Gerações/mês)') : null}
-                  className="w-full text-center bg-[var(--bg-3)] hover:bg-[var(--bg-3)] text-black font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro_builder', `Plano ${PRICING_CONFIG.pro.name} (${PRICING_CONFIG.pro.totalGenerationsPool} Gerações/mês)`) : null}
+                  className="w-full text-center bg-[var(--ok)] text-[#0a0a0a] hover:opacity-90 font-extrabold text-xs py-3 rounded-xl tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Zap size={14} fill="black" />
-                  <span>Assinar Pro Builder (R$ 297)</span>
+                  <Zap size={14} />
+                  <span>Assinar {PRICING_CONFIG.pro.name} (R$ {PRICING_CONFIG.pro.priceMonthly})</span>
                 </button>
               </div>
             </div>
 
-            {/* Card 3: Studio Lab (R$ 549/mês) */}
+            {/* Card 3: Studio Lab */}
             <div className="border border-[var(--line-2)] bg-[var(--bg-2)] rounded-md p-6 flex flex-col justify-between hover:border-[var(--line-3)] transition-all relative group">
-              <div className="absolute -top-3 right-4 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-black text-xs  tracking-wider px-2.5 py-0.5 rounded-full">
-                White-Label • 3 Assentos
+              <div className="absolute -top-3 right-4 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-black text-xs tracking-wider px-2.5 py-0.5 rounded-full">
+                White-Label • {PRICING_CONFIG.studio.seats} Assentos
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="w-3 h-3 bg-[var(--fg-1)] rounded-full flex-shrink-0"></span>
-                  <h3 className="text-[var(--fg-1)] font-bold text-lg">STUDIO LAB</h3>
+                  <h3 className="text-[var(--fg-1)] font-bold text-lg">{PRICING_CONFIG.studio.name.toUpperCase()}</h3>
                 </div>
                 <p className="text-xs text-[var(--fg-2)] mb-4 font-sans">Para consultorias IoT, laboratórios e software houses.</p>
                 
                 <div className="border-y border-[var(--line-1)] py-3 mb-4">
-                  <span className="text-[var(--fg-3)] text-xs block ">Investimento:</span>
+                  <span className="text-[var(--fg-3)] text-xs block">Investimento:</span>
                   <div className="text-2xl font-black text-[var(--fg-1)] font-display">
-                    R$ 549<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
+                    R$ {PRICING_CONFIG.studio.priceMonthly}<span className="text-xs font-normal text-[var(--fg-2)] font-sans">/mês</span>
                   </div>
-                  <span className="text-xs text-[var(--fg-2)] font-sans">Cobrança mensal com NF-e</span>
+                  <span className="text-xs text-[var(--fg-2)] font-sans">Cobrança mensal • NFS-e sob demanda</span>
                 </div>
 
                 <ul className="text-xs text-[var(--fg-2)] space-y-2 mb-6 font-sans">
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>Tudo incluso no Pro Builder</span>
+                    <span>Tudo incluso no {PRICING_CONFIG.pro.name}</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
@@ -1612,22 +1609,22 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>40 gerações e revisões/mês</span>
+                    <span>{PRICING_CONFIG.studio.totalGenerationsPool} gerações e revisões/mês</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[var(--fg-1)] font-bold">✓</span>
-                    <span>3 assentos de engenharia & SLA prioritário</span>
+                    <span>{PRICING_CONFIG.studio.seats} assentos de engenharia &amp; SLA prioritário</span>
                   </li>
                 </ul>
               </div>
               <div>
                 <button
                   type="button"
-                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_pro', 'Plano Studio Lab (40 Gerações/mês + White-Label)') : null}
-                  className="w-full text-center bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-extrabold text-xs  py-3 rounded-xl tracking-wider transition-all  hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-1.5"
+                  onClick={() => onOpenCheckout ? onOpenCheckout('plan_studio_lab', `Plano ${PRICING_CONFIG.studio.name} (${PRICING_CONFIG.studio.totalGenerationsPool} Gerações/mês + White-Label)`) : null}
+                  className="w-full text-center bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-extrabold text-xs py-3 rounded-xl tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Zap size={14} fill="currentColor" />
-                  <span>Assinar Studio Lab (R$ 549)</span>
+                  <span>Assinar {PRICING_CONFIG.studio.name} (R$ {PRICING_CONFIG.studio.priceMonthly})</span>
                 </button>
               </div>
             </div>
@@ -1659,7 +1656,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     <button
                       type="button"
                       onClick={() => onOpenLogin ? onOpenLogin() : null}
-                      className="w-full bg-[var(--fg-1)] hover:bg-[var(--fg-1)]/90 text-black font-bold text-xs  py-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full bg-[var(--inverse-bg)] hover:opacity-90 text-[var(--inverse-fg)] font-bold text-xs py-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <LogIn size={13} />
                       <span>Fazer Login / Criar Conta</span>
@@ -2251,7 +2248,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${
-                            isSel ? 'bg-white text-black' : 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)]'
+                            isSel ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)]' : 'bg-[var(--bg-2)] text-[var(--fg-2)] border border-[var(--line-1)]'
                           }`}>
                             {p.badge}
                           </span>
@@ -3367,7 +3364,7 @@ Retorne EXCLUSIVAMENTE o novo JSON completo e atualizado, estritamente válido e
                     <h3 className="text-[var(--fg-1)] font-bold text-xs  tracking-normal mb-6">&gt;_ DOCUMENTAÇÃO EXTERNA</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                        {projeto.referencias?.length > 0 ? projeto.referencias.map((ref: any, i: number) => (
-                         <a key={i} href={ref.url} target="_blank" rel="noreferrer" className="block p-6 bg-[var(--bg-1)] border border-[rgba(0,212,255,0.1)] rounded-xl hover:border-[var(--fg-1)]/50 transition-colors group">
+                         <a key={i} href={ref.url} target="_blank" rel="noreferrer" className="block p-6 bg-[var(--bg-1)] border border-[var(--line-1)] rounded-xl hover:border-[var(--fg-1)]/50 transition-colors group">
                            <h4 className="text-[var(--fg-1)] font-bold mb-2 flex items-center justify-between">
                              {ref.titulo}
                              <ExternalLink size={16} className="text-[var(--fg-3)] group-hover:text-[var(--fg-1)]" />

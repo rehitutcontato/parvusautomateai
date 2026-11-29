@@ -1,7 +1,7 @@
 {
-  "name": "Parvus Intelligence — O Futuro do Hardware",
+  "name": "Parvus Intelligence — IA Full-Stack para Hardware & IoT",
   "short_name": "Parvus AI",
-  "description": "A 1ª IA Geradora de Hardware do mundo. Síntese autônoma de esquemáticos eletrônicos, circuitos e firmware ESP32 C++.",
+  "description": "1ª Plataforma Brasileira de IA Full-Stack para Hardware, Firmware C++ e IoT. Síntese autônoma de esquemáticos eletrônicos, simulação Wokwi e firmware ESP32 C++.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#030305",

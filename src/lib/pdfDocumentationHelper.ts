@@ -6,6 +6,8 @@ export interface PdfDocumentationOptions {
   subtitle?: string;
   version?: string;
   author?: string;
+  whiteLabel?: boolean;
+  brandName?: string;
   markdownContents?: Array<{ title: string; markdown: string }>;
 }
 
@@ -118,32 +120,41 @@ export function generateSystemDocumentationPdf(options: PdfDocumentationOptions)
   // --- CAPA / HEADER PRINCIPAL ---
   cursorY = 22;
 
+  const isWhiteLabel = Boolean(options.whiteLabel);
+  const safeBrand = sanitizeTextForPdf(options.brandName || (isWhiteLabel ? 'Documentação Técnica do Projeto' : 'Parvus Intelligence'));
+
   // Title Box
-  doc.setFillColor(248, 250, 252); // slate-50
-  doc.setDrawColor(203, 213, 225); // slate-300
+  doc.setFillColor(248, 250, 252); // paper-50
+  doc.setDrawColor(212, 212, 216); // zinc-300
   doc.setLineWidth(0.3);
   doc.roundedRect(marginLeft, cursorY, contentWidth, 34, 3, 3, 'FD');
 
-  doc.setFillColor(6, 182, 212); // accent
+  // Faixa lateral monocromática Event Horizon
+  doc.setFillColor(10, 10, 10);
   doc.rect(marginLeft, cursorY, 3, 34, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.setTextColor(15, 23, 42); // slate-900
+  doc.setTextColor(10, 10, 10);
   const titleText = sanitizeTextForPdf(options.title || 'Manual e Documentação do Sistema');
   const wrappedTitle = doc.splitTextToSize(titleText, contentWidth - 10);
   doc.text(wrappedTitle.slice(0, 2), marginLeft + 6, cursorY + 9);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105); // slate-600
+  doc.setTextColor(82, 82, 91);
   const subtitleText = sanitizeTextForPdf(options.subtitle || 'Guia Prático de Engenharia, Montagem e Auditoria');
   doc.text(subtitleText, marginLeft + 6, cursorY + 19);
 
   doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139); // slate-500
+  doc.setTextColor(113, 113, 122);
   const dateStr = new Date().toLocaleDateString('pt-BR');
-  doc.text(`Versão: ${options.version || '1.0.0'}  |  Data: ${dateStr}  |  Gerado por Parvus InTelligence Enterprise`, marginLeft + 6, cursorY + 27);
+  const coverMeta = isWhiteLabel
+    ? (options.brandName
+        ? `Versão: ${options.version || '1.0.0'}  |  Data: ${dateStr}  |  ${safeBrand}`
+        : `Versão: ${options.version || '1.0.0'}  |  Data: ${dateStr}  |  Documentação Técnica`)
+    : `Versão: ${options.version || '1.0.0'}  |  Data: ${dateStr}  |  Gerado por Parvus Intelligence`;
+  doc.text(coverMeta, marginLeft + 6, cursorY + 27);
 
   cursorY += 42;
 
@@ -466,27 +477,33 @@ export function generateSystemDocumentationPdf(options: PdfDocumentationOptions)
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
 
-    // Barra superior (Slate 900 + Faixa Ciano 500)
-    doc.setFillColor(15, 23, 42);
+    // Barra superior monocromática Event Horizon
+    doc.setFillColor(10, 10, 10);
     doc.rect(0, 0, pageWidth, 7.5, 'F');
-    doc.setFillColor(6, 182, 212);
+    doc.setFillColor(63, 63, 70);
     doc.rect(0, 6.8, pageWidth, 0.7, 'F');
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(148, 163, 184); // slate-400
-    const topTitle = sanitizeTextForPdf(options.title || 'Parvus InTelligence System Documentation');
+    doc.setTextColor(161, 161, 170);
+    const defaultTopTitle = isWhiteLabel
+      ? (options.brandName ? `${options.brandName} — Documentação Técnica` : 'Documentação Técnica do Sistema')
+      : 'Parvus Intelligence — Documentação do Sistema';
+    const topTitle = sanitizeTextForPdf(options.title || defaultTopTitle);
     const truncatedTopTitle = topTitle.length > 80 ? topTitle.substring(0, 77) + '...' : topTitle;
     doc.text(truncatedTopTitle, marginLeft, 5);
 
     // Barra de rodapé (Linha fina + Marca + Paginação)
-    doc.setDrawColor(226, 232, 240); // slate-200
+    doc.setDrawColor(228, 228, 231);
     doc.setLineWidth(0.2);
     doc.line(marginLeft, pageHeight - 11, pageWidth - marginRight, pageHeight - 11);
 
     doc.setFontSize(7);
-    doc.setTextColor(148, 163, 184);
-    doc.text('Parvus InTelligence — Documentação Oficial do Sistema', marginLeft, pageHeight - 6);
+    doc.setTextColor(113, 113, 122);
+    const footerBrand = isWhiteLabel
+      ? (options.brandName ? `${safeBrand} — Documentação Técnica` : 'Documentação Técnica do Projeto')
+      : 'Parvus Intelligence — Documentação Oficial do Sistema';
+    doc.text(footerBrand, marginLeft, pageHeight - 6);
 
     const pageStr = `Página ${p} de ${totalPages}`;
     const pageStrWidth = doc.getTextWidth(pageStr);

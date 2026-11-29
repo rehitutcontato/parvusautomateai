@@ -32,7 +32,17 @@ import {
 } from "./monetizationService";
 import { ensureSimulationContract } from "./iotRepairHelper";
 import { CURATED_SHOWROOM_PROJECTS } from "./showroomData";
-import { getOfferPrice, getExpectedMinimumPrice as getPricingExpectedMin, PRICING_CONFIG } from "./pricing";
+import {
+  getOfferPrice,
+  getExpectedMinimumPrice as getPricingExpectedMin,
+  PRICING_CONFIG,
+  isKnownOfferType,
+  resolveCanonicalPlanKey,
+  resolveProfilePlanColumn,
+  getPlanRank,
+  normalizeBillingCycle,
+  getPlanGenerationLimit
+} from "./pricing";
 import { sendRenewalReminderEmail } from "./renewalNotificationService";
 
 export const monetizationRouter = express.Router();
@@ -203,38 +213,43 @@ export async function applyPaymentApproval(
       updated_at: new Date().toISOString()
     };
 
-    const expiraEm = new Date(Date.now() + durationDays * 86400000).toISOString();
-    if (tipo === 'plan_maker' || tipo === 'plan_builder') {
-      existingMemProf.plano = 'maker';
-      existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 20;
-      existingMemProf.creditos_hardware_limite = 20;
-      existingMemProf.creditos_software_limite = 20;
-      existingMemProf.exportacoes_limite = 20;
-      existingMemProf.empresa_assentos = 1;
-      existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
-      existingMemProf.plano = 'studio';
-      existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.geracoes_limite = 40;
-      existingMemProf.creditos_hardware_limite = 40;
-      existingMemProf.creditos_software_limite = 40;
-      existingMemProf.exportacoes_limite = 40;
-      existingMemProf.empresa_assentos = 3;
-      existingMemProf.is_whitelabel = true;
-      existingMemProf.geracoes_usadas_mes = 0;
-    } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
-      const currentPlan = (existingMemProf.plano || 'free').toLowerCase();
-      existingMemProf.plano_expira_em = expiraEm;
-      existingMemProf.creditos_hardware_limite = 4;
-      existingMemProf.creditos_software_limite = 4;
-      existingMemProf.exportacoes_limite = 4;
-      existingMemProf.geracoes_limite = 4;
-      existingMemProf.geracoes_usadas_mes = 0;
-      if (!['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)) {
-        existingMemProf.plano = 'starter';
-      }
+    const canonicalKey = resolveCanonicalPlanKey(tipo);
+    const cfg = PRICING_CONFIG[canonicalKey];
+    const newPlanColumn = resolveProfilePlanColumn(tipo);
+    const newRank = getPlanRank(canonicalKey);
+    const currentPlan = String(existingMemProf.plano || 'free').toLowerCase();
+    const currentExp = existingMemProf.plano_expira_em;
+    const hasActivePeriod = Boolean(
+      currentExp && !isNaN(new Date(currentExp).getTime()) && new Date(currentExp).getTime() > Date.now()
+    );
+    const currentRank = hasActivePeriod ? getPlanRank(currentPlan) : 0;
+
+    let baseTimeMs = Date.now();
+    let finalPlan = newPlanColumn;
+    let finalLimit: number = cfg.totalGenerationsPool;
+    let finalSeats: number = typeof cfg.seats === 'number' ? cfg.seats : 1;
+    let finalWhiteLabel: boolean = Boolean(cfg.whiteLabel);
+
+    if (hasActivePeriod && currentRank === newRank) {
+      baseTimeMs = Math.max(Date.now(), new Date(currentExp!).getTime());
+    } else if (hasActivePeriod && currentRank > newRank) {
+      finalPlan = currentPlan as any;
+      finalLimit = Math.max(Number(existingMemProf.geracoes_limite || 0), cfg.totalGenerationsPool);
+      finalSeats = Math.max(Number(existingMemProf.empresa_assentos || 1), finalSeats);
+      finalWhiteLabel = Boolean(existingMemProf.is_whitelabel || finalWhiteLabel);
+      baseTimeMs = Math.max(Date.now(), new Date(currentExp!).getTime());
     }
+
+    const expiraEm = new Date(baseTimeMs + durationDays * 86400000).toISOString();
+    existingMemProf.plano = finalPlan;
+    existingMemProf.plano_expira_em = expiraEm;
+    existingMemProf.geracoes_limite = finalLimit;
+    existingMemProf.creditos_hardware_limite = finalLimit;
+    existingMemProf.creditos_software_limite = finalLimit;
+    existingMemProf.exportacoes_limite = finalLimit;
+    existingMemProf.empresa_assentos = finalSeats;
+    existingMemProf.is_whitelabel = finalWhiteLabel;
+    existingMemProf.geracoes_usadas_mes = 0;
     existingMemProf.updated_at = new Date().toISOString();
     inMemoryProfiles.set(userId, existingMemProf);
   }
@@ -305,25 +320,24 @@ export async function applyPaymentApproval(
       if (projectId) {
         await sb
           .from('projects')
-          .update({ is_unlocked: true, unlocked_at: new Date().toISOString() })
+          .update({ is_unlocked: true, exportavel: true, unlocked_at: new Date().toISOString() })
           .eq('id', projectId);
       }
 
       if (!wasAlreadyApprovedInDb && !rpcCredited) {
         const mesAtual = new Date().toISOString().slice(0, 7);
 
-        // Localiza o perfil do comprador uma única vez (prioriza userId, fallback para userEmail)
         let targetProfile: any = null;
         if (userId && !String(userId).startsWith('anon_')) {
           const { data } = await sb
             .from('profiles')
-            .select('id, plano, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, mes_referencia')
+            .select('id, plano, plano_expira_em, current_period_end, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, empresa_assentos, is_whitelabel')
             .eq('id', userId)
             .maybeSingle();
           if (!data) {
             const { data: legacy } = await sb
               .from('profiles')
-              .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+              .select('id, plano, plano_expira_em, geracoes_limite, geracoes_usadas_mes')
               .eq('id', userId)
               .maybeSingle();
             targetProfile = legacy;
@@ -334,13 +348,13 @@ export async function applyPaymentApproval(
         if (!targetProfile && userEmail) {
           const { data } = await sb
             .from('profiles')
-            .select('id, plano, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, mes_referencia')
+            .select('id, plano, plano_expira_em, current_period_end, geracoes_limite, geracoes_usadas_mes, creditos_hardware_limite, creditos_software_limite, exportacoes_limite, empresa_assentos, is_whitelabel')
             .eq('email', userEmail)
             .maybeSingle();
           if (!data) {
             const { data: legacy } = await sb
               .from('profiles')
-              .select('id, plano, geracoes_limite, geracoes_usadas_mes, mes_referencia')
+              .select('id, plano, plano_expira_em, geracoes_limite, geracoes_usadas_mes')
               .eq('email', userEmail)
               .maybeSingle();
             targetProfile = legacy;
@@ -350,64 +364,51 @@ export async function applyPaymentApproval(
         }
 
         if (targetProfile) {
-          const expiraEm = new Date(Date.now() + durationDays * 86400000).toISOString();
-          if (tipo === 'plan_maker' || tipo === 'plan_builder') {
-            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
-              plano: 'maker',
-              subscription_status: 'active',
-              plano_expira_em: expiraEm,
-              current_period_end: expiraEm,
-              geracoes_limite: 20,
-              creditos_hardware_limite: 20,
-              creditos_software_limite: 20,
-              exportacoes_limite: 20,
-              empresa_assentos: 1,
-              geracoes_usadas_mes: 0,
-              creditos_hardware_usados: 0,
-              creditos_software_usados: 0,
-              mes_referencia: mesAtual,
-              updated_at: new Date().toISOString()
-            });
-          } else if (tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
-            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
-              plano: 'studio',
-              subscription_status: 'active',
-              plano_expira_em: expiraEm,
-              current_period_end: expiraEm,
-              geracoes_limite: 40,
-              creditos_hardware_limite: 40,
-              creditos_software_limite: 40,
-              exportacoes_limite: 40,
-              empresa_assentos: 3,
-              is_whitelabel: true,
-              geracoes_usadas_mes: 0,
-              creditos_hardware_usados: 0,
-              creditos_software_usados: 0,
-              mes_referencia: mesAtual,
-              updated_at: new Date().toISOString()
-            });
-          } else if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
-            const currentPlan = (targetProfile.plano || 'free').toLowerCase();
-            const nextPlan = ['studio', 'corporate', 'enterprise', 'maker', 'pro', 'agency', 'admin'].includes(currentPlan)
-              ? targetProfile.plano
-              : 'starter';
+          const canonicalKey = resolveCanonicalPlanKey(tipo);
+          const cfg = PRICING_CONFIG[canonicalKey];
+          const newPlanColumn = resolveProfilePlanColumn(tipo);
+          const newRank = getPlanRank(canonicalKey);
+          const currentPlan = String(targetProfile.plano || 'free').toLowerCase();
+          const currentExp = targetProfile.plano_expira_em || targetProfile.current_period_end;
+          const hasActivePeriod = Boolean(currentExp && !isNaN(new Date(currentExp).getTime()) && new Date(currentExp).getTime() > Date.now());
+          const currentRank = hasActivePeriod ? getPlanRank(currentPlan) : 0;
 
-            await safeUpdateSupabaseProfile(sb, targetProfile.id, {
-              plano: nextPlan,
-              subscription_status: 'active',
-              plano_expira_em: expiraEm,
-              current_period_end: expiraEm,
-              geracoes_limite: 4,
-              creditos_hardware_limite: 4,
-              creditos_software_limite: 4,
-              exportacoes_limite: 4,
-              geracoes_usadas_mes: 0,
-              creditos_hardware_usados: 0,
-              creditos_software_usados: 0,
-              mes_referencia: mesAtual,
-              updated_at: new Date().toISOString()
-            });
+          // Extensão justa na renovação antecipada + proteção contra downgrade acidental (Starter não encolhe Pro/Studio ativo)
+          let baseTimeMs = Date.now();
+          let finalPlan = newPlanColumn;
+          let finalLimit: number = cfg.totalGenerationsPool;
+          let finalSeats: number = typeof cfg.seats === 'number' ? cfg.seats : 1;
+          let finalWhiteLabel: boolean = Boolean(cfg.whiteLabel);
+
+          if (hasActivePeriod && currentRank === newRank) {
+            baseTimeMs = Math.max(Date.now(), new Date(currentExp).getTime());
+          } else if (hasActivePeriod && currentRank > newRank) {
+            finalPlan = currentPlan as any;
+            finalLimit = Math.max(Number(targetProfile.geracoes_limite || 0), cfg.totalGenerationsPool);
+            finalSeats = Math.max(Number(targetProfile.empresa_assentos || 1), finalSeats);
+            finalWhiteLabel = Boolean(targetProfile.is_whitelabel || finalWhiteLabel);
+            baseTimeMs = Math.max(Date.now(), new Date(currentExp).getTime());
           }
+
+          const expiraEm = new Date(baseTimeMs + durationDays * 86400000).toISOString();
+
+          await safeUpdateSupabaseProfile(sb, targetProfile.id, {
+            plano: finalPlan,
+            subscription_status: 'active',
+            plano_expira_em: expiraEm,
+            current_period_end: expiraEm,
+            geracoes_limite: finalLimit,
+            creditos_hardware_limite: finalLimit,
+            creditos_software_limite: finalLimit,
+            exportacoes_limite: finalLimit,
+            empresa_assentos: finalSeats,
+            is_whitelabel: finalWhiteLabel,
+            geracoes_usadas_mes: 0,
+            creditos_hardware_usados: 0,
+            creditos_software_usados: 0,
+            mes_referencia: mesAtual,
+            updated_at: new Date().toISOString()
+          });
         }
       }
     } catch (dbErr) {
@@ -417,96 +418,91 @@ export async function applyPaymentApproval(
   return { success: true, projectId, userId, tipo };
 }
 
-/** Revoga aprovação de pagamento (estorno, cancelamento, contestação) de forma idempotente */
-export async function applyPaymentRevocation(paymentId: string, info: { projectId?: string; userId?: string; tipo?: string }) {
+/** Revoga aprovação de pagamento (estorno, cancelamento, contestação) de forma idempotente preservando status exato (AUD2-01 / P0-07) */
+export async function applyPaymentRevocation(
+  paymentId: string,
+  info: { projectId?: string; userId?: string; tipo?: string; reason?: 'refunded' | 'charged_back' | 'cancelled' }
+) {
   const txn = inMemoryTransactions.get(paymentId);
   const projectId = info.projectId || txn?.project_id;
   const userId = info.userId || txn?.user_id;
   const tipo = info.tipo || txn?.tipo;
+  const exactStatus: 'refunded' | 'charged_back' | 'cancelled' =
+    info.reason === 'refunded' || info.reason === 'charged_back' ? info.reason : 'cancelled';
+  const nowIso = new Date().toISOString();
 
   processedApprovedPayments.delete(String(paymentId));
 
   if (txn) {
-    txn.status = 'cancelled';
-    txn.updated_at = new Date().toISOString();
+    txn.status = exactStatus;
+    txn.updated_at = nowIso;
   }
 
+  // P0-07: Revoga exportavel e is_unlocked EXCLUSIVAMENTE em estorno/chargeback/cancelamento
   if (projectId && inMemoryProjects.has(projectId)) {
     const p = inMemoryProjects.get(projectId)!;
     p.is_unlocked = false;
-    p.updated_at = new Date().toISOString();
+    p.exportavel = false;
+    p.updated_at = nowIso;
   }
 
   if (userId && inMemoryProfiles.has(userId)) {
     const prof = inMemoryProfiles.get(userId)!;
-    if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
-      prof.geracoes_limite = Math.max(1, (prof.geracoes_limite || 4) - 4);
-      prof.creditos_hardware_limite = Math.max(1, (prof.creditos_hardware_limite || 4) - 4);
-      prof.creditos_software_limite = Math.max(1, (prof.creditos_software_limite || 4) - 4);
-      prof.exportacoes_limite = Math.max(0, (prof.exportacoes_limite || 4) - 4);
-    } else if (tipo === 'plan_maker' || tipo === 'plan_builder' || tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
-      prof.plano = 'free';
-      prof.plano_expira_em = null;
-      prof.geracoes_limite = 1;
-      prof.creditos_hardware_limite = 1;
-      prof.creditos_software_limite = 1;
-      prof.exportacoes_limite = 0;
-      prof.empresa_assentos = 1;
-      prof.is_whitelabel = false;
-    }
-    prof.updated_at = new Date().toISOString();
+    prof.plano = 'free';
+    prof.subscription_status = exactStatus;
+    prof.plano_expira_em = null;
+    prof.geracoes_limite = 1;
+    prof.creditos_hardware_limite = 1;
+    prof.creditos_software_limite = 1;
+    prof.exportacoes_limite = 0;
+    prof.empresa_assentos = 1;
+    prof.is_whitelabel = false;
+    prof.updated_at = nowIso;
   }
 
   const sb = await getSupabaseAdmin();
   if (sb) {
     try {
+      const txnUpdate: Record<string, any> = { status: exactStatus, updated_at: nowIso };
+      if (exactStatus === 'refunded' || exactStatus === 'charged_back') {
+        txnUpdate.refunded_at = nowIso;
+      }
       await sb
         .from('transactions')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+        .update(txnUpdate)
         .eq('mp_payment_id', String(paymentId));
 
       if (projectId) {
         await sb
           .from('projects')
-          .update({ is_unlocked: false, updated_at: new Date().toISOString() })
+          .update({ is_unlocked: false, exportavel: false, updated_at: nowIso })
           .eq('id', projectId);
       }
 
       if (userId && !String(userId).startsWith('anon_')) {
-        if (tipo === 'single_project_unlock' || tipo === 'single_project' || tipo === 'cota_avulsa' || tipo === 'plan_starter' || tipo === 'starter') {
-          const { data: prof } = await sb.from('profiles').select('geracoes_limite, creditos_hardware_limite, creditos_software_limite, exportacoes_limite').eq('id', userId).maybeSingle();
-          if (prof) {
-            await safeUpdateSupabaseProfile(sb, userId, {
-              geracoes_limite: Math.max(1, (prof.geracoes_limite || 4) - 4),
-              creditos_hardware_limite: Math.max(1, (prof.creditos_hardware_limite || 4) - 4),
-              creditos_software_limite: Math.max(1, (prof.creditos_software_limite || 4) - 4),
-              exportacoes_limite: Math.max(0, (prof.exportacoes_limite || 4) - 4),
-              updated_at: new Date().toISOString()
-            });
-          }
-        } else if (tipo === 'plan_maker' || tipo === 'plan_builder' || tipo === 'plan_studio' || tipo === 'plan_pro' || tipo === 'plan_corporate' || tipo === 'plan_agency' || tipo === 'plan_enterprise') {
-          await safeUpdateSupabaseProfile(sb, userId, {
-            plano: 'free',
-            plano_expira_em: null,
-            geracoes_limite: 1,
-            creditos_hardware_limite: 0,
-            creditos_software_limite: 1,
-            exportacoes_limite: 0,
-            empresa_assentos: 1,
-            is_whitelabel: false,
-            updated_at: new Date().toISOString()
-          });
-        }
+        await safeUpdateSupabaseProfile(sb, userId, {
+          plano: 'free',
+          subscription_status: exactStatus,
+          plano_expira_em: null,
+          current_period_end: null,
+          geracoes_limite: 1,
+          creditos_hardware_limite: 1,
+          creditos_software_limite: 1,
+          exportacoes_limite: 0,
+          empresa_assentos: 1,
+          is_whitelabel: false,
+          updated_at: nowIso
+        });
       }
     } catch (e) {
       console.error('[MP] Erro ao revogar pagamento no Supabase:', e);
     }
   }
-  return { projectId, userId, tipo, status: 'cancelled' };
+  return { projectId, userId, tipo, status: exactStatus };
 }
 
 // ----------------------------------------------------------------------------
-// 0. ENTITLEMENTS E COTAS DO USUÁRIO LOGADO (FONTE DA VERDADE SERVER-SIDE - L4 / C2)
+// 0. ENTITLEMENTS E COTAS DO USUÁRIO LOGADO (FONTE DA VERDADE SERVER-SIDE - L4 / C2 / P0-07 / AUD2-02)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/me/entitlements", async (req, res) => {
   try {
@@ -532,14 +528,14 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
     let profile: any = null;
     const { data: granularProf, error: profErr } = await sb
       .from("profiles")
-      .select("plano, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, is_whitelabel, empresa_assentos, plano_expira_em, mes_referencia, is_admin, role")
+      .select("plano, subscription_status, geracoes_usadas_mes, geracoes_limite, creditos_hardware_limite, creditos_hardware_usados, creditos_software_limite, creditos_software_usados, exportacoes_limite, exportacoes_usadas, is_whitelabel, empresa_assentos, plano_expira_em, current_period_end, mp_preapproval_id, mp_preapproval_status, is_admin, role")
       .eq("id", userId)
       .maybeSingle();
 
     if (profErr || !granularProf) {
       const { data: legacyProf } = await sb
         .from("profiles")
-        .select("plano, geracoes_usadas_mes, geracoes_limite, is_whitelabel, mes_referencia, is_admin, role")
+        .select("plano, geracoes_usadas_mes, geracoes_limite, is_whitelabel, plano_expira_em, is_admin, role")
         .eq("id", userId)
         .maybeSingle();
       profile = legacyProf;
@@ -553,6 +549,7 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
         userId,
         email,
         plan: "admin",
+        subscriptionStatus: "active",
         isAdmin: true,
         isUnlimited: true,
         limit: null,
@@ -568,99 +565,114 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
         exportCreditsUsed: profile?.exportacoes_usadas || 0,
         exportCreditsRemaining: 999999,
         canExport: true,
+        hasExportableProjects: true,
         isWhiteLabel: true,
-        trialExpiresAt: null
+        seats: 999,
+        trialExpiresAt: null,
+        daysUntilNextInvoice: 999
       });
     }
 
     let rawPlan = (profile?.plano || "free").toLowerCase();
-    const expiraAt = profile?.plano_expira_em ? new Date(profile.plano_expira_em) : null;
+    const rawExp = profile?.plano_expira_em || profile?.current_period_end || null;
+    const expiraAt = rawExp ? new Date(rawExp) : null;
     const isExpired = Boolean(expiraAt && !isNaN(expiraAt.getTime()) && new Date() > expiraAt);
     const daysUntilNextInvoice = (expiraAt && !isNaN(expiraAt.getTime()) && expiraAt > new Date())
       ? Math.max(0, Math.ceil((expiraAt.getTime() - Date.now()) / 86400000))
       : 0;
-    if (isExpired && rawPlan !== 'admin') {
+
+    if (isExpired && rawPlan !== 'admin' && rawPlan !== 'free') {
       rawPlan = 'free';
       try {
         await sb.from('profiles').update({
           plano: 'free',
           subscription_status: 'expired',
           geracoes_limite: 1,
-          creditos_hardware_limite: 0,
+          creditos_hardware_limite: 1,
           creditos_software_limite: 1,
           exportacoes_limite: 0,
           updated_at: new Date().toISOString()
         }).eq('id', userId);
-      } catch {}
-    }
-    const safePlan = rawPlan === "admin" ? "free" : rawPlan;
-    const mesAtual = new Date().toISOString().slice(0, 7);
-    const isSameMonth = !profile?.mes_referencia || profile.mes_referencia === mesAtual;
-
-    // Cotas gerais e por camada
-    let limit = safePlan === "free" ? 1 : (profile?.geracoes_limite ?? 0);
-    let usedThisMonth = isSameMonth ? (profile?.geracoes_usadas_mes ?? 0) : 0;
-
-    let hardwareLimit = typeof profile?.creditos_hardware_limite === "number"
-      ? profile.creditos_hardware_limite
-      : (["studio", "corporate", "enterprise", "pro", "agency"].includes(safePlan) ? limit : 0);
-    let hardwareUsed = isSameMonth && typeof profile?.creditos_hardware_usados === "number"
-      ? profile.creditos_hardware_usados
-      : 0;
-
-    let softwareLimit = typeof profile?.creditos_software_limite === "number"
-      ? profile.creditos_software_limite
-      : (safePlan === "free" ? 1 : limit);
-    let softwareUsed = isSameMonth && typeof profile?.creditos_software_usados === "number"
-      ? profile.creditos_software_usados
-      : usedThisMonth;
-
-    let exportCreditsLimit = typeof profile?.exportacoes_limite === "number"
-      ? profile.exportacoes_limite
-      : (["studio", "corporate", "enterprise", "pro", "agency"].includes(safePlan) ? 999999 : 0);
-    let exportCreditsUsed = typeof profile?.exportacoes_usadas === "number"
-      ? profile.exportacoes_usadas
-      : 0;
-
-    if (!isSameMonth) {
-      if (safePlan === "single_project") {
-        limit = 0;
-        hardwareLimit = 0;
-        softwareLimit = 0;
-      } else if (safePlan === "maker") {
-        limit = 20;
-        hardwareLimit = 20;
-        softwareLimit = 20;
-      } else if (safePlan === "studio" || safePlan === "pro") {
-        limit = 40;
-        hardwareLimit = 40;
-        softwareLimit = 40;
-      } else if (safePlan === "corporate" || safePlan === "agency") {
-        limit = 120;
-        hardwareLimit = 120;
-        softwareLimit = 120;
-      } else if (safePlan === "enterprise") {
-        limit = 350;
-        hardwareLimit = 350;
-        softwareLimit = 350;
+      } catch {
+        // Ignora erro de update defensivamente
       }
     }
 
+    // P1-03: Verifica se o usuário free é membro ativo de uma equipe Studio Lab
+    let teamOwnerProfile: any = null;
+    if (rawPlan === 'free') {
+      try {
+        const { data: membership } = await sb
+          .from('team_members')
+          .select('owner_id')
+          .or(`member_user_id.eq.${userId},member_email.eq.${email}`)
+          .eq('status', 'active')
+          .limit(1)
+          .maybeSingle();
+        if (membership?.owner_id) {
+          const { data: ownerProf } = await sb
+            .from('profiles')
+            .select('plano, plano_expira_em, current_period_end, geracoes_limite, geracoes_usadas_mes, is_whitelabel')
+            .eq('id', membership.owner_id)
+            .maybeSingle();
+          const ownerExp = ownerProf?.plano_expira_em || ownerProf?.current_period_end;
+          const ownerActive = Boolean(ownerProf && (!ownerExp || new Date(ownerExp) > new Date()));
+          if (ownerActive && ['studio', 'studio_lab', 'corporate', 'agency', 'enterprise', 'admin'].includes(String(ownerProf?.plano || '').toLowerCase())) {
+            teamOwnerProfile = ownerProf;
+            rawPlan = 'studio';
+          }
+        }
+      } catch {
+        // Tabela team_members opcional antes da migration ser aplicada
+      }
+    }
+
+    const safePlan = rawPlan === "admin" ? "free" : rawPlan;
+    const effectiveProfile = teamOwnerProfile || profile;
+
+    // AUD2-02: Cotas ancoradas estritamente no ciclo pago (sem reset mágico no dia 1 do calendário)
+    const defaultPlanLimit = getPlanGenerationLimit(safePlan);
+    const limit = safePlan === "free" ? 1 : (typeof effectiveProfile?.geracoes_limite === "number" ? effectiveProfile.geracoes_limite : defaultPlanLimit);
+    const usedThisMonth = typeof effectiveProfile?.geracoes_usadas_mes === "number" ? effectiveProfile.geracoes_usadas_mes : 0;
+
+    const hardwareLimit = typeof effectiveProfile?.creditos_hardware_limite === "number"
+      ? effectiveProfile.creditos_hardware_limite
+      : limit;
+    const hardwareUsed = typeof effectiveProfile?.creditos_hardware_usados === "number"
+      ? effectiveProfile.creditos_hardware_usados
+      : usedThisMonth;
+
+    const softwareLimit = typeof effectiveProfile?.creditos_software_limite === "number"
+      ? effectiveProfile.creditos_software_limite
+      : limit;
+    const softwareUsed = typeof effectiveProfile?.creditos_software_usados === "number"
+      ? effectiveProfile.creditos_software_usados
+      : usedThisMonth;
+
+    const isPlanEntitled = !isExpired && ["starter", "single_project", "cota_avulsa", "maker", "pro_builder", "studio", "studio_lab", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
+    const exportCreditsLimit = typeof effectiveProfile?.exportacoes_limite === "number"
+      ? effectiveProfile.exportacoes_limite
+      : (isPlanEntitled ? limit : 0);
+    const exportCreditsUsed = typeof effectiveProfile?.exportacoes_usadas === "number"
+      ? effectiveProfile.exportacoes_usadas
+      : 0;
+
     const remaining = Math.max(0, limit - usedThisMonth);
-    const hardwareRemaining = Math.max(0, hardwareLimit - hardwareUsed);
-    const softwareRemaining = Math.max(0, softwareLimit - softwareUsed);
-    const exportCreditsRemaining = Math.max(0, exportCreditsLimit - exportCreditsUsed);
-    const isPlanEntitled = ["starter", "single_project", "cota_avulsa", "maker", "studio", "corporate", "enterprise", "pro", "agency", "squad"].includes(safePlan);
+    const hardwareRemaining = Math.max(0, Math.min(remaining, hardwareLimit - hardwareUsed));
+    const softwareRemaining = Math.max(0, Math.min(remaining, softwareLimit - softwareUsed));
+    const exportCreditsRemaining = isPlanEntitled ? Math.max(1, exportCreditsLimit - exportCreditsUsed) : Math.max(0, exportCreditsLimit - exportCreditsUsed);
     const canExport = isPlanEntitled || exportCreditsRemaining > 0;
-    const isWhiteLabel = Boolean(profile?.is_whitelabel || ["studio", "corporate", "enterprise", "agency", "squad"].includes(safePlan));
+    const isWhiteLabel = Boolean(!isExpired && (effectiveProfile?.is_whitelabel || ["studio", "studio_lab", "corporate", "enterprise", "agency", "squad"].includes(safePlan)));
 
     return res.json({
       success: true,
       userId,
       email,
       plan: safePlan,
+      subscriptionStatus: isExpired ? "expired" : (profile?.subscription_status || (isPlanEntitled ? "active" : "inactive")),
       isAdmin: false,
       isUnlimited: false,
+      isTeamMember: Boolean(teamOwnerProfile),
       limit,
       usedThisMonth,
       remaining,
@@ -675,7 +687,10 @@ monetizationRouter.get("/api/me/entitlements", async (req, res) => {
       exportCreditsRemaining,
       canExport,
       isWhiteLabel,
-      trialExpiresAt: profile?.plano_expira_em || null,
+      seats: profile?.empresa_assentos || (isWhiteLabel ? PRICING_CONFIG.studio.seats : 1),
+      mpPreapprovalId: profile?.mp_preapproval_id || null,
+      mpPreapprovalStatus: profile?.mp_preapproval_status || null,
+      trialExpiresAt: rawExp,
       daysUntilNextInvoice
     });
   } catch (err: any) {
@@ -698,6 +713,108 @@ const checkoutRateLimiter = rateLimit({
   }
 });
 
+/** Normaliza telefone brasileiro para formato E.164 (+55DD9XXXXXXXX) ou retorna null se inválido (P0-06) */
+export function normalizeBrazilianWhatsApp(raw?: unknown): string | null {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return null;
+  let local = digits;
+  if (local.startsWith('55') && (local.length === 12 || local.length === 13)) {
+    local = local.slice(2);
+  }
+  if (local.length < 10 || local.length > 11) return null;
+  const ddd = Number(local.slice(0, 2));
+  if (!Number.isFinite(ddd) || ddd < 11 || ddd > 99) return null;
+  return `+55${local}`;
+}
+
+/** Autentica rigorosamente o comprador via Bearer JWT em TODOS os checkouts (P0-06) */
+async function authenticateCheckoutUser(req: express.Request): Promise<{
+  ok: boolean;
+  status?: number;
+  error?: string;
+  userId?: string;
+  email?: string;
+  phone?: string | null;
+  name?: string;
+}> {
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  if (!authHeader.toLowerCase().startsWith('bearer ')) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Autenticação obrigatória: faça login ou crie sua conta antes de gerar o pagamento.'
+    };
+  }
+  const jwt = authHeader.slice(7).trim();
+  if (!jwt || jwt.startsWith('nvapi-') || jwt.startsWith('AIzaSy')) {
+    return { ok: false, status: 401, error: 'Token de sessão inválido para checkout.' };
+  }
+
+  // Fallback exclusivo para suítes automatizadas fora de produção
+  if (process.env.NODE_ENV !== 'production' && jwt.startsWith('test_token_')) {
+    const testId = jwt.replace('test_token_', '');
+    const mem = inMemoryProfiles.get(testId);
+    if (mem) {
+      return {
+        ok: true,
+        userId: testId,
+        email: (mem.email || '').trim().toLowerCase(),
+        phone: normalizeBrazilianWhatsApp(mem.whatsapp_contato),
+        name: mem.nome || 'Cliente Teste'
+      };
+    }
+  }
+
+  const sbAdmin = await getSupabaseAdmin();
+  if (!sbAdmin) {
+    if (isProductionEnv()) {
+      return { ok: false, status: 503, error: PERSISTENCE_UNAVAILABLE_MESSAGE };
+    }
+    return { ok: false, status: 401, error: 'Sessão não verificada.' };
+  }
+
+  try {
+    const { data: authData, error: authErr } = await sbAdmin.auth.getUser(jwt);
+    if (authErr || !authData?.user) {
+      return { ok: false, status: 401, error: 'Sessão expirada ou inválida. Faça login novamente.' };
+    }
+    const uid = authData.user.id;
+    const email = (authData.user.email || '').trim().toLowerCase();
+    const metaPhone = (authData.user.user_metadata as any)?.whatsapp_contato || (authData.user.user_metadata as any)?.phone;
+    const metaName = (authData.user.user_metadata as any)?.full_name || (authData.user.user_metadata as any)?.nome || '';
+
+    let profilePhone: string | null = normalizeBrazilianWhatsApp(metaPhone);
+    let profileName: string = String(metaName || '').trim();
+
+    try {
+      const { data: prof } = await sbAdmin
+        .from('profiles')
+        .select('nome, whatsapp_contato')
+        .eq('id', uid)
+        .maybeSingle();
+      if (prof?.whatsapp_contato) {
+        const parsed = normalizeBrazilianWhatsApp(prof.whatsapp_contato);
+        if (parsed) profilePhone = parsed;
+      }
+      if (prof?.nome && !profileName) {
+        profileName = String(prof.nome).trim();
+      }
+    } catch {
+      // Coluna opcional em ambientes legados
+    }
+
+    return {
+      ok: true,
+      userId: uid,
+      email,
+      phone: profilePhone,
+      name: profileName
+    };
+  } catch {
+    return { ok: false, status: 401, error: 'Falha ao validar sessão autenticada.' };
+  }
+}
+
 monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async (req, res) => {
   const reqId = crypto.randomUUID().substring(0, 8);
   try {
@@ -706,61 +823,73 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
       tipo,
       projectId,
       planId,
-      userEmail = process.env.DEFAULT_CUSTOMER_EMAIL || 'cliente@parvuspace.com.br',
-      userName = 'Usuário Parvus',
-      userId = 'anon_' + reqId,
-      userPhone = process.env.SUPPORT_WHATSAPP_PHONE || '19994656845'
+      userName,
+      userPhone: rawUserPhone,
+      billingCycle = 'monthly'
     } = req.body || {};
 
-    const type = tipo || rawType || (planId ? 'plan_' + planId : 'single_project_unlock');
+    const type = String(tipo || rawType || (planId ? 'plan_' + planId : 'plan_starter')).trim();
 
-    let effectiveUserId = (typeof userId === 'string' && !userId.startsWith('anon_')) ? userId : undefined;
-    let effectiveUserEmail = (typeof userEmail === 'string' && userEmail.includes('@')) ? userEmail.trim().toLowerCase() : undefined;
-    const authHeader = String(req.headers['authorization'] || '').trim();
-    if (authHeader.toLowerCase().startsWith('bearer ')) {
-      const jwt = authHeader.slice(7).trim();
-      const sbAdmin = await getSupabaseAdmin();
-      if (sbAdmin && jwt && !jwt.startsWith('nvapi-') && !jwt.startsWith('AIzaSy')) {
-        try {
-          const { data: authData } = await sbAdmin.auth.getUser(jwt);
-          if (authData?.user) {
-            effectiveUserId = authData.user.id;
-            if (authData.user.email) effectiveUserEmail = authData.user.email.trim().toLowerCase();
-          }
-        } catch {}
-      }
-    }
-    if (!effectiveUserId) {
-      effectiveUserId = typeof userId === 'string' ? userId : 'anon_' + reqId;
-    }
-    if (!effectiveUserEmail) {
-      effectiveUserEmail = process.env.DEFAULT_CUSTOMER_EMAIL || 'cliente@parvuspace.com.br';
-    }
-
-    // Assinaturas de planos corporativos/Studio exigem autenticação obrigatória (H7)
-    if (String(type).startsWith('plan_') && effectiveUserId.startsWith('anon_')) {
-      return res.status(401).json({
+    // P0-04: Rejeita modalidades inválidas explicitamente
+    if (!isKnownOfferType(type)) {
+      return res.status(400).json({
         success: false,
-        error: 'Assinatura de planos recorrentes exige conta autenticada. Faça login ou crie sua conta antes de prosseguir com o pagamento.'
+        error: `Modalidade de plano inválida: '${type}'. Utilize plan_starter, plan_pro_builder ou plan_studio_lab.`
       });
     }
 
-    const safeUserName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Cliente Parvus';
+    // P0-06: Exige JWT autenticado em TODOS os checkouts (incluindo Starter / single_project_unlock)
+    const authUser = await authenticateCheckoutUser(req);
+    if (!authUser.ok || !authUser.userId) {
+      return res.status(authUser.status || 401).json({
+        success: false,
+        error: authUser.error || 'Autenticação obrigatória para gerar checkout.'
+      });
+    }
+
+    // P0-05: Fail-closed absoluto em produção se banco de dados / Service Role estiver indisponível
+    const persistDb = await getPersistentWriteDb();
+    if (isProductionEnv() && !persistDb) {
+      console.error(`[CHECKOUT ${reqId}] BLOQUEADO (P0-05 Fail-Closed): SUPABASE_SERVICE_ROLE_KEY ausente em produção.`);
+      return res.status(503).json({
+        success: false,
+        error: PERSISTENCE_UNAVAILABLE_MESSAGE
+      });
+    }
+
+    const effectiveUserId = authUser.userId;
+    const effectiveUserEmail = authUser.email || 'cliente@parvusintelligence.com';
+
+    // P0-06: Telefone real do comprador (JAMAIS grava o número do fundador como fallback!)
+    const normalizedBodyPhone = normalizeBrazilianWhatsApp(rawUserPhone);
+    const userPhone = normalizedBodyPhone || authUser.phone || null;
+    if (isProductionEnv() && !userPhone) {
+      return res.status(400).json({
+        success: false,
+        code: 'WHATSAPP_REQUIRED',
+        error: 'Informe um número de WhatsApp brasileiro válido (com DDD) para prosseguir com o checkout.'
+      });
+    }
+    if (normalizedBodyPhone && !authUser.phone && persistDb) {
+      try {
+        await persistDb.from('profiles').update({ whatsapp_contato: normalizedBodyPhone }).eq('id', effectiveUserId);
+      } catch {
+        // Atualização oportunista de telefone no perfil
+      }
+    }
+
+    const safeUserName = (typeof userName === 'string' && userName.trim())
+      ? userName.trim()
+      : (authUser.name || 'Cliente Parvus');
     const nameParts = safeUserName.split(/\s+/);
     const firstName = nameParts[0] || 'Cliente';
     const lastName = nameParts.slice(1).join(' ') || 'Parvus';
 
-    const { billingCycle = 'monthly' } = req.body || {};
-    const normalizedCycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly';
+    // P0-02: Ciclo mensal ou anual propagado de ponta a ponta
+    const normalizedCycle: 'monthly' | 'annual' = normalizeBillingCycle(billingCycle);
     const offer = getOfferPrice(type, normalizedCycle);
-    let amount = offer.amount;
-    let description = offer.description;
-
-    const persistDb = await getPersistentWriteDb();
-    // Se estiver em produção com credenciais reais do Mercado Pago, mas sem nenhuma URL do Supabase, avisa
-    if (!persistDb && isProductionEnv() && hasRealMercadoPago()) {
-      console.warn(`[CHECKOUT ${reqId}] Supabase não configurado no ambiente de produção. Prosseguindo com fallback resiliente.`);
-    }
+    const amount = offer.amount;
+    const description = offer.description;
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
     const hasRealMpCredentials = hasRealMercadoPago();
@@ -772,7 +901,7 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
 
     if (hasRealMpCredentials) {
       try {
-        console.log(`[CHECKOUT ${reqId}] Chamando API oficial do Mercado Pago V1...`);
+        console.log(`[CHECKOUT ${reqId}] Chamando API oficial do Mercado Pago V1 (${type}/${normalizedCycle}, R$ ${amount})...`);
         const mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
           method: "POST",
           headers: {
@@ -810,7 +939,6 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
             : generateQrCodeSvg(qrCode || paymentId);
           console.log(`[CHECKOUT ${reqId}] PIX real gerado com sucesso no Mercado Pago. ID: ${paymentId}`);
         } else {
-          // MODO PRODUÇÃO: nunca simular pagamento quando há credenciais reais.
           console.error(`[CHECKOUT ${reqId}] Mercado Pago recusou a cobrança PIX:`, mpData.message, JSON.stringify(mpData.cause || []));
           return res.status(502).json({
             success: false,
@@ -825,18 +953,16 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
         });
       }
     } else {
-      // Sem credenciais: simulação é ESTRITAMENTE bloqueada em produção (HIGH 1)
-      if (process.env.NODE_ENV === 'production' && !hasRealMercadoPago()) {
+      if (isProductionEnv()) {
         console.error(`[CHECKOUT ${reqId}] Tentativa de simulação PIX em produção bloqueada (sem credenciais MP).`);
         return res.status(503).json({
           success: false,
           error: 'Processamento de pagamentos PIX temporariamente indisponível no ambiente de produção. Utilize outro método ou contate o suporte.'
         });
       }
-      // Simulação Mock nativa para desenvolvimento e demonstração
       console.log(`[CHECKOUT ${reqId}] Modo Simulação/Mock ativo (sem credenciais MP no ambiente).`);
       paymentId = `mock_pay_${crypto.randomUUID().substring(0, 10)}`;
-      qrCode = `00020126580014br.gov.bcb.pix0136parvus-pix-mock520400005303986540${amount.toFixed(2)}5802BR5913PARVUS_SPACE6009CAMPINAS62070503***6304${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      qrCode = `00020126580014br.gov.bcb.pix0136parvus-pix-mock520400005303986540${amount.toFixed(2)}5802BR5919PARVUS_INTELLIGENCE6014SANTA_BARBARA62070503***6304${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       qrCodeBase64 = generateQrCodeSvg(qrCode);
     }
 
@@ -848,11 +974,12 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
       tipo: type,
       status: 'pending',
       valor: amount,
+      ciclo: normalizedCycle,
       qr_code: qrCode,
       qr_code_base64: qrCodeBase64,
       user_name: safeUserName,
       user_email: effectiveUserEmail,
-      user_phone: userPhone,
+      user_phone: userPhone || undefined,
       metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycle },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -860,18 +987,17 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
 
     inMemoryTransactions.set(paymentId, transaction);
 
-    // Persistência resiliente no Supabase (via RPC SECURITY DEFINER + fallback direto)
     const sb = persistDb;
     if (sb) {
+      let persistedOk = false;
       try {
-        let recordedViaRpc = false;
         try {
           const { data: rpcRec, error: rpcRecErr } = await sb.rpc('record_checkout_transaction', {
             p_mp_payment_id: paymentId,
-            p_user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            p_user_id: effectiveUserId,
             p_user_email: effectiveUserEmail,
             p_user_name: safeUserName,
-            p_user_phone: transaction.user_phone || null,
+            p_user_phone: userPhone,
             p_project_id: projectId || null,
             p_tipo: type,
             p_status: 'pending',
@@ -884,52 +1010,53 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
             p_metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycle, user_name: safeUserName, user_email: effectiveUserEmail }
           });
           if (!rpcRecErr && rpcRec && (rpcRec as any).success) {
-            recordedViaRpc = true;
+            persistedOk = true;
           }
-        } catch {}
+        } catch {
+          // Tenta insert direto abaixo
+        }
 
-        if (!recordedViaRpc) {
+        if (!persistedOk) {
           const { error: insErr } = await sb.from('transactions').insert({
-            user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            user_id: effectiveUserId,
             project_id: projectId || null,
             mp_payment_id: paymentId,
             tipo: type,
             status: 'pending',
             valor: amount,
             valor_original: amount,
+            ciclo: normalizedCycle,
             payment_method: 'pix',
             qr_code: qrCode,
             qr_code_base64: qrCodeBase64,
             user_name: safeUserName,
             user_email: effectiveUserEmail,
-            user_phone: transaction.user_phone || null,
+            user_phone: userPhone,
             expires_at: new Date(Date.now() + 30 * 60000).toISOString(),
-            metadata: { is_mock: isMock, plan_id: planId, user_name: safeUserName, user_email: effectiveUserEmail }
+            metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycle, user_name: safeUserName, user_email: effectiveUserEmail }
           });
-          if (insErr) {
-            console.warn(`[CHECKOUT ${reqId}] Falha ao registrar com colunas completas: ${insErr.message}. Tentando payload legado compatível...`);
-            const { error: fallbackErr } = await sb.from('transactions').insert({
-              user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
-              mp_payment_id: paymentId,
-              tipo: type,
-              status: 'pending',
-              valor: amount,
-              qr_code: qrCode,
-              metadata: { is_mock: isMock, plan_id: planId, user_name: safeUserName, user_email: effectiveUserEmail }
-            });
-            if (fallbackErr) {
-              console.warn(`[CHECKOUT ${reqId}] Aviso ao registrar transação (anon key sem permissão de insert direto em transactions): ${fallbackErr.message}`);
-            }
+          if (!insErr) {
+            persistedOk = true;
+          } else {
+            console.error(`[CHECKOUT ${reqId}] Falha ao persistir transação PIX:`, insErr.message);
           }
         }
       } catch (dbErr: any) {
-        console.warn(`[CHECKOUT ${reqId}] Exceção na persistência de transação (mantendo sessão e entregando PIX): ${dbErr?.message}`);
+        console.error(`[CHECKOUT ${reqId}] Exceção na persistência PIX:`, dbErr?.message);
+      }
+
+      if (isProductionEnv() && !persistedOk) {
+        return res.status(503).json({
+          success: false,
+          error: PERSISTENCE_UNAVAILABLE_MESSAGE
+        });
       }
     }
 
-    await logSecurityEvent('PIX_CHECKOUT_INITIATED', userId, req.ip, req.headers['user-agent'], {
+    await logSecurityEvent('PIX_CHECKOUT_INITIATED', effectiveUserId, req.ip, req.headers['user-agent'], {
       paymentId,
       type,
+      billingCycle: normalizedCycle,
       amount,
       isMock
     });
@@ -940,6 +1067,7 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
       payment_id: paymentId,
       status: 'pending',
       amount,
+      billing_cycle: normalizedCycle,
       description,
       qr_code: qrCode,
       qr_code_base64: qrCodeBase64,
@@ -952,7 +1080,7 @@ monetizationRouter.post("/api/checkout/mercadopago", checkoutRateLimiter, async 
 });
 
 // ----------------------------------------------------------------------------
-// 1.5 CHECKOUT CARTÃO DE CRÉDITO (COM PARCELAMENTO EM ATÉ 12X)
+// 1.5 CHECKOUT CARTÃO DE CRÉDITO (MENSAL 1X, ANUAL ATÉ 3X OU ASSINATURA RECORRENTE PREAPPROVAL P2-06)
 // ----------------------------------------------------------------------------
 monetizationRouter.post("/api/checkout/card", checkoutRateLimiter, async (req, res) => {
   const reqId = crypto.randomUUID().substring(0, 8);
@@ -962,74 +1090,90 @@ monetizationRouter.post("/api/checkout/card", checkoutRateLimiter, async (req, r
       tipo,
       projectId,
       planId,
-      userEmail = 'cliente@parvuspace.com.br',
-      userName = 'Cliente Parvus',
-      userId = 'anon_' + reqId,
+      userName,
+      userPhone: rawUserPhone,
       installments = 1,
       docType = 'CPF',
       docNumber = '',
       token: rawToken,
       cardToken,
       paymentMethodId,
-      issuerId
+      issuerId,
+      billingCycle = 'monthly',
+      recurring = false
     } = req.body || {};
 
-    const type = tipo || rawType || (planId ? 'plan_' + planId : 'single_project_unlock');
+    const type = String(tipo || rawType || (planId ? 'plan_' + planId : 'plan_starter')).trim();
     const token = rawToken || cardToken;
 
-    let effectiveUserId = (typeof userId === 'string' && !userId.startsWith('anon_')) ? userId : undefined;
-    let effectiveUserEmail = (typeof userEmail === 'string' && userEmail.includes('@')) ? userEmail.trim().toLowerCase() : undefined;
-    const authHeader = String(req.headers['authorization'] || '').trim();
-    if (authHeader.toLowerCase().startsWith('bearer ')) {
-      const jwt = authHeader.slice(7).trim();
-      const sbAdmin = await getSupabaseAdmin();
-      if (sbAdmin && jwt && !jwt.startsWith('nvapi-') && !jwt.startsWith('AIzaSy')) {
-        try {
-          const { data: authData } = await sbAdmin.auth.getUser(jwt);
-          if (authData?.user) {
-            effectiveUserId = authData.user.id;
-            if (authData.user.email) effectiveUserEmail = authData.user.email.trim().toLowerCase();
-          }
-        } catch {}
-      }
-    }
-    if (!effectiveUserId) {
-      effectiveUserId = typeof userId === 'string' ? userId : 'anon_' + reqId;
-    }
-    if (!effectiveUserEmail) {
-      effectiveUserEmail = 'cliente@parvuspace.com.br';
-    }
-
-    if (String(type).startsWith('plan_') && effectiveUserId.startsWith('anon_')) {
-      return res.status(401).json({
+    if (!isKnownOfferType(type)) {
+      return res.status(400).json({
         success: false,
-        error: 'Assinatura de planos recorrentes exige conta autenticada. Faça login ou crie sua conta antes de prosseguir com o pagamento.'
+        error: `Modalidade de plano inválida: '${type}'.`
       });
     }
 
-    const safeUserName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Cliente Parvus';
-
-    const { billingCycle = 'monthly' } = req.body || {};
-    const normalizedCycleCard: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly';
-    const offerCard = getOfferPrice(type, normalizedCycleCard);
-    let amount = offerCard.amount;
-    let description = offerCard.description;
-
-    const persistDbCard = await getPersistentWriteDb();
-    if (!persistDbCard && isProductionEnv() && hasRealMercadoPago()) {
-      console.warn(`[CHECKOUT CARD ${reqId}] Supabase não configurado no ambiente de produção. Prosseguindo com fallback resiliente.`);
+    // P0-06: Exige JWT autenticado em TODOS os checkouts de cartão
+    const authUser = await authenticateCheckoutUser(req);
+    if (!authUser.ok || !authUser.userId) {
+      return res.status(authUser.status || 401).json({
+        success: false,
+        error: authUser.error || 'Autenticação obrigatória para realizar pagamento com cartão.'
+      });
     }
+
+    // P0-05: Fail-closed absoluto em produção se banco de dados / Service Role estiver indisponível
+    const persistDbCard = await getPersistentWriteDb();
+    if (isProductionEnv() && !persistDbCard) {
+      console.error(`[CHECKOUT CARD ${reqId}] BLOQUEADO (P0-05 Fail-Closed): SUPABASE_SERVICE_ROLE_KEY ausente em produção.`);
+      return res.status(503).json({
+        success: false,
+        error: PERSISTENCE_UNAVAILABLE_MESSAGE
+      });
+    }
+
+    const effectiveUserId = authUser.userId;
+    const effectiveUserEmail = authUser.email || 'cliente@parvusintelligence.com';
+    const normalizedBodyPhone = normalizeBrazilianWhatsApp(rawUserPhone);
+    const userPhone = normalizedBodyPhone || authUser.phone || null;
+
+    if (isProductionEnv() && !userPhone) {
+      return res.status(400).json({
+        success: false,
+        code: 'WHATSAPP_REQUIRED',
+        error: 'Informe um número de WhatsApp brasileiro válido (com DDD) para prosseguir com o pagamento.'
+      });
+    }
+    if (normalizedBodyPhone && !authUser.phone && persistDbCard) {
+      try {
+        await persistDbCard.from('profiles').update({ whatsapp_contato: normalizedBodyPhone }).eq('id', effectiveUserId);
+      } catch {}
+    }
+
+    const safeUserName = (typeof userName === 'string' && userName.trim())
+      ? userName.trim()
+      : (authUser.name || 'Cliente Parvus');
+
+    const normalizedCycleCard: 'monthly' | 'annual' = normalizeBillingCycle(billingCycle);
+    const offerCard = getOfferPrice(type, normalizedCycleCard);
+    const amount = offerCard.amount;
+    const description = offerCard.description;
+
+    // P1-05: Planos mensais são 1x à vista; planos anuais permitem até 3x
+    const isMonthlyCycle = normalizedCycleCard === 'monthly';
+    const requestedInstallments = Math.max(1, parseInt(String(installments), 10) || 1);
+    const finalInstallments = isMonthlyCycle ? 1 : Math.min(requestedInstallments, 3);
 
     const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
     const hasRealMpCredentials = hasRealMercadoPago();
 
     let paymentId: string;
+    let preapprovalId: string | undefined;
     let status: 'approved' | 'in_process' | 'rejected' = 'approved';
     let statusDetail = 'accredited';
     let isMock = true;
 
     if (hasRealMpCredentials) {
-      // PRODUÇÃO: o cartão é tokenizado no navegador (MercadoPago.js) — o servidor só recebe o token.
       if (!token || !paymentMethodId) {
         return res.status(400).json({
           success: false,
@@ -1037,58 +1181,103 @@ monetizationRouter.post("/api/checkout/card", checkoutRateLimiter, async (req, r
         });
       }
 
-      const isMonthlyPlan = type === 'plan_pro' || type === 'plan_agency' || type === 'plan_enterprise';
-      const finalInstallments = isMonthlyPlan ? 1 : (parseInt(String(installments), 10) || 1);
       const cleanDoc = String(docNumber || '').replace(/\D/g, '');
 
-      console.log(`[CHECKOUT CARD ${reqId}] Enviando cobrança de cartão ao Mercado Pago (${type}, R$ ${amount})...`);
-      let mpRes: Response;
-      try {
-        mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${mpAccessToken}`,
-            "X-Idempotency-Key": crypto.randomUUID()
-          },
-          body: JSON.stringify({
-            transaction_amount: amount,
-            token,
-            description,
-            installments: finalInstallments,
-            payment_method_id: paymentMethodId,
-            ...(issuerId ? { issuer_id: Number(issuerId) } : {}),
-            statement_descriptor: 'PARVUS INTELLIGENCE',
-            payer: {
-              email: effectiveUserEmail,
-              identification: { type: docType, number: cleanDoc }
+      // P2-06: Assinatura recorrente automática no cartão via Mercado Pago Preapproval API
+      if (Boolean(recurring) && isMonthlyCycle) {
+        console.log(`[CHECKOUT CARD ${reqId}] Criando assinatura recorrente MP Preapproval (${type}, R$ ${amount}/mês)...`);
+        let preRes: Response;
+        try {
+          preRes = await fetch("https://api.mercadopago.com/preapproval", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${mpAccessToken}`,
+              "X-Idempotency-Key": crypto.randomUUID()
             },
-            ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
-            metadata: { user_id: effectiveUserId, project_id: projectId, tipo: type, billing_cycle: normalizedCycleCard, user_email: effectiveUserEmail }
-          })
-        });
-      } catch (err: any) {
-        console.error(`[CHECKOUT CARD ${reqId}] Falha de rede com Mercado Pago:`, err.message);
-        return res.status(502).json({ success: false, error: 'Falha de comunicação com o Mercado Pago. Tente novamente.' });
-      }
+            body: JSON.stringify({
+              reason: description,
+              external_reference: `${effectiveUserId}:${offerCard.checkoutType}:monthly`,
+              payer_email: effectiveUserEmail,
+              card_token_id: token,
+              auto_recurring: {
+                frequency: 1,
+                frequency_type: 'months',
+                transaction_amount: amount,
+                currency_id: 'BRL'
+              },
+              back_url: `${getPublicAppUrl() || 'https://parvusintelligence.com'}/configuracoes`,
+              status: 'authorized'
+            })
+          });
+        } catch (err: any) {
+          console.error(`[CHECKOUT CARD ${reqId}] Falha de rede ao criar assinatura MP:`, err.message);
+          return res.status(502).json({ success: false, error: 'Falha de comunicação com o Mercado Pago. Tente novamente.' });
+        }
 
-      const mpData: any = await mpRes.json();
-      if (!mpRes.ok || !mpData.id) {
-        console.error(`[CHECKOUT CARD ${reqId}] Mercado Pago recusou:`, mpData.message, JSON.stringify(mpData.cause || []));
-        return res.status(502).json({
-          success: false,
-          error: `O Mercado Pago não processou o cartão (${mpData.message || mpRes.status}).`
-        });
-      }
+        const preData: any = await preRes.json();
+        if (!preRes.ok || !preData.id) {
+          console.error(`[CHECKOUT CARD ${reqId}] Mercado Pago recusou preapproval:`, preData.message, JSON.stringify(preData.cause || []));
+          return res.status(502).json({
+            success: false,
+            error: `O Mercado Pago não ativou a assinatura recorrente (${preData.message || preRes.status}).`
+          });
+        }
 
-      isMock = false;
-      paymentId = String(mpData.id);
-      status = mpData.status === 'approved' ? 'approved' : mpData.status === 'in_process' || mpData.status === 'pending' ? 'in_process' : 'rejected';
-      statusDetail = mpData.status_detail || mpData.status;
-      console.log(`[CHECKOUT CARD ${reqId}] Pagamento ${paymentId} => ${mpData.status} (${statusDetail})`);
+        isMock = false;
+        preapprovalId = String(preData.id);
+        paymentId = `pre_${preapprovalId}`;
+        status = preData.status === 'authorized' ? 'approved' : preData.status === 'pending' ? 'in_process' : 'rejected';
+        statusDetail = preData.status || 'authorized';
+      } else {
+        console.log(`[CHECKOUT CARD ${reqId}] Enviando cobrança de cartão ao Mercado Pago (${type} / ${normalizedCycleCard}, ${finalInstallments}x, R$ ${amount})...`);
+        let mpRes: Response;
+        try {
+          mpRes = await fetch("https://api.mercadopago.com/v1/payments", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${mpAccessToken}`,
+              "X-Idempotency-Key": crypto.randomUUID()
+            },
+            body: JSON.stringify({
+              transaction_amount: amount,
+              token,
+              description,
+              installments: finalInstallments,
+              payment_method_id: paymentMethodId,
+              ...(issuerId ? { issuer_id: Number(issuerId) } : {}),
+              statement_descriptor: 'PARVUS INTELLIGENCE',
+              payer: {
+                email: effectiveUserEmail,
+                identification: { type: docType, number: cleanDoc }
+              },
+              ...(getPublicAppUrl() ? { notification_url: `${getPublicAppUrl()}/api/webhooks/mercadopago` } : {}),
+              metadata: { user_id: effectiveUserId, project_id: projectId, tipo: type, billing_cycle: normalizedCycleCard, user_email: effectiveUserEmail }
+            })
+          });
+        } catch (err: any) {
+          console.error(`[CHECKOUT CARD ${reqId}] Falha de rede com Mercado Pago:`, err.message);
+          return res.status(502).json({ success: false, error: 'Falha de comunicação com o Mercado Pago. Tente novamente.' });
+        }
+
+        const mpData: any = await mpRes.json();
+        if (!mpRes.ok || !mpData.id) {
+          console.error(`[CHECKOUT CARD ${reqId}] Mercado Pago recusou:`, mpData.message, JSON.stringify(mpData.cause || []));
+          return res.status(502).json({
+            success: false,
+            error: `O Mercado Pago não processou o cartão (${mpData.message || mpRes.status}).`
+          });
+        }
+
+        isMock = false;
+        paymentId = String(mpData.id);
+        status = mpData.status === 'approved' ? 'approved' : mpData.status === 'in_process' || mpData.status === 'pending' ? 'in_process' : 'rejected';
+        statusDetail = mpData.status_detail || mpData.status;
+        console.log(`[CHECKOUT CARD ${reqId}] Pagamento ${paymentId} => ${mpData.status} (${statusDetail})`);
+      }
     } else {
-      // Sem credenciais: simulação é ESTRITAMENTE bloqueada em produção
-      if (process.env.NODE_ENV === 'production') {
+      if (isProductionEnv()) {
         console.error(`[CHECKOUT CARD ${reqId}] Tentativa de simulação em produção bloqueada (sem credenciais MP).`);
         return res.status(503).json({
           success: false,
@@ -1097,6 +1286,9 @@ monetizationRouter.post("/api/checkout/card", checkoutRateLimiter, async (req, r
       }
       isMock = true;
       paymentId = `card_sim_${crypto.randomUUID().substring(0, 10)}`;
+      if (Boolean(recurring) && isMonthlyCycle) {
+        preapprovalId = `pre_sim_${crypto.randomUUID().substring(0, 8)}`;
+      }
       status = 'approved';
       statusDetail = 'accredited';
     }
@@ -1106,101 +1298,132 @@ monetizationRouter.post("/api/checkout/card", checkoutRateLimiter, async (req, r
       user_id: effectiveUserId,
       project_id: projectId,
       mp_payment_id: paymentId,
+      mp_preapproval_id: preapprovalId,
       tipo: type,
-      status: status === 'approved' ? 'approved' : 'pending',
+      status: status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending',
       valor: amount,
+      ciclo: normalizedCycleCard,
       qr_code: '',
       qr_code_base64: '',
       user_name: safeUserName,
       user_email: effectiveUserEmail,
-      metadata: { is_mock: isMock, plan_id: planId, billing_cycle: normalizedCycleCard, payment_method: 'credit_card', installments, status_detail: statusDetail },
+      user_phone: userPhone || undefined,
+      metadata: {
+        is_mock: isMock,
+        plan_id: planId,
+        billing_cycle: normalizedCycleCard,
+        payment_method: preapprovalId ? 'credit_card_recurring' : 'credit_card',
+        installments: finalInstallments,
+        recurring: Boolean(recurring && isMonthlyCycle),
+        mp_preapproval_id: preapprovalId,
+        status_detail: statusDetail
+      },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
 
     inMemoryTransactions.set(paymentId, transaction);
 
-    // Persistência no Supabase via RPC SECURITY DEFINER + fallback direto (C3)
     const sb = persistDbCard;
     if (sb) {
+      let persistedOk = false;
       try {
-        let recordedViaRpc = false;
         try {
           const { data: rpcRec, error: rpcRecErr } = await sb.rpc('record_checkout_transaction', {
             p_mp_payment_id: paymentId,
-            p_user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            p_user_id: effectiveUserId,
             p_user_email: effectiveUserEmail,
             p_user_name: safeUserName,
-            p_user_phone: null,
+            p_user_phone: userPhone,
             p_project_id: projectId || null,
             p_tipo: type,
-            p_status: status === 'approved' ? 'approved' : 'pending',
+            p_status: transaction.status,
             p_valor: amount,
-            p_payment_method: 'credit_card',
-            p_installments: parseInt(String(installments), 10) || 1,
+            p_payment_method: preapprovalId ? 'credit_card_recurring' : 'credit_card',
+            p_installments: finalInstallments,
             p_ciclo: normalizedCycleCard,
             p_qr_code: '',
             p_qr_code_base64: '',
-            p_metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
+            p_metadata: transaction.metadata
           });
           if (!rpcRecErr && rpcRec && (rpcRec as any).success) {
-            recordedViaRpc = true;
+            persistedOk = true;
           }
         } catch {}
 
-        if (!recordedViaRpc) {
+        if (!persistedOk) {
           const { error: insErr } = await sb.from('transactions').insert({
-            user_id: effectiveUserId.startsWith('anon_') ? null : effectiveUserId,
+            user_id: effectiveUserId,
             project_id: projectId || null,
             mp_payment_id: paymentId,
+            mp_preapproval_id: preapprovalId || null,
             tipo: type,
-            status: status === 'approved' ? 'approved' : 'pending',
+            status: transaction.status,
             valor: amount,
             valor_original: amount,
-            payment_method: 'credit_card',
-            installments: parseInt(String(installments), 10) || 1,
+            ciclo: normalizedCycleCard,
+            payment_method: preapprovalId ? 'credit_card_recurring' : 'credit_card',
+            installments: finalInstallments,
             user_name: safeUserName,
             user_email: effectiveUserEmail,
+            user_phone: userPhone,
             approved_at: status === 'approved' ? new Date().toISOString() : null,
-            metadata: { is_mock: isMock, user_name: safeUserName, user_email: effectiveUserEmail, payment_method: 'credit_card' }
+            metadata: transaction.metadata
           });
-          if (insErr) {
-            console.warn(`[CHECKOUT CARD ${reqId}] Falha ao registrar transação de cartão: ${insErr.message}. Mantendo fluxo para o cliente...`);
-          }
+          if (!insErr) persistedOk = true;
+          else console.error(`[CHECKOUT CARD ${reqId}] Falha ao registrar transação de cartão:`, insErr.message);
+        }
+
+        if (preapprovalId) {
+          try {
+            await sb.from('profiles').update({
+              mp_preapproval_id: preapprovalId,
+              mp_preapproval_status: status === 'approved' ? 'authorized' : 'pending',
+              updated_at: new Date().toISOString()
+            }).eq('id', effectiveUserId);
+          } catch {}
         }
       } catch (dbErr: any) {
         console.error(`[CHECKOUT CARD ${reqId}] Falha de conexão:`, dbErr);
-        return res.status(500).json({
-          success: false,
-          error: 'Falha de comunicação com o banco de dados.'
-        });
+        if (isProductionEnv()) {
+          return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
+        }
+      }
+      if (isProductionEnv() && !persistedOk) {
+        return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
       }
     }
 
-    // Se aprovado, libera projeto ou plano de imediato via applyPaymentApproval idempotente
     if (status === 'approved') {
       await applyPaymentApproval(paymentId, {
         projectId,
         userId: effectiveUserId,
-        tipo: type || (planId ? `plan_${planId}` : 'single_project_unlock'),
+        tipo: type,
         userEmail: effectiveUserEmail,
         billingCycle: normalizedCycleCard
       });
 
       await logSecurityEvent('CARD_PAYMENT_APPROVED', effectiveUserId, req.ip, req.headers['user-agent'], {
         paymentId,
+        preapprovalId,
         projectId,
         type,
+        billingCycle: normalizedCycleCard,
         amount,
-        installments
+        installments: finalInstallments,
+        recurring: Boolean(recurring && isMonthlyCycle)
       });
     }
 
     res.json({
       success: true,
       payment_id: paymentId,
+      preapproval_id: preapprovalId,
       status,
       status_detail: statusDetail,
+      billing_cycle: normalizedCycleCard,
+      installments: finalInstallments,
+      recurring: Boolean(recurring && isMonthlyCycle),
       is_unlocked: status === 'approved',
       is_mock: isMock,
       transaction
@@ -1404,9 +1627,9 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
   try {
     const body = req.body || {};
     const paymentId = body.data?.id || req.query["data.id"] || (body.type === 'payment' ? body.id : undefined) || req.query.id;
-    const eventType = body.type || body.action || (req.query.type as string) || "payment.updated";
+    const eventType = String(body.type || body.action || (req.query.type as string) || "payment.updated");
 
-    console.log(`[WEBHOOK MERCADO PAGO] Recebido: ${eventType} para Payment ID: ${paymentId}`);
+    console.log(`[WEBHOOK MERCADO PAGO] Recebido: ${eventType} para Resource ID: ${paymentId}`);
 
     const webhookRecord: any = {
       id: 'wh_' + crypto.randomUUID().substring(0, 8),
@@ -1421,7 +1644,15 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
     inMemoryWebhookLogs.unshift(webhookRecord);
     if (inMemoryWebhookLogs.length > 50) inMemoryWebhookLogs.pop();
 
-    // FASE 0: histórico bruto persistido (sobrevive a deploy). Resultado final é atualizado em cada saída abaixo.
+    // P0-05: Fail-closed em produção se persistência/service_role faltar (retorna 503 para MP reenviar depois!)
+    if (isProductionEnv()) {
+      const persistDbWh = await getPersistentWriteDb();
+      if (!persistDbWh) {
+        console.error('[WEBHOOK MERCADO PAGO] BLOQUEADO (P0-05 Fail-Closed): SUPABASE_SERVICE_ROLE_KEY ausente em produção.');
+        return res.status(503).json({ success: false, error: PERSISTENCE_UNAVAILABLE_MESSAGE });
+      }
+    }
+
     const persistWh = (extra: { status?: string; signature_ok?: boolean | null; processed?: boolean } = {}) =>
       persistWebhookEvent({
         event_type: eventType,
@@ -1440,8 +1671,7 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
 
     const realMode = hasRealMercadoPago();
 
-    // M5: Em modo real ou produção, valida assinatura x-signature (fail-closed se MP_WEBHOOK_SECRET faltar em produção)
-    if ((realMode || process.env.NODE_ENV === 'production') && !verifyMpWebhookSignature(req, String(paymentId))) {
+    if ((realMode || isProductionEnv()) && !verifyMpWebhookSignature(req, String(paymentId))) {
       webhookRecord.status = 'invalid_signature';
       console.warn(`[WEBHOOK MERCADO PAGO] Assinatura inválida para ${paymentId}. Ignorado.`);
       await logSecurityEvent('WEBHOOK_INVALID_SIGNATURE', undefined, req.ip, req.headers['user-agent'], { paymentId });
@@ -1449,35 +1679,109 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
       return res.status(401).json({ success: false, error: 'invalid signature' });
     }
 
+    // P2-06: Suporte a webhooks de assinatura recorrente (subscription_preapproval / subscription_authorized_payment)
+    if (eventType.includes('preapproval') || eventType.includes('subscription_authorized_payment')) {
+      const mpAccessToken = process.env.MP_ACCESS_TOKEN?.trim();
+      if (realMode && mpAccessToken) {
+        try {
+          const endpoint = eventType.includes('authorized_payment')
+            ? `https://api.mercadopago.com/authorized_payments/${encodeURIComponent(String(paymentId))}`
+            : `https://api.mercadopago.com/preapproval/${encodeURIComponent(String(paymentId))}`;
+          const preRes = await fetch(endpoint, {
+            headers: { Authorization: `Bearer ${mpAccessToken}` }
+          });
+          if (!preRes.ok) {
+            await persistWh({ status: 'preapproval_lookup_failed', signature_ok: true });
+            return res.status(500).json({ success: false, error: 'preapproval lookup failed' });
+          }
+          const preData: any = await preRes.json();
+          const extRef = String(preData.external_reference || '');
+          const [refUserId, refTipo, refCycle] = extRef.split(':');
+          const preStatus = String(preData.status || '').toLowerCase();
+
+          if (preStatus === 'authorized' || preStatus === 'approved' || preStatus === 'processed') {
+            await applyPaymentApproval(`pre_${paymentId}`, {
+              userId: refUserId || undefined,
+              tipo: refTipo || 'plan_starter',
+              userEmail: preData.payer_email || undefined,
+              billingCycle: refCycle === 'annual' ? 'annual' : 'monthly'
+            });
+            webhookRecord.status = 'subscription_approved';
+            await persistWh({ status: 'subscription_approved', signature_ok: true, processed: true });
+          } else if (['cancelled', 'paused', 'rejected'].includes(preStatus)) {
+            const sbSub = await getSupabaseAdmin(isProductionEnv());
+            if (sbSub && refUserId) {
+              await sbSub.from('profiles').update({
+                mp_preapproval_status: preStatus,
+                subscription_status: preStatus === 'cancelled' ? 'cancelled' : 'past_due',
+                updated_at: new Date().toISOString()
+              }).eq('id', refUserId);
+            }
+            webhookRecord.status = `subscription_${preStatus}`;
+            await persistWh({ status: webhookRecord.status, signature_ok: true, processed: true });
+          } else {
+            await persistWh({ status: `subscription_${preStatus || 'pending'}`, signature_ok: true, processed: true });
+          }
+          return res.status(200).json({ success: true, processed: true });
+        } catch (preErr: any) {
+          console.error('[WEBHOOK PREAPPROVAL] Erro:', preErr?.message);
+          return res.status(500).json({ success: false, error: 'preapproval webhook error' });
+        }
+      }
+      await persistWh({ status: 'subscription_noop', signature_ok: true, processed: true });
+      return res.status(200).json({ success: true, processed: true });
+    }
+
     let isApproved = false;
+    let revocationReason: 'refunded' | 'charged_back' | 'cancelled' | null = null;
     let metadata: any = {};
 
     if (realMode) {
-      // Fonte da verdade: o status e o valor retornados pela API do Mercado Pago, nunca o corpo da requisição.
+      // Consulta única à API do Mercado Pago (sem chamada duplicada!)
       const paymentData = await fetchMpPayment(String(paymentId));
       if (!paymentData) {
-        // Responde 500 para o MP tentar reenviar a notificação.
+        await persistWh({ status: 'lookup_failed', signature_ok: true });
         return res.status(500).json({ success: false, error: 'payment lookup failed' });
       }
       metadata = paymentData.metadata || {};
       const expectedMin = getExpectedMinimumPrice(metadata.tipo, metadata.billing_cycle === 'annual' ? 'annual' : 'monthly');
       const paidAmount = Number(paymentData.transaction_amount || 0);
-      if (paymentData.status === 'approved' && paidAmount + 0.01 < expectedMin) {
-        webhookRecord.status = 'amount_mismatch';
-        console.error(`[SECURITY M5] Valor pago (${paidAmount}) inferior ao preço do plano (${expectedMin}) para ${paymentId}.`);
-        await logSecurityEvent('WEBHOOK_AMOUNT_MISMATCH', metadata.user_id, req.ip, req.headers['user-agent'], {
-          paymentId,
-          paidAmount,
-          expectedMin,
-          tipo: metadata.tipo
-        });
-        await persistWh({ status: 'amount_mismatch', signature_ok: true });
-        return res.status(400).json({ success: false, error: 'amount mismatch' });
+      const currencyId = String(paymentData.currency_id || 'BRL').toUpperCase();
+
+      if (paymentData.status === 'approved') {
+        if (currencyId !== 'BRL') {
+          webhookRecord.status = 'currency_mismatch';
+          await logSecurityEvent('WEBHOOK_CURRENCY_MISMATCH', metadata.user_id, req.ip, req.headers['user-agent'], {
+            paymentId,
+            currencyId
+          });
+          await persistWh({ status: 'currency_mismatch', signature_ok: true });
+          return res.status(400).json({ success: false, error: 'currency mismatch' });
+        }
+        if (paidAmount + 0.01 < expectedMin) {
+          webhookRecord.status = 'amount_mismatch';
+          console.error(`[SECURITY M5] Valor pago (${paidAmount}) inferior ao preço do plano (${expectedMin}) para ${paymentId}.`);
+          await logSecurityEvent('WEBHOOK_AMOUNT_MISMATCH', metadata.user_id, req.ip, req.headers['user-agent'], {
+            paymentId,
+            paidAmount,
+            expectedMin,
+            tipo: metadata.tipo
+          });
+          await persistWh({ status: 'amount_mismatch', signature_ok: true });
+          return res.status(400).json({ success: false, error: 'amount mismatch' });
+        }
+        isApproved = true;
+      } else if (['refunded', 'charged_back', 'cancelled'].includes(paymentData.status)) {
+        revocationReason = paymentData.status as 'refunded' | 'charged_back' | 'cancelled';
+      } else {
+        webhookRecord.status = paymentData.status || 'pending';
+        await persistWh({ status: webhookRecord.status, signature_ok: true, processed: true });
       }
-      isApproved = paymentData.status === 'approved';
-    } else if (process.env.NODE_ENV !== 'production') {
-      // Modo simulação (apenas fora de produção): aceita apenas pagamentos mockados conhecidos.
+    } else if (!isProductionEnv()) {
       isApproved = inMemoryTransactions.has(String(paymentId)) && body.status === 'approved';
+      if (!isApproved && body.status && ['refunded', 'charged_back', 'cancelled'].includes(body.status)) {
+        revocationReason = body.status;
+      }
     }
 
     if (isApproved) {
@@ -1494,32 +1798,18 @@ monetizationRouter.post("/api/webhooks/mercadopago", async (req, res) => {
         projectId: applied.projectId,
         tipo: applied.tipo
       });
-    } else if (realMode) {
-      const paymentData = await fetchMpPayment(String(paymentId));
-      if (paymentData && ['refunded', 'cancelled', 'charged_back'].includes(paymentData.status)) {
-        await applyPaymentRevocation(String(paymentId), {
-          projectId: metadata.project_id,
-          userId: metadata.user_id,
-          tipo: metadata.tipo
-        });
-        webhookRecord.status = paymentData.status;
-        await logSecurityEvent('PAYMENT_REVOKED_WEBHOOK', metadata.user_id, req.ip, req.headers['user-agent'], {
-          paymentId,
-          status: paymentData.status,
-          projectId: metadata.project_id,
-          tipo: metadata.tipo
-        });
-      }
-    } else if (process.env.NODE_ENV !== 'production' && body.status && ['refunded', 'cancelled', 'charged_back'].includes(body.status)) {
+    } else if (revocationReason) {
       await applyPaymentRevocation(String(paymentId), {
         projectId: metadata.project_id,
         userId: metadata.user_id,
-        tipo: metadata.tipo
+        tipo: metadata.tipo,
+        reason: revocationReason
       });
-      webhookRecord.status = body.status;
+      webhookRecord.status = revocationReason;
+      await persistWh({ status: revocationReason, signature_ok: true, processed: true });
       await logSecurityEvent('PAYMENT_REVOKED_WEBHOOK', metadata.user_id, req.ip, req.headers['user-agent'], {
         paymentId,
-        status: body.status,
+        status: revocationReason,
         projectId: metadata.project_id,
         tipo: metadata.tipo
       });
@@ -1548,11 +1838,9 @@ export interface RequestIdentity {
 
 export async function resolveRequestIdentity(req: express.Request): Promise<RequestIdentity> {
   const authHeader = String(req.headers['authorization'] || '').trim();
-  // Bloqueia admin_key por query param para não vazar em logs de acesso/CDN (H6)
   const rawAdminKey = String(req.headers['x-admin-key'] || '').trim();
   const configuredSecret = process.env.ADMIN_SECRET_KEY?.trim();
 
-  // 1. Chave de automação administrativa forte (apenas se >= 24 chars e diferente do segredo revogado, com timingSafeEqual - B2)
   if (
     configuredSecret &&
     configuredSecret !== 'parvus_admin_secret_2026' &&
@@ -1575,10 +1863,35 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
     }
   }
 
-  // 2. Validação criptográfica via JWT Bearer Token do Supabase
   if (authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim();
     if (token) {
+      // Fallback para suítes automatizadas fora de produção
+      if (!isProductionEnv() && token.startsWith('test_token_')) {
+        const testId = token.replace('test_token_', '');
+        const mem = inMemoryProfiles.get(testId);
+        if (mem) {
+          const isAdmin = (mem.email || '').toLowerCase().trim() === MASTER_ADMIN_EMAIL;
+          const memPlan = (mem.plano || 'free').toLowerCase();
+          const exp = mem.plano_expira_em ? new Date(mem.plano_expira_em) : null;
+          const isExpired = Boolean(exp && !isNaN(exp.getTime()) && new Date() > exp);
+          const isPaid = isAdmin || (!isExpired && ['starter', 'single_project', 'cota_avulsa', 'maker', 'pro_builder', 'studio', 'studio_lab', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(memPlan));
+          const isWhiteLabel = isAdmin || (!isExpired && Boolean(mem.is_whitelabel || ['studio', 'studio_lab', 'corporate', 'enterprise', 'agency', 'squad'].includes(memPlan)));
+          const expLim = isExpired ? 0 : Number(mem.exportacoes_limite || 0);
+          const expUsed = Number(mem.exportacoes_usadas || 0);
+          return {
+            userId: testId,
+            email: (mem.email || '').toLowerCase().trim(),
+            isPaid,
+            isAdmin,
+            isAuthenticated: true,
+            exportCreditsRemaining: Math.max(0, expLim - expUsed),
+            isWhiteLabel,
+            plan: isExpired && !isAdmin ? 'free' : memPlan
+          };
+        }
+      }
+
       const sb = await getSupabaseAdmin();
       if (sb) {
         try {
@@ -1594,16 +1907,20 @@ export async function resolveRequestIdentity(req: express.Request): Promise<Requ
             try {
               const { data: profile } = await sb
                 .from('profiles')
-                .select('plano, role, is_admin, exportacoes_limite, exportacoes_usadas, is_whitelabel')
+                .select('plano, role, is_admin, plano_expira_em, current_period_end, exportacoes_limite, exportacoes_usadas, is_whitelabel')
                 .eq('id', user.id)
                 .single();
               if (profile) {
-                userPlan = (profile.plano || '').toLowerCase();
-                isWhiteLabel = Boolean(isAdmin || profile.is_whitelabel || ['studio', 'corporate', 'enterprise', 'agency', 'squad'].includes(userPlan));
-                if (['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(userPlan)) {
+                const rawExp = profile.plano_expira_em || profile.current_period_end || null;
+                const expDate = rawExp ? new Date(rawExp) : null;
+                const isExpired = Boolean(!isAdmin && expDate && !isNaN(expDate.getTime()) && new Date() > expDate);
+
+                userPlan = isExpired ? 'free' : (profile.plano || 'free').toLowerCase();
+                isWhiteLabel = Boolean(isAdmin || (!isExpired && (profile.is_whitelabel || ['studio', 'studio_lab', 'corporate', 'enterprise', 'agency', 'squad'].includes(userPlan))));
+                if (!isExpired && ['starter', 'single_project', 'cota_avulsa', 'maker', 'pro_builder', 'studio', 'studio_lab', 'corporate', 'enterprise', 'pro', 'agency', 'squad'].includes(userPlan)) {
                   isPaid = true;
                 }
-                const expLim = typeof profile.exportacoes_limite === 'number' ? profile.exportacoes_limite : 0;
+                const expLim = isExpired ? 0 : (typeof profile.exportacoes_limite === 'number' ? profile.exportacoes_limite : 0);
                 const expUsed = typeof profile.exportacoes_usadas === 'number' ? profile.exportacoes_usadas : 0;
                 exportCreditsRemaining = Math.max(0, expLim - expUsed);
               }
@@ -1965,9 +2282,9 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       ? Boolean(is_showroom || isShowroom)
       : (existingProject ? Boolean(existingProject.is_showroom) : false);
 
-    // 3. is_unlocked não pode ser forjado pelo cliente: concedido somente por plano pago, compra prévia ou admin
+    // 3. is_unlocked e exportavel não podem ser forjados pelo cliente: concedidos somente por plano pago, compra prévia ou admin (P0-07)
     let targetUnlocked = false;
-    if (existingProject && existingProject.is_unlocked) {
+    if (existingProject && (existingProject.is_unlocked || existingProject.exportavel)) {
       targetUnlocked = true;
     } else if (identity.isPaid || identity.isAdmin) {
       targetUnlocked = true;
@@ -1990,6 +2307,7 @@ monetizationRouter.post("/api/projects", async (req, res) => {
       preview_metadata: previewMeta,
       full_source_payload: fullSource,
       is_unlocked: targetUnlocked,
+      exportavel: targetUnlocked,
       is_showroom: targetShowroom,
       created_at: existingProject?.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -2000,7 +2318,7 @@ monetizationRouter.post("/api/projects", async (req, res) => {
     const sb = await getSupabaseAdmin();
     if (sb && !effectiveUserId.startsWith('anon_')) {
       try {
-        await sb.from('projects').upsert({
+        const { error: upsertErr } = await sb.from('projects').upsert({
           id,
           user_id: effectiveUserId,
           titulo,
@@ -2009,10 +2327,25 @@ monetizationRouter.post("/api/projects", async (req, res) => {
           preview_metadata: previewMeta,
           full_source_payload: fullSource,
           is_unlocked: targetUnlocked,
+          exportavel: targetUnlocked,
           is_showroom: targetShowroom,
           updated_at: new Date().toISOString()
         });
-      } catch (dbErr) {
+        if (upsertErr && /exportavel/i.test(upsertErr.message || '')) {
+          await sb.from('projects').upsert({
+            id,
+            user_id: effectiveUserId,
+            titulo,
+            tipo,
+            complexidade,
+            preview_metadata: previewMeta,
+            full_source_payload: fullSource,
+            is_unlocked: targetUnlocked,
+            is_showroom: targetShowroom,
+            updated_at: new Date().toISOString()
+          });
+        }
+      } catch {
         // Falha tratada
       }
     }
@@ -2048,7 +2381,7 @@ monetizationRouter.post("/api/projects", async (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
-// 6. SERVER-SIDE PAYWALL: EXPORTAÇÃO ZIP (ISOLAMENTO MULTI-TENANT & IDOR GUARD)
+// 6. SERVER-SIDE PAYWALL: EXPORTAÇÃO ZIP (ISOLAMENTO MULTI-TENANT, P0-07 & WHITE-LABEL P1-02)
 // ----------------------------------------------------------------------------
 monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
   try {
@@ -2071,6 +2404,7 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
             preview_metadata: data.preview_metadata || {},
             full_source_payload: data.full_source_payload || {},
             is_unlocked: Boolean(data.is_unlocked),
+            exportavel: Boolean(data.exportavel ?? data.is_unlocked),
             is_showroom: Boolean(data.is_showroom),
             unlocked_at: data.unlocked_at,
             created_at: data.created_at,
@@ -2099,7 +2433,6 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
     const isShowroom = Boolean(project.is_showroom);
     const isOwner = Boolean(identity.isAuthenticated && identity.userId && project.user_id === identity.userId);
 
-    // Se NÃO for showroom, exige autenticação e titularidade do projeto (ou Master Admin)
     if (!isShowroom) {
       if (!identity.isAuthenticated || !identity.userId) {
         return res.status(401).json({
@@ -2123,7 +2456,8 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
     }
 
     const hasExportQuota = (identity.exportCreditsRemaining || 0) > 0;
-    const isAuthorized = Boolean(project.is_unlocked || identity.isPaid || identity.isAdmin || hasExportQuota);
+    // P0-07: Projetos já marcados como exportavel=true (ou is_unlocked=true) continuam exportáveis mesmo após plano expirar!
+    const isAuthorized = Boolean(project.exportavel || project.is_unlocked || identity.isPaid || identity.isAdmin || hasExportQuota);
 
     if (!isAuthorized) {
       await logSecurityEvent('PAYWALL_BLOCKED_EXPORT', project.user_id, req.ip, req.headers['user-agent'], {
@@ -2137,15 +2471,14 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
         success: false,
         code: isShowroom ? 'SHOWROOM_EXPORT_LOCKED' : 'EXPORT_LOCKED_FREE_PLAN',
         error: isShowroom
-          ? "Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos e baixar o código-fonte (.ZIP), assine o Plano Starter (R$ 97/mês), Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês)."
-          : "Acesso bloqueado: O Plano Free permite apenas a geração e validação conceitual na plataforma. Para exportar o pacote ZIP completo com código-fonte, assine o Plano Starter (R$ 97/mês), Pro Builder (R$ 297/mês) ou Studio Lab (R$ 549/mês)."
+          ? `Acesso restrito: Este é um projeto do Showroom oficial. Para exportar pacotes completos (.ZIP), assine o ${PRICING_CONFIG.starter.name} (R$ ${PRICING_CONFIG.starter.priceMonthly}/mês), ${PRICING_CONFIG.pro.name} (R$ ${PRICING_CONFIG.pro.priceMonthly}/mês) ou ${PRICING_CONFIG.studio.name} (R$ ${PRICING_CONFIG.studio.priceMonthly}/mês).`
+          : `Acesso bloqueado: O Plano Free permite apenas visualização na tela. Para exportar o pacote ZIP completo com código-fonte, assine o ${PRICING_CONFIG.starter.name} (R$ ${PRICING_CONFIG.starter.priceMonthly}/mês), ${PRICING_CONFIG.pro.name} (R$ ${PRICING_CONFIG.pro.priceMonthly}/mês) ou ${PRICING_CONFIG.studio.name} (R$ ${PRICING_CONFIG.studio.priceMonthly}/mês).`
       });
     }
 
-    // Se o projeto ainda não foi desbloqueado e o usuário não for Admin nem tiver plano com export ilimitado (isPaid),
-    // mas possui cota de exportação disponível (hasExportQuota):
-    if (!project.is_unlocked && !identity.isAdmin && !identity.isPaid && hasExportQuota) {
+    if (!project.is_unlocked && !project.exportavel && !identity.isAdmin && !identity.isPaid && hasExportQuota) {
       project.is_unlocked = true;
+      project.exportavel = true;
       project.unlocked_at = new Date().toISOString();
       inMemoryProjects.set(projectId, project);
 
@@ -2167,6 +2500,7 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
 
             await sb.from('projects').update({
               is_unlocked: true,
+              exportavel: true,
               unlocked_at: new Date().toISOString()
             }).eq('id', projectId);
           } catch (e) {
@@ -2176,8 +2510,10 @@ monetizationRouter.get("/api/projects/:id/export", async (req, res) => {
       }
     }
 
-    // Gera o arquivo ZIP binário completo
-    const zipBuffer = await buildCompleteProjectZipBuffer(project);
+    // P1-02: Exportação 100% White-Label para assinantes Studio Lab / Admin
+    const zipBuffer = await buildCompleteProjectZipBuffer(project, {
+      whiteLabel: Boolean(identity.isWhiteLabel)
+    });
     const safeFilename = `${(project.titulo || 'parvus-project').toLowerCase().replace(/[^a-z0-9_-]/g, '-')}.zip`;
 
     res.setHeader('Content-Type', 'application/zip');
@@ -2258,13 +2594,20 @@ monetizationRouter.post("/api/admin/process-listing", requireAdminAuth, async (r
     const sb = await getSupabaseAdmin();
     if (sb) {
       if (action === 'approve') {
+        // Whitelist estrita de campos atualizáveis (previne Mass Assignment)
+        const allowedKeys = ['titulo', 'descricao', 'preco', 'categoria', 'tags', 'destaque'] as const;
+        const safeUpdate: Record<string, any> = {
+          status: 'approved',
+          approved_at: new Date().toISOString()
+        };
+        if (updateData && typeof updateData === 'object') {
+          for (const k of allowedKeys) {
+            if (updateData[k] !== undefined) safeUpdate[k] = updateData[k];
+          }
+        }
         const { data, error } = await sb
           .from('marketplace_listings')
-          .update({
-            status: 'approved',
-            ...updateData,
-            approved_at: new Date().toISOString()
-          })
+          .update(safeUpdate)
           .eq('id', listingId)
           .select();
         if (error) throw error;
@@ -2326,9 +2669,9 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       ];
 
       const donutDemo = [
-        { name: 'Studio Integrador (R$ 1.290)', value: 387000, fill: '#38bdf8' },
-        { name: 'Corporate Squad (R$ 2.890)', value: 867000, fill: '#ffffff' },
-        { name: 'Industrial Enterprise (R$ 6.900)', value: 690000, fill: '#818cf8' }
+        { name: `${PRICING_CONFIG.starter.name} (R$ ${PRICING_CONFIG.starter.priceMonthly})`, value: 194000, fill: '#a1a1aa' },
+        { name: `${PRICING_CONFIG.pro.name} (R$ ${PRICING_CONFIG.pro.priceMonthly})`, value: 653400, fill: '#ededed' },
+        { name: `${PRICING_CONFIG.studio.name} (R$ ${PRICING_CONFIG.studio.priceMonthly})`, value: 537550, fill: '#3ecf8e' }
       ];
 
       return res.json({
@@ -2357,28 +2700,33 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       });
     }
 
-    // MODO NUVEM FUNCIONAL (100% DADOS REAIS DO BANCO DE PRODUÇÃO SUPABASE)
+    // MODO NUVEM FUNCIONAL (100% DADOS REAIS DO BANCO DE PRODUÇÃO SUPABASE + FINOPS generation_log P1-01)
     const token = extractBearerToken(req);
     const sb = await getSupabaseAdmin(false, token);
     let dbTxns: any[] = [];
     let dbProjects: any[] = [];
     let dbProfiles: any[] = [];
     let dbAuditLogs: any[] = [];
+    let dbGenerationLogs: any[] = [];
+    let dbWebhookEvents: any[] = [];
 
     if (sb) {
-      const [txnsRes, projsRes, profsRes, logsRes] = await Promise.all([
+      const [txnsRes, projsRes, profsRes, logsRes, genLogsRes, whRes] = await Promise.all([
         sb.from('transactions').select('*').order('created_at', { ascending: false }),
         sb.from('projects').select('id, user_id, is_unlocked, created_at'),
         sb.from('profiles').select('id, email, nome, plano, geracoes_usadas_mes, geracoes_limite, created_at'),
-        sb.from('security_audit_logs').select('*').order('created_at', { ascending: false }).limit(25)
+        sb.from('security_audit_logs').select('*').order('created_at', { ascending: false }).limit(25),
+        sb.from('generation_log').select('custo_brl, tokens_in, tokens_out, model, ok, created_at').order('created_at', { ascending: false }).limit(5000),
+        sb.from('webhook_events').select('id, source, event_type, mp_payment_id, result, latency_ms, received_at, payload').order('received_at', { ascending: false }).limit(15)
       ]);
       if (Array.isArray(txnsRes.data)) dbTxns = txnsRes.data;
       if (Array.isArray(projsRes.data)) dbProjects = projsRes.data;
       if (Array.isArray(profsRes.data)) dbProfiles = profsRes.data;
       if (Array.isArray(logsRes.data)) dbAuditLogs = logsRes.data;
+      if (Array.isArray(genLogsRes.data)) dbGenerationLogs = genLogsRes.data;
+      if (Array.isArray(whRes.data)) dbWebhookEvents = whRes.data;
     }
 
-    // Mescla transações reais do banco com transações reais da sessão atual (sem seeds falsos)
     const txnMap = new Map<string, any>();
     for (const t of dbTxns) {
       const key = String(t.mp_payment_id || t.id);
@@ -2394,7 +2742,7 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
     const approvedTxns = allTxns.filter(t => t.status === 'approved');
     const pendingTxns = allTxns.filter(t => t.status === 'pending');
 
-    // 1. KPI Real: Faturamento Bruto Aprovado (somente pagamentos reais aprovados no banco)
+    // 1. KPI Real: Faturamento Bruto Aprovado
     const grossRevenueTotal = approvedTxns.reduce((acc, t) => acc + Number(t.valor || 0), 0);
 
     // 2. KPI Real: Taxa de Conversão PIX
@@ -2403,11 +2751,12 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       ? Number(((approvedTxns.length / totalPixEmitted) * 100).toFixed(1))
       : 0;
 
-    // 3. KPI Real: Margem Líquida da Operação (baseada em gerações reais usadas * custo por geração, padrão R$ 4,00 via AI_COST_PER_GENERATION_BRL)
-    const totalGenerationsUsed = dbProfiles.reduce((acc, p) => acc + Number(p.geracoes_usadas_mes || 0), 0);
-    const aiCostPerGeneration = Number(process.env.AI_COST_PER_GENERATION_BRL) > 0 ? Number(process.env.AI_COST_PER_GENERATION_BRL) : 4;
-    const estimatedAiCosts = Number((totalGenerationsUsed * aiCostPerGeneration).toFixed(2));
-    const netProfit = Math.max(0, grossRevenueTotal - estimatedAiCosts);
+    // 3. KPI Real: Margem Líquida alimentada por generation_log real (P1-01)
+    const hasRealGenLogs = dbGenerationLogs.length > 0;
+    const realAiCostTotal = hasRealGenLogs
+      ? Number(dbGenerationLogs.reduce((acc, row) => acc + Number(row.custo_brl || 0), 0).toFixed(2))
+      : Number((dbProfiles.reduce((acc, p) => acc + Number(p.geracoes_usadas_mes || 0), 0) * (Number(process.env.AI_COST_PER_GENERATION_BRL) > 0 ? Number(process.env.AI_COST_PER_GENERATION_BRL) : 1.0)).toFixed(2));
+    const netProfit = Math.max(0, grossRevenueTotal - realAiCostTotal);
     const netMargin = grossRevenueTotal > 0
       ? Number(((netProfit / grossRevenueTotal) * 100).toFixed(1))
       : 0;
@@ -2425,7 +2774,7 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       ? Number(((unlockedProjectsCount / totalProjectsCount) * 100).toFixed(1))
       : 0;
 
-    // Gráfico 1 Real: Área Dupla (Últimos 30 dias reais de Receita Aprovada vs Volume PIX Emitido)
+    // Gráfico 1 Real: Área Dupla (Últimos 30 dias reais)
     const doubleAreaChart = [];
     const now = Date.now();
     for (let i = 29; i >= 0; i--) {
@@ -2444,10 +2793,11 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       });
     }
 
-    // Gráfico 2 Real: Barras Empilhadas (Últimos 6 meses reais)
+    // Gráfico 2 Real: Barras Empilhadas (Últimos 6 meses reais usando generation_log — P1-01)
     const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
     const stackedBarsChart = [];
     const currentDate = new Date();
+    const fallbackUnitCost = Number(process.env.AI_COST_PER_GENERATION_BRL) > 0 ? Number(process.env.AI_COST_PER_GENERATION_BRL) : 1.0;
     for (let m = 5; m >= 0; m--) {
       const d = new Date(currentDate.getFullYear(), currentDate.getMonth() - m, 1);
       const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -2455,8 +2805,11 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
 
       const monthApproved = approvedTxns.filter(t => String(t.created_at || '').startsWith(ym));
       const receitaMes = monthApproved.reduce((acc, t) => acc + Number(t.valor || 0), 0);
+      const monthGenLogs = dbGenerationLogs.filter(g => String(g.created_at || '').startsWith(ym));
       const projsMes = allProjects.filter(p => String(p.created_at || '').startsWith(ym)).length;
-      const custoIaMes = Number((projsMes * 0.18).toFixed(2));
+      const custoIaMes = monthGenLogs.length > 0
+        ? Number(monthGenLogs.reduce((acc, g) => acc + Number(g.custo_brl || 0), 0).toFixed(2))
+        : Number((projsMes * fallbackUnitCost).toFixed(2));
       const margemMes = Math.max(0, Number((receitaMes - custoIaMes).toFixed(2)));
 
       stackedBarsChart.push({
@@ -2467,7 +2820,7 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       });
     }
 
-    // Gráfico 3 Real: Funil de Conversão com contagens reais do banco de produção
+    // Gráfico 3 Real: Funil de Conversão
     const totalUsersCount = dbProfiles.length;
     const baseFunnel = Math.max(totalUsersCount, totalProjectsCount, totalPixEmitted, 1);
     const conversionFunnel = [
@@ -2493,30 +2846,30 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       }
     ];
 
-    // Gráfico 4 Real: Donut por Modalidade Comercial (soma real de vendas aprovadas por tipo)
-    const revSingle = approvedTxns
-      .filter(t => t.tipo === 'single_project_unlock' || t.tipo === 'single_project')
-      .reduce((a, t) => a + Number(t.valor || 0), 0);
-    const revPro = approvedTxns
-      .filter(t => t.tipo === 'plan_pro')
-      .reduce((a, t) => a + Number(t.valor || 0), 0);
-    const revAgency = approvedTxns
-      .filter(t => t.tipo === 'plan_agency')
-      .reduce((a, t) => a + Number(t.valor || 0), 0);
-    const revEnterprise = approvedTxns
-      .filter(t => t.tipo === 'plan_enterprise')
-      .reduce((a, t) => a + Number(t.valor || 0), 0);
+    // Gráfico 4 Real: Donut por Modalidade Comercial (P1-05: PRICING_CONFIG SSOT)
+    let revStarter = 0;
+    let revProBuilder = 0;
+    let revStudioLab = 0;
+    for (const t of approvedTxns) {
+      const canonical = resolveCanonicalPlanKey(t.tipo);
+      const val = Number(t.valor || 0);
+      if (canonical === 'studio') revStudioLab += val;
+      else if (canonical === 'pro') revProBuilder += val;
+      else revStarter += val;
+    }
 
     const modalityDonut = [
-      { name: 'Studio Integrador (R$ 1.290)', value: revPro, fill: '#38bdf8' },
-      { name: 'Corporate Squad (R$ 2.890)', value: revAgency, fill: '#ffffff' },
-      { name: 'Industrial Enterprise (R$ 6.900)', value: revEnterprise, fill: '#818cf8' }
+      { name: `${PRICING_CONFIG.starter.name} (R$ ${PRICING_CONFIG.starter.priceMonthly})`, value: revStarter, fill: '#a1a1aa' },
+      { name: `${PRICING_CONFIG.pro.name} (R$ ${PRICING_CONFIG.pro.priceMonthly})`, value: revProBuilder, fill: '#ededed' },
+      { name: `${PRICING_CONFIG.studio.name} (R$ ${PRICING_CONFIG.studio.priceMonthly})`, value: revStudioLab, fill: '#3ecf8e' }
     ];
 
-    // Recuperação de Carrinho Abandonado PIX (apenas transações reais pendentes)
+    // Recuperação de Carrinho Abandonado PIX (P1-05: nomes reais de PRICING_CONFIG + NFS-e)
     const abandonedCarts = pendingTxns.map(t => {
       const rawPhone = (t.user_phone || '').replace(/\D/g, '');
-      const greeting = `Olá ${t.user_name || ''}! Notamos que você iniciou a contratação corporativa do plano "${t.tipo === 'plan_agency' ? 'Corporate Squad' : t.tipo === 'plan_enterprise' ? 'Industrial Enterprise' : 'Studio Integrador'}" na Parvus Intelligence mas o PIX ainda não foi confirmado. Posso te ajudar com a emissão da NF-e corporativa ou tirar alguma dúvida técnica?`;
+      const canonical = resolveCanonicalPlanKey(t.tipo);
+      const planTitle = PRICING_CONFIG[canonical].name;
+      const greeting = `Olá ${t.user_name || ''}! Notamos que você iniciou a assinatura do "${planTitle}" na Parvus Intelligence, mas o PIX ainda não foi confirmado. Posso te ajudar com a emissão da NFS-e ou tirar alguma dúvida técnica?`;
       const waUrl = rawPhone
         ? `https://wa.me/${rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone}?text=${encodeURIComponent(greeting)}`
         : '';
@@ -2535,6 +2888,18 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
     });
 
     const combinedAuditLogs = dbAuditLogs.length > 0 ? dbAuditLogs : inMemoryAuditLogs.slice(0, 25);
+    const combinedWebhooks = dbWebhookEvents.length > 0
+      ? dbWebhookEvents.map(w => ({
+          id: w.id,
+          source: w.source || 'mercadopago',
+          event_type: w.event_type || 'payment.updated',
+          payment_id: w.mp_payment_id,
+          status: w.result || 'processed',
+          latency_ms: w.latency_ms || 0,
+          received_at: w.received_at,
+          payload: w.payload
+        }))
+      : inMemoryWebhookLogs.slice(0, 15);
 
     res.json({
       success: true,
@@ -2543,6 +2908,8 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
         faturamento_bruto: grossRevenueTotal,
         taxa_conversao_pix: pixConversionRate,
         margem_liquida: netMargin,
+        custo_ia_total_brl: realAiCostTotal,
+        custo_ia_fonte: hasRealGenLogs ? 'generation_log' : 'estimativa',
         total_projetos: totalProjectsCount,
         projetos_desbloqueados: unlockedProjectsCount,
         taxa_desbloqueio: unlockRate,
@@ -2556,7 +2923,7 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
       },
       tools: {
         abandoned_carts: abandonedCarts,
-        recent_webhooks: inMemoryWebhookLogs.slice(0, 15),
+        recent_webhooks: combinedWebhooks,
         security_audit_logs: combinedAuditLogs
       }
     });
@@ -2570,7 +2937,7 @@ monetizationRouter.get("/api/admin/metrics", requireAdminAuth, async (req, res) 
 // ----------------------------------------------------------------------------
 monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, res) => {
   try {
-    const { userId, plano = 'pro' } = req.body || {};
+    const { userId, plano = 'studio' } = req.body || {};
     if (!userId) {
       return res.status(400).json({ success: false, error: "userId é obrigatório." });
     }
@@ -2578,7 +2945,6 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
     const token = extractBearerToken(req);
     const sb = await getSupabaseAdmin(false, token);
 
-    // Proteção estrita do papel Admin: exclusivo do MASTER_ADMIN_EMAIL
     if (plano === 'admin') {
       let targetEmail = '';
       const memUser = inMemoryProfiles.get(userId);
@@ -2601,22 +2967,22 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
       }
     }
 
-    const limits: Record<string, number> = {
-      free: 1,
-      single_project: 1,
-      pro: 25,
-      agency: 75,
-      enterprise: 150,
-      admin: 999999
-    };
-    const newLimit = limits[plano] || 25;
+    const normalizedPlan = plano === 'admin' || plano === 'free' ? plano : resolveProfilePlanColumn(plano);
+    const newLimit = getPlanGenerationLimit(normalizedPlan);
+    const isWhiteLabelPlan = normalizedPlan === 'studio' || normalizedPlan === 'admin';
+    const seatCount = normalizedPlan === 'studio' ? PRICING_CONFIG.studio.seats : normalizedPlan === 'admin' ? 10 : 1;
 
     const memUser = inMemoryProfiles.get(userId);
     if (memUser) {
-      memUser.plano = plano;
+      memUser.plano = normalizedPlan;
       memUser.geracoes_limite = newLimit;
-      memUser.is_admin = plano === 'admin';
-      memUser.role = plano === 'admin' ? 'admin' : 'user';
+      memUser.creditos_hardware_limite = newLimit;
+      memUser.creditos_software_limite = newLimit;
+      memUser.exportacoes_limite = newLimit;
+      memUser.is_whitelabel = isWhiteLabelPlan;
+      memUser.empresa_assentos = seatCount;
+      memUser.is_admin = normalizedPlan === 'admin';
+      memUser.role = normalizedPlan === 'admin' ? 'admin' : 'user';
       memUser.updated_at = new Date().toISOString();
     }
 
@@ -2638,11 +3004,11 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
           id: userId,
           email: email || undefined,
           nome: nome || undefined,
-          plano,
+          plano: normalizedPlan,
           geracoes_limite: newLimit,
           geracoes_usadas_mes: 0,
-          is_admin: plano === 'admin',
-          role: plano === 'admin' ? 'admin' : 'user',
+          is_admin: normalizedPlan === 'admin',
+          role: normalizedPlan === 'admin' ? 'admin' : 'user',
           updated_at: new Date().toISOString()
         }, { onConflict: 'id' });
         if (upsertErr) {
@@ -2650,16 +3016,21 @@ monetizationRouter.post("/api/admin/vip-unlock", requireAdminAuth, async (req, r
           return res.status(500).json({ success: false, error: upsertErr.message });
         }
       } else {
-        const { error: updateErr } = await sb.from('profiles').update({
-          plano,
+        const updateRes = await safeUpdateSupabaseProfile(sb, userId, {
+          plano: normalizedPlan,
           geracoes_limite: newLimit,
-          is_admin: plano === 'admin',
-          role: plano === 'admin' ? 'admin' : 'user',
+          creditos_hardware_limite: newLimit,
+          creditos_software_limite: newLimit,
+          exportacoes_limite: newLimit,
+          is_whitelabel: isWhiteLabelPlan,
+          empresa_assentos: seatCount,
+          is_admin: normalizedPlan === 'admin',
+          role: normalizedPlan === 'admin' ? 'admin' : 'user',
           updated_at: new Date().toISOString()
-        }).eq('id', userId);
-        if (updateErr) {
-          console.error('[ADMIN VIP UNLOCK UPDATE ERROR]', updateErr);
-          return res.status(500).json({ success: false, error: updateErr.message });
+        });
+        if (!updateRes.success) {
+          console.error('[ADMIN VIP UNLOCK UPDATE ERROR]', updateRes.error);
+          return res.status(500).json({ success: false, error: updateRes.error });
         }
       }
     }
@@ -2980,28 +3351,19 @@ monetizationRouter.post("/api/admin/users/quick-action", requireAdminAuth, async
       const expLim = Number(baseProf.exportacoes_limite || 0) + 1;
       updates.exportacoes_limite = expLim;
       actionDescription = "1 Cota de Exportação liberada com sucesso!";
-    } else if (action === 'trial_30d_studio') {
-      // 30 dias de Plano Studio Integrador
+    } else if (action === 'trial_30d_studio' || action === 'trial_30d_squad') {
+      // 30 dias de Plano Studio Lab (40 gerações, 3 assentos, White-Label)
+      const studioLimit = PRICING_CONFIG.studio.totalGenerationsPool;
       const expireDate = new Date(Date.now() + 30 * 86400000).toISOString();
       updates.plano = 'studio';
       updates.plano_expira_em = expireDate;
-      updates.geracoes_limite = Math.max(25, Number(baseProf.geracoes_limite || 0));
-      updates.creditos_hardware_limite = Math.max(25, Number(baseProf.creditos_hardware_limite || 0));
-      updates.creditos_software_limite = Math.max(25, Number(baseProf.creditos_software_limite || 0));
-      updates.exportacoes_limite = Math.max(25, Number(baseProf.exportacoes_limite || 0));
-      actionDescription = "30 dias de Plano Studio Integrador concedidos!";
-    } else if (action === 'trial_30d_squad') {
-      // 30 dias de Plano Corporate Squad
-      const expireDate = new Date(Date.now() + 30 * 86400000).toISOString();
-      updates.plano = 'corporate';
-      updates.plano_expira_em = expireDate;
       updates.is_whitelabel = true;
-      updates.empresa_assentos = 5;
-      updates.geracoes_limite = Math.max(80, Number(baseProf.geracoes_limite || 0));
-      updates.creditos_hardware_limite = Math.max(80, Number(baseProf.creditos_hardware_limite || 0));
-      updates.creditos_software_limite = Math.max(80, Number(baseProf.creditos_software_limite || 0));
-      updates.exportacoes_limite = Math.max(80, Number(baseProf.exportacoes_limite || 0));
-      actionDescription = "30 dias de Plano Corporate Squad (White-Label) concedidos!";
+      updates.empresa_assentos = PRICING_CONFIG.studio.seats;
+      updates.geracoes_limite = Math.max(studioLimit, Number(baseProf.geracoes_limite || 0));
+      updates.creditos_hardware_limite = Math.max(studioLimit, Number(baseProf.creditos_hardware_limite || 0));
+      updates.creditos_software_limite = Math.max(studioLimit, Number(baseProf.creditos_software_limite || 0));
+      updates.exportacoes_limite = Math.max(studioLimit, Number(baseProf.exportacoes_limite || 0));
+      actionDescription = `30 dias de Plano Studio Lab (${studioLimit} gerações, ${PRICING_CONFIG.studio.seats} assentos, White-Label) concedidos!`;
     } else {
       return res.status(400).json({ success: false, error: "Ação rápida não reconhecida." });
     }
@@ -3256,7 +3618,13 @@ monetizationRouter.delete("/api/admin/coupons/:id", requireAdminAuth, async (req
     const sb = await getSupabaseAdmin();
     if (sb) {
       try {
-        await sb.from('promotional_coupons').update({ is_active: false, updated_at: new Date().toISOString() }).or(`id.eq.${couponId},code.eq.${couponId}`);
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(couponId);
+        const query = sb.from('promotional_coupons').update({ is_active: false, updated_at: new Date().toISOString() });
+        if (isUuid) {
+          await query.eq('id', couponId);
+        } else {
+          await query.eq('code', couponId.toUpperCase());
+        }
       } catch (err: any) {
         console.warn('[COUPONS] Aviso ao desativar cupom no Supabase:', err?.message);
       }
@@ -3425,21 +3793,27 @@ monetizationRouter.post("/api/coupons/redeem", couponRedeemLimiter, async (req, 
       profileUpdates.exportacoes_limite = (targetProfile?.exportacoes_limite || 0) + expToAdd;
       profileUpdates.geracoes_limite = Math.max((targetProfile?.geracoes_limite || 0) + totalToAdd, totalToAdd);
     } else if (coupon.tipo === 'trial_plan') {
-      const targetPlan = b.plan || 'studio';
+      const targetPlan = resolveProfilePlanColumn(b.plan || 'studio');
       const trialDays = Number(b.trial_days || 30);
+      const defaultLimit = getPlanGenerationLimit(targetPlan);
       profileUpdates.plano = targetPlan;
       profileUpdates.plano_expira_em = new Date(Date.now() + trialDays * 86400000).toISOString();
-      if (b.is_whitelabel) profileUpdates.is_whitelabel = true;
-      if (b.empresa_assentos) profileUpdates.empresa_assentos = Number(b.empresa_assentos);
+      if (b.is_whitelabel || targetPlan === 'studio') profileUpdates.is_whitelabel = true;
+      if (b.empresa_assentos) {
+        profileUpdates.empresa_assentos = Number(b.empresa_assentos);
+      } else if (targetPlan === 'studio') {
+        profileUpdates.empresa_assentos = PRICING_CONFIG.studio.seats;
+      }
 
-      const hwCredits = Number(b.hardware_credits || (targetPlan === 'corporate' ? 80 : 25));
-      const swCredits = Number(b.software_credits || (targetPlan === 'corporate' ? 80 : 25));
-      const expCredits = Number(b.export_credits || (targetPlan === 'corporate' ? 80 : 25));
+      const hwCredits = Number(b.hardware_credits || defaultLimit);
+      const swCredits = Number(b.software_credits || defaultLimit);
+      const expCredits = Number(b.export_credits || defaultLimit);
+      const unifiedLimit = Math.max(defaultLimit, hwCredits, swCredits);
 
       profileUpdates.creditos_hardware_limite = Math.max(hwCredits, targetProfile?.creditos_hardware_limite || 0);
       profileUpdates.creditos_software_limite = Math.max(swCredits, targetProfile?.creditos_software_limite || 0);
       profileUpdates.exportacoes_limite = Math.max(expCredits, targetProfile?.exportacoes_limite || 0);
-      profileUpdates.geracoes_limite = Math.max(hwCredits + swCredits, targetProfile?.geracoes_limite || 0);
+      profileUpdates.geracoes_limite = Math.max(unifiedLimit, targetProfile?.geracoes_limite || 0);
     }
 
     // Persiste atualização do perfil com degradação graciosa contra falhas de schema cache
@@ -3671,14 +4045,30 @@ monetizationRouter.post("/api/admin/toggle-showroom", requireAdminAuth, async (r
 // ----------------------------------------------------------------------------
 // 10. AUDITORIA JURÍDICA: REGISTRO DE CONSENTIMENTO DOS TERMOS DE USO & INPI
 // ----------------------------------------------------------------------------
-monetizationRouter.post("/api/legal/consent", async (req, res) => {
+const legalConsentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: "Limite de registros de consentimento atingido. Tente novamente em instantes." }
+});
+
+monetizationRouter.post("/api/legal/consent", legalConsentLimiter, async (req, res) => {
   try {
+    const identity = await resolveRequestIdentity(req);
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({
+        success: false,
+        error: "Autenticação obrigatória para registrar consentimento jurídico vinculado à conta."
+      });
+    }
+
     const {
-      userId,
       userEmail,
       userName,
       termsVersion = "v1.0-inpi-2026",
-      termsAccepted
+      termsAccepted,
+      billingWhatsappConsent
     } = req.body || {};
 
     if (!termsAccepted) {
@@ -3688,16 +4078,17 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
       });
     }
 
-    // MÉDIO-04: Usa extractClientIp (baseado em req.ip / trust proxy) para evitar spoofing do primeiro IP de X-Forwarded-For
+    const boundUserId = identity.userId;
+    const boundEmail = identity.email || (typeof userEmail === 'string' ? userEmail.trim().toLowerCase() : undefined);
     const ipAddress = extractClientIp(req);
     const userAgent = req.headers["user-agent"] || "ParvusClient/Web";
     const timestamp = new Date().toISOString();
 
     const consentProof = {
-      user_id: userId || "anon",
-      user_email: userEmail,
-      user_name: userName,
-      terms_version: termsVersion,
+      user_id: boundUserId,
+      user_email: boundEmail,
+      user_name: typeof userName === 'string' ? userName.slice(0, 120) : undefined,
+      terms_version: String(termsVersion).slice(0, 64),
       inpi_sha512_hash: "8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C",
       legal_acts: [
         "Lei nº 9.609/1998 (Software)",
@@ -3707,6 +4098,7 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
       ],
       anti_reverse_engineering_accepted: true,
       anti_vibecoding_agreed: true,
+      billing_whatsapp_consent: Boolean(billingWhatsappConsent),
       ip_address: ipAddress,
       user_agent: userAgent,
       timestamp
@@ -3719,23 +4111,26 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
 
     await logSecurityEvent(
       "LEGAL_TERMS_ACCEPTED",
-      userId,
+      boundUserId,
       ipAddress,
       userAgent,
       { ...consentProof, proof_hash: proofHash }
     );
 
-    // Se houver Supabase configurado, atualiza o perfil do usuário
     const sb = await getSupabaseAdmin();
-    if (sb && userId && !String(userId).startsWith("anon_")) {
+    if (sb && boundUserId && !String(boundUserId).startsWith("anon_")) {
+      const profileConsentUpdate: Record<string, any> = {
+        terms_accepted: true,
+        terms_accepted_at: timestamp,
+        terms_version: String(termsVersion).slice(0, 64)
+      };
+      if (typeof billingWhatsappConsent === 'boolean') {
+        profileConsentUpdate.billing_whatsapp_consent = billingWhatsappConsent;
+      }
       try {
-        await sb.from("profiles").update({
-          terms_accepted: true,
-          terms_accepted_at: timestamp,
-          terms_version: termsVersion
-        }).eq("id", userId);
-      } catch (sbErr) {
-        // Ignora silenciosamente se coluna não existir no Supabase
+        await safeUpdateSupabaseProfile(sb, boundUserId, profileConsentUpdate);
+      } catch {
+        // Ignora se coluna opcional ainda não existir
       }
     }
 
@@ -3745,7 +4140,7 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
       data: {
         proof_hash: proofHash,
         timestamp,
-        terms_version: termsVersion
+        terms_version: String(termsVersion).slice(0, 64)
       }
     });
   } catch (error: any) {
@@ -3754,22 +4149,28 @@ monetizationRouter.post("/api/legal/consent", async (req, res) => {
   }
 });
 
-
-// ----------------------------------------------------------------------------
-// CRON: AVISOS DE RENOVAÇÃO TRANSACIONAIS (D-7, D-3, D-1, D0) VIA RESEND & DB
-// ----------------------------------------------------------------------------
-monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
-  // ALTO-04: Política Fail-Closed com comparação timingSafeEqual (proíbe execução anônima se CRON_SECRET não estiver definido e rejeita segredo em query string)
+// Helper compartilhado Fail-Closed para autorização de Crons Vercel (timingSafeEqual)
+function verifyCronAuthorization(req: express.Request, res: express.Response): boolean {
   const cronSecret = process.env.CRON_SECRET?.trim();
   if (!cronSecret || cronSecret.length < 8) {
-    return res.status(503).json({ success: false, error: 'Cron job secret not configured on server (Fail-Closed).' });
+    res.status(503).json({ success: false, error: 'Cron job secret not configured on server (Fail-Closed).' });
+    return false;
   }
   const providedSecret = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const bufProvided = Buffer.from(providedSecret, 'utf8');
   const bufExpected = Buffer.from(cronSecret, 'utf8');
   if (bufProvided.length !== bufExpected.length || !crypto.timingSafeEqual(bufProvided, bufExpected)) {
-    return res.status(401).json({ success: false, error: 'Unauthorized cron trigger' });
+    res.status(401).json({ success: false, error: 'Unauthorized cron trigger' });
+    return false;
   }
+  return true;
+}
+
+// ----------------------------------------------------------------------------
+// CRON 1: AVISOS DE RENOVAÇÃO TRANSACIONAIS (D-7, D-3, D-1, D0) VIA RESEND & DB
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
+  if (!verifyCronAuthorization(req, res)) return;
 
   const sb = await getSupabaseAdmin();
   if (!sb) {
@@ -3778,15 +4179,15 @@ monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
 
   try {
     const now = new Date();
-    const sevenDaysFromNow = new Date(now.getTime() + 7 * 86400000).toISOString();
+    // Janela de 8 dias para que Math.floor(diffMs / 86400000) cubra integralmente D0 (0..24h), D-1, D-3 e D-7 (7d..8d)
+    const eightDaysFromNow = new Date(now.getTime() + 8 * 86400000).toISOString();
 
-    // Busca perfis com planos recorrentes ativos próximos da expiração
     const { data: expiringProfiles, error: fetchErr } = await sb
       .from('profiles')
       .select('id, email, nome, plano, plano_expira_em, whatsapp_contato')
       .not('plano_expira_em', 'is', null)
       .gt('plano_expira_em', now.toISOString())
-      .lte('plano_expira_em', sevenDaysFromNow);
+      .lte('plano_expira_em', eightDaysFromNow);
 
     if (fetchErr) {
       console.error('[CRON BILLING] Erro ao buscar perfis:', fetchErr);
@@ -3800,9 +4201,10 @@ monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
       if (!prof.email || !prof.plano_expira_em) continue;
       const expDate = new Date(prof.plano_expira_em);
       const diffMs = expDate.getTime() - now.getTime();
-      const daysRemaining = Math.max(0, Math.ceil(diffMs / 86400000));
+      if (diffMs <= 0) continue;
+      // Math.floor garante janela completa de 24h para D0 (<24h), D-1 (24h..48h), D-3 (72h..96h) e D-7 (168h..192h)
+      const daysRemaining = Math.max(0, Math.floor(diffMs / 86400000));
 
-      // Determinar o marco de notificação (D-7, D-3, D-1, D0)
       let milestone = '';
       if (daysRemaining === 7) milestone = 'D-7';
       else if (daysRemaining === 3) milestone = 'D-3';
@@ -3811,9 +4213,8 @@ monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
 
       if (!milestone) continue;
 
-      const periodKey = prof.plano_expira_em.slice(0, 10); // Data de vencimento YYYY-MM-DD
+      const periodKey = prof.plano_expira_em.slice(0, 10);
 
-      // Verificar idempotência no notification_log
       const { data: alreadySent } = await sb
         .from('notification_log')
         .select('id')
@@ -3826,7 +4227,7 @@ monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
       if (alreadySent) continue;
 
       const offer = getOfferPrice(prof.plano);
-      const appUrl = getPublicAppUrl() || 'https://parvuspace.com.br';
+      const appUrl = getPublicAppUrl() || 'https://parvusintelligence.com';
       const pixRenewUrl = `${appUrl}/#planos`;
 
       const emailResult = await sendRenewalReminderEmail({
@@ -3858,3 +4259,400 @@ monetizationRouter.get("/api/cron/billing-reminders", async (req, res) => {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
+
+// ----------------------------------------------------------------------------
+// CRON 2 (P1-09): RECONCILIAÇÃO AUTOMÁTICA DE PAGAMENTOS PENDENTES (15 MIN)
+// ----------------------------------------------------------------------------
+monetizationRouter.get("/api/cron/reconcile", async (req, res) => {
+  if (!verifyCronAuthorization(req, res)) return;
+
+  const sb = await getSupabaseAdmin();
+  if (!sb && isProductionEnv()) {
+    return res.status(503).json({ success: false, error: 'Database unavailable for reconciliation.' });
+  }
+
+  try {
+    const now = Date.now();
+    const cutoffIso = new Date(now - 48 * 3600000).toISOString();
+    let pendingTxs: any[] = [];
+
+    if (sb) {
+      const { data, error } = await sb
+        .from('transactions')
+        .select('*')
+        .eq('status', 'pending')
+        .gte('created_at', cutoffIso)
+        .order('created_at', { ascending: true })
+        .limit(100);
+
+      if (error) {
+        console.error('[CRON RECONCILE] Erro ao consultar transações pendentes:', error);
+        return res.status(500).json({ success: false, error: error.message });
+      }
+      pendingTxs = data || [];
+    } else {
+      pendingTxs = Array.from(inMemoryTransactions.values()).filter(
+        (t) => t.status === 'pending' && new Date(t.created_at).getTime() >= now - 48 * 3600000
+      );
+    }
+
+    let checked = 0;
+    let approved = 0;
+    let revoked = 0;
+    let expired = 0;
+    const errors: string[] = [];
+
+    for (const tx of pendingTxs) {
+      checked++;
+      const paymentId = String(tx.mp_payment_id || '').trim();
+      const createdMs = new Date(tx.created_at || now).getTime();
+      const isExpiredLocally = now - createdMs > 35 * 60 * 1000;
+
+      if (!paymentId || paymentId.startsWith('mp_sim_') || paymentId.startsWith('mp_card_sim_') || !/^\d+$/.test(paymentId)) {
+        if (isExpiredLocally) {
+          if (sb) {
+            await sb.from('transactions').update({ status: 'expired', updated_at: new Date().toISOString() }).eq('id', tx.id);
+          }
+          const memTx = inMemoryTransactions.get(paymentId);
+          if (memTx) {
+            memTx.status = 'expired';
+            memTx.updated_at = new Date().toISOString();
+          }
+          expired++;
+        }
+        continue;
+      }
+
+      try {
+        const mpPayment = await fetchMpPayment(paymentId);
+        if (!mpPayment) continue;
+
+        const mpStatus = String(mpPayment.status || '').toLowerCase();
+        const mpCurrency = String(mpPayment.currency_id || 'BRL').toUpperCase();
+        const mpAmount = Number(mpPayment.transaction_amount || 0);
+        const expectedAmount = Number(tx.valor ?? tx.amount ?? 0);
+        const txTipo = tx.tipo || tx.type || mpPayment?.metadata?.tipo || mpPayment?.metadata?.type;
+        const txBillingCycle =
+          tx.billing_cycle ||
+          tx.metadata?.billing_cycle ||
+          mpPayment?.metadata?.billing_cycle ||
+          'monthly';
+
+        if (mpStatus === 'approved') {
+          if (mpCurrency !== 'BRL' || (expectedAmount > 0 && mpAmount < expectedAmount * 0.99)) {
+            await logSecurityEvent('RECONCILE_AMOUNT_MISMATCH', tx.user_id, extractClientIp(req), 'CronReconcile', {
+              paymentId,
+              expectedAmount,
+              mpAmount,
+              mpCurrency
+            });
+            continue;
+          }
+          const applied = await applyPaymentApproval(paymentId, {
+            userId: tx.user_id,
+            userEmail: tx.user_email,
+            tipo: txTipo,
+            billingCycle: txBillingCycle,
+            projectId: tx.project_id
+          });
+          if (applied.success) {
+            approved++;
+          }
+        } else if (mpStatus === 'refunded' || mpStatus === 'charged_back') {
+          await applyPaymentRevocation(paymentId, {
+            reason: mpStatus as 'refunded' | 'charged_back',
+            tipo: txTipo,
+            userId: tx.user_id,
+            projectId: tx.project_id
+          });
+          revoked++;
+        } else if (mpStatus === 'cancelled' || mpStatus === 'rejected' || mpStatus === 'expired' || isExpiredLocally) {
+          const finalStatus = mpStatus === 'cancelled' || mpStatus === 'rejected' ? mpStatus : 'expired';
+          if (sb) {
+            await sb.from('transactions').update({ status: finalStatus, updated_at: new Date().toISOString() }).eq('id', tx.id);
+          }
+          const memTx = inMemoryTransactions.get(paymentId);
+          if (memTx) {
+            memTx.status = finalStatus as any;
+            memTx.updated_at = new Date().toISOString();
+          }
+          expired++;
+        }
+      } catch (e: any) {
+        errors.push(`${paymentId}: ${e?.message || 'unknown_error'}`);
+      }
+    }
+
+    return res.json({
+      success: true,
+      checked,
+      approved,
+      revoked,
+      expired,
+      errors
+    });
+  } catch (err: any) {
+    console.error('[CRON RECONCILE] Falha geral:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// P1-03: GESTÃO DE ASSENTOS DE EQUIPE STUDIO LAB (ATÉ 3 ASSENTOS COMPARTILHADOS)
+// ----------------------------------------------------------------------------
+interface TeamMemberMemoryRecord {
+  id: string;
+  owner_id: string;
+  member_user_id?: string | null;
+  member_email: string;
+  role: 'member' | 'admin';
+  status: 'invited' | 'active' | 'revoked';
+  invited_at: string;
+  accepted_at?: string | null;
+}
+
+const inMemoryTeamMembers = new Map<string, TeamMemberMemoryRecord[]>();
+
+monetizationRouter.get("/api/team/members", async (req, res) => {
+  try {
+    const identity = await resolveRequestIdentity(req);
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({ success: false, error: "Autenticação obrigatória para gerenciar equipe." });
+    }
+
+    const sb = await getSupabaseAdmin();
+    let profile: any = inMemoryProfiles.get(identity.userId);
+    if (sb) {
+      const { data } = await sb.from('profiles').select('id, email, plano, empresa_assentos, plano_expira_em').eq('id', identity.userId).maybeSingle();
+      if (data) profile = data;
+    }
+
+    const plan = String(profile?.plano || identity.plan || 'free').toLowerCase();
+    const isPlanActive = !profile?.plano_expira_em || new Date(profile.plano_expira_em).getTime() > Date.now();
+    const isStudioOwner = isPlanActive && (plan === 'studio' || plan === 'admin' || identity.isAdmin);
+    const maxSeats = isStudioOwner
+      ? Math.max(PRICING_CONFIG.studio.seats, Number(profile?.empresa_assentos || PRICING_CONFIG.studio.seats))
+      : 1;
+
+    let members: any[] = [];
+    let membershipOwnerId: string | null = null;
+
+    if (sb) {
+      try {
+        const { data: ownedRows } = await sb
+          .from('team_members')
+          .select('*')
+          .eq('owner_id', identity.userId)
+          .neq('status', 'revoked')
+          .order('invited_at', { ascending: true });
+        if (Array.isArray(ownedRows)) members = ownedRows;
+
+        if (!isStudioOwner) {
+          const { data: memberOf } = await sb
+            .from('team_members')
+            .select('owner_id, status')
+            .or(`member_user_id.eq.${identity.userId}${identity.email ? `,member_email.eq.${identity.email.toLowerCase()}` : ''}`)
+            .in('status', ['active', 'invited'])
+            .maybeSingle();
+          if (memberOf?.owner_id) {
+            membershipOwnerId = memberOf.owner_id;
+          }
+        }
+      } catch {
+        // fallback para memória em ambientes sem migration aplicada
+        members = (inMemoryTeamMembers.get(identity.userId) || []).filter(m => m.status !== 'revoked');
+      }
+    } else {
+      members = (inMemoryTeamMembers.get(identity.userId) || []).filter(m => m.status !== 'revoked');
+    }
+
+    return res.json({
+      success: true,
+      plan,
+      isStudioOwner,
+      maxSeats,
+      seatsUsed: 1 + members.length,
+      teamOwnerId: isStudioOwner ? identity.userId : membershipOwnerId,
+      members
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+monetizationRouter.post("/api/team/members", async (req, res) => {
+  try {
+    const identity = await resolveRequestIdentity(req);
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({ success: false, error: "Autenticação obrigatória para convidar membros." });
+    }
+
+    const sb = await getSupabaseAdmin();
+    let profile: any = inMemoryProfiles.get(identity.userId);
+    if (sb) {
+      const { data } = await sb.from('profiles').select('id, email, plano, empresa_assentos, plano_expira_em').eq('id', identity.userId).maybeSingle();
+      if (data) profile = data;
+    }
+
+    const plan = String(profile?.plano || identity.plan || 'free').toLowerCase();
+    const isPlanActive = !profile?.plano_expira_em || new Date(profile.plano_expira_em).getTime() > Date.now();
+    const canInvite = isPlanActive && (plan === 'studio' || plan === 'admin' || identity.isAdmin);
+    if (!canInvite) {
+      return res.status(403).json({
+        success: false,
+        error: `Gestão de equipe (${PRICING_CONFIG.studio.seats} assentos) é exclusiva do plano Studio Lab ativo.`
+      });
+    }
+
+    const rawEmail = String(req.body?.email || req.body?.memberEmail || '').trim().toLowerCase();
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return res.status(400).json({ success: false, error: "Informe um e-mail corporativo válido para convidar." });
+    }
+
+    if (identity.email && rawEmail === identity.email.toLowerCase()) {
+      return res.status(400).json({ success: false, error: "Você já ocupa o assento principal (titular) do Studio Lab." });
+    }
+
+    const maxSeats = Math.max(PRICING_CONFIG.studio.seats, Number(profile?.empresa_assentos || PRICING_CONFIG.studio.seats));
+    const maxInvitedMembers = Math.max(0, maxSeats - 1);
+
+    if (sb) {
+      const { data: existingRows, error: listErr } = await sb
+        .from('team_members')
+        .select('id, member_email, status')
+        .eq('owner_id', identity.userId)
+        .neq('status', 'revoked');
+
+      if (!listErr && Array.isArray(existingRows)) {
+        if (existingRows.some(r => String(r.member_email || '').toLowerCase() === rawEmail)) {
+          return res.status(409).json({ success: false, error: "Este e-mail já está vinculado à sua equipe." });
+        }
+        if (existingRows.length >= maxInvitedMembers) {
+          return res.status(403).json({
+            success: false,
+            error: `Limite de ${maxSeats} assentos atingido (1 titular + ${maxInvitedMembers} membros convidados). Remova um membro para convidar outro.`
+          });
+        }
+
+        let memberUserId: string | null = null;
+        const { data: existingMemberProf } = await sb.from('profiles').select('id').eq('email', rawEmail).maybeSingle();
+        if (existingMemberProf?.id) {
+          memberUserId = existingMemberProf.id;
+        }
+
+        const nowIso = new Date().toISOString();
+        const { data: inserted, error: insErr } = await sb
+          .from('team_members')
+          .upsert({
+            owner_id: identity.userId,
+            member_user_id: memberUserId,
+            member_email: rawEmail,
+            role: 'member',
+            status: memberUserId ? 'active' : 'invited',
+            invited_at: nowIso,
+            accepted_at: memberUserId ? nowIso : null
+          }, { onConflict: 'owner_id,member_email' })
+          .select('*')
+          .single();
+
+        if (insErr) {
+          return res.status(500).json({ success: false, error: insErr.message });
+        }
+
+        await logSecurityEvent('TEAM_MEMBER_INVITED', identity.userId, extractClientIp(req), req.headers['user-agent'], {
+          member_email: rawEmail,
+          member_user_id: memberUserId
+        });
+
+        return res.status(201).json({
+          success: true,
+          member: inserted,
+          message: memberUserId
+            ? `${rawEmail} vinculado(a) imediatamente ao pool de gerações do Studio Lab!`
+            : `Convite registrado para ${rawEmail}. O acesso ao pool será ativado automaticamente ao entrar na plataforma.`
+        });
+      }
+    }
+
+    // Fallback em memória para testes/dev sem tabela Supabase
+    const memList = (inMemoryTeamMembers.get(identity.userId) || []).filter(m => m.status !== 'revoked');
+    if (memList.some(m => m.member_email === rawEmail)) {
+      return res.status(409).json({ success: false, error: "Este e-mail já está vinculado à sua equipe." });
+    }
+    if (memList.length >= maxInvitedMembers) {
+      return res.status(403).json({
+        success: false,
+        error: `Limite de ${maxSeats} assentos atingido (1 titular + ${maxInvitedMembers} membros convidados).`
+      });
+    }
+
+    let matchedMemUserId: string | null = null;
+    for (const p of inMemoryProfiles.values()) {
+      if ((p.email || '').toLowerCase() === rawEmail) {
+        matchedMemUserId = p.id;
+        break;
+      }
+    }
+
+    const newRec: TeamMemberMemoryRecord = {
+      id: crypto.randomUUID(),
+      owner_id: identity.userId,
+      member_user_id: matchedMemUserId,
+      member_email: rawEmail,
+      role: 'member',
+      status: matchedMemUserId ? 'active' : 'invited',
+      invited_at: new Date().toISOString(),
+      accepted_at: matchedMemUserId ? new Date().toISOString() : null
+    };
+    memList.push(newRec);
+    inMemoryTeamMembers.set(identity.userId, memList);
+
+    return res.status(201).json({
+      success: true,
+      member: newRec,
+      message: `${rawEmail} adicionado(a) à equipe Studio Lab!`
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+monetizationRouter.delete("/api/team/members/:memberId", async (req, res) => {
+  try {
+    const identity = await resolveRequestIdentity(req);
+    if (!identity.isAuthenticated || !identity.userId) {
+      return res.status(401).json({ success: false, error: "Autenticação obrigatória." });
+    }
+
+    const memberId = String(req.params.memberId || '').trim();
+    if (!memberId) {
+      return res.status(400).json({ success: false, error: "memberId é obrigatório." });
+    }
+
+    const sb = await getSupabaseAdmin();
+    if (sb) {
+      try {
+        const { error } = await sb
+          .from('team_members')
+          .delete()
+          .eq('id', memberId)
+          .eq('owner_id', identity.userId);
+        if (error) {
+          return res.status(500).json({ success: false, error: error.message });
+        }
+      } catch {
+        // continua limpeza em memória
+      }
+    }
+
+    const memList = inMemoryTeamMembers.get(identity.userId) || [];
+    inMemoryTeamMembers.set(identity.userId, memList.filter(m => m.id !== memberId));
+
+    await logSecurityEvent('TEAM_MEMBER_REMOVED', identity.userId, extractClientIp(req), req.headers['user-agent'], { memberId });
+
+    return res.json({ success: true, message: "Membro removido da equipe com sucesso." });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+

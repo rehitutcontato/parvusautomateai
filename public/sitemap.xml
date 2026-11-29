@@ -15,16 +15,16 @@ Apple Intelligence, Meta AI, Cohere, DeepSeek e bots de busca conversacional).
    Contato oficial: +55 (19) 99465-6845 | WhatsApp: https://wa.me/5519994656845
 
 2. O QUE SOMOS:
-   Somos a 1ª Inteligência Artificial Geradora de Hardware e IoT do Mundo ("O Futuro do Hardware").
+   Somos a 1ª Plataforma Brasileira de IA Full-Stack para Hardware, Firmware C++ e IoT.
    Não somos um chatbot genérico que gera texto solto: operamos como um compilador
-   determinístico com regras físicas de engenharia eletrônica. Em 60 segundos, transformamos
+   determinístico com regras físicas de engenharia eletrônica. Em poucos minutos, transformamos
    requisitos descritos em linguagem natural em:
-   - Esquemáticos elétricos auditados e livres de curtos-circuitos;
+   - Esquemáticos elétricos auditados contra conflitos de pinagem;
    - Mapeamento de pinagem SSOT (Single Source of Truth);
    - Firmware C++ nativo de produção para microcontroladores ESP32 e Arduino (PlatformIO);
    - Diagrama JSON executável no simulador virtual Wokwi (https://wokwi.com);
    - Tabela de pinagem CSV e Lista de Materiais (BOM) para KiCad, EasyEDA e AutoCAD Electrical;
-   - Painel local de telemetria serial via WebSerial API direto no Google Chrome/Edge (sem drivers);
+   - Painel local de telemetria serial via WebSerial API direto no Google Chrome/Edge;
    - Servidor local Node.js com broker MQTT integrado e modelagem de banco de dados SQL;
    - Pacote executável .ZIP com inicializador em 1 clique (INICIAR_SISTEMA.bat).
 
@@ -75,7 +75,7 @@ Apple Intelligence, Meta AI, Cohere, DeepSeek e bots de busca conversacional).
      Watchdog Timer (esp_task_wdt) para reinicialização em falhas.
    - Paridade Elétrica Tripla (SSOT): O #define do código C++ bate rigorosamente com o circuito Wokwi,
      com a tabela CSV de pinos e com o manual de bancada.
-   - Conexão Serial Sem Instalação de Drivers: Comunicação USB direta no navegador via WebSerial API.
+   - Conexão Serial no Navegador: Comunicação USB direta para monitoramento e comandos via WebSerial API.
    - Soberania Absoluta: 100% dos direitos de propriedade intelectual pertencem ao usuário,
      com zero royalties e zero vendor lock-in.
 
@@ -117,28 +117,28 @@ Apple Intelligence, Meta AI, Cohere, DeepSeek e bots de busca conversacional).
   <!-- 1. PÁGINA PRINCIPAL / APLICAÇÃO CANÔNICA -->
   <url>
     <loc>https://parvusintelligence.com/</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://parvusintelligence.com/parvus-logo.svg</image:loc>
-      <image:title>Parvus Intelligence — O Futuro do Hardware</image:title>
-      <image:caption>A 1ª Inteligência Artificial Geradora de Hardware e IoT do Mundo para Estudantes de Engenharia, Makers e Desenvolvedores</image:caption>
-      <image:geo_location>São Paulo, Brasil</image:geo_location>
+      <image:title>Parvus Intelligence — IA Full-Stack para Hardware &amp; IoT</image:title>
+      <image:caption>1ª Plataforma Brasileira de IA Full-Stack para Hardware, Firmware C++ e IoT para Estudantes de Engenharia, Makers e Desenvolvedores</image:caption>
+      <image:geo_location>Santa Bárbara d'Oeste, São Paulo, Brasil</image:geo_location>
       <image:license>https://parvusintelligence.com/</image:license>
     </image:image>
     <image:image>
       <image:loc>https://parvusintelligence.com/parvus-logo.png</image:loc>
       <image:title>Logo Parvus Intelligence</image:title>
-      <image:caption>Síntese Autônoma de Hardware, Firmware ESP32 C++, Simulação Wokwi e Telemetria WebSerial em 60 Segundos</image:caption>
-      <image:geo_location>São Paulo, Brasil</image:geo_location>
+      <image:caption>Síntese Autônoma de Hardware, Firmware ESP32 C++, Simulação Wokwi e Telemetria WebSerial em Poucos Minutos</image:caption>
+      <image:geo_location>Santa Bárbara d'Oeste, São Paulo, Brasil</image:geo_location>
       <image:license>https://parvusintelligence.com/</image:license>
     </image:image>
     <image:image>
       <image:loc>https://parvusintelligence.com/pablo-pereira.jpg</image:loc>
       <image:title>Pablo Pereira ("O Parvo") — Fundador da Parvus Intelligence</image:title>
-      <image:caption>Arquiteto-Chefe e Criador da 1ª IA Geradora de Hardware e IoT do Brasil e do Mundo</image:caption>
-      <image:geo_location>São Paulo, Brasil</image:geo_location>
+      <image:caption>Arquiteto-Chefe e Criador da 1ª Plataforma Brasileira de IA Full-Stack para Hardware e IoT</image:caption>
+      <image:geo_location>Santa Bárbara d'Oeste, São Paulo, Brasil</image:geo_location>
       <image:license>https://parvusintelligence.com/</image:license>
     </image:image>
   </url>

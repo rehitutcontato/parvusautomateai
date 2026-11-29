@@ -15,7 +15,7 @@ export const MarketInvestorsSection: React.FC = () => {
             Tese de mercado e eficiência operacional.
           </h2>
           <p className="text-base sm:text-lg text-[var(--fg-2)] leading-relaxed font-sans">
-            A convergência entre síntese de firmware determinístico, automação industrial e sistemas ciberfísicos IoT com projeção global até 2035.
+            Dimensionamento bottom-up focado em estudantes de engenharia, makers, integradores IoT e laboratórios de P&amp;D no Brasil e América Latina.
           </p>
         </div>
 
@@ -23,14 +23,14 @@ export const MarketInvestorsSection: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
             <div className="text-xs font-mono text-[var(--fg-3)] mb-3 flex items-center justify-between">
-              <span>Mercado endereçável</span>
+              <span>SAM Brasil/LatAm</span>
               <DollarSign size={13} className="text-[var(--fg-3)]" />
             </div>
             <div className="text-3xl font-semibold text-[var(--fg-1)] tabular-nums mb-2">
-              $1.2T+
+              R$ 240M/ano
             </div>
             <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
-              Projeção combinada de IA industrial e IoT embarcado.
+              Base bottom-up de estudantes de engenharia, integradores e labs de prototipagem.
             </p>
           </div>
 
@@ -40,10 +40,10 @@ export const MarketInvestorsSection: React.FC = () => {
               <Clock size={13} className="text-[var(--ok)]" />
             </div>
             <div className="text-3xl font-semibold text-[var(--ok)] tabular-nums mb-2">
-              6 sem ➔ min
+              semanas ➔ min
             </div>
             <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
-              De semanas de programação para síntese determinística imediata.
+              De semanas de configuração manual para protótipo compilável em poucos minutos.
             </p>
           </div>
 
@@ -62,14 +62,14 @@ export const MarketInvestorsSection: React.FC = () => {
 
           <div className="bg-[var(--bg-1)] border border-[var(--line-1)]/40 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
             <div className="text-xs font-mono text-[var(--fg-3)] mb-3 flex items-center justify-between">
-              <span>Risco de colisão</span>
+              <span>Auditoria de pinagem</span>
               <ShieldCheck size={13} className="text-[var(--ok)]" />
             </div>
             <div className="text-3xl font-semibold text-[var(--ok)] tabular-nums mb-2">
-              Zero
+              SSOT
             </div>
             <p className="text-xs text-[var(--fg-3)] leading-relaxed font-sans">
-              Matriz matemática com verificação estrita pino a pino.
+              Validação determinística pino a pino contra strapping e conflitos ADC2/Wi-Fi.
             </p>
           </div>
         </div>

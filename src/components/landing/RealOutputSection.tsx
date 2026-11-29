@@ -15,49 +15,70 @@ export const RealOutputSection: React.FC<{ onStartProject: () => void }> = ({ on
       desc: 'PlatformIO / ESP-IDF C++ bare-metal',
       snippet: `// Parvus Intelligence // Firmware Engine C++
 // Target: ESP32-WROOM-32D | Framework: PlatformIO (Arduino / ESP-IDF)
-// Conexões e pinagens estritamente auditadas contra colisões
+// Conexões e pinagens estritamente auditadas contra colisões (zero strapping pins)
 
 #include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <Wire.h>
+#include <esp_task_wdt.h>
 
-#define PIN_RS485_RX       16  // Hardware Serial 2 (Modbus Industrial)
-#define PIN_RS485_TX       17  // Hardware Serial 2 (Modbus Industrial)
-#define PIN_ANALOG_IN      34  // ADC1 Ch6 (Isolado de boot)
-#define PIN_ACTUATOR_OUT   23  // Saída Digital Optoacoplada
-#define PIN_STATUS_HEARTBEAT 2 // LED de Pulso Operacional
+#define PIN_RS485_RX         16  // Hardware Serial 2 (Modbus Industrial)
+#define PIN_RS485_TX         17  // Hardware Serial 2 (Modbus Industrial)
+#define PIN_ANALOG_IN        34  // ADC1 Ch6 (Somente entrada, isolado de boot)
+#define PIN_ACTUATOR_OUT     23  // Saída Digital Optoacoplada
+#define PIN_STATUS_HEARTBEAT 25  // LED de Pulso Operacional (GPIO segura fora de strapping)
+
+constexpr uint32_t WIFI_RETRY_MS = 5000;
+constexpr uint32_t HEARTBEAT_MS  = 500;
 
 WiFiClient netClient;
 PubSubClient mqttClient(netClient);
+uint32_t lastWifiAttemptMs = 0;
+uint32_t lastHeartbeatMs   = 0;
 
 void setupHardwarePins() {
   pinMode(PIN_ANALOG_IN, INPUT);
   pinMode(PIN_ACTUATOR_OUT, OUTPUT);
   pinMode(PIN_STATUS_HEARTBEAT, OUTPUT);
   digitalWrite(PIN_ACTUATOR_OUT, LOW);
-  
+
   Serial.begin(115200);
-  Serial.println("[PARVUS] Core de hardware inicializado com sucesso.");
+  Serial.println("[PARVUS] Core de hardware inicializado com segurança.");
 }
 
 void setup() {
   setupHardwarePins();
-  WiFi.begin("SSID_REDE_CORPORATIVA", "TOKEN_AUTENTICACAO");
-  
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(100);
-    digitalWrite(PIN_STATUS_HEARTBEAT, !digitalRead(PIN_STATUS_HEARTBEAT));
-  }
-  
-  mqttClient.setServer("telemetria.empresa.internal", 1883);
+  esp_task_wdt_init(8, true);
+  esp_task_wdt_add(NULL);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD); // Credenciais injetadas via secrets.h / build_flags
+  mqttClient.setServer(MQTT_BROKER_HOST, 1883);
 }
 
 void loop() {
-  if (!mqttClient.connected()) {
-    // Rotina determinística de reconexão
+  esp_task_wdt_reset();
+  const uint32_t now = millis();
+
+  // FSM não-bloqueante de heartbeat (zero delay())
+  if (now - lastHeartbeatMs >= HEARTBEAT_MS) {
+    lastHeartbeatMs = now;
+    digitalWrite(PIN_STATUS_HEARTBEAT, !digitalRead(PIN_STATUS_HEARTBEAT));
   }
-  mqttClient.loop();
+
+  // Reconexão Wi-Fi assíncrona com backoff
+  if (WiFi.status() != WL_CONNECTED) {
+    if (now - lastWifiAttemptMs >= WIFI_RETRY_MS) {
+      lastWifiAttemptMs = now;
+      WiFi.reconnect();
+    }
+    return;
+  }
+
+  if (mqttClient.connected()) {
+    mqttClient.loop();
+  }
 }`
     },
     wokwi: {
@@ -130,7 +151,7 @@ services:
       - "8083:8083"
       - "18083:18083"
     environment:
-      - EMQX_DASHBOARD__DEFAULT_PASSWORD=admin
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=\${EMQX_DASHBOARD_PASSWORD:?defina_no_env}
     restart: always
 
   telemetry-server:

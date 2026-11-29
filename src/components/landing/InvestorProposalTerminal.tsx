@@ -7,18 +7,16 @@ export const InvestorProposalTerminal: React.FC = () => {
   const [orcamento, setOrcamento] = useState('');
   const [regiao, setRegiao] = useState('');
   const [horario, setHorario] = useState('');
-  const [dias, setDias] = useState('');
   const [copied, setCopied] = useState(false);
 
   const formattedMessage = useMemo(() => {
     const safeEmpresa = empresa.trim() || '[Sua Empresa/Fundo]';
     const safeOrcamento = orcamento.trim() || '[Orçamento Estimado]';
     const safeRegiao = regiao.trim() || '[Sua Região]';
-    const safeHorario = horario.trim() || '[Horário]';
-    const safeDias = dias.trim() || '[Dias]';
+    const safeHorario = horario.trim() || '[Horário e Dias Preferenciais]';
 
-    return `Olá! Sou da ${safeEmpresa} e me interessei pela Parvus Intelligence. Temos um orçamento corporativo estimado em ${safeOrcamento} para implantação de esteira IoT / firmware ou parceria estratégica. Estamos na região de ${safeRegiao}, podemos agendar uma reunião técnica? Nosso melhor horário é ${safeHorario} nos dias ${safeDias}.`;
-  }, [empresa, orcamento, regiao, horario, dias]);
+    return `Olá! Sou da ${safeEmpresa} e me interessei pela Parvus Intelligence. Temos um orçamento corporativo estimado em ${safeOrcamento} para implantação de esteira IoT / firmware ou parceria estratégica. Estamos na região de ${safeRegiao}, podemos agendar uma reunião técnica? Nossa disponibilidade preferencial é: ${safeHorario}.`;
+  }, [empresa, orcamento, regiao, horario]);
 
   const handleSendWhatsApp = () => {
     const encoded = encodeURIComponent(formattedMessage);

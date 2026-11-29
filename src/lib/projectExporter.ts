@@ -19,6 +19,8 @@ export interface ProjectExportOptions {
   generatedNode?: any;
   envConfig?: Record<string, string>;
   classification?: { tipo?: string; resumo?: string };
+  whiteLabel?: boolean;
+  brandName?: string;
 }
 
 export async function exportCompleteProjectZip(options: ProjectExportOptions): Promise<Blob> {
@@ -387,7 +389,10 @@ WEBHOOK_SECRET=your-webhook-secret-here
       componentes: options.generatedNode?.componentes
     };
 
-    injectIotPackageToZip(zip, iotProject);
+    injectIotPackageToZip(zip, iotProject, undefined, {
+      whiteLabel: options.whiteLabel,
+      brandName: options.brandName
+    });
 
     if (options.generatedNode?.pdf_pecas) {
       zip.file('firmware/BOM_pecas.txt', options.generatedNode.pdf_pecas);
@@ -424,6 +429,8 @@ WEBHOOK_SECRET=your-webhook-secret-here
       title: displayName,
       subtitle: 'Documentação de Arquitetura, Endpoints REST e Infraestrutura',
       version: '1.0.0',
+      whiteLabel: options.whiteLabel,
+      brandName: options.brandName,
       markdownContents: [
         { title: 'ARQUITETURA DO SISTEMA', markdown: docMarkdown },
         { title: 'DEPLOY EM CONTAINERES DOCKER', markdown: dockerFiles.readmeDeploy }
@@ -446,6 +453,8 @@ WEBHOOK_SECRET=your-webhook-secret-here
       title: displayName,
       subtitle: 'Manual do Operador, Inicialização Local e Persistência de Dados',
       version: '1.0.0',
+      whiteLabel: options.whiteLabel,
+      brandName: options.brandName,
       markdownContents: [
         { title: 'MANUAL DO OPERADOR', markdown: manualMarkdown },
         { title: 'LEIA-ME E PERSISTÊNCIA', markdown: readmeContent }

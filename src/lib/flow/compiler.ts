@@ -1377,7 +1377,7 @@ export function synthesizeProjectTopology(
       source: 'node-app-controller',
       target: 'node-app-observer',
       animated: true,
-      style: { stroke: '#a855f7', strokeWidth: 2 },
+      style: { stroke: '#5b9dff', strokeWidth: 2 },
       data: { label: 'Telemetria' }
     }
   ];

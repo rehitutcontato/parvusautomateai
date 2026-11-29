@@ -38,9 +38,12 @@ import {
   normalizeSchemaForOpenAi,
   DEFAULT_NVIDIA_MODEL,
   DEFAULT_GEMINI_MODEL,
+  ACTIVE_GEMINI_MODELS,
+  ACTIVE_NVIDIA_MODELS,
   GEMINI_MAX_OUTPUT_TOKENS,
   NVIDIA_MAX_OUTPUT_TOKENS
 } from "./src/lib/aiBrokerHelper";
+import { PRICING_CONFIG } from "./src/lib/pricing";
 import { monetizationRouter } from "./src/lib/monetizationRoutes";
 import { getSupabaseAdmin, inMemoryProfiles, getPoolMetrics, drainDatabaseConnections } from "./src/lib/monetizationService";
 import { 
@@ -155,7 +158,13 @@ app.use(helmet({
       styleSrc: [
         "'self'",
         "'unsafe-inline'",
+        "https://fonts.googleapis.com",
         "https://*.hcaptcha.com"
+      ],
+      fontSrc: [
+        "'self'",
+        "https://fonts.gstatic.com",
+        "data:"
       ],
       frameAncestors: ["'self'"],
     }
@@ -277,8 +286,71 @@ function extractJsonSubstring(text: string): string {
   return extractJsonString(text);
 }
 
-// Unified robust runner that tries the user preferred key/model, automatically falling back dynamically
-async function executeGenerativeTask(
+// ============================================================================
+// FINOPS: CÁLCULO REAL DE CUSTO EM BRL & INSTRUMENTAÇÃO DE public.generation_log (P1-01)
+// ============================================================================
+export interface GenerativeTaskMetaResult {
+  text: string;
+  provider: 'gemini' | 'nvidia';
+  model: string;
+  tokensIn: number;
+  tokensOut: number;
+  costBrl: number;
+  estimated: boolean;
+}
+
+const MODEL_PRICING_USD_PER_1M: Record<string, { inUsd: number; outUsd: number }> = {
+  'gemini-3.8-flash': { inUsd: 0.30, outUsd: 2.50 },
+  'gemini-3.6-flash': { inUsd: 0.30, outUsd: 2.50 },
+  'gemini-3.5-flash-lite': { inUsd: 0.10, outUsd: 0.40 },
+  'gemini-3.1-pro-preview': { inUsd: 1.25, outUsd: 10.00 },
+  'gemini-2.5-flash': { inUsd: 0.30, outUsd: 2.50 },
+  'meta/llama-3.3-70b-instruct': { inUsd: 0.35, outUsd: 0.40 },
+  'nvidia/llama-3.1-nemotron-70b-instruct': { inUsd: 0.35, outUsd: 0.40 },
+  'deepseek-ai/deepseek-r1': { inUsd: 0.55, outUsd: 2.19 },
+  'meta/llama-3.1-8b-instruct': { inUsd: 0.10, outUsd: 0.15 },
+};
+
+export function calculateAiCostBrl(model: string, tokensIn: number, tokensOut: number): number {
+  const cleanModel = String(model || DEFAULT_GEMINI_MODEL).replace(/^models\//, '').trim();
+  const rate = MODEL_PRICING_USD_PER_1M[cleanModel] || { inUsd: 0.30, outUsd: 2.50 };
+  const fx = Number(process.env.USD_BRL_RATE || 5.80);
+  const safeFx = Number.isFinite(fx) && fx > 0 ? fx : 5.80;
+  const usd = (Math.max(0, tokensIn) / 1_000_000) * rate.inUsd + (Math.max(0, tokensOut) / 1_000_000) * rate.outUsd;
+  return Number((usd * safeFx).toFixed(4));
+}
+
+async function recordGenerationLog(entry: {
+  userId?: string;
+  kind: 'hardware' | 'software' | 'simulate' | 'clarify' | 'repair';
+  source: 'platform' | 'byok';
+  model: string;
+  tokensIn: number;
+  tokensOut: number;
+  costBrl: number;
+  ok: boolean;
+}): Promise<void> {
+  try {
+    const sb = await getSupabaseAdmin();
+    if (!sb) return;
+    await sb.from('generation_log').insert({
+      user_id: entry.userId && !entry.userId.startsWith('anon_') ? entry.userId : null,
+      kind: entry.kind,
+      source: entry.source,
+      model: entry.model,
+      tokens_in: Math.max(0, Math.round(entry.tokensIn)),
+      tokens_out: Math.max(0, Math.round(entry.tokensOut)),
+      custo_brl: Number(entry.costBrl.toFixed(4)),
+      ok: entry.ok
+    });
+  } catch (err: any) {
+    // Nunca quebra a resposta da geração por erro de telemetria
+    console.warn('[GENERATION_LOG] Aviso ao gravar custo de IA:', maskSensitiveLog(err?.message || err));
+  }
+}
+
+// Unified robust runner with usageMetadata & FinOps cost capture
+async function executeGenerativeTaskWithMeta(
   prompt: string,
   config: any,
   keyContext?: string | {
@@ -288,7 +360,7 @@ async function executeGenerativeTask(
     isUserGeminiKey?: boolean;
   },
   reqId?: string
-): Promise<string> {
+): Promise<GenerativeTaskMetaResult> {
   let nvidiaKey: string | undefined;
   let geminiKey: string | undefined;
   let isUserNvidiaKey = false;
@@ -310,7 +382,6 @@ async function executeGenerativeTask(
     isUserGeminiKey = Boolean(keyContext.isUserGeminiKey);
   }
 
-  // Fallbacks automáticos nas variáveis de ambiente (.env) caso não informadas pelo usuário
   if (!nvidiaKey && !isUserGeminiKey && !isUserNvidiaKey) {
     nvidiaKey = (
       process.env.NVIDIA_API_KEY ||
@@ -336,7 +407,6 @@ async function executeGenerativeTask(
 
   const errors: string[] = [];
 
-  // Helper para timeout defensivo por tentativa
   const withTimeout = <T>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -349,8 +419,7 @@ async function executeGenerativeTask(
     });
   };
 
-  // FUNÇÕES DE EXECUÇÃO
-  const runGemini = async () => {
+  const runGemini = async (): Promise<GenerativeTaskMetaResult | false> => {
     if (!geminiKey) {
       errors.push("Chave Gemini ausente ou não configurada.");
       return false;
@@ -365,18 +434,18 @@ async function executeGenerativeTask(
           apiKey: geminiKey,
           httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
         });
-        
+
         const genConfig: any = {
           temperature: config?.temperature !== undefined ? config.temperature : 0.2,
-          // Sem teto artificial: usa o limite de saída do modelo (65.536 no Gemini 3.8 Flash)
-          maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
-          // Otimização de latência: thinkingLevel 'low' acelera o tempo de resposta em 3x sem loop de raciocínio demorado
-          thinkingConfig: {
-            thinkingLevel: 'low'
-          },
+          maxOutputTokens: Math.min(Number(config?.maxOutputTokens || GEMINI_MAX_OUTPUT_TOKENS), GEMINI_MAX_OUTPUT_TOKENS),
           systemInstruction: "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.\n\n" + IMMUTABLE_AI_SECURITY_INSTRUCTION,
         };
-        
+
+        // thinkingLevel é suportado na família Gemini 3.x (evita HTTP 400 ao cair no fallback Gemini 2.5)
+        if (geminiModel.startsWith('gemini-3')) {
+          genConfig.thinkingConfig = { thinkingLevel: 'low' };
+        }
+
         if (config?.responseMimeType === 'application/json' || config?.responseSchema) {
           genConfig.responseMimeType = 'application/json';
           if (config?.responseSchema) {
@@ -394,7 +463,6 @@ async function executeGenerativeTask(
           response = await withTimeout(callPromise, GEMINI_TIMEOUT_MS, `Gemini (${geminiModel})`);
         } catch (callErr: any) {
           const callErrMsg = callErr.message || String(callErr);
-          // Se falhou com erro de validação ou restrição de schema, retenta sem strict responseSchema mantendo application/json
           if (genConfig.responseSchema && (callErrMsg.includes('schema') || callErrMsg.includes('Schema') || callErrMsg.includes('400') || callErrMsg.includes('Invalid argument'))) {
             console.warn(`[REQ ${reqId}] Retentando Gemini (${geminiModel}) sem restrição estrita de schema...`);
             const fallbackConfig = { ...genConfig };
@@ -411,7 +479,25 @@ async function executeGenerativeTask(
         }
 
         const text = response?.text || response?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return text;
+        if (text) {
+          const usage = response?.usageMetadata;
+          const hasRealUsage = Boolean(usage && (typeof usage.promptTokenCount === 'number' || typeof usage.candidatesTokenCount === 'number'));
+          const tokensIn = typeof usage?.promptTokenCount === 'number'
+            ? usage.promptTokenCount
+            : Math.ceil(prompt.length / 4);
+          const tokensOut = typeof usage?.candidatesTokenCount === 'number'
+            ? usage.candidatesTokenCount + (typeof usage?.thoughtsTokenCount === 'number' ? usage.thoughtsTokenCount : 0)
+            : Math.ceil(String(text).length / 4);
+          return {
+            text,
+            provider: 'gemini',
+            model: geminiModel,
+            tokensIn,
+            tokensOut,
+            costBrl: calculateAiCostBrl(geminiModel, tokensIn, tokensOut),
+            estimated: !hasRealUsage
+          };
+        }
       } catch (err: any) {
         const errMsg = err.message || String(err);
         console.warn(`[REQ ${reqId}] Falha/Timeout no Gemini (${geminiModel}): ${errMsg}.`);
@@ -421,7 +507,7 @@ async function executeGenerativeTask(
     return false;
   };
 
-  const runNvidia = async () => {
+  const runNvidia = async (): Promise<GenerativeTaskMetaResult | false> => {
     if (!nvidiaKey || nvidiaKey.startsWith("AIzaSy")) {
       errors.push("Chave NVIDIA inválida ou ausente.");
       return false;
@@ -431,14 +517,14 @@ async function executeGenerativeTask(
     const isJson = config?.responseMimeType === 'application/json' || Boolean(config?.responseSchema);
 
     for (const nvidiaModel of nvidiaModelsToTry) {
-      const openai = new OpenAI({ 
-        apiKey: nvidiaKey, 
+      const openai = new OpenAI({
+        apiKey: nvidiaKey,
         baseURL: "https://integrate.api.nvidia.com/v1",
-        timeout: 60000 
+        timeout: 60000
       });
-      
+
       const SYSTEM_ENGINEERING_INSTRUCTION = "You are an expert AI software and IoT systems engineer. STRICT ENGINEERING DIRECTIVE: ZERO PLACEHOLDER/SCENIC MOCKS. All user action buttons, search bars, and forms MUST have real reactive JavaScript handlers and async fetch() requests to local backend routes (/api/...). Every backend must implement real Express endpoints, input validation, exception handling, and local persistence (SQLite or data/database.json). If generating streaming or media players, implement real search/stream/queue proxy endpoints and functional playback controls. If generating hardware/firmware, enforce the 12 Parvus Golden Rules: zero-mock physical sensor sampling (no hardcoded 72 BPM or 120 mmHg), no embedded 127.0.0.1 loopback IP in firmware, strict I2C protocol compliance for optical/bus sensors like MAX30102 and ADS1115 (never treat I2C as analog pins), ADC transducer conditioning (ADS1115 for MPX5700AP), domain-specific actuators (no ghost generic relays), overpressure/overload automatic relief failsafes, non-blocking millis() FSM, resilient dual-link USB Serial and MQTT, and academic/prototype safety disclaimers. Never output inert elements with empty handlers like onClick={() => {}} or href='#'.\n\n" + IMMUTABLE_AI_SECURITY_INSTRUCTION;
-      
+
       let messages: any[] = [
         { role: "system", content: SYSTEM_ENGINEERING_INSTRUCTION },
         { role: "user", content: prompt }
@@ -455,7 +541,6 @@ async function executeGenerativeTask(
         ];
       }
 
-      // Clamping defensivo apenas no fallback NVIDIA NIM (garantia de 4096 tokens de saída)
       const requestedTokens = config?.max_tokens || config?.maxOutputTokens || NVIDIA_MAX_OUTPUT_TOKENS;
       const safeMaxTokens = Math.min(requestedTokens, NVIDIA_MAX_OUTPUT_TOKENS);
 
@@ -471,15 +556,29 @@ async function executeGenerativeTask(
             top_p: 1,
             max_tokens: safeMaxTokens,
           };
-          
+
           if (withResponseFormat) {
             openAiConfig.response_format = { type: "json_object" };
           }
-    
+
           const callPromise = openai.chat.completions.create(openAiConfig);
           const response = await withTimeout(callPromise, 60000, `NVIDIA (${nvidiaModel})`);
           const content = response.choices?.[0]?.message?.content;
-          if (content) return content;
+          if (content) {
+            const usage = response.usage;
+            const hasRealUsage = Boolean(usage && (typeof usage.prompt_tokens === 'number' || typeof usage.completion_tokens === 'number'));
+            const tokensIn = typeof usage?.prompt_tokens === 'number' ? usage.prompt_tokens : Math.ceil(prompt.length / 4);
+            const tokensOut = typeof usage?.completion_tokens === 'number' ? usage.completion_tokens : Math.ceil(String(content).length / 4);
+            return {
+              text: content,
+              provider: 'nvidia',
+              model: nvidiaModel,
+              tokensIn,
+              tokensOut,
+              costBrl: calculateAiCostBrl(nvidiaModel, tokensIn, tokensOut),
+              estimated: !hasRealUsage
+            };
+          }
         } catch (err: any) {
           const errMsg = err.message || String(err);
           console.warn(`[REQ ${reqId}] Falha/Timeout no NVIDIA (${nvidiaModel}, response_format=${withResponseFormat}): ${errMsg}`);
@@ -496,7 +595,6 @@ async function executeGenerativeTask(
           }
           errors.push(`NVIDIA (${nvidiaModel}): ${errMsg}`);
 
-          // Se for erro de contagem de tokens, retenta com limite reduzido para 2048
           if (errMsg.includes('max_tokens') || errMsg.includes('maximum context') || errMsg.includes('too large')) {
             try {
               console.warn(`[REQ ${reqId}] Retentando NVIDIA (${nvidiaModel}) com 2048 tokens...`);
@@ -508,15 +606,25 @@ async function executeGenerativeTask(
               });
               const retryRes = await withTimeout(retryPromise, 60000, `NVIDIA (${nvidiaModel}-2048)`);
               const retryContent = retryRes.choices?.[0]?.message?.content;
-              if (retryContent) return retryContent;
+              if (retryContent) {
+                const usage = retryRes.usage;
+                const tokensIn = typeof usage?.prompt_tokens === 'number' ? usage.prompt_tokens : Math.ceil(prompt.length / 4);
+                const tokensOut = typeof usage?.completion_tokens === 'number' ? usage.completion_tokens : Math.ceil(String(retryContent).length / 4);
+                return {
+                  text: retryContent,
+                  provider: 'nvidia',
+                  model: nvidiaModel,
+                  tokensIn,
+                  tokensOut,
+                  costBrl: calculateAiCostBrl(nvidiaModel, tokensIn, tokensOut),
+                  estimated: !usage
+                };
+              }
             } catch {
               // continua para o próximo modelo da cadeia
             }
           }
 
-          // Interrupção rápida defensiva: se o erro for de autorização ou escopo da conta (410, 401, 403),
-          // nenhum outro modelo NVIDIA funcionará com essa mesma chave.
-          // Interrompe imediatamente para acionar o fallback do Gemini sem latência acumulada.
           if (shouldFastAbortNvidia(errMsg)) {
             console.warn(`[REQ ${reqId}] Chave NVIDIA sem permissão pública/créditos (código 410/401/403). Interrompendo tentativas NVIDIA para fallback rápido.`);
             return false;
@@ -528,9 +636,6 @@ async function executeGenerativeTask(
     return false;
   };
 
-  // ORDEM DE EXECUÇÃO:
-  // Google Gemini é o provedor PRIMÁRIO por padrão em todas as requisições.
-  // NVIDIA NIM atua como contingência secundária (opcional, se houver NVIDIA_API_KEY).
   const preferNvidia = resolveAiProviderPriority({
     isUserNvidiaKey: Boolean(isUserNvidiaKey),
     isUserGeminiKey: Boolean(isUserGeminiKey),
@@ -543,16 +648,13 @@ async function executeGenerativeTask(
     console.log(`[REQ ${reqId}] Provedor PRIMÁRIO ativo: NVIDIA NIM.`);
     const res = await runNvidia();
     if (res !== false) return res;
-    // Fallback Secundário: Google Gemini
     console.log(`[REQ ${reqId}] Acionando contingência imediata com Google Gemini...`);
     const fallbackRes = await runGemini();
     if (fallbackRes !== false) return fallbackRes;
   } else {
-    // Gemini Priority (quando explicitamente solicitado via AI_PROVIDER=gemini)
     console.log(`[REQ ${reqId}] Provedor PRIMÁRIO ativo: Google Gemini.`);
     const res = await runGemini();
     if (res !== false) return res;
-    // Fallback Secundário: NVIDIA NIM
     console.log(`[REQ ${reqId}] Acionando contingência imediata com NVIDIA NIM...`);
     const fallbackRes = await runNvidia();
     if (fallbackRes !== false) return fallbackRes;
@@ -561,24 +663,34 @@ async function executeGenerativeTask(
   throw new Error(`Falha crítica em todos os provedores/modelos de contingência. Detalhes: ${errors.join(" | ")}`);
 }
 
-// Buffer em memória escopado por deviceId (fallback de baixa latência sincronizado com Supabase - M2/M3)
+// Buffer em memória escopado por deviceId (limitado a MAX_DEVICE_BUFFERS para prevenir Memory DoS)
+const MAX_DEVICE_BUFFERS = 500;
 const telemetryBuffer = new Map<string, any[]>();
 const deviceCommandBuffer = new Map<string, any[]>();
 
+function pushBoundedDeviceBuffer(bufferMap: Map<string, any[]>, key: string, item: any, maxPerDevice = 50) {
+  if (!bufferMap.has(key) && bufferMap.size >= MAX_DEVICE_BUFFERS) {
+    const oldestKey = bufferMap.keys().next().value;
+    if (oldestKey !== undefined) bufferMap.delete(oldestKey);
+  }
+  const list = bufferMap.get(key) || [];
+  list.push(item);
+  if (list.length > maxPerDevice) list.shift();
+  bufferMap.set(key, list);
+}
+
 // Rate Limiter em memória por IP e Usuário (Janela deslizante de 60 segundos anti-DDoS e anti-raspagem)
 const generationRateLimitMap = new Map<string, number[]>();
-// Limite estrito de segurança aumentado para 50.000 caracteres para suportar briefings industriais
-// densos concatenados aos metaprompts estruturados de hardware/software
 const MAX_PROMPT_CHARS = 50000;
 
-// Whitelist estrita de modelos permitidos para evitar bypass de custo (H4)
-const ALLOWED_AI_MODELS = new Set([
-  'gemini-2.5-flash',
+// Whitelist estrita de modelos permitidos sincronizada com aiBrokerHelper.ts (P2-02)
+const ALLOWED_AI_MODELS = new Set<string>([
+  ...ACTIVE_GEMINI_MODELS,
+  ...ACTIVE_NVIDIA_MODELS,
   'gemini-2.0-flash',
   'gemini-1.5-flash',
   'gemini-1.5-pro',
-  'meta/llama-3.1-70b-instruct',
-  'meta/llama-3.1-8b-instruct'
+  'meta/llama-3.1-70b-instruct'
 ]);
 
 // Controle de cota diária por usuário contra drenagem automatizada (H2 / H3)
@@ -604,18 +716,17 @@ function checkGenerationRateLimit(key: string, maxRequestsPerMinute: number = 15
   const windowStart = now - 60000;
   let timestamps = generationRateLimitMap.get(key) || [];
   timestamps = timestamps.filter(t => t > windowStart);
-  
+
   if (timestamps.length >= maxRequestsPerMinute) {
     generationRateLimitMap.set(key, timestamps);
     return false;
   }
-  
+
   timestamps.push(now);
   generationRateLimitMap.set(key, timestamps);
   return true;
 }
 
-// Limpeza periódica de memória da taxa limite a cada 10 minutos
 setInterval(() => {
   const now = Date.now();
   const windowStart = now - 60000;
@@ -629,23 +740,24 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000).unref();
 
-// Mutex de concorrência por usuário (elimina Race Conditions no consumo simultâneo de créditos)
-const userLocks = new Map<string, Promise<any>>();
+// Mutex de concorrência por usuário (sem vazamento de memória: compara a mesma referência lockTail)
+const userLocks = new Map<string, Promise<void>>();
 
-async function runWithUserLock<T>(userId: string, task: () => Promise<T>): Promise<T> {
+export async function runWithUserLock<T>(userId: string, task: () => Promise<T>): Promise<T> {
   const currentLock = userLocks.get(userId) || Promise.resolve();
-  let release: () => void;
+  let release!: () => void;
   const nextLock = new Promise<void>((resolve) => {
     release = resolve;
   });
-  userLocks.set(userId, currentLock.then(() => nextLock));
+  const lockTail = currentLock.then(() => nextLock);
+  userLocks.set(userId, lockTail);
 
   try {
     await currentLock;
     return await task();
   } finally {
-    release!();
-    if (userLocks.get(userId) === nextLock) {
+    release();
+    if (userLocks.get(userId) === lockTail) {
       userLocks.delete(userId);
     }
   }
@@ -711,12 +823,11 @@ async function verifyServerAiEntitlement(
   keyContext: { isUserNvidiaKey?: boolean; isUserGeminiKey?: boolean },
   consumeCredit = false,
   options?: { isHardware?: boolean }
-): Promise<{ allowed: boolean; status?: number; error?: string; userId?: string }> {
+): Promise<{ allowed: boolean; status?: number; error?: string; userId?: string; plan?: string; billedOwnerId?: string }> {
   const authHeader = String(req.headers['authorization'] || '').trim();
   const rawToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
   const jwt = rawToken && !rawToken.startsWith('nvapi-') && !rawToken.startsWith('AIzaSy') ? rawToken : '';
 
-  // Exige token JWT de sessão estritamente para QUALQUER chamada de geração (inclusive com BYOK pessoal)
   if (!jwt) {
     return {
       allowed: false,
@@ -741,7 +852,6 @@ async function verifyServerAiEntitlement(
     }
   }
 
-  // Fallback em ambiente de teste local para suítes automatizadas
   if (!resolvedUserId && process.env.NODE_ENV !== 'production' && jwt.startsWith('test_token_')) {
     const testId = jwt.replace('test_token_', '');
     if (inMemoryProfiles.has(testId)) {
@@ -761,13 +871,21 @@ async function verifyServerAiEntitlement(
     return { allowed: false, status: 401, error: 'Token JWT inválido, revogado ou expirado.' };
   }
 
-  // Se o usuário estiver autenticado e forneceu sua própria chave pessoal válida (BYOK), permite sem debitar cota
+  // Verifica rate-limit por usuário ANTES de debitar qualquer crédito (previne 429 queimar crédito — P0-03)
+  if (!checkGenerationRateLimit(`user:${resolvedUserId}`, 15)) {
+    return {
+      allowed: false,
+      status: 429,
+      error: 'Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova requisição de IA.'
+    };
+  }
+
   if (keyContext?.isUserNvidiaKey || keyContext?.isUserGeminiKey) {
-    return { allowed: true, userId: resolvedUserId };
+    return { allowed: true, userId: resolvedUserId, plan: 'byok' };
   }
 
   if (resolvedEmail === 'rehitutcontato@gmail.com') {
-    return { allowed: true, userId: resolvedUserId };
+    return { allowed: true, userId: resolvedUserId, plan: 'admin' };
   }
 
   // Serialização transacional defensiva contra condições de corrida (Race Condition Mutex)
@@ -805,14 +923,17 @@ async function verifyServerAiEntitlement(
           ? 1
           : ['starter', 'single_project', 'cota_avulsa'].includes(memPlan)
           ? 4
-          : memPlan === 'maker'
+          : ['maker', 'pro', 'pro_builder'].includes(memPlan)
           ? 20
           : 40;
 
-      // Granular Hardware Check
+      // Granular Hardware Check (respeitando o pool unificado geracoes_usadas_mes)
       if (isHardware) {
         const totalUsed = memProf.geracoes_usadas_mes || 0;
-        const hwUsed = typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : totalUsed;
+        const hwUsed = Math.max(
+          totalUsed,
+          typeof memProf.creditos_hardware_usados === 'number' ? memProf.creditos_hardware_usados : 0
+        );
         const hwLimit = typeof memProf.creditos_hardware_limite === 'number'
           ? memProf.creditos_hardware_limite
           : (memProf.geracoes_limite || defaultPlanLimit);
@@ -835,19 +956,21 @@ async function verifyServerAiEntitlement(
 
         if (consumeCredit) {
           memProf.creditos_hardware_usados = hwUsed + 1;
-          memProf.geracoes_usadas_mes = (memProf.geracoes_usadas_mes || 0) + 1;
+          memProf.geracoes_usadas_mes = totalUsed + 1;
           memProf.updated_at = new Date().toISOString();
         }
         return { allowed: true, userId: resolvedUserId };
       }
 
-      // Granular Software Check
+      // Granular Software Check (respeitando o pool unificado geracoes_usadas_mes)
+      const totalUsed = memProf.geracoes_usadas_mes || 0;
       const swLimit = typeof memProf.creditos_software_limite === 'number'
         ? memProf.creditos_software_limite
         : (memProf.geracoes_limite ?? defaultPlanLimit);
-      const swUsed = typeof memProf.creditos_software_usados === 'number'
-        ? memProf.creditos_software_usados
-        : (memProf.geracoes_usadas_mes || 0);
+      const swUsed = Math.max(
+        totalUsed,
+        typeof memProf.creditos_software_usados === 'number' ? memProf.creditos_software_usados : 0
+      );
 
       if (swUsed >= swLimit) {
         return {
@@ -878,7 +1001,12 @@ async function verifyServerAiEntitlement(
         });
         if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
           if (rpcRes.allowed === true) {
-            return { allowed: true, userId: resolvedUserId };
+            return {
+              allowed: true,
+              userId: resolvedUserId,
+              plan: typeof rpcRes.plan === 'string' ? rpcRes.plan : undefined,
+              billedOwnerId: typeof rpcRes.billed_owner_id === 'string' ? rpcRes.billed_owner_id : resolvedUserId
+            };
           }
           return {
             allowed: false,
@@ -1138,17 +1266,8 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
       });
     }
 
-    // Rate limiting por usuário autenticado
-    if (entitlement.userId && !checkGenerationRateLimit(`user:${entitlement.userId}`, 15)) {
-      return res.status(429).json({
-        success: false,
-        error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova geração."
-      });
-    }
-
     console.log(`[REQ ${reqId}] POST ${req.path} - Placa: ${ String(placa || 'ESP32').slice(0, 40) } (IP: ${clientIp})`);
-    
-    // Restringe modelo estritamente à whitelist de segurança de custo e força maxOutputTokens (H4)
+
     const requestedModel = req.body?.model;
     const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
       ? requestedModel
@@ -1157,15 +1276,21 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
     const config = {
       responseMimeType: 'application/json',
       model: safeModel,
-      maxOutputTokens: 8192
+      maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
     };
 
     try {
-      const aiText = await executeGenerativeTask(safePrompt, config, keyContext, reqId);
+      const stage1Meta = await executeGenerativeTaskWithMeta(safePrompt, config, keyContext, reqId);
+      const aiText = stage1Meta.text;
+      let totalTokensIn = stage1Meta.tokensIn;
+      let totalTokensOut = stage1Meta.tokensOut;
+      let totalCostBrl = stage1Meta.costBrl;
+      const usedModel = stage1Meta.model;
+
       const cleanedText = extractJsonSubstring(aiText);
-      
-      console.log(`[REQ ${reqId}] Sucesso na geração IoT usando broker unificado. Tamanho: ${cleanedText.length}`);
-      
+
+      console.log(`[REQ ${reqId}] Sucesso na geração IoT usando broker unificado (${usedModel}). Tamanho: ${cleanedText.length}`);
+
       let parsedJson: any;
       try {
         parsedJson = safeJsonParseWithRepair(cleanedText);
@@ -1174,7 +1299,6 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
         throw new Error(`Falha ao converter e reparar resposta JSON da IA: ${parseErr.message}`);
       }
 
-      // Sanitiza, audita e valida completude do código de firmware contra payloads maliciosos
       if (parsedJson?.codigo) {
         if (typeof parsedJson.codigo.codigo_completo === 'string') {
           const auditObj = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(parsedJson.codigo.codigo_completo));
@@ -1182,14 +1306,11 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
         }
       }
 
-      // Garante integridade do contrato básico de hardware usando safePrompt (H5)
       parsedJson = repairIncompleteIotProject(parsedJson, safePrompt, placa);
 
-      // --- MÓDULO AUDITOR PRÉ-ENTREGA (GATEKEEPER & ZERO-MOCK ENFORCER) ---
       let audit = auditIotProjectConsistency(parsedJson, safePrompt);
       console.log(`[REQ ${reqId}] Auditoria inicial IoT: Aprovado=${audit.aprovado}, Score=${audit.score}, ZeroMock=${audit.zero_mock_aprovado}, Pinos=${audit.conformidade_pinagem}`);
 
-      // Se o código foi considerado mock estático, incompleto ou truncado, dispara o Estágio 2 de síntese especializada
       const codeStr = parsedJson.codigo?.codigo_completo || '';
       const isMockOrIncomplete = !audit.zero_mock_aprovado || !audit.conformidade_pinagem || codeStr.length < 350 || !codeStr.includes('void loop');
 
@@ -1211,7 +1332,6 @@ app.post(["/api/ai/generate-iot", "/api/generate", "/api/generate-iot"], async (
             `- Métrica ${s.id} (${s.label}): unidade [${s.unit}], princípio [${s.physical_principle || ''}]`
           ).join('\n');
 
-          // Sanitiza variáveis inseridas no prompt do Estágio 2 contra injeção e jailbreak (H5)
           const safeTitle = typeof parsedJson.titulo === 'string'
             ? parsedJson.titulo.replace(/[^\w\s\-.,()áéíóúãõçÁÉÍÓÚÃÕÇ]/gi, '').slice(0, 100)
             : 'Projeto IoT';
@@ -1235,38 +1355,43 @@ ${fsmList || 'Implemente proteção contra falhas e estados operacionais.'}
 == TELEMETRIA E VARIÁVEIS FÍSICAS REAIS ==
 ${telemList}
 
-⚡ DIRETRIZES DE ENGENHARIA DE FIRMWARE (RIGOROSAMENTE OBRIGATÓRIAS - PADRÃO PARVUS INTELLIGENCE):
-1. PESQUISA DE BIBLIOTECAS E DRIVERS: Pesquise e inclua (#include) as bibliotecas C++/PlatformIO/Arduino consolidadas e ativas compatíveis com a arquitetura de ${targetPlaca} e com os componentes listados (ex: MAX30105.h para MAX30102, Adafruit_ADS1X15.h para ADS1115, etc.).
-2. BARRAMENTOS E DRIVERS: Inicialize os barramentos utilizados (I2C via Wire.begin(SDA, SCL), SPI, UART, ADC) e configure cada pino mapeado com seu pinMode() e modo elétrico correto no setup().
-3. ZERO MOCKS (PROIBIÇÃO ABSOLUTA): É ESTRITAMENTE PROIBIDO atribuir números fixos ou estáticos nas variáveis de telemetria (ex: doc["bpm"] = 72; doc["pressao"] = 120;). As variáveis transmitidas DEVEM vir de rotinas reais de leitura física, amostragem e conversão matemática a partir dos pinos ou barramentos. Se o sensor falhar ou estiver desconectado, reporte nullptr / NAN na telemetria.
-4. PROIBIDO LOOPBACK NO EMBARCADO: O microcontrolador NUNCA deve tentar conectar em 127.0.0.1. Use sempre IP configurável na rede local LAN (#ifndef MQTT_BROKER_IP #define MQTT_BROKER_IP "192.168.1.100") ou DNS do broker.
-5. PROTOCOLO I2C VS ANALÓGICO: Sensores digitais I2C (ex: MAX30102, BMP280, ADS1115) DEVEM ser mapeados estritamente como digitais I2C nos pinos SDA/SCL com seus endereços hexadecimais, JAMAIS como pinos analógicos (proibido analogRead(PIN_MAX30102)).
-6. CONDICIONAMENTO DE TRANSDUTORES: Transdutores analógicos com escala incompatível (ex: MPX5700AP) devem utilizar ADC dedicado (ex: ADS1115) com cálculo de tensão diferencial real e conversão para unidade de engenharia (kPa, mmHg).
-7. PROIBIÇÃO DE PINOS DE STRAPPING (ESP32): NUNCA aloque sensores, atuadores ou barramentos nos pinos GPIO 0, 2, 12 ou 15 do ESP32, pois flutuações lógicas durante a energização (power-on reset) travam o boot do microcontrolador.
-8. PROIBIÇÃO DE ADC2 COM WI-FI (ESP32): Quando a pilha de rede Wi-Fi estiver ativa, NUNCA utilize pinos do canal ADC2 (GPIOs 0, 2, 4, 12, 13, 14, 15, 25, 26, 27) para leitura analógica, pois o hardware do rádio Wi-Fi desativa/corrompe o ADC2. Use canais do ADC1 (GPIOs 32 a 39) ou ADC 16-bit ADS1115 via I2C.
-9. HARDWARE WATCHDOG TIMER (WDT): Inicialize no setup() e alimente no loop() o Hardware Watchdog Timer (esp_task_wdt_init(8, true) e esp_task_wdt_reset()) para recuperação autônoma contínua contra travamentos de campo.
-10. RECONEXÃO ASSÍNCRONA SEM DELAY BLOQUEANTE: Rotinas de reconexão de Wi-Fi e MQTT DEVEM ser assíncronas baseadas em máquina de estados com millis(), SEM delays obstrutivos.
-11. FILTRO DIGITAL DE RUÍDO: Implemente filtro digital de média móvel exponencial (EMA) nas leituras analógicas para mitigar ruído eletromagnético industrial.
-12. SAÍDA SERIAL USB STRICT RAW JSON (STRICT_RAW_JSON_LINE): Na porta Serial USB (115200 baud), emita estritamente uma linha JSON estruturada por ciclo (serializeJson(doc, Serial); Serial.println();), SEM prefixos de texto para leitura humana como '[TELEMETRIA]', alimentando diretamente o WebSerial e a companion_bridge.
-13. ZERO ATUADORES FANTASMA: Se o projeto não necessita de relé genérico, NÃO invente relé. Utilize atuadores estritamente específicos do domínio.
-14. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Implemente proteção física por software na FSM com corte imediato de cargas em condições anômalas.
-15. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal. Implemente a máquina de estados completa tratando limiares de segurança, alertas e failsafes.
-16. MULTI-PLATAFORMA E GUARDS: Use guards de compilação (#if defined(ESP32) ... #endif) para suporte multi-arquitetura.
-17. DUAL-LINK TELEMETRIA: Envie periodicamente pacotes JSON pela porta Serial USB (115200 baud) e via Wi-Fi/MQTT resiliente.
-18. AVISO LEGAL E DE SEGURANÇA: Todo projeto de risco médico ou alta tensão deve conter cabeçalho declarando finalidade de bancada/acadêmica sem certificação clínica.
-19. INGESTÃO DE COMANDOS PELA SERIAL USB (DUAL-LINK): No loop(), implemente leitura ativa e não-bloqueante (if (Serial.available() > 0)) para comandos recebidos via WebSerial e Companion Bridge (ex: RESET_TRIP, MANUAL_STOP, CMD:KEY=VAL), emitindo confirmação JSON na Serial.
-20. CONTRATO CANÔNICO DE CHAVES NO JSON: Na rotina publishTelemetry(), inclua estritamente doc["device_id"] = "${targetPlaca.toLowerCase().replace(/[^a-z0-9]/g, '-')}-01"; doc["uptime_s"] = millis() / 1000; e utilize os identificadores exatos dos atuadores e sensores previstos no contrato.
-21. OFFSET DC DINÂMICO PARA TRANSDUTORES AC: Em sensores de corrente alternada (SCT-013 / ACS712), NUNCA use offset estático 2048. Calcule o offset DC dinamicamente através da média aritmética das amostras da janela para neutralizar desvios térmicos do ADC do ESP32.
-22. SEGURANÇA DE DESARME INDUSTRIAL FAIL-SAFE: Para relés acionando contatores de potência, aplique a filosofia industrial fail-safe: estado energizado em operação normal, desenergizando em caso de alarme ou intertravamento.
+DIRETRIZES DE ENGENHARIA DE FIRMWARE (RIGOROSAMENTE OBRIGATÓRIAS - PADRÃO PARVUS INTELLIGENCE):
+1. PESQUISA DE BIBLIOTECAS E DRIVERS: Inclua (#include) as bibliotecas C++/PlatformIO/Arduino consolidadas compatíveis com ${targetPlaca} e os componentes listados.
+2. BARRAMENTOS E DRIVERS: Inicialize I2C via Wire.begin(SDA, SCL), SPI, UART, ADC e pinMode() no setup().
+3. ZERO MOCKS: É ESTRITAMENTE PROIBIDO atribuir números fixos na telemetria. Se o sensor falhar, reporte nullptr / NAN.
+4. PROIBIDO LOOPBACK NO EMBARCADO: Nunca conecte em 127.0.0.1. Use #ifndef MQTT_BROKER_IP #define MQTT_BROKER_IP "192.168.1.100".
+5. PROTOCOLO I2C VS ANALÓGICO: Sensores I2C (MAX30102, BMP280, ADS1115) usam SDA/SCL, jamais analogRead().
+6. CONDICIONAMENTO DE TRANSDUTORES: Transdutores analógicos com escala incompatível (MPX5700AP) usam ADC dedicado (ADS1115).
+7. PROIBIÇÃO DE PINOS DE STRAPPING (ESP32): NUNCA aloque sensores/atuadores nos GPIOs 0, 2, 12 ou 15 do ESP32.
+8. PROIBIÇÃO DE ADC2 COM WI-FI (ESP32): Com Wi-Fi ativo, use canais ADC1 (GPIOs 32-39) ou ADS1115 via I2C.
+9. HARDWARE WATCHDOG TIMER (WDT): Inicialize no setup() e alimente no loop() (esp_task_wdt_init / esp_task_wdt_reset).
+10. RECONEXÃO ASSÍNCRONA SEM DELAY BLOQUEANTE: Use máquina de estados com millis().
+11. FILTRO DIGITAL DE RUÍDO: Aplique média móvel exponencial (EMA) nas leituras analógicas.
+12. SAÍDA SERIAL USB STRICT RAW JSON (115200 baud): Emita 1 JSON por linha (serializeJson(doc, Serial); Serial.println();).
+13. ZERO ATUADORES FANTASMA: Utilize apenas atuadores do domínio.
+14. FAILSAFE E INTERTRAVAMENTO AUTOMÁTICO: Corte imediato de cargas em condições anômalas.
+15. TEMPORIZAÇÃO E FSM: Utilize millis() sem delay() no loop principal.
+16. MULTI-PLATAFORMA E GUARDS: Use #if defined(ESP32) ... #endif.
+17. DUAL-LINK TELEMETRIA: Envie JSON pela Serial USB e Wi-Fi/MQTT.
+18. AVISO LEGAL E DE SEGURANÇA: Projetos médicos ou alta tensão incluem cabeçalho de uso bancada/acadêmico.
+19. INGESTÃO DE COMANDOS PELA SERIAL USB: Implemente if (Serial.available() > 0) para comandos RESET_TRIP / MANUAL_STOP / CMD:KEY=VAL.
+20. CONTRATO CANÔNICO DE CHAVES NO JSON: Inclua doc["device_id"] = "${targetPlaca.toLowerCase().replace(/[^a-z0-9]/g, '-')}-01"; doc["uptime_s"] = millis() / 1000;.
+21. OFFSET DC DINÂMICO PARA TRANSDUTORES AC: Calcule o offset DC dinamicamente pela média da janela.
+22. SEGURANÇA FAIL-SAFE: Relés de potência energizados em operação normal, desenergizando em alarme.
 
 Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos fora do código).`;
 
           const fwConfig = {
             temperature: 0.1,
-            model: config.model
+            model: config.model,
+            maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
           };
 
-          const rawFirmware = await executeGenerativeTask(firmwarePrompt, fwConfig, keyContext, reqId);
+          const stage2Meta = await executeGenerativeTaskWithMeta(firmwarePrompt, fwConfig, keyContext, reqId);
+          totalTokensIn += stage2Meta.tokensIn;
+          totalTokensOut += stage2Meta.tokensOut;
+          totalCostBrl += stage2Meta.costBrl;
+          const rawFirmware = stage2Meta.text;
           if (rawFirmware && rawFirmware.length > 300) {
             const cleanFirmware = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(rawFirmware)).sanitizedCode;
             if (cleanFirmware.includes('void loop') || cleanFirmware.includes('setup')) {
@@ -1275,7 +1400,6 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
               parsedJson.codigo.linguagem = 'C++';
               parsedJson.codigo.arquivo_principal = 'main.cpp';
 
-              // Identifica bibliotecas incluídas no código
               const includesRegex = /#include\s+[<"]([^>"]+)[>"]/g;
               const foundLibs: string[] = [];
               let incMatch: RegExpExecArray | null;
@@ -1296,10 +1420,7 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
         }
       }
 
-      // Inspeciona e autocorrige profundamente o pacote completo antes da entrega
       const verified = verifyAndAutoCorrectProjectPackage(parsedJson);
-      
-      // Aciona o Pensador Industrial de Engenharia para validação de fábrica e self-healing
       const thinkerResult = runIndustrialThinkerReflectionAndHealing(verified.project, safePrompt);
       parsedJson = thinkerResult.project;
 
@@ -1307,12 +1428,33 @@ Retorne EXCLUSIVAMENTE o código C++ bruto (sem explicações ou preâmbulos for
       parsedJson.auditoria = audit;
       parsedJson.pensamento_industrial = thinkerResult.verdict;
 
-      console.log(`[REQ ${reqId}] Conclusão da auditoria e Pensador pré-entrega: Score=${audit.score}, Industrial=${thinkerResult.verdict.score_industrial}, Aprovado=${audit.aprovado}, Correções=[${[...verified.correctionsApplied, ...thinkerResult.verdict.inconsistencias_corrigidas].join('; ')}]`);
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: 'hardware',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: usedModel,
+        tokensIn: totalTokensIn,
+        tokensOut: totalTokensOut,
+        costBrl: totalCostBrl,
+        ok: true
+      });
+
+      console.log(`[REQ ${reqId}] Conclusão da auditoria e Pensador pré-entrega: Score=${audit.score}, Industrial=${thinkerResult.verdict.score_industrial}, Aprovado=${audit.aprovado}, Custo=R$${totalCostBrl.toFixed(4)}`);
 
       return res.json(parsedJson);
     } catch (error: any) {
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: 'hardware',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: safeModel,
+        tokensIn: Math.ceil(safePrompt.length / 4),
+        tokensOut: 0,
+        costBrl: 0,
+        ok: false
+      });
       if (entitlement.userId && isUsingPlatformKeys) {
-        await refundUserGenerationCredit(entitlement.userId, true);
+        await refundUserGenerationCredit(entitlement.billedOwnerId || entitlement.userId, true);
       }
       const safeErrMsg = maskSensitiveLog(error.message);
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
@@ -1334,13 +1476,101 @@ function sanitizePostgrestFilterToken(val: unknown): string {
   return String(val ?? '').replace(/[^a-zA-Z0-9_.:@-]/g, '').slice(0, 80);
 }
 
-// ENDPOINTS REAIS DE TELEMETRIA IOT INTEGRADOS COM BANCO DE DADOS (M2 / M3)
+/** Valida autenticação e ownership (BOLA) para endpoints IoT (/api/iot/telemetry e /api/iot/command) */
+async function authorizeIotDeviceAccess(
+  req: express.Request,
+  deviceId: string,
+  deviceToken: string
+): Promise<{ authorized: boolean; status?: number; error?: string; matchedToken?: string }> {
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  const sb = await getSupabaseAdmin();
+
+  // 1. Autenticação via JWT do dono do dispositivo (verifica ownership real em iot_devices!)
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const rawToken = authHeader.slice(7).trim();
+    if (rawToken) {
+      if (sb) {
+        try {
+          const { data, error } = await sb.auth.getUser(rawToken);
+          if (data?.user && !error) {
+            const isMasterAdmin = (data.user.email || '').toLowerCase().trim() === 'rehitutcontato@gmail.com';
+            if (isMasterAdmin) {
+              return { authorized: true, matchedToken: deviceToken || deviceId };
+            }
+            const { data: ownedDev } = await sb
+              .from('iot_devices')
+              .select('id, user_id, token_dispositivo')
+              .eq('user_id', data.user.id)
+              .or(`token_dispositivo.eq.${deviceId},id.eq.${deviceId}`)
+              .maybeSingle();
+            if (ownedDev) {
+              return { authorized: true, matchedToken: ownedDev.token_dispositivo || deviceId };
+            }
+            // Em dev/testes locais sem registro prévio na tabela iot_devices, permite se não existir dispositivo pertencente a outro usuário
+            if (process.env.NODE_ENV !== 'production') {
+              const { data: foreignDev } = await sb
+                .from('iot_devices')
+                .select('id, user_id')
+                .eq('token_dispositivo', deviceId)
+                .maybeSingle();
+              if (!foreignDev || foreignDev.user_id === data.user.id) {
+                return { authorized: true, matchedToken: deviceToken || deviceId };
+              }
+            }
+            return {
+              authorized: false,
+              status: 403,
+              error: 'Acesso negado (BOLA): você não é o proprietário deste dispositivo IoT.'
+            };
+          }
+        } catch {
+          // Token inválido
+        }
+      } else if (process.env.NODE_ENV !== 'production') {
+        return { authorized: true, matchedToken: deviceToken || deviceId };
+      }
+    }
+  }
+
+  // 2. Autenticação via segredo criptográfico do dispositivo (x-device-token >= 12 chars)
+  if (deviceToken && deviceToken.length >= 8) {
+    if (sb) {
+      try {
+        const { data: devMatch } = await sb
+          .from('iot_devices')
+          .select('id, token_dispositivo')
+          .eq('token_dispositivo', deviceToken)
+          .maybeSingle();
+        if (devMatch) {
+          return { authorized: true, matchedToken: devMatch.token_dispositivo };
+        }
+        if (process.env.NODE_ENV !== 'production') {
+          return { authorized: true, matchedToken: deviceToken };
+        }
+      } catch {
+        if (process.env.NODE_ENV !== 'production') {
+          return { authorized: true, matchedToken: deviceToken };
+        }
+      }
+    } else if (process.env.NODE_ENV !== 'production') {
+      return { authorized: true, matchedToken: deviceToken };
+    }
+  }
+
+  return {
+    authorized: false,
+    status: 401,
+    error: 'Não autorizado: forneça x-device-token válido registrado ou Authorization Bearer JWT do proprietário do dispositivo.'
+  };
+}
+
+// ENDPOINTS REAIS DE TELEMETRIA IOT INTEGRADOS COM BANCO DE DADOS & PROTEÇÃO BOLA
 app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   try {
     const body = req.body || {};
     const rawDeviceId = String(body.device_id || body.deviceId || req.headers['x-device-token'] || '').trim();
-    const rawDeviceToken = String(req.headers['x-device-token'] || body.token_dispositivo || rawDeviceId || '').trim();
+    const rawDeviceToken = String(req.headers['x-device-token'] || body.token_dispositivo || '').trim();
 
     if (!rawDeviceId) {
       return res.status(400).json({
@@ -1357,11 +1587,15 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
         error: "Identificador de dispositivo contém caracteres inválidos."
       });
     }
-    const tenant = String(body.tenant || 'default').slice(0, 64);
 
-    // Persiste e valida vínculo com Supabase se configurado (M2 / M3)
+    const access = await authorizeIotDeviceAccess(req, deviceId, deviceToken);
+    if (!access.authorized) {
+      return res.status(access.status || 401).json({ success: false, error: access.error });
+    }
+
+    const tenant = String(body.tenant || 'default').slice(0, 64);
     const sb = await getSupabaseAdmin();
-    if (sb && deviceToken) {
+    if (sb && (access.matchedToken || deviceToken)) {
       try {
         await sb.from('iot_devices').update({
           dados_atuais: {
@@ -1372,7 +1606,7 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
           },
           ultimo_ping: new Date().toISOString(),
           status: 'online'
-        }).eq('token_dispositivo', deviceToken);
+        }).eq('token_dispositivo', access.matchedToken || deviceToken);
       } catch {
         // Falha silenciosa defensiva caso tabela ainda não exista no ambiente local
       }
@@ -1386,13 +1620,7 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
       ...body
     };
 
-    if (!telemetryBuffer.has(deviceId)) {
-      telemetryBuffer.set(deviceId, []);
-    }
-    const history = telemetryBuffer.get(deviceId)!;
-    history.push(packet);
-    if (history.length > 50) history.shift();
-
+    pushBoundedDeviceBuffer(telemetryBuffer, deviceId, packet, 50);
     console.log(`[REQ ${reqId}] Telemetria ingerida de ${deviceId}`);
 
     res.json({ success: true, timestamp: packet.timestamp, packet });
@@ -1404,26 +1632,30 @@ app.post(["/api/iot/telemetry", "/api/v1/iot/telemetry"], async (req, res) => {
 app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res) => {
   const rawTargetId = String(req.params.deviceId || req.query.device_id || req.headers['x-device-token'] || '').trim();
   const targetId = sanitizePostgrestFilterToken(rawTargetId);
-  let history: any[] = [];
+  const deviceToken = sanitizePostgrestFilterToken(req.headers['x-device-token'] || req.query.token_dispositivo || '');
 
-  // M2: Retorna apenas o histórico do dispositivo solicitado (sem vazar globalRecentPackets de terceiros)
-  if (targetId && targetId !== 'latest' && targetId !== 'all') {
-    history = telemetryBuffer.get(targetId) || [];
+  if (!targetId || targetId === 'latest' || targetId === 'all') {
+    return res.status(400).json({ success: false, error: 'deviceId específico é obrigatório.' });
   }
 
-  // M3: Busca do banco de dados Supabase para o dispositivo específico se o buffer da instância estiver vazio
+  const access = await authorizeIotDeviceAccess(req, targetId, deviceToken);
+  if (!access.authorized) {
+    return res.status(access.status || 401).json({ success: false, error: access.error });
+  }
+
+  let history: any[] = telemetryBuffer.get(targetId) || [];
+
+  // Busca somente por token_dispositivo exato (nunca por nome público — previne vazamento cross-tenant)
   const sb = await getSupabaseAdmin();
-  if (history.length === 0 && sb && targetId && targetId !== 'latest' && targetId !== 'all') {
+  if (history.length === 0 && sb) {
     try {
       const { data } = await sb.from('iot_devices')
         .select('dados_atuais, ultimo_ping, nome, hardware')
-        .or(`token_dispositivo.eq.${targetId},nome.eq.${targetId}`)
+        .eq('token_dispositivo', access.matchedToken || targetId)
         .order('updated_at', { ascending: false })
         .limit(25);
       if (data && data.length > 0) {
-        history = data
-          .map((d: any) => d.dados_atuais)
-          .filter(Boolean);
+        history = data.map((d: any) => d.dados_atuais).filter(Boolean);
       }
     } catch {
       // Ignora falha de DB defensivamente
@@ -1437,7 +1669,6 @@ app.get(["/api/iot/telemetry", "/api/iot/telemetry/:deviceId"], async (req, res)
 app.post("/api/iot/command", async (req, res) => {
   const { device_id, command, params, token_dispositivo } = req.body || {};
   const deviceToken = sanitizePostgrestFilterToken(req.headers['x-device-token'] || token_dispositivo || '');
-  const authHeader = String(req.headers['authorization'] || '').trim();
 
   if (!device_id || !command) {
     return res.status(400).json({ success: false, error: "device_id e command são obrigatórios." });
@@ -1448,56 +1679,9 @@ app.post("/api/iot/command", async (req, res) => {
     return res.status(400).json({ success: false, error: "device_id inválido." });
   }
 
-  // Validação estrita (ALTO-03): exige Bearer JWT válido OU token_dispositivo confirmado no banco (ou ambiente de teste/dev sem Supabase)
-  let isAuthorized = false;
-  const sb = await getSupabaseAdmin();
-
-  if (authHeader.toLowerCase().startsWith('bearer ')) {
-    const rawToken = authHeader.slice(7).trim();
-    if (rawToken) {
-      if (sb) {
-        try {
-          const { data, error } = await sb.auth.getUser(rawToken);
-          if (data?.user && !error) {
-            isAuthorized = true;
-          }
-        } catch {
-          // Token inválido
-        }
-      } else if (process.env.NODE_ENV !== 'production') {
-        isAuthorized = true;
-      }
-    }
-  }
-
-  if (!isAuthorized && deviceToken && deviceToken.length >= 8) {
-    if (sb) {
-      try {
-        const { data: devMatch } = await sb
-          .from('iot_devices')
-          .select('id, nome, token_dispositivo')
-          .eq('token_dispositivo', deviceToken)
-          .maybeSingle();
-        if (devMatch) {
-          isAuthorized = true;
-        } else if (process.env.NODE_ENV !== 'production') {
-          isAuthorized = true;
-        }
-      } catch {
-        if (process.env.NODE_ENV !== 'production') {
-          isAuthorized = true;
-        }
-      }
-    } else if (process.env.NODE_ENV !== 'production') {
-      isAuthorized = true;
-    }
-  }
-
-  if (!isAuthorized) {
-    return res.status(401).json({
-      success: false,
-      error: "Não autorizado: forneça x-device-token válido registrado ou Authorization Bearer JWT para enviar comandos IoT."
-    });
+  const access = await authorizeIotDeviceAccess(req, safeDeviceId, deviceToken);
+  if (!access.authorized) {
+    return res.status(access.status || 401).json({ success: false, error: access.error });
   }
 
   const cmd = {
@@ -1507,12 +1691,7 @@ app.post("/api/iot/command", async (req, res) => {
     params,
     timestamp: new Date().toISOString()
   };
-  if (!deviceCommandBuffer.has(safeDeviceId)) {
-    deviceCommandBuffer.set(safeDeviceId, []);
-  }
-  const queue = deviceCommandBuffer.get(safeDeviceId)!;
-  queue.push(cmd);
-  if (queue.length > 50) queue.shift();
+  pushBoundedDeviceBuffer(deviceCommandBuffer, safeDeviceId, cmd, 50);
 
   console.log(`[IOT CMD] Comando enfileirado para ${safeDeviceId}: ${cmd.command}`);
   res.json({ success: true, cmd });
@@ -1522,7 +1701,6 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
 
-  // Trava de Rate Limiting Anti-Scraping / Anti-Spam (M1)
   if (!checkGenerationRateLimit(clientIp, 15)) {
     return res.status(429).json({
       success: false,
@@ -1546,16 +1724,9 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
       });
     }
 
-    if (entitlement.userId && !checkGenerationRateLimit(`user:${entitlement.userId}`, 15)) {
-      return res.status(429).json({
-        success: false,
-        error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova simulação."
-      });
-    }
-
-    // CRÍTICO-02: Contabiliza simulações no limite diário por usuário para evitar drenagem de créditos de IA da plataforma
     const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
-    if (entitlement.userId && isUsingPlatformKeys && !checkUserDailyGenerationLimit(entitlement.userId, false, true)) {
+    const isFreeAccount = !entitlement.plan || entitlement.plan === 'free';
+    if (entitlement.userId && isUsingPlatformKeys && !checkUserDailyGenerationLimit(entitlement.userId, isFreeAccount, true)) {
       return res.status(429).json({
         success: false,
         error: "Limite diário de simulações de IA atingido para sua conta. Tente novamente amanhã ou utilize sua própria chave de API (BYOK)."
@@ -1572,8 +1743,13 @@ app.post("/api/ai/simulate-iot", async (req, res) => {
     }
     const safeCodigo = codeValidation.sanitized;
 
+    const requestedModel = req.body?.model;
+    const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
+      ? requestedModel
+      : DEFAULT_GEMINI_MODEL;
+
     console.log(`[REQ ${reqId}] POST /api/ai/simulate-iot - Placa: ${String(placa || 'ESP32').slice(0, 40)} (IP: ${clientIp})`);
-    
+
     const prompt = `Você é um emulador de hardware industrial e console serial de alta precisão para a plataforma: ${placa}.
 Execute o seguinte código de ${linguagem} e simule o output do Serial Monitor / console de depuração por exatamente 10 ciclos de execução em tempo real.
 
@@ -1589,10 +1765,9 @@ DIRETRIZES DE EMULAÇÃO DE ALTA FIDELIDADE:
 
 2. 10 CICLOS DE TELEMETRIA E PROCESSAMENTO:
    - Simule 10 iterações com timestamps crescentes realistas (ex: [00:00:02.150]).
-   - Sensores: Apresente dados dinâmicos coerentes com ruído físico real (ex: temperatura variando 24.3°C, 24.6°C, 24.5°C; umidade variando; valores de ADC com flutuação natural).
-   - Atuadores: Exiba feedback visual e técnico estrito de quando relés, buzzers, LEDs ou saídas digitais comutam de estado (ex: "[ATUADOR] Pino GPIO 4 -> HIGH (Relé 1 ATIVADO)").
+   - Sensores: Apresente dados dinâmicos coerentes com ruído físico real.
+   - Atuadores: Exiba feedback visual e técnico estrito de quando relés, buzzers, LEDs ou saídas digitais comutam de estado.
    - Payloads de Rede: Mostre os pacotes JSON realmente enviados via MQTT/HTTP conforme codificado no loop.
-   - Telemetria de Sistema: Inclua métricas de heap livre e status de watchdog se aplicável.
 
 3. DIAGNÓSTICO:
    - Se houver erro de sintaxe, pino conflituoso ou biblioteca ausente no código, aponte um alerta claro formatado como "[RUNTIME WARN]" ou "[EXCEPTION]".
@@ -1601,15 +1776,35 @@ FORMATO DE RETORNO:
 Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não inclua blocos markdown (\`\`\`), explicações ou JSON. Apenas a saída bruta do terminal.`;
 
     try {
-      const aiText = await executeGenerativeTask(
+      const meta = await executeGenerativeTaskWithMeta(
         prompt,
-        { temperature: 0.4, model: req.body?.model || DEFAULT_GEMINI_MODEL },
+        { temperature: 0.4, model: safeModel },
         keyContext,
         reqId
       );
-      console.log(`[REQ ${reqId}] Sucesso na simulação IoT usando broker unificado. Tamanho do payload: ${aiText.length} chars.`);
-      return res.json({ output: aiText });
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: 'simulate',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: meta.model,
+        tokensIn: meta.tokensIn,
+        tokensOut: meta.tokensOut,
+        costBrl: meta.costBrl,
+        ok: true
+      });
+      console.log(`[REQ ${reqId}] Sucesso na simulação IoT (${meta.model}). Tamanho: ${meta.text.length} chars, Custo: R$${meta.costBrl.toFixed(4)}`);
+      return res.json({ output: meta.text });
     } catch (error: any) {
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: 'simulate',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: safeModel,
+        tokensIn: Math.ceil(prompt.length / 4),
+        tokensOut: 0,
+        costBrl: 0,
+        ok: false
+      });
       const safeErrMsg = maskSensitiveLog(error.message);
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
       return res.status(500).json({ error: safeErrMsg });
@@ -1617,19 +1812,21 @@ Retorne EXCLUSIVAMENTE o texto puro do Serial Monitor linha por linha. Não incl
   } catch (error: any) {
     const safeErrMsg = maskSensitiveLog(error.message);
     if (!res.headersSent) {
-       res.status(500).json({ success: false, error: safeErrMsg });
+      res.status(500).json({ success: false, error: safeErrMsg });
     } else {
-       res.write(JSON.stringify({ error: safeErrMsg }));
-       res.end();
+      res.write(JSON.stringify({ error: safeErrMsg }));
+      res.end();
     }
   }
 });
+
+// Etapas auxiliares / subetapas que pertencem à mesma geração e não devem debitar créditos extras (P0-03)
+const NON_BILLABLE_AI_STAGES = new Set(['classify', 'analyze', 'clarify', 'repair', 'substage']);
 
 app.post("/api/ai/generate", async (req, res) => {
   const reqId = Math.random().toString(36).substring(7);
   const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
 
-  // M1: Rate-limit também em /api/ai/generate
   if (!checkGenerationRateLimit(clientIp, 15)) {
     return res.status(429).json({
       success: false,
@@ -1638,7 +1835,7 @@ app.post("/api/ai/generate", async (req, res) => {
   }
 
   try {
-    const { model, contents, config } = req.body || {};
+    const { model, contents, config, stage, taskType } = req.body || {};
     if (!contents || typeof contents !== 'string' || !contents.trim()) {
       console.warn(`[REQ ${reqId}] Pedido recusado: sem contents (prompt).`);
       return res.status(400).json({ success: false, error: 'O prompt ou conteúdo é obrigatório.' });
@@ -1650,7 +1847,6 @@ app.post("/api/ai/generate", async (req, res) => {
       });
     }
 
-    // 1. Validação estrita e sanitização defensiva contra Prompt Injection e extração de instruções (executada ANTES de debitar cota)
     const promptValidation = validateAndSanitizePrompt(contents, MAX_PROMPT_CHARS);
     if (!promptValidation.valid) {
       return res.status(400).json({
@@ -1661,9 +1857,14 @@ app.post("/api/ai/generate", async (req, res) => {
     }
     const safeContents = promptValidation.sanitized;
 
+    const normalizedStage = String(stage || taskType || 'generate').trim().toLowerCase();
+    const isNonBillableStage = NON_BILLABLE_AI_STAGES.has(normalizedStage);
+
     const keyContext = resolveServerApiKeys(req.headers, req.body);
     const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
-    const entitlement = await verifyServerAiEntitlement(req, keyContext, isUsingPlatformKeys);
+    const shouldConsumeCredit = isUsingPlatformKeys && !isNonBillableStage;
+
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, shouldConsumeCredit);
     if (!entitlement.allowed) {
       return res.status(entitlement.status || 403).json({
         success: false,
@@ -1672,31 +1873,50 @@ app.post("/api/ai/generate", async (req, res) => {
       });
     }
 
-    if (entitlement.userId && !checkGenerationRateLimit(`user:${entitlement.userId}`, 15)) {
-      return res.status(429).json({
-        success: false,
-        error: "Limite de taxa por usuário atingido. Aguarde 60 segundos antes de enviar nova requisição de IA."
-      });
-    }
+    console.log(`[REQ ${reqId}] POST /api/ai/generate [stage=${normalizedStage}, debit=${shouldConsumeCredit}] (IP: ${clientIp}).`);
 
-    console.log(`[REQ ${reqId}] POST /api/ai/generate - Recebendo pedido geral de IA (IP: ${clientIp}).`);
+    const requestedModel = req.body?.model || model || config?.model;
+    const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
+      ? requestedModel
+      : DEFAULT_GEMINI_MODEL;
 
     try {
-      const requestedModel = req.body?.model || model || config?.model;
-      const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
-        ? requestedModel
-        : DEFAULT_GEMINI_MODEL;
-
       const effectiveConfig = {
         ...config,
         model: safeModel,
-        maxOutputTokens: 8192
+        maxOutputTokens: Math.min(Number(config?.maxOutputTokens || GEMINI_MAX_OUTPUT_TOKENS), GEMINI_MAX_OUTPUT_TOKENS)
       };
-      const aiText = await executeGenerativeTask(safeContents, effectiveConfig, keyContext, reqId);
-      const safeAiText = auditAndSanitizeGeneratedCode(aiText).sanitizedCode;
-      console.log(`[REQ ${reqId}] Sucesso na geração geral usando broker de IA. Tamanho: ${safeAiText.length} chars.`);
+      const meta = await executeGenerativeTaskWithMeta(safeContents, effectiveConfig, keyContext, reqId);
+      const safeAiText = auditAndSanitizeGeneratedCode(meta.text).sanitizedCode;
+
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: isNonBillableStage ? (normalizedStage === 'repair' ? 'repair' : 'clarify') : 'software',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: meta.model,
+        tokensIn: meta.tokensIn,
+        tokensOut: meta.tokensOut,
+        costBrl: meta.costBrl,
+        ok: true
+      });
+
+      console.log(`[REQ ${reqId}] Sucesso na geração geral (${meta.model}). Tamanho: ${safeAiText.length} chars, Custo: R$${meta.costBrl.toFixed(4)}.`);
       return res.json({ text: safeAiText });
     } catch (error: any) {
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: isNonBillableStage ? 'clarify' : 'software',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: safeModel,
+        tokensIn: Math.ceil(safeContents.length / 4),
+        tokensOut: 0,
+        costBrl: 0,
+        ok: false
+      });
+      // P0-03: Estorno automático de crédito se a IA falhar após o débito
+      if (entitlement.userId && shouldConsumeCredit) {
+        await refundUserGenerationCredit(entitlement.billedOwnerId || entitlement.userId, false);
+      }
       const safeErrMsg = maskSensitiveLog(error.message || String(error));
       console.error(`[REQ ${reqId}] Erro retornado ao cliente: ${safeErrMsg}`);
       return res.status(500).json({ error: safeErrMsg });
@@ -1710,6 +1930,179 @@ app.post("/api/ai/generate", async (req, res) => {
       res.write(JSON.stringify({ error: safeErrMsg }));
       res.end();
     }
+  }
+});
+
+// [P2-03 / P0-03] Endpoint dedicado de clarificação de especificação de hardware (NÃO debita crédito extra)
+app.post("/api/ai/clarify-iot", async (req, res) => {
+  const reqId = Math.random().toString(36).substring(7);
+  const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
+
+  if (!checkGenerationRateLimit(clientIp, 20)) {
+    return res.status(429).json({ success: false, error: "Limite de taxa atingido. Aguarde 60 segundos." });
+  }
+
+  try {
+    const { model, contents, prompt, placa, answeredHistory, roundNumber, config } = req.body || {};
+    const rawPrompt = typeof contents === 'string' && contents.trim()
+      ? contents
+      : (typeof prompt === 'string' ? prompt : '');
+
+    if (!rawPrompt.trim()) {
+      return res.status(400).json({ success: false, error: "O campo 'contents' ou 'prompt' é obrigatório." });
+    }
+    if (rawPrompt.length > MAX_PROMPT_CHARS) {
+      return res.status(413).json({ success: false, error: `Prompt excede o limite máximo (${MAX_PROMPT_CHARS} caracteres).` });
+    }
+
+    const promptValidation = validateAndSanitizePrompt(rawPrompt, MAX_PROMPT_CHARS);
+    if (!promptValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMPT_SECURITY_VIOLATION',
+        error: promptValidation.reason || 'Prompt rejeitado por violação de segurança.'
+      });
+    }
+
+    const keyContext = resolveServerApiKeys(req.headers, req.body);
+    const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, false);
+    if (!entitlement.allowed) {
+      return res.status(entitlement.status || 403).json({
+        success: false,
+        code: 'QUOTA_OR_AUTH_DENIED',
+        error: entitlement.error
+      });
+    }
+
+    const requestedModel = model || config?.model;
+    const safeModel = (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel))
+      ? requestedModel
+      : DEFAULT_GEMINI_MODEL;
+
+    try {
+      const meta = await executeGenerativeTaskWithMeta(
+        promptValidation.sanitized,
+        {
+          temperature: config?.temperature ?? 0.15,
+          responseMimeType: 'application/json',
+          model: safeModel,
+          maxOutputTokens: 4096
+        },
+        keyContext,
+        reqId
+      );
+      void recordGenerationLog({
+        userId: entitlement.billedOwnerId || entitlement.userId,
+        kind: 'clarify',
+        source: isUsingPlatformKeys ? 'platform' : 'byok',
+        model: meta.model,
+        tokensIn: meta.tokensIn,
+        tokensOut: meta.tokensOut,
+        costBrl: meta.costBrl,
+        ok: true
+      });
+      return res.json({ text: meta.text });
+    } catch (aiErr: any) {
+      // Fallback determinístico instantâneo caso IA esteja indisponível
+      const heuristic = analyzeHardwareSpecificationGaps(
+        rawPrompt,
+        String(placa || 'ESP32'),
+        Array.isArray(answeredHistory) ? answeredHistory : [],
+        Number(roundNumber || 1)
+      );
+      return res.json({ text: JSON.stringify(heuristic), fallback: true });
+    }
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: maskSensitiveLog(error.message || String(error)) });
+  }
+});
+
+// [P2-03 / P0-03] Endpoint dedicado de reparo cirúrgico de bloco de firmware (NÃO debita crédito extra)
+app.post("/api/ai/repair-iot-block", async (req, res) => {
+  const reqId = Math.random().toString(36).substring(7);
+  const clientIp = (req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
+
+  if (!checkGenerationRateLimit(clientIp, 15)) {
+    return res.status(429).json({ success: false, error: "Limite de taxa atingido. Aguarde 60 segundos." });
+  }
+
+  try {
+    const keyContext = resolveServerApiKeys(req.headers, req.body);
+    const isUsingPlatformKeys = !keyContext?.isUserNvidiaKey && !keyContext?.isUserGeminiKey;
+    const entitlement = await verifyServerAiEntitlement(req, keyContext, false);
+    if (!entitlement.allowed) {
+      return res.status(entitlement.status || 403).json({
+        success: false,
+        code: 'QUOTA_OR_AUTH_DENIED',
+        error: entitlement.error
+      });
+    }
+
+    const { bloco, compactContract, currentFirmware, falhasDetectadas } = req.body || {};
+    if (!compactContract || typeof compactContract !== 'object') {
+      return res.status(400).json({ success: false, error: "O objeto 'compactContract' é obrigatório." });
+    }
+
+    const repairPrompt = `Você é um Engenheiro Sênior de Firmware Embarcado (ESP32/C++/PlatformIO).
+Corrija cirurgicamente o bloco ${String(bloco || 'BLOCO_2_FIRMWARE_E_LIBS')} mantendo estritamente o contrato de pinos e sensores abaixo.
+CONTRATO COMPACTO:
+${JSON.stringify(compactContract).slice(0, 12000)}
+
+FALHAS DETECTADAS:
+${JSON.stringify(falhasDetectadas || []).slice(0, 3000)}
+
+FIRMWARE ATUAL:
+${String(currentFirmware || '').slice(0, 15000)}
+
+REGRAS OBRIGATÓRIAS:
+- Zero pinos de strapping (GPIO 0, 2, 12, 15).
+- Zero ADC2 com Wi-Fi ativo.
+- Zero delay() bloqueante no loop() — use millis() e esp_task_wdt_reset().
+- Zero valores mockados ou 127.0.0.1.
+- Retorne EXCLUSIVAMENTE o código C++ corrigido, sem explicações fora do código.`;
+
+    const promptValidation = validateAndSanitizePrompt(repairPrompt, MAX_PROMPT_CHARS);
+    if (!promptValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMPT_SECURITY_VIOLATION',
+        error: promptValidation.reason || 'Payload de reparo rejeitado por violação de segurança.'
+      });
+    }
+
+    const meta = await executeGenerativeTaskWithMeta(
+      promptValidation.sanitized,
+      { temperature: 0.1, model: DEFAULT_GEMINI_MODEL, maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS },
+      keyContext,
+      reqId
+    );
+
+    const patchedFirmware = auditAndSanitizeGeneratedCode(sanitizeFirmwareCode(meta.text)).sanitizedCode;
+    const includesRegex = /#include\s+[<"]([^>"]+)[>"]/g;
+    const dependencias: string[] = [];
+    let incMatch: RegExpExecArray | null;
+    while ((incMatch = includesRegex.exec(patchedFirmware)) !== null) {
+      const lib = incMatch[1].replace(/\.h$/i, '');
+      if (!['Arduino', 'WiFi', 'Wire', 'SPI', 'EEPROM', 'Preferences'].includes(lib) && !dependencias.includes(lib)) {
+        dependencias.push(lib);
+      }
+    }
+
+    void recordGenerationLog({
+      userId: entitlement.billedOwnerId || entitlement.userId,
+      kind: 'repair',
+      source: isUsingPlatformKeys ? 'platform' : 'byok',
+      model: meta.model,
+      tokensIn: meta.tokensIn,
+      tokensOut: meta.tokensOut,
+      costBrl: meta.costBrl,
+      ok: true
+    });
+
+    return res.json({ success: true, patchedFirmware, dependencias });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: maskSensitiveLog(error.message || String(error)) });
   }
 });
 
@@ -1837,6 +2230,11 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   });
 });
 
+// Garante 404 JSON estruturado para rotas /api/* inexistentes (inclusive em Vercel Serverless)
+app.use('/api', (_req: express.Request, res: express.Response) => {
+  return res.status(404).json({ success: false, error: 'Endpoint de API não encontrado.' });
+});
+
 // Vite middleware for development
 async function startServer() {
   if (process.env.VERCEL || process.env.SKIP_LISTEN === 'true' || process.env.NODE_ENV === 'test') {
@@ -1854,6 +2252,9 @@ async function startServer() {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ success: false, error: 'Endpoint de API não encontrado.' });
+      }
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

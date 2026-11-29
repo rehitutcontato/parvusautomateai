@@ -344,7 +344,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                   onClick={() => setWizardStep(s.step)}
                   className={`py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 font-bold transition-all ${
                     wizardStep === s.step
-                      ? 'bg-[var(--fg-1)] text-black '
+                      ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)]'
                       : wizardStep > s.step
                       ? 'bg-[var(--ok)]/15 text-[var(--ok)] border border-[var(--ok)]/30'
                       : 'text-[var(--fg-3)] hover:text-[var(--fg-2)]'
@@ -439,7 +439,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                 <div className="flex justify-end pt-3">
                   <button
                     onClick={() => setWizardStep(2)}
-                    className="px-6 py-2.5 bg-[var(--fg-1)] text-black font-extrabold text-xs  tracking-wider rounded-xl hover:bg-[#33ddff] flex items-center gap-2 transition-all "
+                    className="px-6 py-2.5 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-extrabold text-xs tracking-wider rounded-xl hover:opacity-90 flex items-center gap-2 transition-all"
                   >
                     Avançar para Credenciais <ArrowRight size={14} />
                   </button>
@@ -503,7 +503,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                   </button>
                   <button
                     onClick={() => setWizardStep(3)}
-                    className="px-6 py-2.5 bg-[var(--fg-1)] text-black font-extrabold text-xs  tracking-wider rounded-xl hover:bg-[#33ddff] flex items-center gap-2 transition-all "
+                    className="px-6 py-2.5 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-extrabold text-xs tracking-wider rounded-xl hover:opacity-90 flex items-center gap-2 transition-all"
                   >
                     Avançar para Tópicos <ArrowRight size={14} />
                   </button>
@@ -571,7 +571,7 @@ ${(contract?.virtual_sensors && contract.virtual_sensors.length > 0)
                   </button>
                   <button
                     onClick={() => setWizardStep(4)}
-                    className="px-6 py-2.5 bg-[var(--fg-1)] text-black font-extrabold text-xs  tracking-wider rounded-xl hover:bg-[#33ddff] flex items-center gap-2 transition-all "
+                    className="px-6 py-2.5 bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-extrabold text-xs tracking-wider rounded-xl hover:opacity-90 flex items-center gap-2 transition-all"
                   >
                     Ver Snippet & Testar <ArrowRight size={14} />
                   </button>

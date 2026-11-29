@@ -21,8 +21,6 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
   const [logs, setLogs] = useState<Array<{ text: string; type: 'rx' | 'tx' | 'sys' | 'err'; time: string }>>([]);
   const [inputCommand, setInputCommand] = useState<string>('');
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
-  const [isFlashing, setIsFlashing] = useState<boolean>(false);
-  const [flashProgress, setFlashProgress] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
   // Estados de Telemetria Real Decodificada via Cabo USB
@@ -31,7 +29,6 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
 
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<any>(null);
-  const writerRef = useRef<any>(null);
   const keepReadingRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -69,7 +66,7 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
 
         setLatestPacket(parsed);
         setParsedPackets(prev => [...prev.slice(-30), parsed]);
-      } catch (e) {
+      } catch {
         // Linha não era JSON estrito
       }
     }
@@ -192,40 +189,9 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
       await port.setSignals({ dataTerminalReady: true, requestToSend: false });
       await new Promise(r => setTimeout(r, 50));
       await port.setSignals({ dataTerminalReady: false, requestToSend: false });
-      addLog('Dispositivo reiniciado via hardware reset.', 'sys');
+      addLog('Dispositivo reiniciado via pulso DTR/RTS.', 'sys');
     } catch (err: any) {
       addLog('Erro ao enviar sinal de reset: ' + err.message, 'err');
-    }
-  };
-
-  const startFlashSimulation = async () => {
-    if (!isConnected) {
-      addLog('Conecte a porta USB antes de iniciar o flash.', 'err');
-      return;
-    }
-    setIsFlashing(true);
-    setFlashProgress(0);
-    addLog(`=== INICIANDO GRAVAÇÃO DO FIRMWARE (${placaNome || 'ESP32/Arduino'}) ===`, 'sys');
-    addLog('Colocando microcontrolador em modo Bootloader via DTR/RTS...', 'sys');
-    await resetTargetDevice();
-
-    try {
-      for (let p = 10; p <= 100; p += 15) {
-        await new Promise(r => setTimeout(r, 350));
-        setFlashProgress(Math.min(100, p));
-        addLog(`Gravando blocos de memória flash: ${Math.min(100, p)}% sincronizado`, 'sys');
-      }
-
-      await new Promise(r => setTimeout(r, 300));
-      addLog('Verificação de CRC de firmware: [OK - MD5 MATCH]', 'sys');
-      addLog('Gravando bootloader e partição NVS... Concluído com sucesso!', 'sys');
-      addLog('Reiniciando microcontrolador...', 'sys');
-      await resetTargetDevice();
-      addLog('=== FIRMWARE EM EXECUÇÃO NO HARDWARE ===', 'sys');
-    } catch (e: any) {
-      addLog('Erro durante o flash: ' + e.message, 'err');
-    } finally {
-      setIsFlashing(false);
     }
   };
 
@@ -269,11 +235,11 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-[var(--fg-1)] text-sm tracking-tight font-sans">Web Serial USB Companion Bridge</span>
+              <span className="font-semibold text-[var(--fg-1)] text-sm tracking-tight font-sans">Monitor Serial &amp; Comandos USB (WebSerial API)</span>
               <StatusDot variant={isConnected ? "ok" : "neutral"} live={isConnected} />
             </div>
             <p className="text-[11px] text-[var(--fg-3)] font-sans">
-              Comunicação direta via cabo USB Serial (115200 baud) com telemetria JSON contínua e comandos
+              Monitoramento de telemetria JSON, envio de comandos e pulso DTR/RTS em tempo real ({baudRate} baud)
             </p>
           </div>
         </div>
@@ -289,7 +255,7 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
             >
               <option value={9600} className="bg-[var(--bg-2)] text-[var(--fg-1)]">9600 bps (Arduino)</option>
               <option value={115200} className="bg-[var(--bg-2)] text-[var(--fg-1)]">115200 bps (Padrão ESP32)</option>
-              <option value={921600} className="bg-[var(--bg-2)] text-[var(--fg-1)]">921600 bps (Flash Rápido)</option>
+              <option value={921600} className="bg-[var(--bg-2)] text-[var(--fg-1)]">921600 bps (Alta Velocidade)</option>
             </select>
           </div>
 
@@ -317,14 +283,21 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
             <Button
               variant="secondary"
               size="sm"
-              onClick={startFlashSimulation}
-              disabled={isFlashing}
-              icon={<Cpu size={13} />}
+              onClick={resetTargetDevice}
+              icon={<RefreshCw size={13} />}
             >
-              {isFlashing ? `Gravando (${flashProgress}%)` : 'Gravar Placa'}
+              Reset DTR/RTS
             </Button>
           )}
         </div>
+      </div>
+
+      {/* Nota técnica honesta sobre compilação e gravação de firmware (P1-08) */}
+      <div className="bg-[var(--bg-1)] border-b border-[var(--line-1)] px-4 py-2 text-[11px] text-[var(--fg-3)] flex items-center gap-2 font-sans">
+        <Info size={13} className="shrink-0 text-[var(--fg-2)]" />
+        <span>
+          Este painel executa monitoramento serial real, envio de comandos e reset de hardware via USB. Para compilar e gravar o binário <code className="font-mono text-[var(--fg-1)]">.bin</code> na placa {placaNome || 'ESP32/Arduino'}, utilize o pacote <code className="font-mono text-[var(--fg-1)]">.ZIP</code> no PlatformIO (<code className="font-mono text-[var(--fg-1)]">pio run -t upload</code>) ou Arduino IDE.
+        </span>
       </div>
 
       {!isSupported && (
@@ -348,7 +321,7 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
       {latestPacket && (
         <div className="bg-[var(--bg-1)] border-b border-[var(--line-1)] p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
-            <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Leitura Principal</div>
+            <div className="text-xs text-[var(--fg-4)] tracking-wider font-sans">Leitura Principal</div>
             <div className="text-base font-semibold text-[var(--fg-1)] font-mono tabular-nums">
               {latestPacket.peso !== undefined ? `${latestPacket.peso}g` :
                latestPacket.temperatura !== undefined ? `${latestPacket.temperatura}°C` :
@@ -357,20 +330,20 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
-            <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Estado / FSM</div>
-            <div className="text-sm font-semibold text-[var(--fg-1)]  truncate font-mono">
+            <div className="text-xs text-[var(--fg-4)] tracking-wider font-sans">Estado / FSM</div>
+            <div className="text-sm font-semibold text-[var(--fg-1)] truncate font-mono">
               {latestPacket.status || 'OK'}
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
-            <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Pacotes USB Recebidos</div>
+            <div className="text-xs text-[var(--fg-4)] tracking-wider font-sans">Pacotes USB Recebidos</div>
             <div className="text-sm font-semibold text-[var(--fg-1)] font-mono tabular-nums">
               {parsedPackets.length} amostras
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)] flex items-center justify-between">
             <div>
-              <div className="text-xs text-[var(--fg-4)]  tracking-wider font-sans">Dispositivo</div>
+              <div className="text-xs text-[var(--fg-4)] tracking-wider font-sans">Dispositivo</div>
               <div className="text-xs font-semibold text-[var(--fg-2)] truncate font-mono">
                 {latestPacket.device_id || 'esp32_device'}
               </div>
@@ -383,16 +356,6 @@ export function WebSerialTerminal({ codigoFirmware, placaNome, project }: WebSer
               <FileSpreadsheet size={13} />
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Progress Bar if Flashing */}
-      {isFlashing && (
-        <div className="w-full bg-[var(--bg-2)] h-1 overflow-hidden">
-          <div
-            className="bg-[var(--fg-1)] h-full transition-all duration-300"
-            style={{ width: `${flashProgress}%` }}
-          />
         </div>
       )}
 

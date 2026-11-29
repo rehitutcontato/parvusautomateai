@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "parvus-intelligence",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,7 @@
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx scripts/verify_audit_all.ts && tsx scripts/verify_remediation_audit.ts && tsx scripts/verify_password_recovery.ts && tsx scripts/verify_red_team_hardened.ts && tsx scripts/verify_canonical_integration.ts && tsx scripts/verify_industrial_hardware.ts && tsx scripts/verify_monetization_fixes.ts && tsx scripts/verify_pdf_perfection.ts && tsx scripts/verify_pre_launch_audit_remediation.ts && tsx scripts/verify_audit_s1_s13_h1_h15.ts && tsx scripts/verify_database_pooling.ts"
+    "test": "tsx scripts/verify_audit_all.ts && tsx scripts/verify_remediation_audit.ts && tsx scripts/verify_password_recovery.ts && tsx scripts/verify_red_team_hardened.ts && tsx scripts/verify_canonical_integration.ts && tsx scripts/verify_industrial_hardware.ts && tsx scripts/verify_monetization_fixes.ts && tsx scripts/verify_pdf_perfection.ts && tsx scripts/verify_pre_launch_audit_remediation.ts && tsx scripts/verify_audit_s1_s13_h1_h15.ts && tsx scripts/verify_database_pooling.ts && tsx scripts/verify_pricing_consistency.ts && tsx scripts/verify_p0_p2_remediation.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
@@ -38,8 +38,7 @@
     "react-markdown": "^10.1.0",
     "reactflow": "^11.11.4",
     "recharts": "^3.8.1",
-    "tailwind-merge": "^3.7.0",
-    "vite": "^6.2.3"
+    "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
@@ -51,6 +50,9 @@
     "terser": "^5.51.2",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "qs": ">=6.17.1"
   }
 }

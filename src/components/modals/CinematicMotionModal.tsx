@@ -18,6 +18,7 @@ import {
   Video,
   CheckCircle2
 } from 'lucide-react';
+import { PRICING_CONFIG } from '../../lib/pricing';
 
 interface CinematicMotionModalProps {
   isOpen: boolean;
@@ -50,8 +51,8 @@ const SCENES: Scene[] = [
     duration: 12,
     tag: "PARVUS INTELLIGENCE // O NOVO PARADIGMA",
     headline: "DESCREVA EM UMA FRASE. NÓS CRIAMOS A REALIDADE.",
-    subheadline: "O primeiro motor de inteligência autônoma que transforma linguagem natural em hardware físico e software de produção.",
-    narration: "Conheça a Parvus Intelligence. O primeiro motor autônomo do mundo que transforma uma simples frase em projetos completos de hardware físico e software de nível industrial."
+    subheadline: "A 1ª Plataforma Brasileira de IA Full-Stack que transforma linguagem natural em hardware, firmware C++ e IoT.",
+    narration: "Conheça a Parvus Intelligence. A primeira plataforma brasileira de IA full-stack que transforma uma descrição técnica em projetos completos de hardware, firmware C++ e IoT."
   },
   {
     id: 3,
@@ -60,7 +61,7 @@ const SCENES: Scene[] = [
     tag: "ENGENHARIA PROFUNDA DE CIRCUITO & FIRMWARE",
     headline: "ESQUEMÁTICOS SVG ORTOGONAIS // C++ NÃO-BLOQUEANTE",
     subheadline: "Circuitos traçados a 90 graus sem cruzar fios. Firmware compilável com FreeRTOS, MQTT e Wokwi integrados.",
-    narration: "Em trinta segundos, geramos esquemas elétricos com roteamento ortogonal a noventa graus, firmware em C++ não bloqueante, lista de peças em reais e gêmeos digitais interativos."
+    narration: "Em poucos minutos, geramos esquemas elétricos com roteamento ortogonal a noventa graus, firmware em C++ não bloqueante, lista de peças em reais e simulação Wokwi."
   },
   {
     id: 4,
@@ -257,9 +258,9 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Cyberpunk Grid floor in perspective
+      // 2. Event Horizon Grid floor in perspective
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.04)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
       ctx.lineWidth = 1;
       const gridOffset = (localCurrentTime * 40) % 80;
       for (let x = 0; x < w; x += 80) {
@@ -281,16 +282,16 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
       particlesRef.current.forEach(p => {
         p.y -= p.speed;
         if (p.y < 0) p.y = h;
-        ctx.fillStyle = `rgba(0, 255, 136, ${p.opacity * 0.4})`;
+        ctx.fillStyle = `rgba(62, 207, 142, ${p.opacity * 0.4})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
 
-      // 4. Cyberpunk HUD Corner Framing
+      // 4. HUD Corner Framing
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 255, 136, 0.25)';
+      ctx.strokeStyle = 'rgba(62, 207, 142, 0.25)';
       ctx.lineWidth = 2;
       const cornerSize = 40;
       // Top Left
@@ -319,11 +320,11 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
       ctx.stroke();
 
       // Top Header Tech Metadata
-      ctx.font = '700 13px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'var(--ok)';
+      ctx.font = '700 13px "Geist Mono", monospace';
+      ctx.fillStyle = '#3ecf8e';
       ctx.fillText(`● REC [ONLINE] | FPS: 60 | TIMECODE: ${localCurrentTime.toFixed(2)}s / ${TOTAL_DURATION}s`, 80, 80);
-      ctx.fillStyle = 'var(--fg-1)';
-      ctx.fillText('PARVUS INTELLIGENCE // AI ARCHITECTURE SUITE V3.0', w - 500, 80);
+      ctx.fillStyle = '#ededed';
+      ctx.fillText('PARVUS INTELLIGENCE // AI ARCHITECTURE SUITE V4.0', w - 500, 80);
       ctx.restore();
 
       // 5. RENDER CURRENT SCENE GRAPHICS & CINEMATIC KINETICS
@@ -333,8 +334,8 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
       // Glow backdrop
       const glowGrad = ctx.createRadialGradient(w / 2, 450, 0, w / 2, 450, 500);
-      glowGrad.addColorStop(0, 'rgba(0, 212, 255, 0.12)');
-      glowGrad.addColorStop(0.5, 'rgba(0, 255, 136, 0.05)');
+      glowGrad.addColorStop(0, 'rgba(91, 157, 255, 0.12)');
+      glowGrad.addColorStop(0.5, 'rgba(62, 207, 142, 0.05)');
       glowGrad.addColorStop(1, 'transparent');
       ctx.fillStyle = glowGrad;
       ctx.fillRect(0, 0, w, h);
@@ -364,10 +365,10 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         // Holographic AI Prompt Box
         ctx.save();
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.strokeStyle = 'var(--fg-1)';
+        ctx.strokeStyle = '#ededed';
         ctx.lineWidth = 2;
-        ctx.shadowColor = 'var(--fg-1)';
-        ctx.shadowBlur = 25;
+        ctx.shadowColor = 'rgba(91, 157, 255, 0.45)';
+        ctx.shadowBlur = 20;
         ctx.strokeRect(w / 2 - 500, 280, 1000, 220);
         ctx.fillRect(w / 2 - 500, 280, 1000, 220);
         ctx.shadowBlur = 0;
@@ -375,18 +376,18 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         const typedText = "Criar sistema de Estufa Inteligente com ESP32, sensor de umidade do solo, pH, turbidez da água, relé 5V para irrigação e telemetria na nuvem.";
         const charsToShow = Math.min(typedText.length, Math.floor(sceneProgress * typedText.length * 1.5));
         
-        ctx.font = '22px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'var(--ok)';
+        ctx.font = '22px "Geist Mono", monospace';
+        ctx.fillStyle = '#3ecf8e';
         ctx.fillText('>_ LINGUAGEM NATURAL PROMPT:', w / 2 - 460, 330);
 
-        ctx.font = '19px "Inter", sans-serif';
+        ctx.font = '19px "Geist", sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText(`"${typedText.substring(0, charsToShow)}${Math.sin(localCurrentTime * 8) > 0 ? '▌' : ''}"`, w / 2 - 460, 375);
 
         // Model tags
-        ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'var(--fg-1)';
-        ctx.fillText('⚡ NVIDIA NIM NEMOTRON 70B + GEMINI 3.8 FLASH // SÍNTESE EM 30 SEGUNDOS', w / 2 - 460, 450);
+        ctx.font = '700 12px "Geist Mono", monospace';
+        ctx.fillStyle = '#ededed';
+        ctx.fillText('⚡ IA MULTI-MODELO // SÍNTESE FULL-STACK EM POUCOS MINUTOS', w / 2 - 460, 450);
         ctx.restore();
       }
 
@@ -399,19 +400,19 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
         // Central MCU Block (ESP32)
         ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = 'var(--ok)';
+        ctx.strokeStyle = '#3ecf8e';
         ctx.lineWidth = 2;
-        ctx.shadowColor = 'var(--ok)';
+        ctx.shadowColor = 'rgba(62, 207, 142, 0.45)';
         ctx.shadowBlur = 20;
         ctx.strokeRect(mcuX - 120, mcuY - 140, 240, 280);
         ctx.fillRect(mcuX - 120, mcuY - 140, 240, 280);
         ctx.shadowBlur = 0;
 
-        ctx.font = '900 16px "Syne", sans-serif';
-        ctx.fillStyle = 'var(--ok)';
+        ctx.font = '900 16px "Geist", sans-serif';
+        ctx.fillStyle = '#3ecf8e';
         ctx.textAlign = 'center';
         ctx.fillText('ESP32 DEVKIT V1', mcuX, mcuY - 90);
-        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.font = '10px "Geist Mono", monospace';
         ctx.fillStyle = '#888888';
         ctx.fillText('CORE PROCESSOR & EMBEDDED BUS', mcuX, mcuY - 70);
 
@@ -419,7 +420,7 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         const wirePulse = (Math.sin(localCurrentTime * 10) + 1) / 2;
         ctx.lineWidth = 2;
 
-        // Wire 1: Left to Sensor pH (Orange)
+        // Wire 1: Left to Sensor pH (Amber)
         ctx.strokeStyle = '#f59e0b';
         ctx.beginPath();
         ctx.moveTo(mcuX - 120, mcuY - 20);
@@ -430,12 +431,12 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
 
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(mcuX - 560, mcuY - 110, 140, 55);
-        ctx.fillStyle = '#000000';
-        ctx.font = '900 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#0a0a0a';
+        ctx.font = '900 12px "Geist Mono", monospace';
         ctx.fillText('SENSOR pH (AOUT)', mcuX - 490, mcuY - 78);
 
         // Wire 2: Right to Relé 5V (Green)
-        ctx.strokeStyle = 'var(--ok)';
+        ctx.strokeStyle = '#3ecf8e';
         ctx.beginPath();
         ctx.moveTo(mcuX + 120, mcuY);
         ctx.lineTo(mcuX + 260, mcuY);
@@ -443,24 +444,24 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.lineTo(mcuX + 420, mcuY - 60);
         ctx.stroke();
 
-        ctx.fillStyle = 'var(--ok)';
+        ctx.fillStyle = '#3ecf8e';
         ctx.fillRect(mcuX + 420, mcuY - 90, 140, 55);
-        ctx.fillStyle = '#000000';
-        ctx.font = '900 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#0a0a0a';
+        ctx.font = '900 12px "Geist Mono", monospace';
         ctx.fillText('RELÉ 5V IRRIG.', mcuX + 490, mcuY - 58);
 
-        // Wire 3: Bottom to Turbidez (Cyan)
-        ctx.strokeStyle = 'var(--fg-1)';
+        // Wire 3: Bottom to Turbidez (Info Blue)
+        ctx.strokeStyle = '#5b9dff';
         ctx.beginPath();
         ctx.moveTo(mcuX, mcuY + 140);
         ctx.lineTo(mcuX, mcuY + 200);
         ctx.lineTo(mcuX - 300, mcuY + 200);
         ctx.stroke();
 
-        ctx.fillStyle = 'var(--fg-1)';
+        ctx.fillStyle = '#ededed';
         ctx.fillRect(mcuX - 440, mcuY + 175, 140, 50);
-        ctx.fillStyle = '#000000';
-        ctx.font = '900 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#0a0a0a';
+        ctx.font = '900 12px "Geist Mono", monospace';
         ctx.fillText('TURBIDEZ (ADC)', mcuX - 370, mcuY + 205);
 
         ctx.textAlign = 'left';
@@ -473,47 +474,47 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.save();
         // Serial Console Box
         ctx.fillStyle = '#090b10';
-        ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
+        ctx.strokeStyle = 'rgba(91, 157, 255, 0.4)';
         ctx.strokeRect(w / 2 - 550, 280, 520, 240);
         ctx.fillRect(w / 2 - 550, 280, 520, 240);
 
-        ctx.font = '700 13px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'var(--fg-1)';
-        ctx.fillText('>_ WEBSERIAL USB (115200 BAUD) // PLUG & PLAY', w / 2 - 520, 315);
+        ctx.font = '700 13px "Geist Mono", monospace';
+        ctx.fillStyle = '#ededed';
+        ctx.fillText('>_ WEBSERIAL USB (115200 BAUD) // MONITOR SERIAL', w / 2 - 520, 315);
         ctx.fillStyle = '#888888';
-        ctx.font = '12px "JetBrains Mono", monospace';
+        ctx.font = '12px "Geist Mono", monospace';
         ctx.fillText(`{"timestamp": "${new Date().toISOString()}"}`, w / 2 - 520, 345);
         ctx.fillText(`{"device": "esp32_greenhouse_01", "rssi": -57}`, w / 2 - 520, 375);
         ctx.fillText(`{"ph": 6.9, "temp": 23.3, "turbidez_ntu": 1.6}`, w / 2 - 520, 405);
         ctx.fillText(`{"umid_solo": 41.7, "rele_irrigacao": "LIGADO"}`, w / 2 - 520, 435);
-        ctx.fillStyle = 'var(--ok)';
+        ctx.fillStyle = '#3ecf8e';
         ctx.fillText(`✓ BUFFER: 27 PACOTES RECEBIDOS EM TEMPO REAL`, w / 2 - 520, 475);
 
         // Right Telemetry KPI Cards
         ctx.fillStyle = '#0e1424';
-        ctx.strokeStyle = 'var(--ok)';
+        ctx.strokeStyle = '#3ecf8e';
         ctx.strokeRect(w / 2 + 30, 280, 520, 240);
         ctx.fillRect(w / 2 + 30, 280, 520, 240);
 
-        ctx.font = '700 14px "Syne", sans-serif';
+        ctx.font = '700 14px "Geist", sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText('ECOSSISTEMA IOT // GÊMEO DIGITAL VIVO', w / 2 + 60, 315);
 
         // KPI mini boxes
-        ctx.fillStyle = 'rgba(0, 255, 136, 0.1)';
+        ctx.fillStyle = 'rgba(62, 207, 142, 0.12)';
         ctx.fillRect(w / 2 + 60, 340, 210, 60);
-        ctx.fillStyle = 'var(--ok)';
-        ctx.font = '900 24px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#3ecf8e';
+        ctx.font = '900 24px "Geist Mono", monospace';
         ctx.fillText('6.9 pH', w / 2 + 80, 380);
 
-        ctx.fillStyle = 'rgba(0, 212, 255, 0.1)';
+        ctx.fillStyle = 'rgba(91, 157, 255, 0.12)';
         ctx.fillRect(w / 2 + 300, 340, 210, 60);
-        ctx.fillStyle = 'var(--fg-1)';
-        ctx.font = '900 24px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#ededed';
+        ctx.font = '900 24px "Geist Mono", monospace';
         ctx.fillText('23.3 °C', w / 2 + 320, 380);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '12px "JetBrains Mono", monospace';
+        ctx.font = '12px "Geist Mono", monospace';
         ctx.fillText('FSM: ESTAVEL_PRONTO | ATUADOR: LIGADO', w / 2 + 60, 440);
         ctx.fillStyle = '#f59e0b';
         ctx.fillText('BILL OF MATERIALS: R$ 68,50 (MERCADO LIVRE / FILIPEFLOP)', w / 2 + 60, 475);
@@ -528,31 +529,35 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
         ctx.textAlign = 'center';
 
         // Glowing emblem
-        ctx.shadowColor = 'var(--ok)';
-        ctx.shadowBlur = 40;
-        ctx.font = '900 52px "Syne", sans-serif';
+        ctx.shadowColor = '#3ecf8e';
+        ctx.shadowBlur = 24;
+        ctx.font = '900 52px "Geist", sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText('PARVUS INTELLIGENCE', w / 2, 340);
         ctx.shadowBlur = 0;
 
-        ctx.font = '700 20px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'var(--ok)';
+        ctx.font = '700 20px "Geist Mono", monospace';
+        ctx.fillStyle = '#3ecf8e';
         ctx.fillText('AUTONOMOUS AI CODE & HARDWARE SYNTHESIS', w / 2, 385);
 
-        ctx.font = '16px "Inter", sans-serif';
+        ctx.font = '16px "Geist", sans-serif';
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText('STUDIO INTEGRADOR R$ 1.290/MÊS // CORPORATE SQUAD R$ 2.890/MÊS // INDUSTRIAL ENTERPRISE R$ 6.900/MÊS', w / 2, 440);
+        ctx.fillText(
+          `STARTER R$ ${PRICING_CONFIG.starter.priceMonthly}/MÊS // PRO BUILDER R$ ${PRICING_CONFIG.pro.priceMonthly}/MÊS // STUDIO LAB R$ ${PRICING_CONFIG.studio.priceMonthly}/MÊS`,
+          w / 2,
+          440
+        );
 
         // Big CTA Pill Button
-        ctx.fillStyle = 'var(--ok)';
-        ctx.shadowColor = 'rgba(0, 255, 136, 0.5)';
-        ctx.shadowBlur = 30;
-        ctx.fillRect(w / 2 - 220, 475, 440, 60);
+        ctx.fillStyle = '#3ecf8e';
+        ctx.shadowColor = 'rgba(62, 207, 142, 0.35)';
+        ctx.shadowBlur = 20;
+        ctx.fillRect(w / 2 - 240, 475, 480, 60);
         ctx.shadowBlur = 0;
 
-        ctx.font = '900 20px "Syne", sans-serif';
-        ctx.fillStyle = '#000000';
-        ctx.fillText('CONSTRUA AGORA: PARVUS.SPACE', w / 2, 513);
+        ctx.font = '900 20px "Geist", sans-serif';
+        ctx.fillStyle = '#0a0a0a';
+        ctx.fillText('CONSTRUA AGORA: PARVUSINTELLIGENCE.COM', w / 2, 513);
 
         ctx.textAlign = 'left';
         ctx.restore();
@@ -563,20 +568,20 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
       ctx.textAlign = 'center';
 
       // Tag pill
-      ctx.font = '800 12px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'var(--ok)';
+      ctx.font = '800 12px "Geist Mono", monospace';
+      ctx.fillStyle = '#3ecf8e';
       ctx.fillText(`[ ${curScene.tag} ]`, w / 2, 700);
 
-      // Kinetic Headline (with neon drop shadow)
-      ctx.font = '900 36px "Syne", sans-serif';
-      ctx.shadowColor = 'rgba(0, 212, 255, 0.5)';
-      ctx.shadowBlur = 18;
+      // Kinetic Headline
+      ctx.font = '900 36px "Geist", sans-serif';
+      ctx.shadowColor = 'rgba(91, 157, 255, 0.45)';
+      ctx.shadowBlur = 16;
       ctx.fillStyle = '#ffffff';
       ctx.fillText(curScene.headline, w / 2, 760);
       ctx.shadowBlur = 0;
 
       // Subheadline
-      ctx.font = '500 18px "Inter", sans-serif';
+      ctx.font = '500 18px "Geist", sans-serif';
       ctx.fillStyle = '#94a3b8';
       ctx.fillText(curScene.subheadline, w / 2, 810);
 
@@ -586,8 +591,8 @@ export function CinematicMotionModal({ isOpen, onClose }: CinematicMotionModalPr
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
       ctx.strokeRect(w / 2 - 600, 860, 1200, 60);
 
-      ctx.font = '500 15px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'var(--ok)';
+      ctx.font = '500 15px "Geist Mono", monospace';
+      ctx.fillStyle = '#3ecf8e';
       ctx.fillText(`🎙️ "${curScene.narration}"`, w / 2, 897);
 
       ctx.textAlign = 'left';

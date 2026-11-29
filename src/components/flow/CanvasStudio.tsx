@@ -337,11 +337,11 @@ export const CanvasStudioInner: React.FC<CanvasStudioProps> = ({
                 const cat = node.data?.category;
                 if (cat === 'trigger' || cat === 'webhook_notify') return 'var(--ok)';
                 if (cat === 'backend_route' || cat === 'auth_jwt') return 'var(--fg-1)';
-                if (cat === 'database') return '#a855f7';
-                if (cat === 'service_ai' || cat === 'cache_redis') return '#f59e0b';
-                if (cat === 'worker_queue') return '#ec4899';
-                if (cat === 'iot_device') return '#ef4444';
-                return '#ec4899';
+                if (cat === 'database') return 'var(--info)';
+                if (cat === 'service_ai' || cat === 'cache_redis') return 'var(--warn)';
+                if (cat === 'worker_queue') return 'var(--fg-2)';
+                if (cat === 'iot_device') return 'var(--err)';
+                return 'var(--fg-3)';
               }}
               maskColor="rgba(5, 6, 8, 0.85)"
               className="bg-[var(--code-bg)]/95 border border-[var(--line-1)] rounded-xl shadow-2xl"

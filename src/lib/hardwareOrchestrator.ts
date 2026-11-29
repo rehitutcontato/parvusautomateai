@@ -16,6 +16,7 @@ import {
 } from './iotAuditorHelper';
 import { repairIncompleteIotProject, ensureSimulationContract, sanitizeFirmwareCode } from './iotRepairHelper';
 import { safeJsonParseWithRepair } from './jsonRepairHelper';
+import { apiUrl as resolveApiUrl } from './apiConfig';
 
 export interface HardwareClarificationQuestion {
   id: string;
@@ -286,7 +287,10 @@ DIRETRIZES CRÍTICAS:
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);
 
-    const res = await fetch(`${apiUrl}/api/ai/generate`, {
+    const clarifyEndpoint = apiUrl
+      ? `${apiUrl.replace(/\/$/, '')}/api/ai/clarify-iot`
+      : resolveApiUrl('/api/ai/clarify-iot');
+    const res = await fetch(clarifyEndpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -442,7 +446,7 @@ export async function orchestrateHardwareBuildAndAudit(
         mqtt_topic_commands: contract.mqtt_topic_commands
       };
 
-      const res = await fetch('/api/ai/repair-iot-block', {
+      const res = await fetch(resolveApiUrl('/api/ai/repair-iot-block'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

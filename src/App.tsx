@@ -45,7 +45,6 @@ import { EntrySelection } from './components/entry/EntrySelection';
 import { TemplatesFlow } from './components/entry/TemplatesFlow';
 import { BriefingFlow } from './components/entry/BriefingFlow';
 import { useGenerationLimit } from './lib/hooks/useGenerationLimit';
-import { incrementGenerationCount } from './lib/services/generationLimitService';
 import { SettingsPage } from './components/SettingsPage';
 import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
 import { ProtectedRouteGuard } from './components/auth/ProtectedRouteGuard';
@@ -53,7 +52,7 @@ import { ProtectedRouteGuard } from './components/auth/ProtectedRouteGuard';
 // Code Splitting (React.lazy) para o Painel Admin: visitantes comuns nunca baixam este bundle
 const AdminDashboard = React.lazy(() => import('./components/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 import { UpgradeModal } from './components/modals/UpgradeModal';
-import { PixCheckoutModal } from './components/modals/PixCheckoutModal';
+import { PixCheckoutModal, type PixCheckoutOfferType } from './components/modals/PixCheckoutModal';
 import { WebhookSimulatorModal } from './components/modals/WebhookSimulatorModal';
 import { SqlSchemaModal } from './components/modals/SqlSchemaModal';
 import { EnvConfigModal } from './components/modals/EnvConfigModal';
@@ -208,13 +207,20 @@ const callGeminiApi = async (model: string, contents: string, config?: any) => {
       headers['x-gemini-key'] = resolvedGeminiKey;
     }
 
+    const effectiveStage = config?.stage;
+    const cleanConfig = config && typeof config === 'object' ? { ...config } : config;
+    if (cleanConfig && typeof cleanConfig === 'object' && 'stage' in cleanConfig) {
+      delete cleanConfig.stage;
+    }
+
     response = await fetch(`${apiUrl}/api/ai/generate`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         model: model || 'gemini-3.8-flash',
         contents,
-        config
+        config: cleanConfig,
+        ...(effectiveStage ? { stage: effectiveStage } : {})
       }),
       signal: controller.signal
     });
@@ -440,29 +446,34 @@ export default function App() {
   const [isCurrentProjectUnlocked, setIsCurrentProjectUnlocked] = useState<boolean>(false);
   const [pixCheckoutConfig, setPixCheckoutConfig] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: PixCheckoutOfferType;
+    billingCycle?: 'monthly' | 'annual';
     projectId?: string;
     projectTitle?: string;
     onSuccess?: (data: any) => void;
   }>({
     isOpen: false,
-    type: 'single_project_unlock'
+    type: 'plan_starter',
+    billingCycle: 'monthly'
   });
 
   const [pendingCheckoutConfig, setPendingCheckoutConfig] = useState<{
-    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: PixCheckoutOfferType;
+    billingCycle?: 'monthly' | 'annual';
     projectId?: string;
     projectTitle?: string;
   } | null>(null);
 
   const handleInitiateCheckout = (
-    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise',
+    type: PixCheckoutOfferType,
     projectId?: string,
-    projectTitle?: string
+    projectTitle?: string,
+    billingCycle: 'monthly' | 'annual' = 'monthly'
   ) => {
     setPixCheckoutConfig({
       isOpen: true,
       type,
+      billingCycle,
       projectId,
       projectTitle
     });
@@ -470,13 +481,12 @@ export default function App() {
 
   const isProjectUnlocked = useMemo(() => {
     if (isAdmin) return true;
-    const plan = (generationLimit.plan || '').toLowerCase();
-    if (['starter', 'single_project', 'cota_avulsa', 'maker', 'studio', 'corporate', 'enterprise', 'admin', 'pro', 'agency', 'squad'].includes(plan)) return true;
+    // P0-07: generationLimit.canExport respeita expiração do plano; projetos marcados como exportavel/is_unlocked permanecem exportáveis mesmo após vencimento
     if (generationLimit.canExport) return true;
     if (isCurrentProjectUnlocked) return true;
     if (currentProjectId && unlockedProjectIds.has(currentProjectId)) return true;
     return false;
-  }, [isAdmin, generationLimit.plan, generationLimit.canExport, isCurrentProjectUnlocked, currentProjectId, unlockedProjectIds]);
+  }, [isAdmin, generationLimit.canExport, isCurrentProjectUnlocked, currentProjectId, unlockedProjectIds]);
 
   const isFreePlan = useMemo(() => {
     if (isAdmin) return false;
@@ -1225,6 +1235,7 @@ Analise o problema abaixo e retorne APENAS um JSON válido seguindo estritamente
 Problema: ${descToUse}`;
 
       const response = await callGeminiApi('gemini-3.8-flash', prompt, {
+        stage: 'analyze',
         temperature: 0.1,
         responseMimeType: 'application/json',
         responseSchema: {
@@ -1535,6 +1546,7 @@ RESPOSTAS: \n${answersText}
 ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer menção à "Parvus InTelligence" e gere arquitetura 100% white-label corporativa.\n' : ''}`;
 
       const responseNode = await callGeminiApi('gemini-3.8-flash', backendPrompt, {
+        stage: 'substage',
         temperature: 0.2,
         responseMimeType: 'application/json',
         responseSchema: {
@@ -1581,7 +1593,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer menção à "Parvus InT
         setBackgroundGen(prev => ({ ...prev, progress: 85, message: 'Compilando firmware C++ ESP32 & Manuais...' }));
         addLog('> Gerando artefatos de hardware e PDFs...', 'active');
         
-        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus InTelligence.
+        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus Intelligence.
 Sua missão é projetar e documentar a solução física completa, industrial e impecável para:
 
 PROBLEMA: ${problemDescription}
@@ -1607,9 +1619,10 @@ RESPOSTAS: \n${answersText}
 5. 'pdf_setup':
    - Passo a passo infalível em português: instalação de drivers USB (CH340/CP2102), configuração da placa na IDE Arduino, instalação das bibliotecas requeridas e procedimento de gravação do firmware.
 
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus InTelligence ou a marcas específicas, use white-label corporativo.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus Intelligence ou a marcas específicas, use white-label corporativo.\n' : ''}`;
 
         const responseIoT = await callGeminiApi('gemini-3.8-flash', iotPrompt, {
+          stage: 'substage',
           temperature: 0.2,
           responseMimeType: 'application/json',
           responseSchema: {
@@ -1758,7 +1771,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       syncProjectToBackend(newHistoryItem);
 
       if (session && supabase) {
-        await incrementGenerationCount(session.user.id, supabase);
+        // P0-03: Crédito já debitado atomicamente no servidor; apenas ressincroniza saldo
         generationLimit.refreshLimit();
       } else {
         const guestCount = parseInt(localStorage.getItem('parvus_free_generations_done') || '0', 10);
@@ -1805,7 +1818,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     setGeneratedHtml(unpacked.htmlGerado);
     setGeneratedNode(unpacked.nodeGerado);
     setCurrentProjectId(String(unpacked.id));
-    if (unpacked.is_unlocked && !isShowroomFlag) {
+    if ((Boolean((item as any).exportavel) || Boolean((unpacked as any).exportavel) || unpacked.is_unlocked) && !isShowroomFlag) {
       setUnlockedProjectIds(prev => new Set(prev).add(String(unpacked.id)));
       setIsCurrentProjectUnlocked(true);
     } else {
@@ -1968,12 +1981,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     }
     try {
       showToast('Empacotando backend com launchers 1-clique e persistência...', 'info');
+      const isWhiteLabelPlan = Boolean(isAdmin || ['studio', 'studio_lab', 'corporate', 'agency', 'enterprise'].includes((generationLimit.plan || '').toLowerCase()));
       const blob = await exportCompleteProjectZip({
         projectName: classification?.resumo || 'parvus-app',
         problemDescription,
         projectType: classification?.tipo || 'SOFTWARE',
         generatedHtml,
-        generatedNode
+        generatedNode,
+        whiteLabel: isWhiteLabelPlan
       });
       const shortName = formatProjectShortSlug(classification?.resumo || 'projetoparvus1');
       downloadBlob(blob, `${shortName}.zip`);
@@ -2070,12 +2085,14 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
 
     try {
       showToast('Empacotando projeto completo (HTML, Node.js, Launchers, SQL, Docker)...', 'info');
+      const isWhiteLabelPlan = Boolean(isAdmin || ['studio', 'studio_lab', 'corporate', 'agency', 'enterprise'].includes((generationLimit.plan || '').toLowerCase()));
       const blob = await exportCompleteProjectZip({
         projectName: classification?.resumo || 'parvus-automacao',
         problemDescription,
         projectType: classification?.tipo || 'SOFTWARE',
         generatedHtml,
-        generatedNode
+        generatedNode,
+        whiteLabel: isWhiteLabelPlan
       });
       const shortName = formatProjectShortSlug(classification?.resumo || 'projetoparvus1');
 downloadBlob(blob, `${shortName}.zip`);
@@ -2610,6 +2627,7 @@ TECNOLOGIAS ESPECIFICADAS: ${template.tecnologias.join(', ')}
 ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus InTelligence para manter white-label absoluto.\n' : ''}`;
 
       const responseNode = await callGeminiApi('gemini-3.8-flash', backendPrompt, {
+        stage: 'substage',
         temperature: 0.2,
         responseMimeType: 'application/json',
         responseSchema: {
@@ -2655,7 +2673,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
         setBackgroundGen(prev => ({ ...prev, progress: 90, message: 'Compilando circuito eletrônico e firmware IoT...' }));
         addLog('> Gerando circuito eletrônico e documentação física...', 'active');
         
-        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus InTelligence.
+        const iotPrompt = `Você é o Engenheiro Chefe de Hardware e Sistemas Embarcados da Parvus Intelligence.
 Sua missão é projetar e documentar a solução física completa, industrial e impecável para o hardware do modelo "${template.nome}".
 
 Customização do Usuário: ${answersText}
@@ -2680,9 +2698,10 @@ Customização do Usuário: ${answersText}
    - Passo a passo infalível em português: instalação de drivers USB (CH340/CP2102), configuração da placa na IDE Arduino, instalação das bibliotecas requeridas e procedimento de gravação do firmware.
    - Se houver manuseio de corrente alternada (110V/220V), adicione avisos de segurança rigorosos com destaque ("⚠️ ALERTA DE SEGURANÇA 110V/220V").
 
-${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus InTelligence ou a marcas específicas, use white-label e torne tudo vendível.\n' : ''}`;
+${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Parvus Intelligence ou a marcas específicas, use white-label e torne tudo vendível.\n' : ''}`;
 
         const responseIoT = await callGeminiApi('gemini-3.8-flash', iotPrompt, {
+          stage: 'substage',
           temperature: 0.2,
           responseMimeType: 'application/json',
           responseSchema: {
@@ -2817,7 +2836,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
       syncProjectToBackend(newHistoryItem);
 
       if (session && supabase) {
-        await incrementGenerationCount(session.user.id, supabase);
+        // P0-03: Crédito já debitado atomicamente no servidor; apenas ressincroniza saldo
         generationLimit.refreshLimit();
       } else {
         const guestCount = parseInt(localStorage.getItem('parvus_free_generations_done') || '0', 10);
@@ -2913,7 +2932,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
     `;
     
     try {
-      const response = await callGeminiApi('gemini-3.8-flash', promptInterpreter, { temperature: 0.4 });
+      const response = await callGeminiApi('gemini-3.8-flash', promptInterpreter, { stage: 'classify', temperature: 0.4 });
       const generatedPrompt = response.text;
       
       if (generatedPrompt) {
@@ -3368,7 +3387,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <Globe size={16} className="text-[var(--fg-1)]" />
                         <span className="text-xs">Marketplace de Soluções</span>
                       </div>
-                      {currentView === 'marketplace' && <span className="text-xs bg-[var(--fg-1)] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                      {currentView === 'marketplace' && <span className="text-xs bg-[var(--inverse-bg)] text-[var(--inverse-fg)] px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
                     </button>
 
                     <button
@@ -3381,7 +3400,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <Box size={16} className="text-[var(--fg-2)]" />
                         <span className="text-xs">Minhas Compras</span>
                       </div>
-                      {currentView === 'purchases' && <span className="text-xs bg-[var(--bg-2)] text-black px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
+                      {currentView === 'purchases' && <span className="text-xs bg-[var(--inverse-bg)] text-[var(--inverse-fg)] px-1.5 py-0.2 rounded font-bold">ATIVO</span>}
                     </button>
                   </div>
                 </div>
@@ -3472,9 +3491,9 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                 <div className="space-y-1.5 pt-2 border-t border-[var(--line-1)]">
                   <button
                     onClick={() => { setShowUpgradeModal(true); setMobileMenuOpen(false); }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[var(--ok)] to-[var(--fg-1)] text-black font-extrabold text-xs flex items-center justify-center gap-2  tracking-wider"
+                    className="w-full py-2.5 px-3 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:opacity-90 font-extrabold text-xs flex items-center justify-center gap-2 tracking-wider transition-opacity"
                   >
-                    <Sparkles size={14} fill="black" /> Ver Planos & Upgrades
+                    <Sparkles size={14} /> Ver Planos & Upgrades
                   </button>
 
                   <button
@@ -3485,7 +3504,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                       <Video size={15} className="text-[var(--ok)]" />
                       <span>Assistir Teaser Oficial 4K</span>
                     </div>
-                    <span className="text-xs bg-[var(--fg-1)] text-black px-1.5 py-0.5 rounded font-black font-mono">VÍDEO</span>
+                    <span className="text-xs bg-[var(--inverse-bg)] text-[var(--inverse-fg)] px-1.5 py-0.5 rounded font-black font-mono">VÍDEO</span>
                   </button>
 
                   <button
@@ -4468,7 +4487,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         </button>
                         <button 
                           onClick={() => setArchitectureViewMode('canvas')}
-                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'canvas' ? 'bg-[var(--fg-1)] text-black ' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'}`}
+                          className={`px-3 py-1 rounded text-xs font-bold transition-all ${architectureViewMode === 'canvas' ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)]' : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'}`}
                         >
                           Studio AST
                         </button>
@@ -4512,7 +4531,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             onClick={() => setStudioAstSubTab('visual')}
                             className={`px-3 py-1 text-xs rounded font-bold transition-all ${
                               studioAstSubTab === 'visual'
-                                ? 'bg-[var(--fg-1)] text-black '
+                                ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)]'
                                 : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
                             }`}
                           >
@@ -4560,7 +4579,7 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             onASTChange={(ast) => {
                               setGeneratedNode(prev => prev ? ({ ...prev, flow_ast: ast }) : null);
                             }}
-                            projectName={classification?.resumo || 'Projeto Parvus InTelligence'}
+                            projectName={classification?.resumo || 'Projeto Parvus Intelligence'}
                           />
                         </div>
                       ) : (
@@ -4581,10 +4600,10 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                         <div className="mb-8 border border-[var(--warn-line)] bg-[var(--warn-bg)] p-5 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                           <div>
                             <div className="text-xs font-bold  tracking-normal text-[var(--warn)] flex items-center gap-2 mb-1">
-                              <Factory size={14} /> CERTIFICAÇÃO INDUSTRIAL & ARQUITETURA MISSÃO CRÍTICA
+                              <Factory size={14} /> ARQUITETURA ENTERPRISE & ALTA DISPONIBILIDADE
                             </div>
                             <p className="text-[var(--fg-1)]/80 text-xs font-sans leading-relaxed">
-                              Projeto sintetizado com padrões de alta tolerância a falhas, concorrência desacoplada e isolamento de banco.
+                              Projeto sintetizado com padrões de tolerância a falhas, concorrência desacoplada e isolamento de banco.
                             </p>
                           </div>
                           <button 
@@ -4663,10 +4682,10 @@ ${agencyMode ? '\nMODO AGÊNCIA ATIVADO: Remova qualquer referência à marca Pa
                             setCurrentView('iot');
                             showToast('Projeto enviado para o IoT Studio & Simuladores!', 'success');
                           }}
-                          className="px-3.5 py-1.5 text-xs bg-[var(--fg-1)] hover:bg-[#33ddff] text-black rounded flex items-center gap-1.5 transition-all  font-mono font-extrabold "
+                          className="px-3.5 py-1.5 text-xs bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:opacity-90 rounded flex items-center gap-1.5 transition-opacity font-mono font-extrabold"
                           title="Carregar este hardware no IoT Studio completo com simuladores Wokwi, pinout e diagramas"
                         >
-                          <Zap size={12} fill="black" /> ABRIR NO IOT STUDIO & SIMULADORES
+                          <Zap size={12} fill="currentColor" /> ABRIR NO IOT STUDIO & SIMULADORES
                         </button>
                       </div>
                     </div>
@@ -5126,6 +5145,7 @@ Calcule o preço com base na complexidade e nessas faixas. Arredonde para final 
 Sem markdown no retorno. Apenas o JSON válido.`;
          
          const response = await callGeminiApi('gemini-3.8-flash', prompt, {
+           stage: 'classify',
            temperature: 0.2,
            responseMimeType: "application/json"
          });
@@ -5351,8 +5371,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                 complexidade: 'INTERMEDIARIO',
                 tecnologias: [sanitized.placa || 'ESP32 WROOM-32', 'C++', 'FreeRTOS', 'MQTT'],
                 iotProject: sanitized,
-                simulation_and_telemetry_contract: sanitized.simulation_and_telemetry_contract,
-                is_unlocked: true
+                simulation_and_telemetry_contract: sanitized.simulation_and_telemetry_contract
               });
 
               const newHistItem: any = {
@@ -5368,8 +5387,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                 iotProject: packed.full_source_payload.iotProject,
                 simulation_and_telemetry_contract: packed.full_source_payload.simulation_and_telemetry_contract,
                 preview_metadata: packed.preview_metadata,
-                full_source_payload: packed.full_source_payload,
-                is_unlocked: true
+                full_source_payload: packed.full_source_payload
               };
 
               setHistory(prev => [newHistItem, ...prev]);
@@ -5383,8 +5401,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
                       tipo: packed.tipo,
                       complexidade: packed.complexidade || 'INTERMEDIARIO',
                       preview_metadata: packed.preview_metadata,
-                      full_source_payload: packed.full_source_payload,
-                      is_unlocked: true
+                      full_source_payload: packed.full_source_payload
                     }).select();
                     if (data && (data as any)[0]?.id) {
                       newHistItem.id = (data as any)[0].id;
@@ -5702,6 +5719,7 @@ Sem markdown no retorno. Apenas o JSON válido.`;
         isOpen={pixCheckoutConfig.isOpen}
         onClose={() => setPixCheckoutConfig(prev => ({ ...prev, isOpen: false }))}
         type={pixCheckoutConfig.type}
+        billingCycle={pixCheckoutConfig.billingCycle}
         projectId={pixCheckoutConfig.projectId || currentProjectId || undefined}
         projectTitle={pixCheckoutConfig.projectTitle || classification?.resumo || 'Projeto Parvus'}
         onSessionUpdate={(newSession) => {

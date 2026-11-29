@@ -11,6 +11,7 @@ import { generateDockerFiles } from "./dockerGenerator";
 import { injectIotPackageToZip } from "./iotPackageExporter";
 import { generatePlatformioIni, detectDeviceCategory } from "./iotRepairHelper";
 import { sanitizeLauncherSafeName } from "./promptSecurityGuard";
+import { PRICING_CONFIG, type CheckoutOfferType } from "./pricing";
 import {
   getSupabaseAdminClient,
   getSupabaseUserClient,
@@ -21,16 +22,18 @@ import {
 
 export { getPoolMetrics, drainDatabaseConnections, pruneIdleSockets };
 
-// In-Memory Fallback Stores (Garante funcionamento 100% mesmo se Supabase offline)
+// In-Memory Fallback Stores (Apenas dev/testes — em produção checkout/webhook exigem PostgreSQL via P0-05)
 export interface TransactionRecord {
   id: string;
   user_id: string;
   project_id?: string;
   mp_payment_id: string;
   mp_preference_id?: string;
-  tipo: 'single_project_unlock' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  mp_preapproval_id?: string;
+  tipo: CheckoutOfferType | string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'refunded' | 'charged_back' | 'expired';
   valor: number;
+  ciclo?: 'monthly' | 'annual';
   qr_code: string;
   qr_code_base64: string;
   user_name?: string;
@@ -71,6 +74,7 @@ export interface ProjectRecord {
   preview_metadata: any;
   full_source_payload: any;
   is_unlocked: boolean;
+  exportavel?: boolean;
   is_showroom?: boolean;
   unlocked_at?: string;
   created_at: string;
@@ -82,6 +86,7 @@ export interface UserProfileRecord {
   email: string;
   nome: string;
   plano: string;
+  subscription_status?: string;
   role?: string;
   geracoes_usadas_mes?: number;
   geracoes_limite?: number;
@@ -96,6 +101,8 @@ export interface UserProfileRecord {
   is_whitelabel?: boolean;
   is_admin?: boolean;
   whatsapp_contato?: string;
+  mp_preapproval_id?: string | null;
+  mp_preapproval_status?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -174,10 +181,10 @@ export const inMemoryCoupons = new Map<string, PromotionalCouponRecord>([
       beneficio_detalhes: {
         plan: 'studio',
         trial_days: 30,
-        hardware_credits: 25,
-        software_credits: 25,
-        export_credits: 25,
-        description: 'Degustação Executiva VIP: 30 dias de acesso completo ao Plano Studio Integrador'
+        hardware_credits: PRICING_CONFIG.studio.totalGenerationsPool,
+        software_credits: PRICING_CONFIG.studio.totalGenerationsPool,
+        export_credits: PRICING_CONFIG.studio.exports,
+        description: `Degustação Executiva VIP: 30 dias de acesso completo ao ${PRICING_CONFIG.studio.name}`
       },
       max_uses: 50,
       current_uses: 0,
@@ -220,8 +227,6 @@ let warnedMissingServiceRole = false;
  * Cria/retorna cliente admin Supabase via Connection Pooling centralizado (dbPool).
  * Reutiliza instâncias em containers warm (Serverless/Node.js) e pools de conexões HTTP (Keep-Alive),
  * evitando o esgotamento de conexões quando dezenas de usuários realizam ações simultâneas.
- * Suporta repasse opcional do userToken (JWT do Admin autenticado) para que chamadas autenticadas
- * via fallback anon key herdem as permissões RLS completas de MASTER_ADMIN_EMAIL no PostgreSQL.
  */
 export async function getSupabaseAdmin(requireServiceRole = false, userToken?: string) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -246,7 +251,7 @@ export async function getSupabaseAdmin(requireServiceRole = false, userToken?: s
     return getSupabaseUserClient(userToken);
   }
 
-  // 3. Fallback anônimo padrão (singleton)
+  // 3. Fallback anônimo padrão (singleton) — bloqueado em produção quando requireServiceRole=true
   return getSupabaseAdminClient(requireServiceRole);
 }
 
@@ -256,13 +261,13 @@ export function isProductionEnv(): boolean {
 }
 
 /**
- * Cliente de banco para ESCRITA de vendas. Em produção exige Service Role (fail-closed):
- * retorna null se faltar, e o chamador deve responder 503 em vez de seguir só em memória.
+ * Cliente de banco para ESCRITA de vendas (P0-05).
+ * Em produção exige Service Role (fail-closed): retorna null se faltar,
+ * e o chamador DEVE responder HTTP 503 em vez de seguir só em memória.
  */
 export async function getPersistentWriteDb() {
-  // Tenta obter o cliente com Service Role; se não houver, tenta o cliente anon/admin padrão
-  const client = await getSupabaseAdmin(false);
-  return client;
+  const requireService = isProductionEnv();
+  return await getSupabaseAdmin(requireService);
 }
 
 export const PERSISTENCE_UNAVAILABLE_MESSAGE =
@@ -279,7 +284,7 @@ export async function persistWebhookEvent(rec: {
   processed?: boolean;
 }) {
   try {
-    const sb = await getSupabaseAdmin();
+    const sb = await getSupabaseAdmin(isProductionEnv());
     if (!sb) return;
     await sb.from('webhook_events').insert({
       source: 'mercadopago',
@@ -329,25 +334,22 @@ export async function logSecurityEvent(
         user_agent: userAgent,
         payload
       });
-    } catch (err) {
+    } catch {
       // Ignora falha de DB defensivamente
     }
   }
 }
 
 /**
- * Gera um SVG de QR Code de alta fidelidade visual (vetorial puro)
+ * Gera um SVG de QR Code vetorial puro (cores hex explícitas para funcionar dentro de <img src="data:image/svg+xml,...">)
  */
 export function generateQrCodeSvg(text: string, size = 280): string {
-  // Gera grid determinístico pseudo-QR baseado no hash do texto
   const hash = crypto.createHash('sha256').update(text).digest();
   const gridSize = 25;
   const cellSize = size / gridSize;
 
-  // Matriz de pontos
   const matrix: boolean[][] = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
 
-  // Marca os 3 marcadores de posição (top-left, top-right, bottom-left)
   function markFinder(rStart: number, cStart: number) {
     for (let r = 0; r < 7; r++) {
       for (let c = 0; c < 7; c++) {
@@ -362,11 +364,9 @@ export function generateQrCodeSvg(text: string, size = 280): string {
   markFinder(0, gridSize - 7);
   markFinder(gridSize - 7, 0);
 
-  // Preenche dados pseudo-aleatórios consistentes com o hash
   let byteIdx = 0;
   for (let r = 0; r < gridSize; r++) {
     for (let c = 0; c < gridSize; c++) {
-      // Pula as áreas dos finders
       const inTopLeft = r < 8 && c < 8;
       const inTopRight = r < 8 && c >= gridSize - 8;
       const inBottomLeft = r >= gridSize - 8 && c < 8;
@@ -379,25 +379,24 @@ export function generateQrCodeSvg(text: string, size = 280): string {
     }
   }
 
-  // Gera elementos SVG <rect>
+  const accentHex = '#3ecf8e';
   let rects = '';
   for (let r = 0; r < gridSize; r++) {
     for (let c = 0; c < gridSize; c++) {
       if (matrix[r][c]) {
         const x = c * cellSize;
         const y = r * cellSize;
-        rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellSize.toFixed(1)}" height="${cellSize.toFixed(1)}" fill="var(--ok)" />\n`;
+        rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellSize.toFixed(1)}" height="${cellSize.toFixed(1)}" fill="${accentHex}" />\n`;
       }
     }
   }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
-    <rect width="${size}" height="${size}" fill="#0b0c10" rx="16" />
+    <rect width="${size}" height="${size}" fill="#0a0a0a" rx="16" />
     <g transform="translate(10, 10) scale(${(size - 20) / size})">
       ${rects}
-      <!-- Emblema Central Parvus Space -->
-      <rect x="${(size / 2 - 24).toFixed(1)}" y="${(size / 2 - 24).toFixed(1)}" width="48" height="48" rx="10" fill="#0b0c10" stroke="var(--ok)" stroke-width="2" />
-      <text x="${(size / 2).toFixed(1)}" y="${(size / 2 + 6).toFixed(1)}" fill="var(--ok)" font-family="monospace" font-size="16" font-weight="900" text-anchor="middle">PIX</text>
+      <rect x="${(size / 2 - 24).toFixed(1)}" y="${(size / 2 - 24).toFixed(1)}" width="48" height="48" rx="10" fill="#0a0a0a" stroke="${accentHex}" stroke-width="2" />
+      <text x="${(size / 2).toFixed(1)}" y="${(size / 2 + 6).toFixed(1)}" fill="${accentHex}" font-family="monospace" font-size="16" font-weight="900" text-anchor="middle">PIX</text>
     </g>
   </svg>`;
 
@@ -405,7 +404,7 @@ export function generateQrCodeSvg(text: string, size = 280): string {
 }
 
 /**
- * Trunca o código em 15 linhas + aviso de paywall para usuários Free
+ * Trunca o código em 15 linhas + aviso de paywall para usuários Free (P1-05: valores de PRICING_CONFIG)
  */
 export function applyServerPaywall(code?: string, maxLines = 15): string {
   if (!code) return '';
@@ -422,55 +421,62 @@ export function applyServerPaywall(code?: string, maxLines = 15): string {
 //
 // Para desbloquear o código completo, compilar o firmware ESP32 e baixar o
 // pacote ZIP integral com Docker e Wokwi Simulator:
-//   -> Assine o Plano Studio Integrador (R$ 1.290/mês)
-//   -> Ou o Plano Corporate Squad (R$ 2.890/mês) com exportação White-Label
+//   -> ${PRICING_CONFIG.starter.name} (R$ ${PRICING_CONFIG.starter.priceMonthly}/mês — ${PRICING_CONFIG.starter.totalGenerationsPool} gerações + .ZIP)
+//   -> ${PRICING_CONFIG.pro.name} (R$ ${PRICING_CONFIG.pro.priceMonthly}/mês — ${PRICING_CONFIG.pro.totalGenerationsPool} gerações)
+//   -> ${PRICING_CONFIG.studio.name} (R$ ${PRICING_CONFIG.studio.priceMonthly}/mês — ${PRICING_CONFIG.studio.totalGenerationsPool} gerações + White-Label)
 // ============================================================================`;
 
   return `${visible}\n${paywallNotice}`;
 }
 
 /**
- * Gera pacote ZIP completo no backend para exportação segura
+ * Gera pacote ZIP completo no backend para exportação segura (suporte White-Label P1-02)
  */
-export async function buildCompleteProjectZipBuffer(projectData: any): Promise<Buffer> {
+export async function buildCompleteProjectZipBuffer(
+  projectData: any,
+  options?: { whiteLabel?: boolean; brandName?: string }
+): Promise<Buffer> {
   const zip = new JSZip();
+  const isWhiteLabel = Boolean(options?.whiteLabel);
   const rawTitle = projectData.titulo || 'parvus-project';
   const safeName = rawTitle.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-');
   const node = projectData.full_source_payload?.nodeGerado || projectData.nodeGerado || {};
-  const html = projectData.full_source_payload?.htmlGerado || projectData.htmlGerado || '<!DOCTYPE html><html><body><h1>Parvus App</h1></body></html>';
+  const html = projectData.full_source_payload?.htmlGerado || projectData.htmlGerado || '<!DOCTYPE html><html><body><h1>System App</h1></body></html>';
 
-  const isIot = projectData.tipo === 'iot' || 
-                Boolean(node.codigo_placa) || 
-                Boolean(projectData.full_source_payload?.placa) || 
+  const isIot = projectData.tipo === 'iot' ||
+                Boolean(node.codigo_placa) ||
+                Boolean(projectData.full_source_payload?.placa) ||
                 Boolean(projectData.full_source_payload?.simulation_and_telemetry_contract) ||
                 Boolean(projectData.full_source_payload?.componentes);
 
   if (isIot) {
     // 1. Pacote Canônico de Hardware & IoT Industrial (Zero Duplicação)
     const iotSource = projectData.full_source_payload || projectData;
-    injectIotPackageToZip(zip, {
-      ...iotSource,
-      titulo: rawTitle,
-      codigo: {
-        ...(iotSource.codigo || {}),
-        codigo_completo: node.codigo_placa || iotSource.codigo?.codigo_completo || ''
-      }
-    });
+    injectIotPackageToZip(
+      zip,
+      {
+        ...iotSource,
+        titulo: rawTitle,
+        codigo: {
+          ...(iotSource.codigo || {}),
+          codigo_completo: node.codigo_placa || iotSource.codigo?.codigo_completo || ''
+        }
+      },
+      undefined,
+      { whiteLabel: isWhiteLabel, brandName: options?.brandName }
+    );
   } else {
     // 2. Aplicação Web / Software Full-Stack Convencional
-    // Frontend SPA
     zip.file('index.html', html);
     const src = zip.folder('src');
     if (src) src.file('index.html', html);
 
-    // Backend Node.js
     const serverJs = sanitizeAndRepairServerJs(node.server_js || '', { projectName: rawTitle });
     const packageJson = sanitizeAndRepairPackageJson(node.package_json, serverJs, safeName);
     zip.file('server.js', serverJs);
     zip.file('package.json', packageJson);
 
-    // Launchers 1-clique e Scripts de Inicialização
-    const safeLauncherTitle = sanitizeLauncherSafeName(rawTitle, 'ParvusApp');
+    const safeLauncherTitle = sanitizeLauncherSafeName(rawTitle, 'SystemApp');
     const launchers = generate1ClickLaunchers(safeLauncherTitle);
     zip.file('start.bat', launchers.startBat || launchers.batLauncher);
     zip.file('start.sh', launchers.startSh || launchers.shLauncher);
@@ -480,11 +486,13 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
     zip.file('COMO_EXECUTAR_LEIA_ME.txt', launchers.readmeTxt);
     zip.file('desktop_shortcut_instructions.txt', launchers.desktopInstructionsTxt);
     zip.file('data/database.json', launchers.initialDatabaseJson);
-    zip.file('README.md', `# ${rawTitle}\n\n> Sistema Full-Stack gerado pelo Parvus InTelligence Enterprise V2.0\n\n## ⚡ Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
+    const readmeHeader = isWhiteLabel
+      ? `# ${rawTitle}\n\n> Documentação e Pacote Full-Stack — ${options?.brandName || 'Entrega Técnica'}`
+      : `# ${rawTitle}\n\n> Sistema Full-Stack gerado pela Parvus Intelligence V2.0`;
+    zip.file('README.md', `${readmeHeader}\n\n## Como Executar em 1 Clique:\n- No Windows: Dê 2 cliques em \`INICIAR_SISTEMA.bat\` ou \`start.bat\`\n- No Linux ou macOS: \`chmod +x start.sh && ./start.sh\`\n- Acesse no navegador: http://localhost:3000\n`);
     zip.file('schema.sql', node.schema_sql || `-- Schema SQL gerado para ${rawTitle}\nCREATE TABLE IF NOT EXISTS records (id SERIAL PRIMARY KEY, payload JSONB, created_at TIMESTAMPTZ DEFAULT now());\n`);
     zip.file('.env.example', 'PORT=3000\nNODE_ENV=production\n');
 
-    // Docker & Mosquitto
     const docker = generateDockerFiles({ projectName: safeName, port: 3000, includeMqtt: false });
     zip.file('Dockerfile', docker.dockerfile);
     zip.file('docker-compose.yml', docker.dockerCompose);
@@ -501,6 +509,5 @@ export async function buildCompleteProjectZipBuffer(projectData: any): Promise<B
     }
   }
 
-  // Gera o buffer nativo do Node
   return await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }

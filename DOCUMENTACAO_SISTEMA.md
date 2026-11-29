@@ -94,7 +94,7 @@ O subsistema de Internet das Coisas do Parvus InTelligence é um dos módulos ma
 * **Manual de Peças**: Lista de componentes necessários contendo valores comerciais estimados e referências técnicas.
 
 ### Simulador Emulador IoT Integrado:
-O Parvus InTelligence possui um **emulador de console serial autoritativo** hospedado em backend. Através de prompts altamente estruturados enviados à API `/api/ai/simulate-iot`:
+A Parvus Intelligence possui um **emulador de console serial autoritativo** hospedado em backend. Através de prompts altamente estruturados enviados à API `/api/ai/simulate-iot`:
 1. O servidor recebe o código-fonte da placa e a plataforma selecionada.
 2. O modelo cognitivo processa e executa uma simulação precisa de 10 loops de execução do interpretador de comandos.
 3. Retorna leituras variáveis coerentes com o contexto técnico (como ruído de sensor analógico real, timestamps e feedback estrito de atuadores digitais ligando/desligando).
@@ -104,29 +104,30 @@ O Parvus InTelligence possui um **emulador de console serial autoritativo** hosp
 
 ## 5. Níveis de Acesso & Modelo de Planos (Roles & Permissions)
 
-O acesso aos recursos da plataforma é controlado por `src/lib/plans.config.ts` e validado no servidor (`/api/me/entitlements` + RPC atômica `consume_generation_credit`), garantindo governança rígida sobre fluxos e custos de geração:
+O acesso aos recursos da plataforma tem fonte única em `src/lib/pricing.ts` e `src/lib/plans.config.ts`, sendo validado no servidor (`/api/me/entitlements` + RPC atômica `consume_generation_credit`), garantindo governança rígida sobre fluxos e custos de geração:
 
-| Plano | Cotas Mensais | Preço | Permissões do Sistema | Propósito de Uso |
-| :--- | :--- | :--- | :--- | :--- |
-| **FREE** | 1 / mês | R$ 0 | Gerador com preview de 15 linhas e bloqueio de exportação ZIP. | Demonstração e validação inicial. |
-| **PASSE AVULSO (`single_project`)** | +1 cota por compra (expira mensalmente) | R$ 97 / projeto | Desbloqueia 1 geração/exportação completa no ciclo de 30 dias vigente. | Projetos pontuais sem assinatura recorrente. |
-| **PRO MAKER (`pro`)** | 15 / mês | R$ 99 / mês | Código completo liberado, Gêmeo Digital interativo e exportação ZIP completa. | Desenvolvedores individuais e makers. |
-| **AGENCY (`agency`)** | 30 / mês | R$ 297 / mês | Tudo do Pro + White-Label e prioridade na fila de IA. | Agências de automação e software houses. |
-| **ENTERPRISE (`enterprise`)** | 150 / mês | R$ 997 / mês | 150 projetos mensais, SLA dedicado e suporte prioritário. | Operações industriais e corporativas de alta escala. |
-| **ADMIN (`admin`)** | `∞` (Ilimitado) | Exclusivo | Exclusivo para o Master Admin (`rehitutcontato@gmail.com`) validado via JWT no backend. | Administração da plataforma Parvus. |
+| Plano | Cotas Mensais | Preço Mensal | Preço Anual (2 meses off) | Permissões do Sistema | Propósito de Uso |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **FREE (`free`)** | 1 teste | R$ 0 | R$ 0 | Gerador com preview na tela e bloqueio de exportação `.ZIP`. | Demonstração e validação inicial. |
+| **STARTER (`starter`)** | 4 / mês | R$ 97 / mês | R$ 970 / ano | 4 gerações mensais + exportação `.ZIP` completa liberada (projetos exportáveis permanecem acessíveis após o ciclo). | Estudantes (TCC, IF, SENAI) e makers no 1º protótipo. |
+| **PRO BUILDER (`pro`)** | 20 / mês | R$ 297 / mês | R$ 2.970 / ano | 20 gerações mensais, exportação `.ZIP` ilimitada no ciclo, WebSerial e prioridade na fila. | Desenvolvedores embarcados, makers ativos e integradores. |
+| **STUDIO LAB (`studio`)** | 40 / mês | R$ 549 / mês | R$ 5.490 / ano | 40 gerações mensais, 3 assentos compartilhados (`team_members`), documentação 100% White-Label (PDF/SVG/ZIP) e NFS-e sob demanda. | Consultorias IoT, laboratórios universitários e agências. |
+| **ADMIN (`admin`)** | `∞` (Ilimitado) | Exclusivo | — | Exclusivo para o Master Admin (`rehitutcontato@gmail.com`) validado via JWT no backend. | Administração da plataforma Parvus. |
 
 ---
 
 ## 6. Persistência, Gêmeo Digital & Governança de Segurança (Supabase Integration)
 
-O sistema de banco de dados utiliza PostgreSQL gerenciado via **Supabase**, com migração consolidada em `supabase/migrations/20261016000000_parvus_security_and_quotas_consolidation.sql`.
+O sistema de banco de dados utiliza PostgreSQL gerenciado via **Supabase**, com migrações consolidadas até `supabase/migrations/20261129000000_p0_security_exportavel_team_subscriptions.sql`.
 
 ### Contrato Unificado do Gêmeo Digital (`simulation_and_telemetry_contract`)
 * Todo projeto de hardware passa por `ensureSimulationContract(project)` (`src/lib/iotRepairHelper.ts`), que extrai sensores e atuadores estritamente a partir da BOM (`componentes`), esquema de ligação (`esquema_ligacao`) e descrição técnica, utilizando regexes de fronteira de palavra (`\b`) para impedir qualquer vazamento de sensores não correlacionados (como pH ou RFID em projetos de balança).
 * Tanto o simulador React (`DigitalTwinSimulator.tsx`) quanto o pacote exportado (`iotPackageExporter.ts`) consomem o mesmo contrato, garantindo paridade 1:1 entre o preview e o arquivo HTML/ZIP exportado.
 
 ### Governança RLS (Row Level Security) & Proteção de Privilégios:
-* **Trigger `trg_protect_profile_entitlements`**: Bloqueia qualquer tentativa de `UPDATE` nas colunas `is_admin`, `role`, `plano`, `geracoes_limite`, `geracoes_usadas` e `extra_quotas` vinda de clientes comuns (`authenticated`/`anon`), permitindo alterações de plano/cota exclusivamente via `service_role` ou função atômica `consume_generation_credit`.
-* **Isolamento de Dispositivos IoT**: Endpoints `/api/iot/telemetry` e `/api/iot/command` exigem `device_id` explícito e token/autenticação, sem compartilhamento de pacotes entre dispositivos distintos.
-* **Admin Dashboard (Nuvem Funcional vs. Prévia Demo)**: O modo padrão ("Nuvem Funcional") exibe exclusivamente dados reais do banco de dados de produção (sem seeds ou fallbacks fictícios). Um botão discreto "Prévia Demo" permite alternar para dados demonstrativos de R$ 1M+ apenas para apresentações comerciais.
+* **Trigger `trg_protect_profile_entitlements`**: Bloqueia qualquer tentativa de `UPDATE` nas colunas `is_admin`, `role`, `plano`, `geracoes_limite`, `geracoes_usadas`, `extra_quotas` e `mp_preapproval_*` vinda de clientes comuns (`authenticated`/`anon`), permitindo alterações exclusivamente via `service_role` ou RPCs autorizadas.
+* **RPCs Financeiras Restritas (`service_role` only)**: `confirm_and_persist_payment` e `record_checkout_transaction` possuem `REVOKE EXECUTE` de `PUBLIC, anon, authenticated` e verificação interna de `service_role`.
+* **Persistência Fail-Closed em Produção**: Rotas financeiras (`/api/checkout/*` e `/api/webhooks/mercadopago`) retornam `503` se `SUPABASE_SERVICE_ROLE_KEY` estiver indisponível em produção (nunca degradam para memória volátil).
+* **Isolamento de Dispositivos IoT**: Endpoints `/api/iot/telemetry` e `/api/iot/command` exigem autenticação + validação de ownership (`user_id`) por `device_id`.
+* **Admin Dashboard (Nuvem Funcional vs. Prévia Demo)**: O modo padrão ("Nuvem Funcional") exibe exclusivamente dados reais do banco de dados de produção e telemetria real de custo de IA (`generation_log`).
 

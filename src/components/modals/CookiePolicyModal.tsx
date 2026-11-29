@@ -423,7 +423,7 @@ export function CookiePolicyModal({
             </button>
             <button
               onClick={handleSavePreferences}
-              className="px-5 py-2.5 rounded-xl bg-white text-black text-xs font-semibold tracking-wider hover:bg-zinc-200 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              className="px-5 py-2.5 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] text-xs font-semibold tracking-wider hover:opacity-90 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
               <Check size={14} />
               Salvar Preferências

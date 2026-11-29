@@ -177,7 +177,7 @@ export function SqlSchemaModal({
                   href="https://supabase.com/dashboard"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--fg-1)] text-black font-extrabold text-xs  tracking-wider hover:brightness-110  transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-extrabold text-xs tracking-wider hover:opacity-90 transition-all"
                 >
                   Abrir Dashboard do Supabase <ExternalLink size={14} />
                 </a>

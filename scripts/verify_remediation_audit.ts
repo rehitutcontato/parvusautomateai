@@ -393,20 +393,33 @@ async function runRemediationAuditSuite() {
     });
 
     // -------------------------------------------------------------------------
-    // CENÁRIO 13: Bloqueio de simulação de cartão em produção (Fail-Closed)
+    // CENÁRIO 13: Bloqueio de simulação de cartão em produção (P0-06 Auth + P0-05 Fail-Closed)
     // -------------------------------------------------------------------------
-    await test('Cenário 13: Bloqueio estrito de simulação de cartão em produção (HTTP 503 Fail-Closed)', async () => {
+    await test('Cenário 13: Checkout de cartão exige auth (401) e falha fechado em produção (HTTP 503 Fail-Closed)', async () => {
       const prevEnv = process.env.NODE_ENV;
       const prevToken = process.env.MP_ACCESS_TOKEN;
       process.env.NODE_ENV = 'production';
       delete process.env.MP_ACCESS_TOKEN;
 
-      const res = await request(
+      // 13a. Sem Authorization -> 401 (P0-06)
+      const unauthRes = await request(
         'POST',
         '/api/checkout/card',
         {},
         {
-          tipo: 'single_project_unlock',
+          tipo: 'plan_starter',
+          projectId: 'proj_123',
+          cardToken: 'fake_card_token_123'
+        }
+      );
+
+      // 13b. Com Authorization em produção sem credenciais Supabase/MP -> 503 fail-closed (P0-05)
+      const authRes = await request(
+        'POST',
+        '/api/checkout/card',
+        { Authorization: 'Bearer prod_fake_jwt_token' },
+        {
+          tipo: 'plan_starter',
           projectId: 'proj_123',
           cardToken: 'fake_card_token_123'
         }
@@ -415,15 +428,15 @@ async function runRemediationAuditSuite() {
       process.env.NODE_ENV = prevEnv;
       if (prevToken) process.env.MP_ACCESS_TOKEN = prevToken;
 
-      assert.equal(res.status, 503, 'Deve retornar HTTP 503 em produção quando MP não configurado');
-      assert.equal(res.json?.success, false);
-      assert.ok(res.json?.error?.includes('indisponível'), 'Deve informar indisponibilidade do processador');
+      assert.equal(unauthRes.status, 401, 'Checkout de cartão anônimo deve retornar HTTP 401');
+      assert.equal(authRes.status, 503, 'Deve retornar HTTP 503 em produção quando Supabase/MP não configurado');
+      assert.equal(authRes.json?.success, false);
     });
 
     // -------------------------------------------------------------------------
-    // CENÁRIO 14: Consumo automático de cota na geração sem header x-consume-credit
+    // CENÁRIO 14: Consumo automático, reembolso em erro de provedor (P0-03) e bloqueio sem saldo
     // -------------------------------------------------------------------------
-    await test('Cenário 14: Geração sem header x-consume-credit consome cota do usuário automaticamente', async () => {
+    await test('Cenário 14: Geração sem x-consume-credit aplica cota automaticamente e estorna em falha de provedor (P0-03)', async () => {
       const quotaUser: UserProfileRecord = {
         id: 'usr_quota_test_auto',
         email: 'quota_auto@example.com',
@@ -438,7 +451,7 @@ async function runRemediationAuditSuite() {
       };
       inMemoryProfiles.set('usr_quota_test_auto', quotaUser);
 
-      // Chamada sem x-consume-credit
+      // 14a. Chamada sem x-consume-credit quando provedores de IA falham (sem chaves em CI) -> estorna o crédito (P0-03)
       const res = await request(
         'POST',
         '/api/ai/generate',
@@ -449,12 +462,18 @@ async function runRemediationAuditSuite() {
           contents: 'Criar dashboard simples de controle financeiro'
         }
       );
+      assert.ok(res.status >= 400, 'Sem chaves de IA no ambiente de teste deve retornar erro');
+      const afterFailedGen = inMemoryProfiles.get('usr_quota_test_auto');
+      assert.equal(
+        afterFailedGen?.geracoes_usadas_mes,
+        0,
+        'P0-03: Crédito pré-debitado deve ser estornado quando o provedor de IA falha'
+      );
 
-      // Deve ter deduzido a cota
-      const afterGen = inMemoryProfiles.get('usr_quota_test_auto');
-      assert.equal(afterGen?.geracoes_usadas_mes, 1, 'Cota deve ser consumida automaticamente (geracoes_usadas_mes = 1)');
+      // 14b. Quando o saldo real já está esgotado (geracoes_usadas_mes = 1), geração sem x-consume-credit é barrada com 403
+      quotaUser.geracoes_usadas_mes = 1;
+      inMemoryProfiles.set('usr_quota_test_auto', quotaUser);
 
-      // Segunda geração deve falhar por falta de saldo
       const res2 = await request(
         'POST',
         '/api/ai/generate',
@@ -465,7 +484,7 @@ async function runRemediationAuditSuite() {
           contents: 'Segunda geração sem saldo'
         }
       );
-      assert.equal(res2.status, 403, 'Segunda requisição deve ser barrada com 403 por falta de saldo');
+      assert.equal(res2.status, 403, 'Segunda requisição sem saldo deve ser barrada com 403 mesmo sem x-consume-credit');
       assert.equal(res2.json?.code, 'QUOTA_OR_AUTH_DENIED');
     });
 

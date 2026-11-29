@@ -18,6 +18,14 @@ export const RvusFooter: React.FC<RvusFooterProps> = ({
     getInitialThemeMode() === 'mineral-light' ? 'mineral-light' : 'dark-oled'
   );
 
+  React.useEffect(() => {
+    const handleThemeSync = () => {
+      setTheme(getInitialThemeMode() === 'mineral-light' ? 'mineral-light' : 'dark-oled');
+    };
+    window.addEventListener('parvus_theme_changed', handleThemeSync);
+    return () => window.removeEventListener('parvus_theme_changed', handleThemeSync);
+  }, []);
+
   const handleToggleTheme = (mode: 'dark-oled' | 'mineral-light') => {
     setTheme(mode);
     applyTheme(mode);

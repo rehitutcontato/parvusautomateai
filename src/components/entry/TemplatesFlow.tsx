@@ -227,7 +227,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
               onClick={() => setTemplateSourceTab('official')}
               className={`px-4 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                 templateSourceTab === 'official'
-                  ? 'bg-white text-black font-semibold shadow-sm'
+                  ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold shadow-sm'
                   : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
               }`}
             >
@@ -237,7 +237,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
               onClick={() => setTemplateSourceTab('custom')}
               className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 templateSourceTab === 'custom'
-                  ? 'bg-white text-black font-semibold shadow-sm'
+                  ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold shadow-sm'
                   : 'text-[var(--fg-2)] hover:text-[var(--fg-1)]'
               }`}
             >
@@ -288,11 +288,11 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                 <FolderPlus size={36} className="mx-auto text-[var(--fg-3)] mb-4" />
                 <h3 className="text-base font-bold text-[var(--fg-1)] mb-1.5 font-display">Nenhum template salvo ainda</h3>
                 <p className="text-xs text-[var(--fg-2)] max-w-md mx-auto mb-6 font-light leading-relaxed">
-                  Ao gerar qualquer sistema via Parvus InTelligence, você pode salvar seu projeto como um modelo corporativo reutilizável aqui.
+                  Ao gerar qualquer sistema via Parvus Intelligence, você pode salvar seu projeto como um modelo corporativo reutilizável aqui.
                 </p>
                 <button
                   onClick={onGoToAI}
-                  className="px-6 py-2.5 rounded-xl bg-white text-black font-semibold text-xs  tracking-wider hover:bg-zinc-200 transition-all shadow-sm cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-semibold text-xs tracking-wider hover:opacity-90 transition-all shadow-sm cursor-pointer"
                 >
                   Criar Primeiro Sistema com IA
                 </button>
@@ -305,7 +305,7 @@ export function TemplatesFlow({ onBack, onGenerate, onGoToAI, onLoadDirectly }: 
                     variants={itemVariants} 
                     whileHover={{ y: -4 }}
                     onClick={() => handleSelectTemplate(tpl)}
-                    className="border border-[var(--ok)]/30 rounded-md bg-[var(--bg-1)] backdrop-blur-sm p-6 flex flex-col hover:border-[var(--ok)] hover:shadow-[0_10px_40px_-10px_rgba(0,255,136,0.2)] transition-all cursor-pointer group relative"
+                    className="border border-[var(--ok)]/30 rounded-md bg-[var(--bg-1)] backdrop-blur-sm p-6 flex flex-col hover:border-[var(--ok)] hover:shadow-lg transition-all cursor-pointer group relative"
                   >
                     <button
                       onClick={(e) => {

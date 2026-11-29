@@ -20,21 +20,23 @@ export function CookieConsentBanner({
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Verificar consentimento prévio
+    let timer: ReturnType<typeof setTimeout> | null = null;
     if (!hasCookieConsent()) {
-      // Pequeno delay para entrada suave após carregamento da tela
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         setVisible(true);
       }, 600);
-      return () => clearTimeout(timer);
     }
 
     const handleConsentChanged = () => {
+      if (timer) clearTimeout(timer);
       setVisible(false);
     };
 
     window.addEventListener(COOKIE_CONSENT_EVENT, handleConsentChanged);
-    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, handleConsentChanged);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener(COOKIE_CONSENT_EVENT, handleConsentChanged);
+    };
   }, []);
 
   if (!visible) return null;
@@ -67,7 +69,7 @@ export function CookieConsentBanner({
               <h3 className="text-xs sm:text-sm font-bold text-[var(--fg-1)] tracking-tight font-display">
                 Privacidade &amp; Preferências de Cookies
               </h3>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--ok)]/10 text-[var(--ok)] border border-[var(--ok)]/20">
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--ok)]/10 text-[var(--ok)] border border-[var(--ok)]/20">
                 LGPD
               </span>
             </div>
@@ -115,7 +117,7 @@ export function CookieConsentBanner({
             <button
               type="button"
               onClick={handleAcceptAll}
-              className="px-4 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.99]"
+              className="px-4 py-2 rounded-lg bg-[var(--inverse-bg)] text-[var(--inverse-fg)] text-xs font-semibold hover:opacity-90 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.99]"
             >
               <Check size={14} /> Aceitar Todos
             </button>

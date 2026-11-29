@@ -19,8 +19,15 @@ export const RvusHeader: React.FC<RvusHeaderProps> = ({ onEnter }) => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 8);
     };
+    const handleThemeSync = () => {
+      setTheme(getInitialThemeMode() === 'mineral-light' ? 'mineral-light' : 'dark-oled');
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('parvus_theme_changed', handleThemeSync);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('parvus_theme_changed', handleThemeSync);
+    };
   }, []);
 
   const handleToggleTheme = () => {

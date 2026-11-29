@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, ShieldCheck, Cpu, Code2 } from 'lucide-react';
 import { ParvusLogo } from '../common/ParvusLogo';
 import { Button } from '../ui/Button';
+import { PRICING_CONFIG } from '../../lib/pricing';
 
 interface FinalCtaSectionProps {
   onStart: () => void;
@@ -18,7 +19,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
 
         {/* Big Impact Headline */}
         <h2 className="text-4xl sm:text-6xl font-semibold tracking-tight text-[var(--fg-1)] mb-4 leading-tight">
-          Do prompt ao Wokwi em 60 segundos.
+          Do prompt ao Wokwi em poucos minutos.
         </h2>
 
         {/* Subtitle */}
@@ -49,7 +50,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onStart }) => 
 
         {/* Technical Value Pillars - Clean Inline Text */}
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-8 border-t border-[var(--line-1)]/40 text-xs font-mono text-[var(--fg-3)]">
-          <span>Planos a partir de R$ 97/mês</span>
+          <span>Planos a partir de R$ {PRICING_CONFIG.starter.priceMonthly}/mês</span>
           <span className="opacity-30">•</span>
           <span>ESP32 + PlatformIO + Wokwi</span>
           <span className="opacity-30">•</span>

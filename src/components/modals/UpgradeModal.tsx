@@ -378,7 +378,7 @@ export function UpgradeModal({ onClose, onUpgradeSuccess, onContinueFree }: Upgr
                 }}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
                   (selectedPlanId === 'maker' || selectedPlanId === 'pro') && mobileViewStyle === 'focused'
-                    ? 'bg-white text-black font-black ring-1 ring-white/60'
+                    ? 'bg-[var(--inverse-bg)] text-[var(--inverse-fg)] font-black ring-1 ring-[var(--line-3)]'
                     : 'bg-[var(--bg-2)] text-[var(--fg-1)] border border-[var(--line-2)]'
                 }`}
               >

@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { 
   Cpu, Terminal, FileCode, CheckCircle2, XCircle, Database, Layers, ArrowRight, Server, ShieldCheck, Play
 } from 'lucide-react';
-import { SnakeGame } from './SnakeGame';
-import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
 export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void }> = ({ onExploreHardware }) => {
@@ -44,7 +42,7 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
               </p>
             </div>
             <div className="pt-4 border-t border-[var(--line-1)]/40 text-xs font-mono text-[var(--fg-3)]">
-              Resultado: travamento no boot e queima de portas.
+              Resultado: travamento no boot e retrabalho de bancada.
             </div>
           </div>
 
@@ -61,17 +59,17 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
                 Auditoria elétrica e firmware C++ compilável
               </h3>
               <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans mb-4">
-                Validação de tensões 3.3V/5V, barramentos I2C/SPI e correntes nominais antes de sintetizar qualquer linha para PlatformIO.
+                Validação de tensões 3.3V/5V, barramentos I2C/SPI e strapping pins antes de sintetizar o projeto para PlatformIO e Wokwi.
               </p>
             </div>
             <div className="pt-4 border-t border-[var(--line-1)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
-              <span className="text-[var(--ok)]">Resultado: pacote pronto para gravação física imediata.</span>
+              <span className="text-[var(--ok)]">Resultado: pacote auditado pronto para simulação e compilação.</span>
               <a 
                 href="#reel-zero-risco-hardware"
                 className="inline-flex items-center gap-1.5 text-[var(--ok)] bg-[var(--ok-bg)] border border-[var(--ok-line)] hover:brightness-110 px-3 py-1 rounded-full transition-all shrink-0 w-fit text-[11px]"
               >
                 <Play size={10} fill="currentColor" />
-                <span>Ver filme: Zero Risco (0:08)</span>
+                <span>Ver filme: Auditoria Elétrica (0:08)</span>
               </a>
             </div>
           </div>
@@ -160,19 +158,44 @@ export const AntiSlopPhilosophySection: React.FC<{ onExploreHardware: () => void
                   Estrutura de dados e telemetria para operações críticas
                 </h3>
                 <p className="text-sm text-[var(--fg-2)] leading-relaxed font-sans">
-                  Sem perda de tempo configurando brokers MQTT e rotas de ingestão. A Parvus gera serviços Docker com reconexão automática e persistência relacional otimizada.
+                  Sem perda de tempo configurando brokers MQTT e rotas de ingestão. A Parvus gera serviços Docker com reconexão automática, validação de contrato JSON e persistência relacional pronta para deploy.
                 </p>
 
                 <div className="border-l-2 border-[var(--ok)] pl-3.5 py-1 text-xs font-mono text-[var(--fg-2)] flex items-start gap-2.5">
-                  <CheckCircle2 size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
+                  <ShieldCheck size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
                   <span>
-                    Teste a máquina de estados determinística no módulo interativo ao lado.
+                    Contrato único entre firmware ESP32, broker EMQX/Mosquitto, API Node.js e schema SQL particionado.
                   </span>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 flex justify-center">
-                <SnakeGame />
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl bg-[var(--bg-0)] border border-[var(--line-1)] p-5 font-mono text-xs space-y-3">
+                  <div className="flex items-center justify-between pb-2 border-b border-[var(--line-1)]">
+                    <span className="text-[var(--fg-1)] font-semibold">Pipeline Determinístico</span>
+                    <span className="text-[11px] text-[var(--ok)] bg-[var(--ok-bg)] px-2 py-0.5 rounded border border-[var(--ok-line)]">
+                      Contract-First
+                    </span>
+                  </div>
+                  <div className="space-y-2.5 text-[var(--fg-2)]">
+                    <div className="p-2.5 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex items-center justify-between">
+                      <span>1. Nó ESP32 (MQTT QoS 1)</span>
+                      <span className="text-[11px] text-[var(--fg-3)]">JSON / 115200b</span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex items-center justify-between">
+                      <span>2. Broker EMQX (Docker)</span>
+                      <span className="text-[11px] text-[var(--fg-3)]">TCP :1883</span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex items-center justify-between">
+                      <span>3. API Express + Helmet</span>
+                      <span className="text-[11px] text-[var(--fg-3)]">REST / WS</span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[var(--bg-1)] border border-[var(--line-1)] flex items-center justify-between">
+                      <span>4. PostgreSQL Time-Series</span>
+                      <span className="text-[11px] text-[var(--ok)]">RLS + Índices</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -32,9 +32,14 @@ import {
   Cookie,
   ShieldCheck,
   FileText,
-  ExternalLink
+  ExternalLink,
+  Users,
+  UserPlus,
+  Trash2
 } from 'lucide-react';
-import { PixCheckoutModal } from './modals/PixCheckoutModal';
+import { PixCheckoutModal, type PixCheckoutOfferType } from './modals/PixCheckoutModal';
+import { PRICING_CONFIG } from '../lib/pricing';
+import { apiUrl } from '../lib/apiConfig';
 import { 
   applyTheme, 
   getInitialThemeMode, 
@@ -67,6 +72,13 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
   const [securitySuccess, setSecuritySuccess] = useState('');
   const [securityError, setSecurityError] = useState('');
 
+  // Studio Lab Team Seats State (P1-03)
+  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [teamMaxSeats, setTeamMaxSeats] = useState<number>(PRICING_CONFIG.studio.seats);
+  const [teamInviteEmail, setTeamInviteEmail] = useState('');
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [teamFeedback, setTeamFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+
   // 4.0 Theme Engine State
   const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialThemeMode);
   const [seedHue, setSeedHue] = useState<number>(getInitialSeedHue);
@@ -92,20 +104,93 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   const [checkoutModal, setCheckoutModal] = useState<{
     isOpen: boolean;
-    type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise';
+    type: PixCheckoutOfferType;
     title: string;
   }>({
     isOpen: false,
-    type: 'single_project_unlock',
+    type: 'plan_starter',
     title: ''
   });
 
-  const handleCheckout = (type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => {
+  const handleCheckout = (type: PixCheckoutOfferType, title: string) => {
     setCheckoutModal({
       isOpen: true,
       type,
       title
     });
+  };
+
+  const getBearerHeader = async (): Promise<Record<string, string>> => {
+    if (!supabase) return {};
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        return { Authorization: `Bearer ${session.access_token}` };
+      }
+    } catch {}
+    return {};
+  };
+
+  const fetchTeamMembers = async () => {
+    try {
+      const headers = await getBearerHeader();
+      if (!headers.Authorization) return;
+      const res = await fetch(apiUrl('/api/team/members'), { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success) {
+        setTeamMembers(Array.isArray(data.members) ? data.members : []);
+        if (data.maxSeats) setTeamMaxSeats(Number(data.maxSeats));
+      }
+    } catch {}
+  };
+
+  const handleInviteTeamMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!teamInviteEmail.trim()) return;
+    setTeamLoading(true);
+    setTeamFeedback(null);
+    try {
+      const headers = await getBearerHeader();
+      const res = await fetch(apiUrl('/api/team/members'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ email: teamInviteEmail.trim().toLowerCase() })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Não foi possível convidar este membro.');
+      }
+      setTeamInviteEmail('');
+      setTeamFeedback({ type: 'ok', msg: data.message || 'Membro adicionado com sucesso!' });
+      await fetchTeamMembers();
+    } catch (err: any) {
+      setTeamFeedback({ type: 'err', msg: err.message || 'Falha ao adicionar membro.' });
+    } finally {
+      setTeamLoading(false);
+    }
+  };
+
+  const handleRemoveTeamMember = async (memberId: string) => {
+    setTeamLoading(true);
+    setTeamFeedback(null);
+    try {
+      const headers = await getBearerHeader();
+      const res = await fetch(apiUrl(`/api/team/members/${encodeURIComponent(memberId)}`), {
+        method: 'DELETE',
+        headers
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Não foi possível remover este membro.');
+      }
+      setTeamFeedback({ type: 'ok', msg: 'Assento liberado com sucesso.' });
+      await fetchTeamMembers();
+    } catch (err: any) {
+      setTeamFeedback({ type: 'err', msg: err.message || 'Erro ao remover membro.' });
+    } finally {
+      setTeamLoading(false);
+    }
   };
 
   const [billingFeedback, setBillingFeedback] = useState<string>('');
@@ -169,10 +254,12 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   useEffect(() => {
     fetchProfile();
+    fetchTeamMembers();
     applyTheme(themeMode, seedHue);
 
     const handleSync = () => {
       fetchProfile();
+      fetchTeamMembers();
       if (refreshLimit) refreshLimit();
     };
     window.addEventListener('parvus_plan_updated', handleSync);
@@ -350,23 +437,38 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
 
   const getPlanBadgeStyles = (planName: string) => {
     const p = (planName || 'free').toLowerCase();
-    if (p === 'admin') return { bg: 'bg-[var(--err-bg)] border-[var(--err-line)] text-[var(--err)]', label: '🛡️ Administrador', displayName: 'Admin Master', priceLabel: 'Irrestrito' };
-    if (p === 'studio' || p === 'pro' || p === 'corporate' || p === 'agency' || p === 'enterprise') {
-      return { bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]', label: '⚡ Studio Lab (40/mês)', displayName: 'Studio Lab', priceLabel: 'R$ 549/mês' };
+    if (p === 'admin') return { bg: 'bg-[var(--err-bg)] border-[var(--err-line)] text-[var(--err)]', label: 'Administrador', displayName: 'Admin Master', priceLabel: 'Irrestrito' };
+    if (p === 'studio' || p === 'studio_lab' || p === 'corporate' || p === 'agency' || p === 'enterprise') {
+      return {
+        bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]',
+        label: `Studio Lab (${PRICING_CONFIG.studio.totalGenerationsPool}/mês)`,
+        displayName: PRICING_CONFIG.studio.name,
+        priceLabel: `R$ ${PRICING_CONFIG.studio.priceMonthly}/mês`
+      };
     }
-    if (p === 'maker') {
-      return { bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]', label: '🚀 Pro Builder (20/mês)', displayName: 'Pro Builder', priceLabel: 'R$ 297/mês' };
+    if (p === 'pro' || p === 'pro_builder' || p === 'maker') {
+      return {
+        bg: 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]',
+        label: `Pro Builder (${PRICING_CONFIG.pro.totalGenerationsPool}/mês)`,
+        displayName: PRICING_CONFIG.pro.name,
+        priceLabel: `R$ ${PRICING_CONFIG.pro.priceMonthly}/mês`
+      };
     }
     if (p === 'single_project' || p === 'starter' || p === 'cota_avulsa') {
-      return { bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]', label: '🎫 Starter (4/mês)', displayName: 'Starter Mensal', priceLabel: 'R$ 97/mês' };
+      return {
+        bg: 'bg-[var(--bg-2)] border-[var(--line-2)] text-[var(--fg-1)]',
+        label: `Starter (${PRICING_CONFIG.starter.totalGenerationsPool}/mês)`,
+        displayName: `${PRICING_CONFIG.starter.name} Mensal`,
+        priceLabel: `R$ ${PRICING_CONFIG.starter.priceMonthly}/mês`
+      };
     }
     return { bg: 'bg-[var(--bg-2)] border-[var(--line-1)] text-[var(--fg-2)]', label: 'Plano Free (1 Teste)', displayName: 'Free Trial (Sem Export)', priceLabel: 'Grátis' };
   };
 
   const normalizedPlan = (plan || profile?.plano || 'free').toLowerCase();
   const isStarterActive = !isSubscriptionExpired && ['starter', 'single_project', 'cota_avulsa'].includes(normalizedPlan);
-  const isProActive = !isSubscriptionExpired && normalizedPlan === 'maker';
-  const isStudioActive = !isSubscriptionExpired && ['studio', 'pro', 'corporate', 'agency', 'enterprise'].includes(normalizedPlan);
+  const isProActive = !isSubscriptionExpired && ['pro', 'pro_builder', 'maker'].includes(normalizedPlan);
+  const isStudioActive = !isSubscriptionExpired && ['studio', 'studio_lab', 'corporate', 'agency', 'enterprise'].includes(normalizedPlan);
   const remainingCredits = Math.max(0, numLimit - numUsed);
 
   const planBadge = getPlanBadgeStyles(normalizedPlan);
@@ -618,11 +720,21 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                     </div>
                   )}
 
-                  {/* Botão Starter R$ 97 */}
+                  {/* Status de Recorrência Mercado Pago (P2-06) */}
+                  {profile?.mp_preapproval_status && (
+                    <div className="flex justify-between items-center text-[11px] py-1.5 px-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
+                      <span className="text-[var(--fg-3)]">Renovação Automática:</span>
+                      <span className="font-mono font-bold text-[var(--ok)] uppercase">
+                        {profile.mp_preapproval_status === 'authorized' ? 'Ativa (Cartão)' : profile.mp_preapproval_status}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Botão Starter */}
                   <button
                     type="button"
                     disabled={(isStarterActive && remainingCredits > 0) || isProActive || isStudioActive}
-                    onClick={() => handleCheckout('single_project_unlock', 'Plano Starter Mensal (4 Gerações + Export .ZIP)')}
+                    onClick={() => handleCheckout('plan_starter', `Plano ${PRICING_CONFIG.starter.name} Mensal (${PRICING_CONFIG.starter.totalGenerationsPool} Gerações + Export .ZIP)`)}
                     className={`w-full py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-all ${
                       isStarterActive && remainingCredits > 0
                         ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] cursor-default'
@@ -633,21 +745,23 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   >
                     <span>
                       {isStarterActive && remainingCredits > 0
-                        ? '✓ Starter Ativo neste Ciclo'
+                        ? `✓ ${PRICING_CONFIG.starter.name} Ativo neste Ciclo`
                         : isStarterActive && remainingCredits === 0
-                          ? 'Renovar Ciclo Starter (+4 gerações)'
-                          : 'Starter (4 gerações/mês)'}
+                          ? `Renovar Ciclo ${PRICING_CONFIG.starter.name} (+${PRICING_CONFIG.starter.totalGenerationsPool} gerações)`
+                          : `${PRICING_CONFIG.starter.name} (${PRICING_CONFIG.starter.totalGenerationsPool} gerações/mês)`}
                     </span>
-                    <span className={isStarterActive ? 'text-[var(--ok)]' : 'text-[var(--ok)]'}>
-                      {isStarterActive && remainingCredits > 0 ? `${remainingCredits}/4 cotas` : 'R$ 97/mês'}
+                    <span className="text-[var(--ok)]">
+                      {isStarterActive && remainingCredits > 0
+                        ? `${remainingCredits}/${PRICING_CONFIG.starter.totalGenerationsPool} cotas`
+                        : `R$ ${PRICING_CONFIG.starter.priceMonthly}/mês`}
                     </span>
                   </button>
 
-                  {/* Botão Pro Builder R$ 297 */}
+                  {/* Botão Pro Builder */}
                   <button
                     type="button"
                     disabled={(isProActive && remainingCredits > 0) || isStudioActive}
-                    onClick={() => handleCheckout('plan_maker', 'Plano Pro Builder (20 Gerações/mês)')}
+                    onClick={() => handleCheckout('plan_pro_builder', `Plano ${PRICING_CONFIG.pro.name} (${PRICING_CONFIG.pro.totalGenerationsPool} Gerações/mês)`)}
                     className={`w-full py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-all ${
                       isProActive && remainingCredits > 0
                         ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] cursor-default'
@@ -658,23 +772,25 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   >
                     <span>
                       {isProActive && remainingCredits > 0
-                        ? '✓ Pro Builder Ativo neste Ciclo'
+                        ? `✓ ${PRICING_CONFIG.pro.name} Ativo neste Ciclo`
                         : isProActive && remainingCredits === 0
-                          ? 'Renovar Pro Builder (+20 gerações)'
+                          ? `Renovar ${PRICING_CONFIG.pro.name} (+${PRICING_CONFIG.pro.totalGenerationsPool} gerações)`
                           : isStarterActive
-                            ? 'Upgrade: Pro Builder (20/mês)'
-                            : 'Pro Builder (20 gerações/mês)'}
+                            ? `Upgrade: ${PRICING_CONFIG.pro.name} (${PRICING_CONFIG.pro.totalGenerationsPool}/mês)`
+                            : `${PRICING_CONFIG.pro.name} (${PRICING_CONFIG.pro.totalGenerationsPool} gerações/mês)`}
                     </span>
                     <span>
-                      {isProActive && remainingCredits > 0 ? `${remainingCredits}/20 cotas` : 'R$ 297/mês'}
+                      {isProActive && remainingCredits > 0
+                        ? `${remainingCredits}/${PRICING_CONFIG.pro.totalGenerationsPool} cotas`
+                        : `R$ ${PRICING_CONFIG.pro.priceMonthly}/mês`}
                     </span>
                   </button>
 
-                  {/* Botão Studio Lab R$ 549 */}
+                  {/* Botão Studio Lab */}
                   <button
                     type="button"
                     disabled={isStudioActive && remainingCredits > 0}
-                    onClick={() => handleCheckout('plan_pro', 'Plano Studio Lab (40 Gerações/mês + White-Label)')}
+                    onClick={() => handleCheckout('plan_studio_lab', `Plano ${PRICING_CONFIG.studio.name} (${PRICING_CONFIG.studio.totalGenerationsPool} Gerações/mês + White-Label)`)}
                     className={`w-full py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-all ${
                       isStudioActive && remainingCredits > 0
                         ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)] cursor-default'
@@ -683,15 +799,17 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                   >
                     <span>
                       {isStudioActive && remainingCredits > 0
-                        ? '✓ Studio Lab Ativo neste Ciclo'
+                        ? `✓ ${PRICING_CONFIG.studio.name} Ativo neste Ciclo`
                         : isStudioActive && remainingCredits === 0
-                          ? 'Renovar Studio Lab (+40 gerações)'
+                          ? `Renovar ${PRICING_CONFIG.studio.name} (+${PRICING_CONFIG.studio.totalGenerationsPool} gerações)`
                           : (isStarterActive || isProActive)
-                            ? 'Upgrade: Studio Lab (40/mês)'
-                            : 'Studio Lab (40 gerações/mês)'}
+                            ? `Upgrade: ${PRICING_CONFIG.studio.name} (${PRICING_CONFIG.studio.totalGenerationsPool}/mês)`
+                            : `${PRICING_CONFIG.studio.name} (${PRICING_CONFIG.studio.totalGenerationsPool} gerações/mês)`}
                     </span>
                     <span className="text-[var(--fg-1)]">
-                      {isStudioActive && remainingCredits > 0 ? `${remainingCredits}/40 cotas` : 'R$ 549/mês'}
+                      {isStudioActive && remainingCredits > 0
+                        ? `${remainingCredits}/${PRICING_CONFIG.studio.totalGenerationsPool} cotas`
+                        : `R$ ${PRICING_CONFIG.studio.priceMonthly}/mês`}
                     </span>
                   </button>
                 </div>
@@ -705,12 +823,16 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                     {recentTransactions.slice(0, 3).map((tx) => (
                       <div key={tx.id || tx.mp_payment_id} className="flex items-center justify-between text-[11px] py-1 px-2 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
                         <span className="truncate max-w-[140px] text-[var(--fg-2)]">
-                          {tx.tipo === 'plan_maker' ? 'Pro Builder' : tx.tipo === 'plan_pro' || tx.tipo === 'plan_studio' ? 'Studio Lab' : 'Starter Mensal'} • R$ {Number(tx.valor || 97).toFixed(0)}
+                          {['plan_pro_builder', 'plan_maker'].includes(tx.tipo)
+                            ? PRICING_CONFIG.pro.name
+                            : ['plan_studio_lab', 'plan_pro', 'plan_studio', 'plan_agency', 'plan_corporate', 'plan_enterprise'].includes(tx.tipo)
+                              ? PRICING_CONFIG.studio.name
+                              : `${PRICING_CONFIG.starter.name} Mensal`} • R$ {Number(tx.valor || PRICING_CONFIG.starter.priceMonthly).toFixed(0)}
                         </span>
                         <span className={`font-bold px-1.5 py-0.2 rounded ${
                           tx.status === 'approved' ? 'text-[var(--ok)] bg-[var(--ok-bg)]' : 'text-[var(--warn)]'
                         }`}>
-                          {tx.status === 'approved' ? 'Aprovado ✓' : 'Pendente'}
+                          {tx.status === 'approved' ? 'Aprovado ✓' : tx.status === 'refunded' ? 'Estornado' : 'Pendente'}
                         </span>
                       </div>
                     ))}
@@ -718,6 +840,79 @@ export function SettingsPage({ onLogout }: SettingsPageProps) {
                 )}
               </div>
             </div>
+
+            {/* P1-03: Gestão de Equipe & 3 Assentos Compartilhados (Studio Lab) */}
+            {(isStudioActive || normalizedPlan === 'admin') && (
+              <div className="liquid-glass rounded-lg p-6 shadow-xl space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[var(--fg-1)] font-bold text-xs font-mono tracking-wider">
+                    <Users size={15} className="text-[var(--ok)]" />
+                    Equipe Studio Lab
+                  </div>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok)] font-bold">
+                    {1 + teamMembers.length}/{teamMaxSeats} assentos
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--fg-3)] leading-relaxed">
+                  Compartilhe seu pool de {PRICING_CONFIG.studio.totalGenerationsPool} gerações/mês e exportações White-Label com até {Math.max(0, teamMaxSeats - 1)} colegas de bancada.
+                </p>
+
+                <form onSubmit={handleInviteTeamMember} className="flex gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={teamInviteEmail}
+                    onChange={(e) => setTeamInviteEmail(e.target.value)}
+                    placeholder="engenheiro@empresa.com"
+                    disabled={teamLoading || (1 + teamMembers.length) >= teamMaxSeats}
+                    className="flex-1 bg-[var(--bg-0)] border border-[var(--line-2)] rounded-lg px-3 py-2 text-xs text-[var(--fg-1)] placeholder:text-[var(--fg-3)] focus:outline-none focus:border-[var(--ok)] disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={teamLoading || (1 + teamMembers.length) >= teamMaxSeats}
+                    className="bg-[var(--inverse-bg)] text-[var(--inverse-fg)] hover:opacity-90 font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                  >
+                    <UserPlus size={13} /> Convidar
+                  </button>
+                </form>
+
+                {teamFeedback && (
+                  <div className={`text-[11px] p-2.5 rounded-lg border ${
+                    teamFeedback.type === 'ok'
+                      ? 'bg-[var(--ok-bg)] border-[var(--ok-line)] text-[var(--ok)]'
+                      : 'bg-[var(--err-bg)] border-[var(--err-line)] text-[var(--err)]'
+                  }`}>
+                    {teamFeedback.msg}
+                  </div>
+                )}
+
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between text-[11px] py-1.5 px-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)]">
+                    <span className="font-mono text-[var(--fg-1)] truncate">{userEmail || 'Você'}</span>
+                    <span className="text-[var(--ok)] font-mono font-bold">Titular</span>
+                  </div>
+                  {teamMembers.map((member) => (
+                    <div key={member.id} className="flex items-center justify-between text-[11px] py-1.5 px-2.5 rounded bg-[var(--bg-2)] border border-[var(--line-1)] gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-[var(--fg-1)] block truncate">{member.member_email}</span>
+                        <span className="text-[10px] font-mono text-[var(--fg-3)]">
+                          {member.status === 'active' ? 'Ativo no pool' : 'Convite pendente'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTeamMember(member.id)}
+                        disabled={teamLoading}
+                        title="Remover assento"
+                        className="text-[var(--fg-3)] hover:text-[var(--err)] p-1 rounded cursor-pointer transition-colors"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Quick Info card */}
             <div className="liquid-glass rounded-lg p-6 shadow-xl space-y-3 font-mono">

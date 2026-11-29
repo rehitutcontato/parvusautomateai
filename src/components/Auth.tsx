@@ -29,6 +29,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [billingWhatsappConsent, setBillingWhatsappConsent] = useState(true);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showCookieModal, setShowCookieModal] = useState(false);
@@ -41,6 +42,13 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<HCaptcha | null>(null);
   const hcaptchaSiteKey = import.meta.env.VITE_HCAPTCHA_SITE_KEY || '8e0a9dee-45c4-4cae-aee4-4588acf694da';
+
+  const normalizeBrPhone = (raw: string): string => {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length >= 10 && digits.length <= 11) return `+55${digits}`;
+    if (digits.length >= 12 && digits.startsWith('55')) return `+${digits}`;
+    return digits ? `+${digits}` : '';
+  };
 
   // Reseta o CAPTCHA ao alternar entre login, cadastro ou recuperação
   useEffect(() => {
@@ -64,13 +72,14 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  const recordLegalConsent = async (userId: string, userEmail: string, userName: string) => {
+  const recordLegalConsent = async (userId: string, userEmail: string, userName: string, accessToken?: string) => {
     const timestamp = new Date().toISOString();
     const consentRecord = {
       user_id: userId,
       email: userEmail,
       name: userName,
       terms_accepted: true,
+      billing_whatsapp_consent: billingWhatsappConsent,
       terms_accepted_at: timestamp,
       terms_version: 'v1.0-inpi-2026',
       inpi_sha512_hash: '8511E9075837740110EF34D6B0C4F43C8C7F64777CB8EA82A3C3604E831FEA012065D42D548BBFA36306AABBD54AF612CEA4DF8E377142D2AC3AF1F81E64838C',
@@ -87,16 +96,23 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
       // ignore
     }
 
+    if (!accessToken) {
+      return;
+    }
+
     try {
-      await fetch('/api/legal/consent', {
+      await fetch(apiUrl('/api/legal/consent'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`
+        },
         body: JSON.stringify({
-          userId,
           userEmail,
           userName,
           termsVersion: 'v1.0-inpi-2026',
-          termsAccepted: true
+          termsAccepted: true,
+          billingWhatsappConsent
         })
       });
     } catch {
@@ -132,6 +148,12 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
     }
 
     if (!isLogin) {
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+        setError('Informe um número de WhatsApp válido com DDD (ex: (11) 99999-9999).');
+        setLoading(false);
+        return;
+      }
       if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
         setError('A senha deve possuir no mínimo 8 caracteres, contendo pelo menos uma letra e um número.');
         setLoading(false);
@@ -145,8 +167,9 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
     }
 
     try {
+      const normalizedPhone = normalizeBrPhone(phone);
+
       if (!supabase) {
-        // Modo fallback local quando Supabase não estiver configurado
         const registeredUsersKey = 'parvus_registered_users';
         let registeredUsers: any[] = [];
         try {
@@ -161,17 +184,18 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         if (isLogin) {
           const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === email.trim().toLowerCase());
           const storedHash = existing?.passwordHash || existing?.password;
-          if (existing && storedHash && storedHash !== pwdHash && storedHash !== password) {
+          if (!existing || !storedHash || (storedHash !== pwdHash && storedHash !== password)) {
             throw new Error('Credenciais inválidas. Verifique seu e-mail e senha.');
           }
           const userObj = {
-            id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
+            id: existing.id,
             email: email.trim(),
-            name: existing?.name || email.split('@')[0],
-            terms_accepted: existing?.terms_accepted ?? true,
-            terms_accepted_at: existing?.terms_accepted_at || new Date().toISOString(),
-            terms_version: existing?.terms_version || 'v1.0-inpi-2026',
-            created_at: existing?.created_at || new Date().toISOString()
+            name: existing.name || email.split('@')[0],
+            whatsapp: existing.whatsapp || '',
+            terms_accepted: existing.terms_accepted ?? true,
+            terms_accepted_at: existing.terms_accepted_at || new Date().toISOString(),
+            terms_version: existing.terms_version || 'v1.0-inpi-2026',
+            created_at: existing.created_at || new Date().toISOString()
           };
           setMetaPixelUserData({ email: userObj.email, name: userObj.name });
           localStorage.setItem('parvus_local_auth_user', JSON.stringify(userObj));
@@ -180,19 +204,20 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             user: {
               id: userObj.id,
               email: userObj.email,
-              user_metadata: { nome: userObj.name, terms_accepted: userObj.terms_accepted }
+              user_metadata: { nome: userObj.name, whatsapp_contato: userObj.whatsapp, terms_accepted: userObj.terms_accepted }
             }
           });
           return;
         } else {
-          // Cadastro local (MÉDIO-01: armazena apenas hash SHA-256, nunca senha em texto puro)
           const existing = registeredUsers.find((u: any) => u.email?.toLowerCase() === email.trim().toLowerCase());
           const userObj = {
             id: existing?.id || 'usr_' + Math.random().toString(36).substring(2, 10),
             email: email.trim(),
             name: name || email.split('@')[0],
+            whatsapp: normalizedPhone,
             passwordHash: pwdHash,
             terms_accepted: true,
+            billing_whatsapp_consent: billingWhatsappConsent,
             terms_accepted_at: new Date().toISOString(),
             terms_version: 'v1.0-inpi-2026',
             created_at: new Date().toISOString()
@@ -210,7 +235,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             user: {
               id: userObj.id,
               email: userObj.email,
-              user_metadata: { nome: userObj.name, terms_accepted: true }
+              user_metadata: { nome: userObj.name, whatsapp_contato: normalizedPhone, terms_accepted: true }
             }
           });
           return;
@@ -232,19 +257,14 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         }
         if (data.session) {
           try {
-            const isMaster = (email.trim().toLowerCase() === 'rehitutcontato@gmail.com');
             const { data: profExists } = await supabase.from('profiles').select('id').eq('id', data.session.user.id).maybeSingle();
             if (!profExists) {
+              // Apenas campos não-privilegiados (plano/limites/role são geridos exclusivamente por trigger/service_role)
               await supabase.from('profiles').upsert({
                 id: data.session.user.id,
                 email: email.trim(),
                 nome: data.session.user.user_metadata?.nome || email.trim().split('@')[0],
-                plano: isMaster ? 'admin' : 'free',
-                role: isMaster ? 'admin' : 'user',
-                geracoes_limite: isMaster ? 999999 : 1,
-                geracoes_usadas_mes: 0,
-                is_admin: isMaster,
-                created_at: new Date().toISOString()
+                whatsapp_contato: data.session.user.user_metadata?.whatsapp_contato || undefined
               }, { onConflict: 'id' });
             }
           } catch (e) {
@@ -257,6 +277,7 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
           onSession(data.session);
         }
       } else {
+        const nowIso = new Date().toISOString();
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -265,9 +286,10 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
             captchaToken: captchaToken || undefined,
             data: { 
               nome: name,
-              whatsapp_contato: phone.replace(/\D/g, ''),
+              whatsapp_contato: normalizedPhone,
+              billing_whatsapp_consent: billingWhatsappConsent,
               terms_accepted: true,
-              terms_accepted_at: new Date().toISOString(),
+              terms_accepted_at: nowIso,
               terms_version: 'v1.0-inpi-2026'
             }
           }
@@ -278,73 +300,21 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
         trackCompleteRegistration({ email: email.trim(), name, method: 'supabase_signup' });
         trackLead({ email: email.trim(), name, category: 'Account Registration' });
         const userId = data.session?.user?.id || data.user?.id;
-        if (userId) {
+        if (userId && data.session) {
           try {
-            const isMaster = (email.trim().toLowerCase() === 'rehitutcontato@gmail.com');
-            let freeHw = 0;
-            let freeSw = 1;
-            let freeExp = 0;
-            let freeLimit = 1;
-            let initialPlan = isMaster ? 'admin' : 'free';
-
-            if (!isMaster) {
-              try {
-                const campRes = await fetch(apiUrl('/api/campaign/active')).then(r => r.json()).catch(() => null);
-                if (campRes?.success && campRes.campaign?.is_active) {
-                  const now = new Date();
-                  const start = new Date(campRes.campaign.start_date);
-                  const end = new Date(campRes.campaign.end_date);
-                  if (now >= start && now <= end) {
-                    freeHw = Number(campRes.campaign.free_hardware_credits ?? campRes.campaign.free_generations_hardware ?? 3);
-                    freeSw = Number(campRes.campaign.free_software_credits ?? campRes.campaign.free_generations_software ?? 3);
-                    freeExp = Number(campRes.campaign.free_export_credits ?? campRes.campaign.free_exports ?? 3);
-                    freeLimit = freeHw + freeSw;
-                    initialPlan = 'cota_avulsa';
-                  }
-                }
-              } catch {}
-            }
-
-            const fullProfile = {
+            // Apenas colunas não-privilegiadas permitidas pelo RLS + trigger protect_profile_entitlements
+            await supabase.from('profiles').upsert({
               id: userId,
               email: email.trim(),
               nome: name || email.trim().split('@')[0],
-              whatsapp_contato: phone.replace(/\D/g, ''),
-              plano: initialPlan,
-              role: isMaster ? 'admin' : 'user',
-              geracoes_limite: isMaster ? 999999 : freeLimit,
-              geracoes_usadas_mes: 0,
-              is_admin: isMaster,
-              creditos_hardware_limite: isMaster ? 999999 : freeHw,
-              creditos_hardware_usados: 0,
-              creditos_software_limite: isMaster ? 999999 : freeSw,
-              creditos_software_usados: 0,
-              exportacoes_limite: isMaster ? 999999 : freeExp,
-              exportacoes_usadas: 0,
-              created_at: new Date().toISOString()
-            };
-
-            const { error: insErr } = await supabase.from('profiles').upsert(fullProfile, { onConflict: 'id' });
-            if (insErr) {
-              console.warn('[AUTH SIGNUP] Retrying upsert with core columns:', insErr.message);
-              await supabase.from('profiles').upsert({
-                id: userId,
-                email: email.trim(),
-                nome: name || email.trim().split('@')[0],
-                plano: initialPlan,
-                role: isMaster ? 'admin' : 'user',
-                geracoes_limite: isMaster ? 999999 : freeLimit,
-                geracoes_usadas_mes: 0,
-                is_admin: isMaster,
-                created_at: new Date().toISOString()
-              }, { onConflict: 'id' });
-            }
+              whatsapp_contato: normalizedPhone
+            }, { onConflict: 'id' });
           } catch (e) {
             console.warn('Aviso ao sincronizar perfil do usuário no cadastro:', e);
           }
         }
         if (data.session) {
-          await recordLegalConsent(data.session.user.id, email.trim(), name);
+          await recordLegalConsent(data.session.user.id, email.trim(), name, data.session.access_token);
           onSession(data.session);
         } else {
           if (data.user) {
@@ -731,6 +701,18 @@ export function Auth({ onSession, onBackToLanding, initialMode = 'login', onPass
                       Cookies
                     </button>
                     .
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer select-none mt-2.5">
+                  <input
+                    type="checkbox"
+                    checked={billingWhatsappConsent}
+                    onChange={(e) => setBillingWhatsappConsent(e.target.checked)}
+                    className="mt-1 w-4 h-4 rounded bg-[var(--bg-2)] border border-[var(--line-2)] text-[var(--fg-1)] cursor-pointer accent-[var(--fg-1)] shrink-0"
+                  />
+                  <span className="text-[11px] text-[var(--fg-3)] leading-snug">
+                    Autorizo o envio de avisos transacionais de assinatura e renovação (D-7, D-3, D-1) via WhatsApp e e-mail (LGPD — opt-out a qualquer momento).
                   </span>
                 </label>
               </div>

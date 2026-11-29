@@ -9,9 +9,19 @@ import { PRICING_CONFIG } from '../../lib/pricing';
 import { LensDialSlider } from './LensDialSlider';
 import { motion, AnimatePresence } from 'motion/react';
 
+export type CheckoutOfferType =
+  | 'plan_starter'
+  | 'plan_pro_builder'
+  | 'plan_studio_lab'
+  | 'single_project_unlock'
+  | 'plan_maker'
+  | 'plan_pro'
+  | 'plan_agency'
+  | 'plan_enterprise';
+
 interface PricingCheckoutSectionProps {
   onSelectFree: () => void;
-  onOpenCheckout: (type: 'single_project_unlock' | 'plan_maker' | 'plan_pro' | 'plan_agency' | 'plan_enterprise', title: string) => void;
+  onOpenCheckout: (type: CheckoutOfferType, title: string, billingCycle?: 'monthly' | 'annual') => void;
 }
 
 export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
@@ -120,7 +130,11 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
               <span>
                 Para <strong>{projectsPerMonth} {projectsPerMonth === 1 ? 'geração' : 'gerações'}/mês</strong>, o plano ideal é o{' '}
                 <strong className="text-[var(--fg-1)] font-semibold">
-                  {recommendedOffer === 'starter' ? 'Starter (R$ 97/mês)' : recommendedOffer === 'pro' ? 'Pro Builder (R$ 297/mês)' : 'Studio Lab (R$ 549/mês)'}
+                  {recommendedOffer === 'starter'
+                    ? `${PRICING_CONFIG.starter.name} (R$ ${isAnnual ? PRICING_CONFIG.starter.priceAnnualMonthly : PRICING_CONFIG.starter.priceMonthly}/mês)`
+                    : recommendedOffer === 'pro'
+                      ? `${PRICING_CONFIG.pro.name} (R$ ${isAnnual ? PRICING_CONFIG.pro.priceAnnualMonthly : PRICING_CONFIG.pro.priceMonthly}/mês)`
+                      : `${PRICING_CONFIG.studio.name} (R$ ${isAnnual ? PRICING_CONFIG.studio.priceAnnualMonthly : PRICING_CONFIG.studio.priceMonthly}/mês)`}
                 </strong>.
               </span>
             </div>
@@ -141,7 +155,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
           }`}>
             <div>
               <div className="flex items-center justify-between mb-3 text-xs">
-                <span className="font-mono text-[var(--fg-3)]">4 Gerações / mês</span>
+                <span className="font-mono text-[var(--fg-3)]">{PRICING_CONFIG.starter.totalGenerationsPool} Gerações / mês</span>
                 {recommendedOffer === 'starter' && (
                   <span className="px-2.5 py-0.5 rounded-full bg-[var(--ok)]/10 text-[var(--ok)] font-medium text-[11px]">
                     Recomendado
@@ -164,14 +178,16 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                   <span className="text-xs text-[var(--fg-3)] font-mono">/mês</span>
                 </div>
                 <div className="text-[11px] text-[var(--fg-3)] mt-1.5 font-mono">
-                  {isAnnual ? `R$ ${PRICING_CONFIG.starter.annualTotal}/ano à vista` : '4 gerações mensais • R$ 24,25/geração'}
+                  {isAnnual
+                    ? `R$ ${PRICING_CONFIG.starter.annualTotal.toLocaleString('pt-BR')}/ano à vista (ou até 3x)`
+                    : `${PRICING_CONFIG.starter.totalGenerationsPool} gerações mensais • R$ ${(PRICING_CONFIG.starter.priceMonthly / PRICING_CONFIG.starter.totalGenerationsPool).toFixed(2).replace('.', ',')}/geração`}
                 </div>
               </div>
 
               <ul className="space-y-3.5 text-xs text-[var(--fg-2)] font-sans mb-8">
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
-                  <span><strong>4 gerações mensais</strong> completas (HW + SW)</span>
+                  <span><strong>{PRICING_CONFIG.starter.totalGenerationsPool} gerações mensais</strong> completas (HW + SW)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
@@ -187,7 +203,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
-                  <span>Ciclo de 30 dias renovável sem fidelidade</span>
+                  <span>{isAnnual ? 'Ciclo anual com 2 meses de economia' : 'Ciclo de 30 dias renovável sem fidelidade'}</span>
                 </li>
               </ul>
             </div>
@@ -197,12 +213,18 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
               size="lg"
               className="w-full justify-center rounded-full py-3.5 text-sm font-semibold"
               onClick={() => {
-                trackInitiateCheckout({ title: 'Plano Starter (4 Gerações)', value: isAnnual ? PRICING_CONFIG.starter.annualTotal : 97, type: 'single_project_unlock' });
-                onOpenCheckout('single_project_unlock', 'Plano Starter (4 Gerações/mês)');
+                const value = isAnnual ? PRICING_CONFIG.starter.annualTotal : PRICING_CONFIG.starter.priceMonthly;
+                const title = isAnnual
+                  ? `Plano Starter Anual (${PRICING_CONFIG.starter.totalGenerationsPool} Gerações/mês • R$ ${PRICING_CONFIG.starter.annualTotal.toLocaleString('pt-BR')}/ano)`
+                  : `Plano Starter Mensal (${PRICING_CONFIG.starter.totalGenerationsPool} Gerações/mês)`;
+                trackInitiateCheckout({ title, value, type: 'plan_starter' });
+                onOpenCheckout('plan_starter', title, billingCycle);
               }}
               icon={<ArrowRight size={13} />}
             >
-              Assinar Starter (R$ 97)
+              {isAnnual
+                ? `Assinar Starter Anual (R$ ${PRICING_CONFIG.starter.annualTotal.toLocaleString('pt-BR')})`
+                : `Assinar Starter (R$ ${PRICING_CONFIG.starter.priceMonthly})`}
             </Button>
           </div>
 
@@ -214,7 +236,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
           }`}>
             <div>
               <div className="flex items-center justify-between mb-3 text-xs">
-                <span className="font-mono text-[var(--fg-3)]">20 Gerações / mês</span>
+                <span className="font-mono text-[var(--fg-3)]">{PRICING_CONFIG.pro.totalGenerationsPool} Gerações / mês</span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[var(--ok)]/10 text-[var(--ok)] font-medium text-[11px]">
                   Mais Popular
                 </span>
@@ -235,14 +257,16 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                   <span className="text-xs text-[var(--fg-3)] font-mono">/mês</span>
                 </div>
                 <div className="text-[11px] text-[var(--fg-3)] mt-1.5 font-mono">
-                  {isAnnual ? `R$ ${PRICING_CONFIG.pro.annualTotal}/ano à vista (2 meses off)` : '20 gerações mensais • R$ 14,85/geração'}
+                  {isAnnual
+                    ? `R$ ${PRICING_CONFIG.pro.annualTotal.toLocaleString('pt-BR')}/ano à vista (ou até 3x)`
+                    : `${PRICING_CONFIG.pro.totalGenerationsPool} gerações mensais • R$ ${(PRICING_CONFIG.pro.priceMonthly / PRICING_CONFIG.pro.totalGenerationsPool).toFixed(2).replace('.', ',')}/geração`}
                 </div>
               </div>
 
               <ul className="space-y-3.5 text-xs text-[var(--fg-2)] font-sans mb-8">
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
-                  <span><strong>20 gerações e revisões mensais</strong> (5x mais volume)</span>
+                  <span><strong>{PRICING_CONFIG.pro.totalGenerationsPool} gerações e revisões mensais</strong> (5x mais volume)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
@@ -268,12 +292,18 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
               size="lg"
               className="w-full justify-center rounded-full py-3.5 text-sm font-semibold shadow-sm"
               onClick={() => {
-                trackInitiateCheckout({ title: 'Plano Pro Builder (20 Gerações)', value: isAnnual ? PRICING_CONFIG.pro.annualTotal : 297, type: 'plan_maker' });
-                onOpenCheckout('plan_maker', 'Plano Pro Builder (20 Gerações/mês)');
+                const value = isAnnual ? PRICING_CONFIG.pro.annualTotal : PRICING_CONFIG.pro.priceMonthly;
+                const title = isAnnual
+                  ? `Plano Pro Builder Anual (${PRICING_CONFIG.pro.totalGenerationsPool} Gerações/mês • R$ ${PRICING_CONFIG.pro.annualTotal.toLocaleString('pt-BR')}/ano)`
+                  : `Plano Pro Builder Mensal (${PRICING_CONFIG.pro.totalGenerationsPool} Gerações/mês)`;
+                trackInitiateCheckout({ title, value, type: 'plan_pro_builder' });
+                onOpenCheckout('plan_pro_builder', title, billingCycle);
               }}
               icon={<ArrowRight size={13} />}
             >
-              Assinar Pro Builder (R$ 297)
+              {isAnnual
+                ? `Assinar Pro Builder Anual (R$ ${PRICING_CONFIG.pro.annualTotal.toLocaleString('pt-BR')})`
+                : `Assinar Pro Builder (R$ ${PRICING_CONFIG.pro.priceMonthly})`}
             </Button>
           </div>
 
@@ -285,7 +315,7 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
           }`}>
             <div>
               <div className="flex items-center justify-between mb-3 text-xs">
-                <span className="font-mono text-[var(--fg-3)]">40 Gerações / mês</span>
+                <span className="font-mono text-[var(--fg-3)]">{PRICING_CONFIG.studio.totalGenerationsPool} Gerações / mês</span>
                 {recommendedOffer === 'studio' && (
                   <span className="px-2.5 py-0.5 rounded-full bg-[var(--ok)]/10 text-[var(--ok)] font-medium text-[11px]">
                     Recomendado
@@ -308,18 +338,20 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                   <span className="text-xs text-[var(--fg-3)] font-mono">/mês</span>
                 </div>
                 <div className="text-[11px] text-[var(--fg-3)] mt-1.5 font-mono">
-                  {isAnnual ? `R$ ${PRICING_CONFIG.studio.annualTotal}/ano à vista` : '40 gerações mensais • R$ 13,72/geração'}
+                  {isAnnual
+                    ? `R$ ${PRICING_CONFIG.studio.annualTotal.toLocaleString('pt-BR')}/ano à vista (ou até 3x)`
+                    : `${PRICING_CONFIG.studio.totalGenerationsPool} gerações mensais • R$ ${(PRICING_CONFIG.studio.priceMonthly / PRICING_CONFIG.studio.totalGenerationsPool).toFixed(2).replace('.', ',')}/geração`}
                 </div>
               </div>
 
               <ul className="space-y-3.5 text-xs text-[var(--fg-2)] font-sans mb-8">
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
-                  <span><strong>40 gerações mensais</strong> para laboratórios</span>
+                  <span><strong>{PRICING_CONFIG.studio.totalGenerationsPool} gerações mensais</strong> para laboratórios</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
-                  <span><strong>Até 3 assentos</strong> simultâneos para equipes</span>
+                  <span><strong>Até {PRICING_CONFIG.studio.seats} assentos</strong> simultâneos para equipes</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={14} className="text-[var(--ok)] shrink-0 mt-0.5" />
@@ -341,12 +373,18 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
               size="lg"
               className="w-full justify-center rounded-full py-3.5 text-sm font-semibold"
               onClick={() => {
-                trackInitiateCheckout({ title: 'Plano Studio Lab (40 Gerações)', value: isAnnual ? PRICING_CONFIG.studio.annualTotal : 549, type: 'plan_pro' });
-                onOpenCheckout('plan_pro', 'Plano Studio Lab (40 Gerações/mês)');
+                const value = isAnnual ? PRICING_CONFIG.studio.annualTotal : PRICING_CONFIG.studio.priceMonthly;
+                const title = isAnnual
+                  ? `Plano Studio Lab Anual (${PRICING_CONFIG.studio.totalGenerationsPool} Gerações/mês • R$ ${PRICING_CONFIG.studio.annualTotal.toLocaleString('pt-BR')}/ano)`
+                  : `Plano Studio Lab Mensal (${PRICING_CONFIG.studio.totalGenerationsPool} Gerações/mês)`;
+                trackInitiateCheckout({ title, value, type: 'plan_studio_lab' });
+                onOpenCheckout('plan_studio_lab', title, billingCycle);
               }}
               icon={<ArrowRight size={13} />}
             >
-              Assinar Studio Lab (R$ 549)
+              {isAnnual
+                ? `Assinar Studio Lab Anual (R$ ${PRICING_CONFIG.studio.annualTotal.toLocaleString('pt-BR')})`
+                : `Assinar Studio Lab (R$ ${PRICING_CONFIG.studio.priceMonthly})`}
             </Button>
           </div>
 
@@ -374,9 +412,9 @@ export const PricingCheckoutSection: React.FC<PricingCheckoutSectionProps> = ({
                   <tr className="border-b border-[var(--line-1)]/40 bg-[var(--bg-2)]/60 text-[var(--fg-1)] font-mono">
                     <th className="p-3.5">Recurso / Capacidade</th>
                     <th className="p-3.5">Teste Grátis (R$ 0)</th>
-                    <th className="p-3.5">Starter (R$ 97/mês)</th>
-                    <th className="p-3.5 text-[var(--ok)]">Pro Builder (R$ 297/mês)</th>
-                    <th className="p-3.5">Studio Lab (R$ 549/mês)</th>
+                    <th className="p-3.5">{PRICING_CONFIG.starter.name} (R$ {PRICING_CONFIG.starter.priceMonthly}/mês)</th>
+                    <th className="p-3.5 text-[var(--ok)]">{PRICING_CONFIG.pro.name} (R$ {PRICING_CONFIG.pro.priceMonthly}/mês)</th>
+                    <th className="p-3.5">{PRICING_CONFIG.studio.name} (R$ {PRICING_CONFIG.studio.priceMonthly}/mês)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line-1)]/40 text-[var(--fg-2)]">

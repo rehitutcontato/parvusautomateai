@@ -3,7 +3,7 @@
  * Pixel ID Oficial: 1622113782732102
  */
 
-import { hasAnalyticsConsent } from './cookieConsent';
+import { hasAnalyticsConsent, COOKIE_CONSENT_EVENT } from './cookieConsent';
 
 export const META_PIXEL_ID = '1622113782732102';
 
@@ -12,6 +12,66 @@ declare global {
     fbq?: (...args: any[]) => void;
     _fbq?: any;
   }
+}
+
+let metaPixelInitialized = false;
+
+/**
+ * P1-04 (LGPD): Carrega dinamicamente fbevents.js e inicializa o Meta Pixel
+ * SOMENTE quando o usuário concedeu consentimento explícito para analytics/marketing.
+ */
+export function initMetaPixel(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (!hasAnalyticsConsent()) return false;
+  if (metaPixelInitialized && typeof window.fbq === 'function') return true;
+
+  try {
+    if (!window.fbq) {
+      const fbqFn: any = function (...args: any[]) {
+        if (fbqFn.callMethod) {
+          fbqFn.callMethod.apply(fbqFn, args);
+        } else {
+          fbqFn.queue.push(args);
+        }
+      };
+      if (!window._fbq) window._fbq = fbqFn;
+      fbqFn.push = fbqFn;
+      fbqFn.loaded = true;
+      fbqFn.version = '2.0';
+      fbqFn.queue = [];
+      window.fbq = fbqFn;
+
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+      const firstScript = document.getElementsByTagName('script')[0];
+      if (firstScript?.parentNode) {
+        firstScript.parentNode.insertBefore(script, firstScript);
+      } else {
+        document.head.appendChild(script);
+      }
+    }
+
+    window.fbq('init', META_PIXEL_ID);
+    window.fbq('track', 'PageView');
+    metaPixelInitialized = true;
+    return true;
+  } catch (e) {
+    console.warn('[MetaPixel] Falha ao inicializar dinamicamente:', e);
+    return false;
+  }
+}
+
+// Auto-bootstrap condicionado ao consentimento LGPD
+if (typeof window !== 'undefined') {
+  if (hasAnalyticsConsent()) {
+    initMetaPixel();
+  }
+  window.addEventListener(COOKIE_CONSENT_EVENT, () => {
+    if (hasAnalyticsConsent()) {
+      initMetaPixel();
+    }
+  });
 }
 
 /**
