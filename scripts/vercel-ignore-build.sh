@@ -14,6 +14,10 @@ if [ -z "$BASE_SHA" ]; then
 fi
 
 if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+  git fetch --quiet --depth=50 origin "$BASE_SHA" 2>/dev/null || true
+fi
+
+if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
   echo "[vercel-ignore] Commit base $BASE_SHA fora do shallow clone -> prosseguindo com build."
   exit 1
 fi
