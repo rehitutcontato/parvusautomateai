@@ -26,6 +26,7 @@ Se você é um **agente de IA rodando na nuvem**, leia nesta ordem exata antes d
 | [`01-protocolo-agentes-nuvem.md`](./00-governanca/01-protocolo-agentes-nuvem.md) | Como configurar acesso privado exclusivo para agentes IA (Fine-Grained PAT, Deploy Keys, Submodule Git), regras de sigilo, commits e sincronização. |
 | [`02-historico-evolucao-conversas.md`](./00-governanca/02-historico-evolucao-conversas.md) | Consolidação cronológica de TODAS as conversas, pivôs, auditorias técnicas/econômicas/design/CISO e decisões do fundador (Out–Nov 2026). |
 | [`03-pendencias-fundador-e-roadmap.md`](./00-governanca/03-pendencias-fundador-e-roadmap.md) | Ações exclusivas do fundador (SMTP, chaves, webhooks, INPI, CNPJ/Fator R) + Roadmap estruturado Q4 2026 – 2027. |
+| [`04-manual-venda-exit-handover-e-instituicoes.md`](./00-governanca/04-manual-venda-exit-handover-e-instituicoes.md) | Manual completo de venda do sistema (Exit/M&A R$ 100k+, licenciamento UNICAMP/SENAI, impostos PF/CNPJ, pagamento seguro, limpeza cirúrgica de dados pessoais, guia de APIs pro dev e checklist de revogação). |
 
 ### `01-identidade-e-estrategia/` — Propósito, Canvas e Reestruturação de Mercado
 | Arquivo | Conteúdo |
@@ -49,6 +50,7 @@ Se você é um **agente de IA rodando na nuvem**, leia nesta ordem exata antes d
 | [`01-estudo-de-custos-e-unit-economics.md`](./03-financeiro-custos-e-precos/01-estudo-de-custos-e-unit-economics.md) | Estudo profundo de custos reais: inferência por token (Gemini 3.8/2.5 Flash + NVIDIA NIM + retries), infra mensal (Vercel/Render/Supabase/Resend), Mercado Pago, Simples Nacional (Fator R 6% vs 15,5%). |
 | [`02-precificacao-oficial-e-reestruturacao.md`](./03-financeiro-custos-e-precos/02-precificacao-oficial-e-reestruturacao.md) | Grade oficial vigente (`Free / Starter R$ 97 / Pro R$ 297 / Studio R$ 549`) + propostas de evolução (Passe TCC/Estudante, Top-up, Labs/Classroom) + regras de ciclo, upgrade, downgrade e estorno. |
 | [`03-projecoes-financeiras-e-metas.md`](./03-financeiro-custos-e-precos/03-projecoes-financeiras-e-metas.md) | Cenários Conservador / Base / Otimista (12 meses), ponto de equilíbrio, alavancas de margem e KPIs SaaS. |
+| [`04-playbook-escala-alocacao-capital-e-equipamentos.md`](./03-financeiro-custos-e-precos/04-playbook-escala-alocacao-capital-e-equipamentos.md) | Playbook passo a passo de escala, alocação de capital por faixa (R$ 10k, 50k, 250k PIPE, 1.5M Seed), trilha de incubação e guia de equipamentos. |
 
 ### `04-produto-e-engenharia/` — Como Cada Pecinha Funciona
 | Arquivo | Conteúdo |
@@ -67,6 +69,7 @@ Se você é um **agente de IA rodando na nuvem**, leia nesta ordem exata antes d
 | [`03-playbooks-vendas-copy-e-criativos.md`](./05-branding-design-e-marketing/03-playbooks-vendas-copy-e-criativos.md) | Copywriting por ICP, roteiros de criativos (ASMR Industrial, Protocolo Apocalipse, TCC), Pitch Deck atualizado e scripts de WhatsApp. |
 | [`04-juridico-propriedade-intelectual-e-lgpd.md`](./05-branding-design-e-marketing/04-juridico-propriedade-intelectual-e-lgpd.md) | Registro INPI (Software SHA-512 + Marca Classes 42/09), Trade Secret, Soberania do Usuário, LGPD, CDC 7 dias, NFS-e e modelo NDA. |
 | [`05-mapeamento-design-e-layout.md`](./05-branding-design-e-marketing/05-mapeamento-design-e-layout.md) | Mapeamento cirúrgico de Design & Layout: tokens reais (`index.css`), Apple Expo Glass, 16 primitivas UI, arquitetura das 11 seções da Landing, App Shell, 11 abas do IoT Studio, modais e responsividade. |
+| [`06-playbook-comercial-reunioes-networking-e-b2b.md`](./05-branding-design-e-marketing/06-playbook-comercial-reunioes-networking-e-b2b.md) | Playbook comercial completo: motor PLG + B2B, como falar com empresários (Tech→Business), estrutura de reunião 30 min, scripts, networking SBO/Campinas/Piracicaba/SP e links dos decks. |
 
 ---
 

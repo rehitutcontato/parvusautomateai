@@ -5,7 +5,7 @@
   "context_root": "parvus-context/",
   "visibility": "private-repo-ai-agents-only",
   "language": "pt-BR",
-  "last_updated": "2026-11-27",
+  "last_updated": "2026-12-03",
   "founder": {
     "name": "Pablo Nunes Pereira",
     "alias": "O Parvo / @neoveros",
@@ -38,6 +38,11 @@
           "path": "00-governanca/03-pendencias-fundador-e-roadmap.md",
           "summary": "Pendências operacionais exclusivas do fundador e Roadmap Q4 2026 - 2027.",
           "audience": ["founder", "pm-agents"]
+        },
+        {
+          "path": "00-governanca/04-manual-venda-exit-handover-e-instituicoes.md",
+          "summary": "Manual completo de venda do sistema (Exit/M&A R$ 100k+, licenciamento institucional UNICAMP/SENAI, impostos PF GCAP 15% vs CNPJ, pagamento seguro, lista exata de arquivos/SQL para limpar dados pessoais, guia de APIs para o dev do comprador e checklist de revogação pós-venda).",
+          "audience": ["all-agents", "founder", "legal-agents", "engineering-agents"]
         }
       ]
     },

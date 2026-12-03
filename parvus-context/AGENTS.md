@@ -31,6 +31,7 @@ Antes de agir, carregue os arquivos correspondentes:
 - **UI / Design / Layout / Landing:** `05-branding-design-e-marketing/01-branding-e-design-system.md`, `05-branding-design-e-marketing/05-mapeamento-design-e-layout.md` + `01-identidade-e-estrategia/03-reestruturacao-de-mercado.md`.
 - **Marketing / Copy / Ads / Vendas:** `02-mercado-e-clientes/01-icp-e-personas-detalhadas.md`, `02-pra-quem-como-por-que-vendemos.md`, `05-branding-design-e-marketing/02-estrategia-marketing-e-gtm.md` e `03-playbooks-vendas-copy-e-criativos.md`.
 - **Estratégia / Investidores / Roadmap:** `01-identidade-e-estrategia/01-golden-circle-e-proposito.md`, `02-business-model-canvas.md`, `02-mercado-e-clientes/04-tam-sam-som-e-tese-investidores.md`, `00-governanca/03-pendencias-fundador-e-roadmap.md`.
+- **Venda do Sistema / Exit / M&A / Licenciamento Institucional (Unicamp/SENAI) / Handover Técnico:** `00-governanca/04-manual-venda-exit-handover-e-instituicoes.md` + `05-branding-design-e-marketing/04-juridico-propriedade-intelectual-e-lgpd.md` (seguir obrigatoriamente o **Protocolo Modo Venda / Handover** antes de higienizar e transferir o repositório).
 
 ## 4. Regras de Escrita e Manutenção do Contexto
 1. **Nunca commite segredos reais** (chaves API, senhas, service role keys, tokens MP, CPFs) neste repositório. Use apenas placeholders (`<GEMINI_API_KEY>`).
